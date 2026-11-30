@@ -30,6 +30,12 @@ public abstract class NodeLogic : IDisposable
 
     public Guid Id { get; set; }
 
+    /// <summary>
+    ///     このノードを現在管理しているグラフ。NodeGraph.AddNode / UpdateGraph が設定し、RemoveNode が解除する。
+    ///     評価中コンテキスト（NodeGraph.Contexts）を参照するノードが、所属するグラフをたどるために使う。
+    /// </summary>
+    public NodeGraph? OwnerGraph { get; internal set; }
+
     public bool HasError { get; private set; }
     public Exception? LastError { get; private set; }
 
@@ -191,6 +197,15 @@ public abstract class NodeLogic : IDisposable
     {
         _isEvaluated = false;
         foreach (var output in Outputs.Values) output.Invalidate();
+    }
+
+    /// <summary>
+    ///     評価済みかどうかによらず、このノードの出力キャッシュと下流のキャッシュを無効化する。
+    ///     評価中コンテキストのスコープ内で、同じグラフの上流ノードを要素ごとに再評価するために使う。
+    /// </summary>
+    internal void ForceInvalidate()
+    {
+        InvalidateForce();
     }
 
     protected async Task<T?> GetInputAsync<T>([CallerMemberName] string name = null!)

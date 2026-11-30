@@ -679,4 +679,107 @@
 <data name="SymbolStyleLabel" xml:space="preserve"><value>符號</value></data>
 <data name="FillerStyleLabel" xml:space="preserve"><value>語助詞</value></data>
 <data name="OtherStyleLabel" xml:space="preserve"><value>其他</value></data>
+<data name="GeometryGroupLabel" xml:space="preserve"><value>기하 그룹</value></data>
+<data name="PointCloudLabel" xml:space="preserve"><value>점군</value></data>
+<data name="OutlineGroupLabel" xml:space="preserve"><value>아웃라인 그룹</value></data>
+<data name="OutlineLabel" xml:space="preserve"><value>아웃라인</value></data>
+<data name="RotationLabel" xml:space="preserve"><value>회전</value></data>
+<data name="OutlineToPointCloudNode" xml:space="preserve"><value>아웃라인에서 점군</value></data>
+<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>아웃라인을 따라 점을 배치하고 위치와 방향(윤곽의 접선 방향)을 가진 점군을 만듭니다.</value></data>
+<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>점을 배치할 대상 아웃라인입니다.</value></data>
+<data name="SamplingModeLabel" xml:space="preserve"><value>샘플링</value></data>
+<data name="SamplingModeDescription" xml:space="preserve"><value>점을 배치하는 방법입니다. 간격, 개수 또는 꼭짓점을 그대로 사용하는 방법 중 하나입니다.</value></data>
+<data name="SamplingSpacing" xml:space="preserve"><value>간격으로</value></data>
+<data name="SamplingCount" xml:space="preserve"><value>개수로</value></data>
+<data name="SamplingVertices" xml:space="preserve"><value>꼭짓점 사용</value></data>
+<data name="SpacingLabel" xml:space="preserve"><value>간격</value></data>
+<data name="SpacingDescription" xml:space="preserve"><value>‘간격으로’ 샘플링할 때 윤곽을 따라 점 사이의 거리입니다.</value></data>
+<data name="PointCountLabel" xml:space="preserve"><value>개수</value></data>
+<data name="PointCountDescription" xml:space="preserve"><value>‘개수로’ 샘플링할 때 윤곽 하나당 점의 수입니다.</value></data>
+<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>아웃라인을 따라 배치된 점군입니다. 각 점의 방향은 윤곽의 접선 방향입니다.</value></data>
+<data name="PlaceOutlineNode" xml:space="preserve"><value>점에 아웃라인 배치</value></data>
+<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>기하 그룹의 각 점에 아웃라인을 배치하고 아웃라인 그룹으로 출력합니다.</value></data>
+<data name="PlacePointsDescription" xml:space="preserve"><value>아웃라인을 배치할 점군(기하 그룹)입니다.</value></data>
+<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>각 점에 배치할 아웃라인입니다. 좌표 원점이 점의 위치와 겹칩니다.</value></data>
+<data name="PlacementModeLabel" xml:space="preserve"><value>배치 방법</value></data>
+<data name="PlacementModeDescription" xml:space="preserve"><value>점의 위치만 사용할지, 방향과 크기도 이어받을지 설정합니다.</value></data>
+<data name="PlacementFull" xml:space="preserve"><value>위치, 회전 및 크기</value></data>
+<data name="PlacementPositionRotation" xml:space="preserve"><value>위치 및 회전</value></data>
+<data name="PlacementPositionOnly" xml:space="preserve"><value>위치만</value></data>
+<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>각 점에 배치된 아웃라인 그룹입니다.</value></data>
+<data name="GeometryTransformNode" xml:space="preserve"><value>기하 그룹에 좌표 변환 적용</value></data>
+<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>기하 그룹의 각 요소에 좌표 변환을 적용합니다. 변환 값 포트에 ‘기하 컨텍스트’나 ‘컨텍스트 값’에서 계산한 값을 연결하면 요소마다 다른 변환을 적용할 수 있습니다.</value></data>
+<data name="GeometryTransformInputDescription" xml:space="preserve"><value>좌표 변환을 적용할 기하 그룹입니다.</value></data>
+<data name="TransformSpaceLabel" xml:space="preserve"><value>공간</value></data>
+<data name="TransformSpaceDescription" xml:space="preserve"><value>그룹 공간에서는 요소 외부의 전체 그룹 좌표계에서, 요소 로컬 공간에서는 요소 자체의 좌표계에서 변환합니다.</value></data>
+<data name="TransformSpaceGroup" xml:space="preserve"><value>그룹 공간</value></data>
+<data name="TransformSpaceLocal" xml:space="preserve"><value>요소 로컬 공간</value></data>
+<data name="TransformMoveXLabel" xml:space="preserve"><value>X 이동</value></data>
+<data name="TransformMoveXDescription" xml:space="preserve"><value>X 방향 이동량입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformMoveYLabel" xml:space="preserve"><value>Y 이동</value></data>
+<data name="TransformMoveYDescription" xml:space="preserve"><value>Y 방향 이동량입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformScaleXLabel" xml:space="preserve"><value>X 배율</value></data>
+<data name="TransformScaleXDescription" xml:space="preserve"><value>X 방향 배율입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformScaleYLabel" xml:space="preserve"><value>Y 배율</value></data>
+<data name="TransformScaleYDescription" xml:space="preserve"><value>Y 방향 배율입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformRotationDescription" xml:space="preserve"><value>원점을 중심으로 한 회전 각도(도)입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformSkewXLabel" xml:space="preserve"><value>X 기울이기</value></data>
+<data name="TransformSkewXDescription" xml:space="preserve"><value>X 방향 전단 계수입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformSkewYLabel" xml:space="preserve"><value>Y 기울이기</value></data>
+<data name="TransformSkewYDescription" xml:space="preserve"><value>Y 방향 전단 계수입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformOriginXLabel" xml:space="preserve"><value>원점 X</value></data>
+<data name="TransformOriginXDescription" xml:space="preserve"><value>크기 조절, 전단 및 회전의 기준점 X 좌표입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformOriginYLabel" xml:space="preserve"><value>원점 Y</value></data>
+<data name="TransformOriginYDescription" xml:space="preserve"><value>크기 조절, 전단 및 회전의 기준점 Y 좌표입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>좌표 변환 후의 기하 그룹입니다. 입력과 같은 종류(점군 또는 아웃라인 그룹)로 출력됩니다.</value></data>
+<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>아웃라인 그룹 실체화</value></data>
+<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>아웃라인 그룹의 각 아웃라인에 요소 변환을 적용하고 하나의 아웃라인으로 합칩니다.</value></data>
+<data name="RealizeInputDescription" xml:space="preserve"><value>실체화할 아웃라인 그룹(기하 그룹)입니다. 아웃라인이 없는 요소는 무시됩니다.</value></data>
+<data name="RealizeModeLabel" xml:space="preserve"><value>결합 방법</value></data>
+<data name="RealizeModeDescription" xml:space="preserve"><value>아웃라인을 그대로 하나로 연결할지, 겹치는 부분을 합집합으로 합성할지 설정합니다.</value></data>
+<data name="RealizeMerge" xml:space="preserve"><value>그대로 결합</value></data>
+<data name="RealizeUnion" xml:space="preserve"><value>합집합</value></data>
+<data name="RealizeOutputDescription" xml:space="preserve"><value>하나로 합쳐진 아웃라인입니다.</value></data>
+<data name="ContextFoundLabel" xml:space="preserve"><value>已找到</value></data>
+<data name="ContextFoundDescription" xml:space="preserve"><value>若已設定內容，則為真。</value></data>
+<data name="ContextFallbackLabel" xml:space="preserve"><value>預設值</value></data>
+<data name="ContextFallbackDescription" xml:space="preserve"><value>內容未設定時使用的值。</value></data>
+<data name="ContextFallbackXLabel" xml:space="preserve"><value>預設值 X</value></data>
+<data name="ContextFallbackYLabel" xml:space="preserve"><value>預設值 Y</value></data>
+<data name="GeometryContextNode" xml:space="preserve"><value>幾何圖形內容</value></data>
+<data name="GeometryContextNodeDescription" xml:space="preserve"><value>讀取由對幾何圖形組套用座標變換的節點在處理元素期間設定的元素 ID、位置等資訊。在元素處理之外，所有值均為預設值。</value></data>
+<data name="GeometryIdNode" xml:space="preserve"><value>幾何圖形 ID</value></data>
+<data name="GeometryIdNodeDescription" xml:space="preserve"><value>輸出正在處理的元素的 ID。僅在逐一處理幾何圖形組元素的節點（如對幾何圖形組套用座標變換）處理期間才會設定該值，在處理之外為預設值。</value></data>
+<data name="GeometryIndexNode" xml:space="preserve"><value>幾何圖形索引</value></data>
+<data name="GeometryIndexNodeDescription" xml:space="preserve"><value>輸出正在處理的元素從 0 開始的順序。僅在逐一處理幾何圖形組元素的節點（如對幾何圖形組套用座標變換）處理期間才會設定該值，在處理之外為預設值。</value></data>
+<data name="GeometryCountNode" xml:space="preserve"><value>幾何圖形數量</value></data>
+<data name="GeometryCountNodeDescription" xml:space="preserve"><value>輸出正在處理的幾何圖形組中的元素數量。僅在逐一處理幾何圖形組元素的節點（如對幾何圖形組套用座標變換）處理期間才會設定該值，在處理之外為預設值。</value></data>
+<data name="GeometryPositionNode" xml:space="preserve"><value>幾何圖形位置</value></data>
+<data name="GeometryPositionNodeDescription" xml:space="preserve"><value>輸出正在處理的元素在座標變換前、群組座標中的位置。僅在逐一處理幾何圖形組元素的節點（如對幾何圖形組套用座標變換）處理期間才會設定該值，在處理之外為預設值。</value></data>
+<data name="GeometryRotationNode" xml:space="preserve"><value>幾何圖形旋轉</value></data>
+<data name="GeometryRotationNodeDescription" xml:space="preserve"><value>輸出正在處理的元素在座標變換前的旋轉角度（度）。僅在逐一處理幾何圖形組元素的節點（如對幾何圖形組套用座標變換）處理期間才會設定該值，在處理之外為預設值。</value></data>
+<data name="GeometryScaleNode" xml:space="preserve"><value>幾何圖形縮放</value></data>
+<data name="GeometryScaleNodeDescription" xml:space="preserve"><value>輸出正在處理的元素在座標變換前的縮放比例。僅在逐一處理幾何圖形組元素的節點（如對幾何圖形組套用座標變換）處理期間才會設定該值，在處理之外為預設值。</value></data>
+<data name="GeometryParameterNode" xml:space="preserve"><value>幾何圖形參數</value></data>
+<data name="GeometryParameterNodeDescription" xml:space="preserve"><value>輸出表示正在處理的元素在其來源中的位置的 0～1 值。僅在逐一處理幾何圖形組元素的節點（如對幾何圖形組套用座標變換）處理期間才會設定該值，在處理之外為預設值。</value></data>
+<data name="GeometryOutlineNode" xml:space="preserve"><value>幾何圖形輪廓</value></data>
+<data name="GeometryOutlineNodeDescription" xml:space="preserve"><value>輸出正在處理的元素的輪廓。僅在逐一處理幾何圖形組元素的節點（如對幾何圖形組套用座標變換）處理期間才會設定該值，在處理之外為預設值。</value></data>
+<data name="GeometryIdLabel" xml:space="preserve"><value>幾何圖形 ID</value></data>
+<data name="GeometryIdDescription" xml:space="preserve"><value>元素的識別碼。從輪廓產生點雲時，這是點的排列順序編號。</value></data>
+<data name="GeometryIndexLabel" xml:space="preserve"><value>幾何圖形索引</value></data>
+<data name="GeometryIndexDescription" xml:space="preserve"><value>正在處理的元素從 0 開始的順序。</value></data>
+<data name="GeometryCountLabel" xml:space="preserve"><value>幾何圖形數量</value></data>
+<data name="GeometryCountDescription" xml:space="preserve"><value>幾何圖形組中的元素數量。</value></data>
+<data name="GeometryPositionXLabel" xml:space="preserve"><value>幾何圖形位置 X</value></data>
+<data name="GeometryPositionXDescription" xml:space="preserve"><value>座標變換前元素在群組座標中的 X 位置。</value></data>
+<data name="GeometryPositionYLabel" xml:space="preserve"><value>幾何圖形位置 Y</value></data>
+<data name="GeometryPositionYDescription" xml:space="preserve"><value>座標變換前元素在群組座標中的 Y 位置。</value></data>
+<data name="GeometryRotationDescription" xml:space="preserve"><value>座標變換前元素的旋轉角度（度）。</value></data>
+<data name="GeometryScaleXLabel" xml:space="preserve"><value>幾何圖形 X 縮放</value></data>
+<data name="GeometryScaleXDescription" xml:space="preserve"><value>座標變換前元素在 X 方向的縮放比例。</value></data>
+<data name="GeometryScaleYLabel" xml:space="preserve"><value>幾何圖形 Y 縮放</value></data>
+<data name="GeometryScaleYDescription" xml:space="preserve"><value>座標變換前元素在 Y 方向的縮放比例。</value></data>
+<data name="GeometryParameterLabel" xml:space="preserve"><value>幾何圖形參數</value></data>
+<data name="GeometryParameterDescription" xml:space="preserve"><value>表示元素在其來源中的位置的 0～1 值。從輪廓產生點雲時，表示沿輪廓的位置。</value></data>
+<data name="GeometryOutlineOutputDescription" xml:space="preserve"><value>正在處理的元素的輪廓（區域座標）。沒有輪廓的元素為空。</value></data>
 </root>

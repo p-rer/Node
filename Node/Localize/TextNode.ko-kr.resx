@@ -679,4 +679,107 @@
 <data name="SymbolStyleLabel" xml:space="preserve"><value>기호</value></data>
 <data name="FillerStyleLabel" xml:space="preserve"><value>필러</value></data>
 <data name="OtherStyleLabel" xml:space="preserve"><value>기타</value></data>
+<data name="GeometryGroupLabel" xml:space="preserve"><value>Grupo de geometría</value></data>
+<data name="PointCloudLabel" xml:space="preserve"><value>Nube de puntos</value></data>
+<data name="OutlineGroupLabel" xml:space="preserve"><value>Grupo de contornos</value></data>
+<data name="OutlineLabel" xml:space="preserve"><value>Contorno</value></data>
+<data name="RotationLabel" xml:space="preserve"><value>Rotación</value></data>
+<data name="OutlineToPointCloudNode" xml:space="preserve"><value>Contorno a nube de puntos</value></data>
+<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>Coloca puntos a lo largo de un contorno y genera una nube de puntos cuyos puntos tienen posición y orientación (la dirección tangente al contorno).</value></data>
+<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>Contorno sobre el que se colocarán los puntos.</value></data>
+<data name="SamplingModeLabel" xml:space="preserve"><value>Muestreo</value></data>
+<data name="SamplingModeDescription" xml:space="preserve"><value>Cómo se colocan los puntos: por espaciado, por cantidad o en los vértices.</value></data>
+<data name="SamplingSpacing" xml:space="preserve"><value>Por espaciado</value></data>
+<data name="SamplingCount" xml:space="preserve"><value>Por cantidad</value></data>
+<data name="SamplingVertices" xml:space="preserve"><value>En los vértices</value></data>
+<data name="SpacingLabel" xml:space="preserve"><value>Espaciado</value></data>
+<data name="SpacingDescription" xml:space="preserve"><value>Distancia entre puntos a lo largo del contorno al muestrear por espaciado.</value></data>
+<data name="PointCountLabel" xml:space="preserve"><value>Cantidad</value></data>
+<data name="PointCountDescription" xml:space="preserve"><value>Número de puntos por contorno al muestrear por cantidad.</value></data>
+<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>Nube de puntos colocada a lo largo del contorno. La orientación de cada punto sigue la tangente del contorno.</value></data>
+<data name="PlaceOutlineNode" xml:space="preserve"><value>Colocar contorno sobre puntos</value></data>
+<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>Coloca un contorno en cada punto de un grupo de geometría y genera un grupo de contornos.</value></data>
+<data name="PlacePointsDescription" xml:space="preserve"><value>Nube de puntos (grupo de geometría) sobre la que se colocarán los contornos.</value></data>
+<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>Contorno que se colocará en cada punto. Su origen de coordenadas coincide con la posición del punto.</value></data>
+<data name="PlacementModeLabel" xml:space="preserve"><value>Colocación</value></data>
+<data name="PlacementModeDescription" xml:space="preserve"><value>Indica si solo se usa la posición del punto o también su orientación y escala.</value></data>
+<data name="PlacementFull" xml:space="preserve"><value>Posición, rotación y escala</value></data>
+<data name="PlacementPositionRotation" xml:space="preserve"><value>Posición y rotación</value></data>
+<data name="PlacementPositionOnly" xml:space="preserve"><value>Solo posición</value></data>
+<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>Grupo de contornos colocados en cada punto.</value></data>
+<data name="GeometryTransformNode" xml:space="preserve"><value>Aplicar transformación de coordenadas al grupo de geometría</value></data>
+<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>Aplica una transformación de coordenadas a cada elemento de un grupo de geometría. Al conectar a los puertos de transformación valores calculados a partir de «Contexto de geometría» o «Valor de contexto», cada elemento puede recibir una transformación distinta.</value></data>
+<data name="GeometryTransformInputDescription" xml:space="preserve"><value>Grupo de geometría al que se aplicará la transformación de coordenadas.</value></data>
+<data name="TransformSpaceLabel" xml:space="preserve"><value>Espacio</value></data>
+<data name="TransformSpaceDescription" xml:space="preserve"><value>En espacio de grupo, transforma en el sistema de coordenadas de todo el grupo; en espacio local, en el sistema de coordenadas del propio elemento.</value></data>
+<data name="TransformSpaceGroup" xml:space="preserve"><value>Espacio de grupo</value></data>
+<data name="TransformSpaceLocal" xml:space="preserve"><value>Espacio local del elemento</value></data>
+<data name="TransformMoveXLabel" xml:space="preserve"><value>Mover X</value></data>
+<data name="TransformMoveXDescription" xml:space="preserve"><value>Traslación en X. Puede variar según el elemento.</value></data>
+<data name="TransformMoveYLabel" xml:space="preserve"><value>Mover Y</value></data>
+<data name="TransformMoveYDescription" xml:space="preserve"><value>Traslación en Y. Puede variar según el elemento.</value></data>
+<data name="TransformScaleXLabel" xml:space="preserve"><value>Escala X</value></data>
+<data name="TransformScaleXDescription" xml:space="preserve"><value>Escala en X. Puede variar según el elemento.</value></data>
+<data name="TransformScaleYLabel" xml:space="preserve"><value>Escala Y</value></data>
+<data name="TransformScaleYDescription" xml:space="preserve"><value>Escala en Y. Puede variar según el elemento.</value></data>
+<data name="TransformRotationDescription" xml:space="preserve"><value>Rotación en grados alrededor del origen. Puede variar según el elemento.</value></data>
+<data name="TransformSkewXLabel" xml:space="preserve"><value>Sesgo X</value></data>
+<data name="TransformSkewXDescription" xml:space="preserve"><value>Factor de sesgo en X. Puede variar según el elemento.</value></data>
+<data name="TransformSkewYLabel" xml:space="preserve"><value>Sesgo Y</value></data>
+<data name="TransformSkewYDescription" xml:space="preserve"><value>Factor de sesgo en Y. Puede variar según el elemento.</value></data>
+<data name="TransformOriginXLabel" xml:space="preserve"><value>Origen X</value></data>
+<data name="TransformOriginXDescription" xml:space="preserve"><value>Coordenada X del origen para la escala, el sesgo y la rotación. Puede variar según el elemento.</value></data>
+<data name="TransformOriginYLabel" xml:space="preserve"><value>Origen Y</value></data>
+<data name="TransformOriginYDescription" xml:space="preserve"><value>Coordenada Y del origen para la escala, el sesgo y la rotación. Puede variar según el elemento.</value></data>
+<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>Grupo de geometría transformado. Se mantiene el mismo tipo que la entrada (nube de puntos o grupo de contornos).</value></data>
+<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>Materializar grupo de contornos</value></data>
+<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>Aplica la transformación de cada elemento a su contorno y los combina en un único contorno.</value></data>
+<data name="RealizeInputDescription" xml:space="preserve"><value>Grupo de contornos (grupo de geometría) que se materializará. Los elementos sin contorno se ignoran.</value></data>
+<data name="RealizeModeLabel" xml:space="preserve"><value>Combinación</value></data>
+<data name="RealizeModeDescription" xml:space="preserve"><value>Indica si los contornos se concatenan tal cual o se fusionan como una unión.</value></data>
+<data name="RealizeMerge" xml:space="preserve"><value>Concatenar</value></data>
+<data name="RealizeUnion" xml:space="preserve"><value>Unión</value></data>
+<data name="RealizeOutputDescription" xml:space="preserve"><value>Contorno combinado.</value></data>
+<data name="ContextFoundLabel" xml:space="preserve"><value>찾음</value></data>
+<data name="ContextFoundDescription" xml:space="preserve"><value>컨텍스트가 설정되어 있으면 참입니다.</value></data>
+<data name="ContextFallbackLabel" xml:space="preserve"><value>기본값</value></data>
+<data name="ContextFallbackDescription" xml:space="preserve"><value>컨텍스트가 설정되지 않았을 때 사용하는 값입니다.</value></data>
+<data name="ContextFallbackXLabel" xml:space="preserve"><value>기본값 X</value></data>
+<data name="ContextFallbackYLabel" xml:space="preserve"><value>기본값 Y</value></data>
+<data name="GeometryContextNode" xml:space="preserve"><value>기하 컨텍스트</value></data>
+<data name="GeometryContextNodeDescription" xml:space="preserve"><value>기하 그룹에 좌표 변환을 적용하는 노드가 요소를 처리하는 동안 설정하는 요소 ID, 위치 등의 값을 읽습니다. 요소 처리 밖에서는 모든 값이 기본값이 됩니다.</value></data>
+<data name="GeometryIdNode" xml:space="preserve"><value>기하 ID</value></data>
+<data name="GeometryIdNodeDescription" xml:space="preserve"><value>처리 중인 요소의 ID를 출력합니다. 기하 그룹의 요소마다 처리하는 노드(기하 그룹에 좌표 변환 적용 등)가 처리하는 동안에만 값이 설정되며, 처리 밖에서는 기본값이 됩니다.</value></data>
+<data name="GeometryIndexNode" xml:space="preserve"><value>기하 인덱스</value></data>
+<data name="GeometryIndexNodeDescription" xml:space="preserve"><value>처리 중인 요소의 0부터 시작하는 순서를 출력합니다. 기하 그룹의 요소마다 처리하는 노드(기하 그룹에 좌표 변환 적용 등)가 처리하는 동안에만 값이 설정되며, 처리 밖에서는 기본값이 됩니다.</value></data>
+<data name="GeometryCountNode" xml:space="preserve"><value>기하 개수</value></data>
+<data name="GeometryCountNodeDescription" xml:space="preserve"><value>처리 중인 기하 그룹의 요소 수를 출력합니다. 기하 그룹의 요소마다 처리하는 노드(기하 그룹에 좌표 변환 적용 등)가 처리하는 동안에만 값이 설정되며, 처리 밖에서는 기본값이 됩니다.</value></data>
+<data name="GeometryPositionNode" xml:space="preserve"><value>기하 위치</value></data>
+<data name="GeometryPositionNodeDescription" xml:space="preserve"><value>처리 중인 요소의 좌표 변환 전 그룹 좌표계에서의 위치를 출력합니다. 기하 그룹의 요소마다 처리하는 노드(기하 그룹에 좌표 변환 적용 등)가 처리하는 동안에만 값이 설정되며, 처리 밖에서는 기본값이 됩니다.</value></data>
+<data name="GeometryRotationNode" xml:space="preserve"><value>기하 회전</value></data>
+<data name="GeometryRotationNodeDescription" xml:space="preserve"><value>처리 중인 요소의 좌표 변환 전 회전 각도(도)를 출력합니다. 기하 그룹의 요소마다 처리하는 노드(기하 그룹에 좌표 변환 적용 등)가 처리하는 동안에만 값이 설정되며, 처리 밖에서는 기본값이 됩니다.</value></data>
+<data name="GeometryScaleNode" xml:space="preserve"><value>기하 배율</value></data>
+<data name="GeometryScaleNodeDescription" xml:space="preserve"><value>처리 중인 요소의 좌표 변환 전 배율을 출력합니다. 기하 그룹의 요소마다 처리하는 노드(기하 그룹에 좌표 변환 적용 등)가 처리하는 동안에만 값이 설정되며, 처리 밖에서는 기본값이 됩니다.</value></data>
+<data name="GeometryParameterNode" xml:space="preserve"><value>기하 매개변수</value></data>
+<data name="GeometryParameterNodeDescription" xml:space="preserve"><value>처리 중인 요소가 생성된 원본에서의 위치를 나타내는 0~1 값을 출력합니다. 기하 그룹의 요소마다 처리하는 노드(기하 그룹에 좌표 변환 적용 등)가 처리하는 동안에만 값이 설정되며, 처리 밖에서는 기본값이 됩니다.</value></data>
+<data name="GeometryOutlineNode" xml:space="preserve"><value>기하 아웃라인</value></data>
+<data name="GeometryOutlineNodeDescription" xml:space="preserve"><value>처리 중인 요소의 아웃라인을 출력합니다. 기하 그룹의 요소마다 처리하는 노드(기하 그룹에 좌표 변환 적용 등)가 처리하는 동안에만 값이 설정되며, 처리 밖에서는 기본값이 됩니다.</value></data>
+<data name="GeometryIdLabel" xml:space="preserve"><value>기하 ID</value></data>
+<data name="GeometryIdDescription" xml:space="preserve"><value>요소의 식별자입니다. 아웃라인에서 점군을 만들었을 때는 점의 순서 번호입니다.</value></data>
+<data name="GeometryIndexLabel" xml:space="preserve"><value>기하 인덱스</value></data>
+<data name="GeometryIndexDescription" xml:space="preserve"><value>처리 중인 요소의 0부터 시작하는 순서입니다.</value></data>
+<data name="GeometryCountLabel" xml:space="preserve"><value>기하 개수</value></data>
+<data name="GeometryCountDescription" xml:space="preserve"><value>기하 그룹의 요소 수입니다.</value></data>
+<data name="GeometryPositionXLabel" xml:space="preserve"><value>기하 위치 X</value></data>
+<data name="GeometryPositionXDescription" xml:space="preserve"><value>좌표 변환 전 그룹 좌표계에서의 요소 X 위치입니다.</value></data>
+<data name="GeometryPositionYLabel" xml:space="preserve"><value>기하 위치 Y</value></data>
+<data name="GeometryPositionYDescription" xml:space="preserve"><value>좌표 변환 전 그룹 좌표계에서의 요소 Y 위치입니다.</value></data>
+<data name="GeometryRotationDescription" xml:space="preserve"><value>좌표 변환 전 요소의 회전 각도(도)입니다.</value></data>
+<data name="GeometryScaleXLabel" xml:space="preserve"><value>기하 X 배율</value></data>
+<data name="GeometryScaleXDescription" xml:space="preserve"><value>좌표 변환 전 요소의 X 방향 배율입니다.</value></data>
+<data name="GeometryScaleYLabel" xml:space="preserve"><value>기하 Y 배율</value></data>
+<data name="GeometryScaleYDescription" xml:space="preserve"><value>좌표 변환 전 요소의 Y 방향 배율입니다.</value></data>
+<data name="GeometryParameterLabel" xml:space="preserve"><value>기하 매개변수</value></data>
+<data name="GeometryParameterDescription" xml:space="preserve"><value>요소가 생성된 원본에서의 위치를 나타내는 0~1 값입니다. 아웃라인에서 점군을 만들었을 때는 윤곽을 따라간 위치입니다.</value></data>
+<data name="GeometryOutlineOutputDescription" xml:space="preserve"><value>처리 중인 요소의 아웃라인(로컬 좌표)입니다. 아웃라인이 없는 요소에서는 비어 있습니다.</value></data>
 </root>

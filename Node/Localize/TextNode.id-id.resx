@@ -679,4 +679,46 @@
 <data name="SymbolStyleLabel" xml:space="preserve"><value>Simbol</value></data>
 <data name="FillerStyleLabel" xml:space="preserve"><value>Kata pengisi</value></data>
 <data name="OtherStyleLabel" xml:space="preserve"><value>Lainnya</value></data>
+<data name="ContextFoundLabel" xml:space="preserve"><value>Ditemukan</value></data>
+<data name="ContextFoundDescription" xml:space="preserve"><value>True jika konteks telah ditetapkan.</value></data>
+<data name="ContextFallbackLabel" xml:space="preserve"><value>Default</value></data>
+<data name="ContextFallbackDescription" xml:space="preserve"><value>Nilai yang digunakan saat konteks belum ditetapkan.</value></data>
+<data name="ContextFallbackXLabel" xml:space="preserve"><value>Default X</value></data>
+<data name="ContextFallbackYLabel" xml:space="preserve"><value>Default Y</value></data>
+<data name="GeometryContextNode" xml:space="preserve"><value>Konteks geometri</value></data>
+<data name="GeometryContextNodeDescription" xml:space="preserve"><value>Membaca ID, posisi, dan nilai lain elemen yang ditetapkan oleh node Transformasi Grup Geometri saat memproses elemen. Di luar pemrosesan elemen, semua nilai menjadi default.</value></data>
+<data name="GeometryIdNode" xml:space="preserve"><value>ID geometri</value></data>
+<data name="GeometryIdNodeDescription" xml:space="preserve"><value>Mengeluarkan ID elemen yang sedang diproses. Nilai hanya ditetapkan saat node yang bekerja pada setiap elemen grup geometri, seperti Terapkan transformasi koordinat ke grup geometri, sedang memproses; di luar itu nilainya default.</value></data>
+<data name="GeometryIndexNode" xml:space="preserve"><value>Indeks geometri</value></data>
+<data name="GeometryIndexNodeDescription" xml:space="preserve"><value>Mengeluarkan urutan elemen yang sedang diproses, dimulai dari 0. Nilai hanya ditetapkan saat node yang bekerja pada setiap elemen grup geometri, seperti Terapkan transformasi koordinat ke grup geometri, sedang memproses; di luar itu nilainya default.</value></data>
+<data name="GeometryCountNode" xml:space="preserve"><value>Jumlah geometri</value></data>
+<data name="GeometryCountNodeDescription" xml:space="preserve"><value>Mengeluarkan jumlah elemen dalam grup geometri yang sedang diproses. Nilai hanya ditetapkan saat node yang bekerja pada setiap elemen grup geometri, seperti Terapkan transformasi koordinat ke grup geometri, sedang memproses; di luar itu nilainya default.</value></data>
+<data name="GeometryPositionNode" xml:space="preserve"><value>Posisi geometri</value></data>
+<data name="GeometryPositionNodeDescription" xml:space="preserve"><value>Mengeluarkan posisi elemen yang sedang diproses dalam ruang grup sebelum transformasi. Nilai hanya ditetapkan saat node yang bekerja pada setiap elemen grup geometri, seperti Terapkan transformasi koordinat ke grup geometri, sedang memproses; di luar itu nilainya default.</value></data>
+<data name="GeometryRotationNode" xml:space="preserve"><value>Rotasi geometri</value></data>
+<data name="GeometryRotationNodeDescription" xml:space="preserve"><value>Mengeluarkan rotasi elemen yang sedang diproses dalam derajat sebelum transformasi. Nilai hanya ditetapkan saat node yang bekerja pada setiap elemen grup geometri, seperti Terapkan transformasi koordinat ke grup geometri, sedang memproses; di luar itu nilainya default.</value></data>
+<data name="GeometryScaleNode" xml:space="preserve"><value>Skala geometri</value></data>
+<data name="GeometryScaleNodeDescription" xml:space="preserve"><value>Mengeluarkan skala elemen yang sedang diproses sebelum transformasi. Nilai hanya ditetapkan saat node yang bekerja pada setiap elemen grup geometri, seperti Terapkan transformasi koordinat ke grup geometri, sedang memproses; di luar itu nilainya default.</value></data>
+<data name="GeometryParameterNode" xml:space="preserve"><value>Parameter geometri</value></data>
+<data name="GeometryParameterNodeDescription" xml:space="preserve"><value>Mengeluarkan nilai 0 hingga 1 untuk posisi elemen yang sedang diproses pada sumbernya. Nilai hanya ditetapkan saat node yang bekerja pada setiap elemen grup geometri, seperti Terapkan transformasi koordinat ke grup geometri, sedang memproses; di luar itu nilainya default.</value></data>
+<data name="GeometryOutlineNode" xml:space="preserve"><value>Garis luar geometri</value></data>
+<data name="GeometryOutlineNodeDescription" xml:space="preserve"><value>Mengeluarkan garis luar elemen yang sedang diproses. Nilai hanya ditetapkan saat node yang bekerja pada setiap elemen grup geometri, seperti Terapkan transformasi koordinat ke grup geometri, sedang memproses; di luar itu nilainya default.</value></data>
+<data name="GeometryIdLabel" xml:space="preserve"><value>ID geometri</value></data>
+<data name="GeometryIdDescription" xml:space="preserve"><value>Pengenal elemen. Untuk titik yang dibuat dari garis luar, ini adalah nomor urutan titik.</value></data>
+<data name="GeometryIndexLabel" xml:space="preserve"><value>Indeks geometri</value></data>
+<data name="GeometryIndexDescription" xml:space="preserve"><value>Urutan elemen yang sedang diproses, dimulai dari 0.</value></data>
+<data name="GeometryCountLabel" xml:space="preserve"><value>Jumlah geometri</value></data>
+<data name="GeometryCountDescription" xml:space="preserve"><value>Jumlah elemen dalam grup geometri.</value></data>
+<data name="GeometryPositionXLabel" xml:space="preserve"><value>Posisi geometri X</value></data>
+<data name="GeometryPositionXDescription" xml:space="preserve"><value>Posisi X elemen dalam ruang grup sebelum transformasi.</value></data>
+<data name="GeometryPositionYLabel" xml:space="preserve"><value>Posisi geometri Y</value></data>
+<data name="GeometryPositionYDescription" xml:space="preserve"><value>Posisi Y elemen dalam ruang grup sebelum transformasi.</value></data>
+<data name="GeometryRotationDescription" xml:space="preserve"><value>Rotasi elemen dalam derajat sebelum transformasi.</value></data>
+<data name="GeometryScaleXLabel" xml:space="preserve"><value>Skala geometri X</value></data>
+<data name="GeometryScaleXDescription" xml:space="preserve"><value>Skala elemen sepanjang X sebelum transformasi.</value></data>
+<data name="GeometryScaleYLabel" xml:space="preserve"><value>Skala geometri Y</value></data>
+<data name="GeometryScaleYDescription" xml:space="preserve"><value>Skala elemen sepanjang Y sebelum transformasi.</value></data>
+<data name="GeometryParameterLabel" xml:space="preserve"><value>Parameter geometri</value></data>
+<data name="GeometryParameterDescription" xml:space="preserve"><value>Nilai 0 hingga 1 yang menunjukkan posisi elemen pada sumbernya. Untuk titik yang dibuat dari garis luar, ini adalah posisi sepanjang kontur.</value></data>
+<data name="GeometryOutlineOutputDescription" xml:space="preserve"><value>Garis luar elemen yang sedang diproses (ruang lokal). Kosong untuk elemen tanpa garis luar.</value></data>
 </root>

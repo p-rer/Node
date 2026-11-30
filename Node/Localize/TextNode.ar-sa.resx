@@ -679,4 +679,107 @@
 <data name="SymbolStyleLabel" xml:space="preserve"><value>رمز</value></data>
 <data name="FillerStyleLabel" xml:space="preserve"><value>كلمة حشو</value></data>
 <data name="OtherStyleLabel" xml:space="preserve"><value>أخرى</value></data>
+<data name="GeometryGroupLabel" xml:space="preserve"><value>Grup geometri</value></data>
+<data name="PointCloudLabel" xml:space="preserve"><value>Awan titik</value></data>
+<data name="OutlineGroupLabel" xml:space="preserve"><value>Grup garis luar</value></data>
+<data name="OutlineLabel" xml:space="preserve"><value>Garis luar</value></data>
+<data name="RotationLabel" xml:space="preserve"><value>Rotasi</value></data>
+<data name="OutlineToPointCloudNode" xml:space="preserve"><value>Garis luar ke awan titik</value></data>
+<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>Menempatkan titik sepanjang garis luar dan menghasilkan awan titik dengan posisi dan orientasi (arah garis singgung kontur).</value></data>
+<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>Garis luar tempat titik akan ditempatkan.</value></data>
+<data name="SamplingModeLabel" xml:space="preserve"><value>Penyamplingan</value></data>
+<data name="SamplingModeDescription" xml:space="preserve"><value>Cara titik ditempatkan: berdasarkan jarak, jumlah, atau pada titik sudut.</value></data>
+<data name="SamplingSpacing" xml:space="preserve"><value>Menurut jarak</value></data>
+<data name="SamplingCount" xml:space="preserve"><value>Menurut jumlah</value></data>
+<data name="SamplingVertices" xml:space="preserve"><value>Pada titik sudut</value></data>
+<data name="SpacingLabel" xml:space="preserve"><value>Jarak</value></data>
+<data name="SpacingDescription" xml:space="preserve"><value>Jarak antar titik sepanjang kontur saat melakukan penyamplingan berdasarkan jarak.</value></data>
+<data name="PointCountLabel" xml:space="preserve"><value>Jumlah</value></data>
+<data name="PointCountDescription" xml:space="preserve"><value>Jumlah titik per kontur saat melakukan penyamplingan berdasarkan jumlah.</value></data>
+<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>Awan titik yang ditempatkan sepanjang garis luar. Orientasi tiap titik mengikuti garis singgung kontur.</value></data>
+<data name="PlaceOutlineNode" xml:space="preserve"><value>Tempatkan garis luar pada titik</value></data>
+<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>Menempatkan garis luar pada setiap titik dalam grup geometri dan menghasilkan grup garis luar.</value></data>
+<data name="PlacePointsDescription" xml:space="preserve"><value>Awan titik (grup geometri) tempat garis luar akan ditempatkan.</value></data>
+<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>Garis luar yang ditempatkan pada tiap titik. Titik asal koordinatnya berimpit dengan posisi titik.</value></data>
+<data name="PlacementModeLabel" xml:space="preserve"><value>Metode penempatan</value></data>
+<data name="PlacementModeDescription" xml:space="preserve"><value>Menentukan apakah hanya posisi titik yang digunakan atau orientasi dan skalanya juga diwariskan.</value></data>
+<data name="PlacementFull" xml:space="preserve"><value>Posisi, rotasi, dan skala</value></data>
+<data name="PlacementPositionRotation" xml:space="preserve"><value>Posisi dan rotasi</value></data>
+<data name="PlacementPositionOnly" xml:space="preserve"><value>Posisi saja</value></data>
+<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>Grup garis luar yang ditempatkan pada tiap titik.</value></data>
+<data name="GeometryTransformNode" xml:space="preserve"><value>Terapkan transformasi koordinat ke grup geometri</value></data>
+<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>Menerapkan transformasi koordinat ke setiap elemen grup geometri. Hubungkan nilai yang dihitung dari Konteks Geometri atau Nilai Konteks ke port transformasi untuk menerapkan transformasi yang berbeda pada tiap elemen.</value></data>
+<data name="GeometryTransformInputDescription" xml:space="preserve"><value>Grup geometri yang akan diberi transformasi koordinat.</value></data>
+<data name="TransformSpaceLabel" xml:space="preserve"><value>Ruang</value></data>
+<data name="TransformSpaceDescription" xml:space="preserve"><value>Dalam ruang grup, transformasi menggunakan sistem koordinat seluruh grup; dalam ruang lokal elemen, menggunakan sistem koordinat elemen itu sendiri.</value></data>
+<data name="TransformSpaceGroup" xml:space="preserve"><value>Ruang grup</value></data>
+<data name="TransformSpaceLocal" xml:space="preserve"><value>Ruang lokal elemen</value></data>
+<data name="TransformMoveXLabel" xml:space="preserve"><value>Geser X</value></data>
+<data name="TransformMoveXDescription" xml:space="preserve"><value>Translasi sepanjang X. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="TransformMoveYLabel" xml:space="preserve"><value>Geser Y</value></data>
+<data name="TransformMoveYDescription" xml:space="preserve"><value>Translasi sepanjang Y. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="TransformScaleXLabel" xml:space="preserve"><value>Skala X</value></data>
+<data name="TransformScaleXDescription" xml:space="preserve"><value>Skala sepanjang X. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="TransformScaleYLabel" xml:space="preserve"><value>Skala Y</value></data>
+<data name="TransformScaleYDescription" xml:space="preserve"><value>Skala sepanjang Y. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="TransformRotationDescription" xml:space="preserve"><value>Rotasi dalam derajat terhadap titik asal. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="TransformSkewXLabel" xml:space="preserve"><value>Kemiringan X</value></data>
+<data name="TransformSkewXDescription" xml:space="preserve"><value>Faktor kemiringan sepanjang X. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="TransformSkewYLabel" xml:space="preserve"><value>Kemiringan Y</value></data>
+<data name="TransformSkewYDescription" xml:space="preserve"><value>Faktor kemiringan sepanjang Y. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="TransformOriginXLabel" xml:space="preserve"><value>Titik asal X</value></data>
+<data name="TransformOriginXDescription" xml:space="preserve"><value>Koordinat X titik asal untuk skala, kemiringan, dan rotasi. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="TransformOriginYLabel" xml:space="preserve"><value>Titik asal Y</value></data>
+<data name="TransformOriginYDescription" xml:space="preserve"><value>Koordinat Y titik asal untuk skala, kemiringan, dan rotasi. Nilainya dapat berbeda untuk tiap elemen.</value></data>
+<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>Grup geometri setelah transformasi koordinat. Jenisnya tetap sama seperti input (awan titik atau grup garis luar).</value></data>
+<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>Realisasikan grup garis luar</value></data>
+<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>Menerapkan transformasi tiap elemen pada garis luarnya lalu menggabungkannya menjadi satu garis luar.</value></data>
+<data name="RealizeInputDescription" xml:space="preserve"><value>Grup garis luar (grup geometri) yang akan direalisasikan. Elemen tanpa garis luar diabaikan.</value></data>
+<data name="RealizeModeLabel" xml:space="preserve"><value>Penggabungan</value></data>
+<data name="RealizeModeDescription" xml:space="preserve"><value>Menentukan apakah garis luar digabung langsung atau bagian yang bertumpuk digabung sebagai union.</value></data>
+<data name="RealizeMerge" xml:space="preserve"><value>Gabungkan</value></data>
+<data name="RealizeUnion" xml:space="preserve"><value>Union</value></data>
+<data name="RealizeOutputDescription" xml:space="preserve"><value>Garis luar yang digabungkan.</value></data>
+<data name="ContextFoundLabel" xml:space="preserve"><value>تم العثور عليه</value></data>
+<data name="ContextFoundDescription" xml:space="preserve"><value>صحيح عند تعيين السياق.</value></data>
+<data name="ContextFallbackLabel" xml:space="preserve"><value>الافتراضي</value></data>
+<data name="ContextFallbackDescription" xml:space="preserve"><value>القيمة المستخدمة عند عدم تعيين السياق.</value></data>
+<data name="ContextFallbackXLabel" xml:space="preserve"><value>القيمة الافتراضية X</value></data>
+<data name="ContextFallbackYLabel" xml:space="preserve"><value>القيمة الافتراضية Y</value></data>
+<data name="GeometryContextNode" xml:space="preserve"><value>السياق الهندسي</value></data>
+<data name="GeometryContextNodeDescription" xml:space="preserve"><value>يقرأ معرّف العنصر وموضعه والقيم الأخرى التي يعيّنها عقدة تحويل المجموعة الهندسية أثناء معالجة العنصر. خارج معالجة العنصر، تكون جميع القيم افتراضية.</value></data>
+<data name="GeometryIdNode" xml:space="preserve"><value>معرّف الهندسة</value></data>
+<data name="GeometryIdNodeDescription" xml:space="preserve"><value>يُخرج معرّف العنصر قيد المعالجة. تُعيَّن القيمة فقط أثناء معالجة عقدة تعمل على كل عنصر في المجموعة الهندسية، مثل تطبيق تحويل إحداثيات على المجموعة الهندسية؛ وخارج المعالجة تكون القيمة الافتراضية.</value></data>
+<data name="GeometryIndexNode" xml:space="preserve"><value>فهرس الهندسة</value></data>
+<data name="GeometryIndexNodeDescription" xml:space="preserve"><value>يُخرج ترتيب العنصر قيد المعالجة، بدءًا من 0. تُعيَّن القيمة فقط أثناء معالجة عقدة تعمل على كل عنصر في المجموعة الهندسية، مثل تطبيق تحويل إحداثيات على المجموعة الهندسية؛ وخارج المعالجة تكون القيمة الافتراضية.</value></data>
+<data name="GeometryCountNode" xml:space="preserve"><value>عدد العناصر الهندسية</value></data>
+<data name="GeometryCountNodeDescription" xml:space="preserve"><value>يُخرج عدد عناصر المجموعة الهندسية قيد المعالجة. تُعيَّن القيمة فقط أثناء معالجة عقدة تعمل على كل عنصر في المجموعة الهندسية، مثل تطبيق تحويل إحداثيات على المجموعة الهندسية؛ وخارج المعالجة تكون القيمة الافتراضية.</value></data>
+<data name="GeometryPositionNode" xml:space="preserve"><value>موضع الهندسة</value></data>
+<data name="GeometryPositionNodeDescription" xml:space="preserve"><value>يُخرج موضع العنصر قيد المعالجة في إحداثيات المجموعة قبل التحويل. تُعيَّن القيمة فقط أثناء معالجة عقدة تعمل على كل عنصر في المجموعة الهندسية، مثل تطبيق تحويل إحداثيات على المجموعة الهندسية؛ وخارج المعالجة تكون القيمة الافتراضية.</value></data>
+<data name="GeometryRotationNode" xml:space="preserve"><value>تدوير الهندسة</value></data>
+<data name="GeometryRotationNodeDescription" xml:space="preserve"><value>يُخرج زاوية تدوير العنصر قيد المعالجة بالدرجات قبل التحويل. تُعيَّن القيمة فقط أثناء معالجة عقدة تعمل على كل عنصر في المجموعة الهندسية، مثل تطبيق تحويل إحداثيات على المجموعة الهندسية؛ وخارج المعالجة تكون القيمة الافتراضية.</value></data>
+<data name="GeometryScaleNode" xml:space="preserve"><value>مقياس الهندسة</value></data>
+<data name="GeometryScaleNodeDescription" xml:space="preserve"><value>يُخرج مقياس العنصر قيد المعالجة قبل التحويل. تُعيَّن القيمة فقط أثناء معالجة عقدة تعمل على كل عنصر في المجموعة الهندسية، مثل تطبيق تحويل إحداثيات على المجموعة الهندسية؛ وخارج المعالجة تكون القيمة الافتراضية.</value></data>
+<data name="GeometryParameterNode" xml:space="preserve"><value>معلمة هندسية</value></data>
+<data name="GeometryParameterNodeDescription" xml:space="preserve"><value>يُخرج قيمة من 0 إلى 1 تمثل موضع العنصر قيد المعالجة في مصدره. تُعيَّن القيمة فقط أثناء معالجة عقدة تعمل على كل عنصر في المجموعة الهندسية، مثل تطبيق تحويل إحداثيات على المجموعة الهندسية؛ وخارج المعالجة تكون القيمة الافتراضية.</value></data>
+<data name="GeometryOutlineNode" xml:space="preserve"><value>مخطط الهندسة</value></data>
+<data name="GeometryOutlineNodeDescription" xml:space="preserve"><value>يُخرج مخطط العنصر قيد المعالجة. تُعيَّن القيمة فقط أثناء معالجة عقدة تعمل على كل عنصر في المجموعة الهندسية، مثل تطبيق تحويل إحداثيات على المجموعة الهندسية؛ وخارج المعالجة تكون القيمة الافتراضية.</value></data>
+<data name="GeometryIdLabel" xml:space="preserve"><value>معرّف الهندسة</value></data>
+<data name="GeometryIdDescription" xml:space="preserve"><value>معرّف العنصر. عند إنشاء سحابة نقاط من مخطط، يكون رقم ترتيب النقطة.</value></data>
+<data name="GeometryIndexLabel" xml:space="preserve"><value>فهرس الهندسة</value></data>
+<data name="GeometryIndexDescription" xml:space="preserve"><value>ترتيب العنصر قيد المعالجة، بدءًا من 0.</value></data>
+<data name="GeometryCountLabel" xml:space="preserve"><value>عدد العناصر الهندسية</value></data>
+<data name="GeometryCountDescription" xml:space="preserve"><value>عدد عناصر المجموعة الهندسية.</value></data>
+<data name="GeometryPositionXLabel" xml:space="preserve"><value>موضع الهندسة X</value></data>
+<data name="GeometryPositionXDescription" xml:space="preserve"><value>موضع X للعنصر في إحداثيات المجموعة قبل التحويل.</value></data>
+<data name="GeometryPositionYLabel" xml:space="preserve"><value>موضع الهندسة Y</value></data>
+<data name="GeometryPositionYDescription" xml:space="preserve"><value>موضع Y للعنصر في إحداثيات المجموعة قبل التحويل.</value></data>
+<data name="GeometryRotationDescription" xml:space="preserve"><value>زاوية تدوير العنصر بالدرجات قبل التحويل.</value></data>
+<data name="GeometryScaleXLabel" xml:space="preserve"><value>مقياس الهندسة X</value></data>
+<data name="GeometryScaleXDescription" xml:space="preserve"><value>مقياس العنصر في اتجاه X قبل التحويل.</value></data>
+<data name="GeometryScaleYLabel" xml:space="preserve"><value>مقياس الهندسة Y</value></data>
+<data name="GeometryScaleYDescription" xml:space="preserve"><value>مقياس العنصر في اتجاه Y قبل التحويل.</value></data>
+<data name="GeometryParameterLabel" xml:space="preserve"><value>معلمة هندسية</value></data>
+<data name="GeometryParameterDescription" xml:space="preserve"><value>قيمة من 0 إلى 1 تمثل موضع العنصر في مصدره. عند إنشاء سحابة نقاط من مخطط، تمثل الموضع على طول المخطط.</value></data>
+<data name="GeometryOutlineOutputDescription" xml:space="preserve"><value>مخطط العنصر قيد المعالجة (إحداثيات محلية). يكون فارغًا للعناصر التي لا تحتوي على مخطط.</value></data>
 </root>

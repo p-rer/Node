@@ -1,3 +1,4 @@
+using Node.Graph.Context;
 using Node.Graph.Events;
 using Node.Graph.Port;
 using Node.Graph.Snapshot;
@@ -20,6 +21,12 @@ public sealed class NodeGraph
 
     public PreviewNotifier PreviewNotifier { get; } = new();
 
+    /// <summary>
+    ///     評価中だけ保持される名前付きコンテキスト。スナップショットには含まれず、シリアライズされない。
+    ///     値の書き込みは BeginScope で得たスコープ経由に限られ、スコープを閉じると元の状態へ戻る。
+    /// </summary>
+    public GraphContext Contexts { get; } = new();
+
     public IReadOnlyDictionary<Guid, NodeLogic> Nodes => _nodes;
 
     /// <summary>
@@ -37,7 +44,11 @@ public sealed class NodeGraph
             node.Dispose();
 
         _nodes.Clear();
-        foreach (var node in graph.Nodes) _nodes.Add(node.Key, node.Value);
+        foreach (var node in graph.Nodes)
+        {
+            _nodes.Add(node.Key, node.Value);
+            node.Value.OwnerGraph = this;
+        }
 
         Connections.Clear();
         foreach (var connection in graph.Connections) Connections.Add(connection);
@@ -70,6 +81,7 @@ public sealed class NodeGraph
         node.SyncDynamicInputs();
 
         _nodes[node.Id] = node;
+        node.OwnerGraph = this;
 
         OnGraphChanged(new NodeAddedEventArgs(node.Id, node));
     }
@@ -89,6 +101,8 @@ public sealed class NodeGraph
             Disconnect(c.FromId, c.FromPort, c.ToId, c.ToPort);
         node.Invalidate();
         _nodes.Remove(nodeId);
+        if (ReferenceEquals(node.OwnerGraph, this))
+            node.OwnerGraph = null;
         // グラフから永久に取り除くのでD2Dリソースを解放する。
         node.Dispose();
 

@@ -679,4 +679,107 @@
 <data name="SymbolStyleLabel" xml:space="preserve"><value>Símbolo</value></data>
 <data name="FillerStyleLabel" xml:space="preserve"><value>Muletilla</value></data>
 <data name="OtherStyleLabel" xml:space="preserve"><value>Otros</value></data>
+<data name="GeometryGroupLabel" xml:space="preserve"><value>مجموعة الهندسة</value></data>
+<data name="PointCloudLabel" xml:space="preserve"><value>سحابة نقاط</value></data>
+<data name="OutlineGroupLabel" xml:space="preserve"><value>مجموعة المخططات</value></data>
+<data name="OutlineLabel" xml:space="preserve"><value>مخطط</value></data>
+<data name="RotationLabel" xml:space="preserve"><value>تدوير</value></data>
+<data name="OutlineToPointCloudNode" xml:space="preserve"><value>من المخطط إلى سحابة نقاط</value></data>
+<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>يرتب النقاط على طول المخطط وينشئ سحابة نقاط تحمل موضعًا واتجاهًا (اتجاه المماس للمخطط).</value></data>
+<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>المخطط الذي ستُرتب عليه النقاط.</value></data>
+<data name="SamplingModeLabel" xml:space="preserve"><value>أخذ العينات</value></data>
+<data name="SamplingModeDescription" xml:space="preserve"><value>كيفية ترتيب النقاط: حسب المسافة أو العدد أو باستخدام الرؤوس مباشرةً.</value></data>
+<data name="SamplingSpacing" xml:space="preserve"><value>حسب المسافة</value></data>
+<data name="SamplingCount" xml:space="preserve"><value>حسب العدد</value></data>
+<data name="SamplingVertices" xml:space="preserve"><value>عند الرؤوس</value></data>
+<data name="SpacingLabel" xml:space="preserve"><value>المسافة</value></data>
+<data name="SpacingDescription" xml:space="preserve"><value>المسافة بين النقاط على طول المخطط عند أخذ العينات حسب المسافة.</value></data>
+<data name="PointCountLabel" xml:space="preserve"><value>العدد</value></data>
+<data name="PointCountDescription" xml:space="preserve"><value>عدد النقاط لكل مخطط عند أخذ العينات حسب العدد.</value></data>
+<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>سحابة النقاط المرتبة على طول المخطط. اتجاه كل نقطة هو اتجاه المماس للمخطط.</value></data>
+<data name="PlaceOutlineNode" xml:space="preserve"><value>وضع مخطط على النقاط</value></data>
+<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>يضع مخططًا على كل نقطة في مجموعة هندسية ويُخرج مجموعة مخططات.</value></data>
+<data name="PlacePointsDescription" xml:space="preserve"><value>سحابة النقاط (المجموعة الهندسية) التي ستوضع عليها المخططات.</value></data>
+<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>المخطط الذي يوضع على كل نقطة. يتطابق أصل إحداثياته مع موضع النقطة.</value></data>
+<data name="PlacementModeLabel" xml:space="preserve"><value>طريقة الوضع</value></data>
+<data name="PlacementModeDescription" xml:space="preserve"><value>تحديد ما إذا كان سيُستخدم موضع النقطة فقط أو سيتم أيضًا توريث اتجاهها ومقياسها.</value></data>
+<data name="PlacementFull" xml:space="preserve"><value>الموضع والتدوير والمقياس</value></data>
+<data name="PlacementPositionRotation" xml:space="preserve"><value>الموضع والتدوير</value></data>
+<data name="PlacementPositionOnly" xml:space="preserve"><value>الموضع فقط</value></data>
+<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>مجموعة المخططات الموضوعة على كل نقطة.</value></data>
+<data name="GeometryTransformNode" xml:space="preserve"><value>تطبيق تحويل إحداثيات على المجموعة الهندسية</value></data>
+<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>يطبق تحويل إحداثيات على كل عنصر في مجموعة هندسية. عند توصيل قيم محسوبة من «سياق هندسي» أو «قيمة السياق» بمنافذ التحويل، يمكن تطبيق تحويل مختلف على كل عنصر.</value></data>
+<data name="GeometryTransformInputDescription" xml:space="preserve"><value>المجموعة الهندسية التي سيُطبّق عليها تحويل الإحداثيات.</value></data>
+<data name="TransformSpaceLabel" xml:space="preserve"><value>الفضاء</value></data>
+<data name="TransformSpaceDescription" xml:space="preserve"><value>في فضاء المجموعة، يتم التحويل في نظام إحداثيات المجموعة بأكملها؛ وفي الفضاء المحلي للعنصر، يتم التحويل في نظام إحداثيات العنصر نفسه.</value></data>
+<data name="TransformSpaceGroup" xml:space="preserve"><value>فضاء المجموعة</value></data>
+<data name="TransformSpaceLocal" xml:space="preserve"><value>الفضاء المحلي للعنصر</value></data>
+<data name="TransformMoveXLabel" xml:space="preserve"><value>تحريك X</value></data>
+<data name="TransformMoveXDescription" xml:space="preserve"><value>الإزاحة في اتجاه X. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="TransformMoveYLabel" xml:space="preserve"><value>تحريك Y</value></data>
+<data name="TransformMoveYDescription" xml:space="preserve"><value>الإزاحة في اتجاه Y. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="TransformScaleXLabel" xml:space="preserve"><value>مقياس X</value></data>
+<data name="TransformScaleXDescription" xml:space="preserve"><value>مقياس التكبير في اتجاه X. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="TransformScaleYLabel" xml:space="preserve"><value>مقياس Y</value></data>
+<data name="TransformScaleYDescription" xml:space="preserve"><value>مقياس التكبير في اتجاه Y. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="TransformRotationDescription" xml:space="preserve"><value>زاوية التدوير بالدرجات حول الأصل. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="TransformSkewXLabel" xml:space="preserve"><value>إمالة X</value></data>
+<data name="TransformSkewXDescription" xml:space="preserve"><value>معامل القص في اتجاه X. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="TransformSkewYLabel" xml:space="preserve"><value>إمالة Y</value></data>
+<data name="TransformSkewYDescription" xml:space="preserve"><value>معامل القص في اتجاه Y. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="TransformOriginXLabel" xml:space="preserve"><value>الأصل X</value></data>
+<data name="TransformOriginXDescription" xml:space="preserve"><value>إحداثي X للأصل المستخدم للمقياس والقص والتدوير. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="TransformOriginYLabel" xml:space="preserve"><value>الأصل Y</value></data>
+<data name="TransformOriginYDescription" xml:space="preserve"><value>إحداثي Y للأصل المستخدم للمقياس والقص والتدوير. يمكن تغيير القيمة لكل عنصر.</value></data>
+<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>مجموعة هندسية بعد تحويل الإحداثيات. تبقى من النوع نفسه كالإدخال (سحابة نقاط أو مجموعة مخططات).</value></data>
+<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>تحويل مجموعة المخططات إلى كيان فعلي</value></data>
+<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>يطبق تحويل كل عنصر على مخططه ويدمج جميع المخططات في مخطط واحد.</value></data>
+<data name="RealizeInputDescription" xml:space="preserve"><value>مجموعة المخططات (المجموعة الهندسية) المراد تحويلها إلى كيان فعلي. يتم تجاهل العناصر التي لا تحتوي على مخطط.</value></data>
+<data name="RealizeModeLabel" xml:space="preserve"><value>الدمج</value></data>
+<data name="RealizeModeDescription" xml:space="preserve"><value>تحديد ما إذا كانت المخططات ستُوصل كما هي أو ستُدمج باعتبار التداخل اتحادًا.</value></data>
+<data name="RealizeMerge" xml:space="preserve"><value>توصيل</value></data>
+<data name="RealizeUnion" xml:space="preserve"><value>اتحاد</value></data>
+<data name="RealizeOutputDescription" xml:space="preserve"><value>المخطط المدمج.</value></data>
+<data name="ContextFoundLabel" xml:space="preserve"><value>Encontrado</value></data>
+<data name="ContextFoundDescription" xml:space="preserve"><value>Verdadero cuando se ha establecido el contexto.</value></data>
+<data name="ContextFallbackLabel" xml:space="preserve"><value>Predeterminado</value></data>
+<data name="ContextFallbackDescription" xml:space="preserve"><value>Valor utilizado cuando no se ha establecido el contexto.</value></data>
+<data name="ContextFallbackXLabel" xml:space="preserve"><value>Predeterminado X</value></data>
+<data name="ContextFallbackYLabel" xml:space="preserve"><value>Predeterminado Y</value></data>
+<data name="GeometryContextNode" xml:space="preserve"><value>Contexto de geometría</value></data>
+<data name="GeometryContextNodeDescription" xml:space="preserve"><value>Lee el ID, la posición y otros valores del elemento que establece un nodo Transformar grupo de geometría mientras procesa el elemento. Fuera de ese procesamiento, todos los valores son predeterminados.</value></data>
+<data name="GeometryIdNode" xml:space="preserve"><value>ID de geometría</value></data>
+<data name="GeometryIdNodeDescription" xml:space="preserve"><value>Devuelve el ID del elemento que se está procesando. El valor solo se establece mientras procesa un nodo que trabaja sobre cada elemento de un grupo de geometría, como Aplicar transformación de coordenadas al grupo de geometría; fuera de ese procesamiento es el valor predeterminado.</value></data>
+<data name="GeometryIndexNode" xml:space="preserve"><value>Índice de geometría</value></data>
+<data name="GeometryIndexNodeDescription" xml:space="preserve"><value>Devuelve el orden del elemento que se está procesando, empezando desde 0. El valor solo se establece mientras procesa un nodo que trabaja sobre cada elemento de un grupo de geometría, como Aplicar transformación de coordenadas al grupo de geometría; fuera de ese procesamiento es el valor predeterminado.</value></data>
+<data name="GeometryCountNode" xml:space="preserve"><value>Cantidad de geometrías</value></data>
+<data name="GeometryCountNodeDescription" xml:space="preserve"><value>Devuelve el número de elementos del grupo de geometría que se está procesando. El valor solo se establece mientras procesa un nodo que trabaja sobre cada elemento de un grupo de geometría, como Aplicar transformación de coordenadas al grupo de geometría; fuera de ese procesamiento es el valor predeterminado.</value></data>
+<data name="GeometryPositionNode" xml:space="preserve"><value>Posición de geometría</value></data>
+<data name="GeometryPositionNodeDescription" xml:space="preserve"><value>Devuelve la posición del elemento que se está procesando, en el espacio del grupo antes de la transformación. El valor solo se establece mientras procesa un nodo que trabaja sobre cada elemento de un grupo de geometría, como Aplicar transformación de coordenadas al grupo de geometría; fuera de ese procesamiento es el valor predeterminado.</value></data>
+<data name="GeometryRotationNode" xml:space="preserve"><value>Rotación de geometría</value></data>
+<data name="GeometryRotationNodeDescription" xml:space="preserve"><value>Devuelve la rotación del elemento que se está procesando, en grados antes de la transformación. El valor solo se establece mientras procesa un nodo que trabaja sobre cada elemento de un grupo de geometría, como Aplicar transformación de coordenadas al grupo de geometría; fuera de ese procesamiento es el valor predeterminado.</value></data>
+<data name="GeometryScaleNode" xml:space="preserve"><value>Escala de geometría</value></data>
+<data name="GeometryScaleNodeDescription" xml:space="preserve"><value>Devuelve la escala del elemento que se está procesando, antes de la transformación. El valor solo se establece mientras procesa un nodo que trabaja sobre cada elemento de un grupo de geometría, como Aplicar transformación de coordenadas al grupo de geometría; fuera de ese procesamiento es el valor predeterminado.</value></data>
+<data name="GeometryParameterNode" xml:space="preserve"><value>Parámetro de geometría</value></data>
+<data name="GeometryParameterNodeDescription" xml:space="preserve"><value>Devuelve un valor de 0 a 1 con la posición del elemento que se está procesando en su origen. El valor solo se establece mientras procesa un nodo que trabaja sobre cada elemento de un grupo de geometría, como Aplicar transformación de coordenadas al grupo de geometría; fuera de ese procesamiento es el valor predeterminado.</value></data>
+<data name="GeometryOutlineNode" xml:space="preserve"><value>Contorno de geometría</value></data>
+<data name="GeometryOutlineNodeDescription" xml:space="preserve"><value>Devuelve el contorno del elemento que se está procesando. El valor solo se establece mientras procesa un nodo que trabaja sobre cada elemento de un grupo de geometría, como Aplicar transformación de coordenadas al grupo de geometría; fuera de ese procesamiento es el valor predeterminado.</value></data>
+<data name="GeometryIdLabel" xml:space="preserve"><value>ID de geometría</value></data>
+<data name="GeometryIdDescription" xml:space="preserve"><value>Identificador del elemento. Para puntos creados a partir de un contorno, es el número de orden del punto.</value></data>
+<data name="GeometryIndexLabel" xml:space="preserve"><value>Índice de geometría</value></data>
+<data name="GeometryIndexDescription" xml:space="preserve"><value>Orden del elemento que se está procesando, empezando desde 0.</value></data>
+<data name="GeometryCountLabel" xml:space="preserve"><value>Cantidad de geometrías</value></data>
+<data name="GeometryCountDescription" xml:space="preserve"><value>Número de elementos del grupo de geometría.</value></data>
+<data name="GeometryPositionXLabel" xml:space="preserve"><value>Posición X de geometría</value></data>
+<data name="GeometryPositionXDescription" xml:space="preserve"><value>Posición X del elemento en el espacio del grupo antes de la transformación.</value></data>
+<data name="GeometryPositionYLabel" xml:space="preserve"><value>Posición Y de geometría</value></data>
+<data name="GeometryPositionYDescription" xml:space="preserve"><value>Posición Y del elemento en el espacio del grupo antes de la transformación.</value></data>
+<data name="GeometryRotationDescription" xml:space="preserve"><value>Rotación del elemento en grados antes de la transformación.</value></data>
+<data name="GeometryScaleXLabel" xml:space="preserve"><value>Escala X de geometría</value></data>
+<data name="GeometryScaleXDescription" xml:space="preserve"><value>Escala del elemento en X antes de la transformación.</value></data>
+<data name="GeometryScaleYLabel" xml:space="preserve"><value>Escala Y de geometría</value></data>
+<data name="GeometryScaleYDescription" xml:space="preserve"><value>Escala del elemento en Y antes de la transformación.</value></data>
+<data name="GeometryParameterLabel" xml:space="preserve"><value>Parámetro de geometría</value></data>
+<data name="GeometryParameterDescription" xml:space="preserve"><value>Valor de 0 a 1 que representa la posición del elemento en su origen. Para puntos creados desde un contorno, representa la posición a lo largo del contorno.</value></data>
+<data name="GeometryOutlineOutputDescription" xml:space="preserve"><value>Contorno del elemento que se está procesando (espacio local). Vacío para elementos sin contorno.</value></data>
 </root>
