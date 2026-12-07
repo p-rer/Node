@@ -1000,17 +1000,14 @@ public class ColorToHslNode : NodeLogic
     public Color Input { get => GetInput<Color>(); set => SetInput(value); }
 
     [OutputPort(nameof(TextNode.Hue), nameof(TextNode.HueDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 360, Digits = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float H { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.Saturation), nameof(TextNode.SaturationDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float S { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.HslLightness), nameof(TextNode.HslLightnessDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float L { get => GetOutput<float>(); set => SetOutput(value); }
 
@@ -1061,17 +1058,14 @@ public class ColorToXyzNode : NodeLogic
     public Color Input { get => GetInput<Color>(); set => SetInput(value); }
 
     [OutputPort(nameof(TextNode.XyzX), nameof(TextNode.XyzXDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float X { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.XyzY), nameof(TextNode.XyzYDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float Y { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.XyzZ), nameof(TextNode.XyzZDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1.2, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float Z { get => GetOutput<float>(); set => SetOutput(value); }
 
@@ -1122,17 +1116,14 @@ public class ColorToLchNode : NodeLogic
     public Color Input { get => GetInput<Color>(); set => SetInput(value); }
 
     [OutputPort(nameof(TextNode.LabLightness), nameof(TextNode.LabLightnessDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float L { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.LabChroma), nameof(TextNode.LabChromaDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 150, Digits = 2)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float C { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.LabHue), nameof(TextNode.LabHueDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 360, Digits = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float H { get => GetOutput<float>(); set => SetOutput(value); }
 
@@ -1183,17 +1174,14 @@ public class ColorToLinearRgbNode : NodeLogic
     public Color Input { get => GetInput<Color>(); set => SetInput(value); }
 
     [OutputPort(nameof(TextNode.LinearRed), nameof(TextNode.LinearRedDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float R { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.LinearGreen), nameof(TextNode.LinearGreenDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float G { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.LinearBlue), nameof(TextNode.LinearBlueDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float B { get => GetOutput<float>(); set => SetOutput(value); }
 
@@ -1244,17 +1232,14 @@ public class ColorToDisplayP3Node : NodeLogic
     public Color Input { get => GetInput<Color>(); set => SetInput(value); }
 
     [OutputPort(nameof(TextNode.P3Red), nameof(TextNode.P3RedDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float R { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.P3Green), nameof(TextNode.P3GreenDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float G { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.P3Blue), nameof(TextNode.P3BlueDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float B { get => GetOutput<float>(); set => SetOutput(value); }
 
@@ -1305,17 +1290,14 @@ public class ColorToRec2020Node : NodeLogic
     public Color Input { get => GetInput<Color>(); set => SetInput(value); }
 
     [OutputPort(nameof(TextNode.Rec2020Red), nameof(TextNode.Rec2020RedDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float R { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.Rec2020Green), nameof(TextNode.Rec2020GreenDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float G { get => GetOutput<float>(); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.Rec2020Blue), nameof(TextNode.Rec2020BlueDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float B { get => GetOutput<float>(); set => SetOutput(value); }
 
