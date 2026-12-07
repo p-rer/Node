@@ -208,6 +208,77 @@ internal static class ColorConversionUtility
         var s = v < 1e-9 ? 0 : 1 - w / v;
         return HsvToRgb(h, s, v);
     }
+    public static (double H, double S, double L) RgbToHsl(double r, double g, double b)
+    {
+        var max = Math.Max(r, Math.Max(g, b)); var min = Math.Min(r, Math.Min(g, b)); var delta = max - min; var l = (max + min) / 2;
+        if (delta < 1e-9) return (0, 0, l);
+        var s = delta / (1 - Math.Abs(2 * l - 1));
+        var h = max == r ? 60 * (((g - b) / delta % 6 + 6) % 6) : max == g ? 60 * ((b - r) / delta + 2) : 60 * ((r - g) / delta + 4);
+        return (h, s, l);
+    }
+    public static (double R, double G, double B) HslToRgb(double h, double s, double l)
+    {
+        h = (h % 360 + 360) % 360; var c = (1 - Math.Abs(2 * l - 1)) * s; var x = c * (1 - Math.Abs(h / 60 % 2 - 1)); var m = l - c / 2;
+        var (r, g, b) = h switch { < 60 => (c, x, 0.0), < 120 => (x, c, 0.0), < 180 => (0.0, c, x), < 240 => (0.0, x, c), < 300 => (x, 0.0, c), _ => (c, 0.0, x) };
+        return (r + m, g + m, b + m);
+    }
+    public static (double X, double Y, double Z) RgbToXyz(double r, double g, double b)
+    {
+        var rl = SrgbToLinear(r); var gl = SrgbToLinear(g); var bl = SrgbToLinear(b);
+        return (0.4124564 * rl + 0.3575761 * gl + 0.1804375 * bl, 0.2126729 * rl + 0.7151522 * gl + 0.0721750 * bl, 0.0193339 * rl + 0.1191920 * gl + 0.9503041 * bl);
+    }
+    public static (double R, double G, double B) XyzToRgb(double x, double y, double z)
+    {
+        var rl = 3.2404542 * x - 1.5371385 * y - 0.4985314 * z; var gl = -0.9692660 * x + 1.8760108 * y + 0.0415560 * z; var bl = 0.0556434 * x - 0.2040259 * y + 1.0572252 * z;
+        return (LinearToSrgb(Clamp01(rl)), LinearToSrgb(Clamp01(gl)), LinearToSrgb(Clamp01(bl)));
+    }
+    public static (double L, double C, double H) RgbToLch(double r, double g, double b)
+    {
+        var (l, a, bb) = RgbToLab(r, g, b); var c = Math.Sqrt(a * a + bb * bb); var h = Math.Atan2(bb, a) * 180 / Math.PI; if (h < 0) h += 360; return (l, c, h);
+    }
+    public static (double R, double G, double B) LchToRgb(double l, double c, double h)
+    {
+        var hr = h * Math.PI / 180; return LabToRgb(l, c * Math.Cos(hr), c * Math.Sin(hr));
+    }
+    private static (double X, double Y, double Z) P3ToXyz(double r, double g, double b)
+    {
+        var rl = SrgbToLinear(r); var gl = SrgbToLinear(g); var bl = SrgbToLinear(b);
+        return (0.4865709486482162 * rl + 0.2656676931690931 * gl + 0.1982172852343625 * bl, 0.2289745640697488 * rl + 0.6917385218365064 * gl + 0.0792869140937450 * bl, 0.0000000000000000 * rl + 0.0451133818589026 * gl + 1.0439443689009760 * bl);
+    }
+    public static (double R, double G, double B) RgbToDisplayP3(double r, double g, double b)
+    {
+        var (x, y, z) = RgbToXyz(r, g, b); var rl = 2.493496911941425 * x - 0.931383617919124 * y - 0.402710784450717 * z; var gl = -0.829488969561575 * x + 1.762664060318346 * y + 0.023624685841944 * z; var bl = 0.035845830243784 * x - 0.076172389268041 * y + 0.956884524007687 * z;
+        return (LinearToSrgb(rl), LinearToSrgb(gl), LinearToSrgb(bl));
+    }
+    public static (double R, double G, double B) DisplayP3ToRgb(double r, double g, double b)
+    {
+        var (x, y, z) = P3ToXyz(r, g, b); return XyzToRgb(x, y, z);
+    }
+    private static double Rec2020ToLinear(double c)
+    {
+        const double alpha = 1.09929682680944, beta = 0.018053968510807; return c < beta * 4.5 ? c / 4.5 : Math.Pow((c + alpha - 1) / alpha, 1 / 0.45);
+    }
+    private static double LinearToRec2020(double c)
+    {
+        const double alpha = 1.09929682680944, beta = 0.018053968510807; return c < beta ? 4.5 * c : alpha * Math.Pow(c, 0.45) - (alpha - 1);
+    }
+    private static (double X, double Y, double Z) Rec2020ToXyz(double r, double g, double b)
+    {
+        var rl = Rec2020ToLinear(r); var gl = Rec2020ToLinear(g); var bl = Rec2020ToLinear(b);
+        return (0.6369580483012914 * rl + 0.1446169035862083 * gl + 0.1688809751641721 * bl, 0.2627002120112671 * rl + 0.6779980715188708 * gl + 0.0593017164698619 * bl, 0.0000000000000000 * rl + 0.0280726930490874 * gl + 1.0609850577107910 * bl);
+    }
+    public static (double R, double G, double B) RgbToRec2020(double r, double g, double b)
+    {
+        var (x, y, z) = RgbToXyz(r, g, b); var rl = 1.716651187971268 * x - 0.355670783776392 * y - 0.253366281373660 * z; var gl = -0.666684351832489 * x + 1.616481236634939 * y + 0.015768545813911 * z; var bl = 0.017639857445311 * x - 0.042770613257809 * y + 0.942103121235474 * z;
+        return (LinearToRec2020(rl), LinearToRec2020(gl), LinearToRec2020(bl));
+    }
+    public static (double R, double G, double B) Rec2020ToRgb(double r, double g, double b)
+    {
+        var (x, y, z) = Rec2020ToXyz(r, g, b); return XyzToRgb(x, y, z);
+    }
+    public static (double R, double G, double B) LinearRgbToRgb(double r, double g, double b) => (LinearToSrgb(r), LinearToSrgb(g), LinearToSrgb(b));
+    public static (double R, double G, double B) RgbToLinearRgb(double r, double g, double b) => (SrgbToLinear(r), SrgbToLinear(g), SrgbToLinear(b));
+
 }
 
 [Node(typeof(ColorCategory), nameof(TextNode.RGBToColorNode), nameof(TextNode.RGBToColorNodeDescription),
@@ -887,6 +958,371 @@ public class ColorToHWBNode : NodeLogic
         H = (float)h;
         W = (float)(w * 100);
         Bk = (float)(bk * 100);
+        return Task.CompletedTask;
+    }
+}
+[Node(typeof(ColorCategory), nameof(TextNode.HslToColorNode), nameof(TextNode.HslToColorNodeDescription), typeof(TextNode))]
+public class HslToColorNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.Hue), nameof(TextNode.HueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 360, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float H { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.Saturation), nameof(TextNode.SaturationDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float S { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.HslLightness), nameof(TextNode.HslLightnessDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float L { get => GetInput<float>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (r, g, b) = ColorConversionUtility.HslToRgb(H, S / 100.0, L / 100.0);
+        Result = Color.FromRgb(ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g), ColorConversionUtility.ToByte(b));
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.ColorToHslNode), nameof(TextNode.ColorToHslNodeDescription), typeof(TextNode))]
+public class ColorToHslNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [ColorPortControl(DefaultColor = "#FFFFFFFF")]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.Hue), nameof(TextNode.HueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 360, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float H { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.Saturation), nameof(TextNode.SaturationDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float S { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.HslLightness), nameof(TextNode.HslLightnessDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float L { get => GetOutput<float>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (a, b, c) = ColorConversionUtility.RgbToHsl(Input.R / 255.0, Input.G / 255.0, Input.B / 255.0);
+        H = (float)a; S = (float)(b * 100); L = (float)(c * 100);
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.XyzToColorNode), nameof(TextNode.XyzToColorNodeDescription), typeof(TextNode))]
+public class XyzToColorNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.XyzX), nameof(TextNode.XyzXDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float X { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.XyzY), nameof(TextNode.XyzYDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float Y { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.XyzZ), nameof(TextNode.XyzZDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1.2, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float Z { get => GetInput<float>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (r, g, b) = ColorConversionUtility.XyzToRgb(X, Y, Z);
+        Result = Color.FromRgb(ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g), ColorConversionUtility.ToByte(b));
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.ColorToXyzNode), nameof(TextNode.ColorToXyzNodeDescription), typeof(TextNode))]
+public class ColorToXyzNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [ColorPortControl(DefaultColor = "#FFFFFFFF")]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.XyzX), nameof(TextNode.XyzXDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float X { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.XyzY), nameof(TextNode.XyzYDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float Y { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.XyzZ), nameof(TextNode.XyzZDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1.2, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float Z { get => GetOutput<float>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (a, b, c) = ColorConversionUtility.RgbToXyz(Input.R / 255.0, Input.G / 255.0, Input.B / 255.0);
+        X = (float)a; Y = (float)b; Z = (float)c;
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.LchToColorNode), nameof(TextNode.LchToColorNodeDescription), typeof(TextNode))]
+public class LchToColorNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.LabLightness), nameof(TextNode.LabLightnessDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float L { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.LabChroma), nameof(TextNode.LabChromaDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 150, Digits = 2)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float C { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.LabHue), nameof(TextNode.LabHueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 360, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float H { get => GetInput<float>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (r, g, b) = ColorConversionUtility.LchToRgb(L, C, H);
+        Result = Color.FromRgb(ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g), ColorConversionUtility.ToByte(b));
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.ColorToLchNode), nameof(TextNode.ColorToLchNodeDescription), typeof(TextNode))]
+public class ColorToLchNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [ColorPortControl(DefaultColor = "#FFFFFFFF")]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.LabLightness), nameof(TextNode.LabLightnessDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 100, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float L { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.LabChroma), nameof(TextNode.LabChromaDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 150, Digits = 2)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float C { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.LabHue), nameof(TextNode.LabHueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 360, Digits = 1)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float H { get => GetOutput<float>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (a, b, c) = ColorConversionUtility.RgbToLch(Input.R / 255.0, Input.G / 255.0, Input.B / 255.0);
+        L = (float)a; C = (float)b; H = (float)c;
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.LinearRgbToColorNode), nameof(TextNode.LinearRgbToColorNodeDescription), typeof(TextNode))]
+public class LinearRgbToColorNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.LinearRed), nameof(TextNode.LinearRedDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float R { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.LinearGreen), nameof(TextNode.LinearGreenDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float G { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.LinearBlue), nameof(TextNode.LinearBlueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float B { get => GetInput<float>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (r, g, b) = ColorConversionUtility.LinearRgbToRgb(R, G, B);
+        Result = Color.FromRgb(ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g), ColorConversionUtility.ToByte(b));
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.ColorToLinearRgbNode), nameof(TextNode.ColorToLinearRgbNodeDescription), typeof(TextNode))]
+public class ColorToLinearRgbNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [ColorPortControl(DefaultColor = "#FFFFFFFF")]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.LinearRed), nameof(TextNode.LinearRedDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float R { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.LinearGreen), nameof(TextNode.LinearGreenDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float G { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.LinearBlue), nameof(TextNode.LinearBlueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float B { get => GetOutput<float>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (a, b, c) = ColorConversionUtility.RgbToLinearRgb(Input.R / 255.0, Input.G / 255.0, Input.B / 255.0);
+        R = (float)a; G = (float)b; B = (float)c;
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.DisplayP3ToColorNode), nameof(TextNode.DisplayP3ToColorNodeDescription), typeof(TextNode))]
+public class DisplayP3ToColorNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.P3Red), nameof(TextNode.P3RedDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float R { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.P3Green), nameof(TextNode.P3GreenDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float G { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.P3Blue), nameof(TextNode.P3BlueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float B { get => GetInput<float>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (r, g, b) = ColorConversionUtility.DisplayP3ToRgb(R, G, B);
+        Result = Color.FromRgb(ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g), ColorConversionUtility.ToByte(b));
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.ColorToDisplayP3Node), nameof(TextNode.ColorToDisplayP3NodeDescription), typeof(TextNode))]
+public class ColorToDisplayP3Node : NodeLogic
+{
+    [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [ColorPortControl(DefaultColor = "#FFFFFFFF")]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.P3Red), nameof(TextNode.P3RedDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float R { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.P3Green), nameof(TextNode.P3GreenDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float G { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.P3Blue), nameof(TextNode.P3BlueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float B { get => GetOutput<float>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (a, b, c) = ColorConversionUtility.RgbToDisplayP3(Input.R / 255.0, Input.G / 255.0, Input.B / 255.0);
+        R = (float)a; G = (float)b; B = (float)c;
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.Rec2020ToColorNode), nameof(TextNode.Rec2020ToColorNodeDescription), typeof(TextNode))]
+public class Rec2020ToColorNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.Rec2020Red), nameof(TextNode.Rec2020RedDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float R { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.Rec2020Green), nameof(TextNode.Rec2020GreenDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float G { get => GetInput<float>(); set => SetInput(value); }
+
+    [InputPort(nameof(TextNode.Rec2020Blue), nameof(TextNode.Rec2020BlueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float B { get => GetInput<float>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (r, g, b) = ColorConversionUtility.Rec2020ToRgb(R, G, B);
+        Result = Color.FromRgb(ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g), ColorConversionUtility.ToByte(b));
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(ColorCategory), nameof(TextNode.ColorToRec2020Node), nameof(TextNode.ColorToRec2020NodeDescription), typeof(TextNode))]
+public class ColorToRec2020Node : NodeLogic
+{
+    [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
+    [ColorPortControl(DefaultColor = "#FFFFFFFF")]
+    [PortColorSetting(nameof(Colors.Gold))]
+    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+
+    [OutputPort(nameof(TextNode.Rec2020Red), nameof(TextNode.Rec2020RedDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float R { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.Rec2020Green), nameof(TextNode.Rec2020GreenDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float G { get => GetOutput<float>(); set => SetOutput(value); }
+
+    [OutputPort(nameof(TextNode.Rec2020Blue), nameof(TextNode.Rec2020BlueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = 0, Max = 1, Digits = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float B { get => GetOutput<float>(); set => SetOutput(value); }
+
+    protected override Task Calculate()
+    {
+        var (a, b, c) = ColorConversionUtility.RgbToRec2020(Input.R / 255.0, Input.G / 255.0, Input.B / 255.0);
+        R = (float)a; G = (float)b; B = (float)c;
         return Task.CompletedTask;
     }
 }
