@@ -1036,7 +1036,7 @@ public class XyzToColorNode : NodeLogic
     public float Y { get => GetInput<float>(); set => SetInput(value); }
 
     [InputPort(nameof(TextNode.XyzZ), nameof(TextNode.XyzZDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 1.2, Digits = 3)]
+    [NumberPortControl(Min = 0, Max = 1.2f, Digits = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float Z { get => GetInput<float>(); set => SetInput(value); }
 
