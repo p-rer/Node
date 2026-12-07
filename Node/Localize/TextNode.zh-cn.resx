@@ -635,6 +635,50 @@
 <data name="ZeroFormatDescription" xml:space="preserve"><value>显示小于1的小数时是否显示整数部分的0。</value></data>
 <data name="ZeroFormatInclude" xml:space="preserve"><value>显示0</value></data>
 <data name="ZeroFormatOmit" xml:space="preserve"><value>省略0</value></data>
+<data name="TextStyleMapLabel" xml:space="preserve"><value>Unicode 文本样式映射</value></data>
+<data name="TextStyleMapDescription" xml:space="preserve"><value>根据 Unicode 码位范围选择文字样式。</value></data>
+<data name="TextWritingDirectionLabel" xml:space="preserve"><value>文本方向</value></data>
+<data name="TextWritingDirectionDescription" xml:space="preserve"><value>将文本水平或垂直排列。</value></data>
+<data name="TextDirectionHorizontal" xml:space="preserve"><value>横排</value></data>
+<data name="TextDirectionVertical" xml:space="preserve"><value>竖排</value></data>
+<data name="TextStyleDefaultLabel" xml:space="preserve"><value>默认文本样式</value></data>
+<data name="TextStyleDefaultDescription" xml:space="preserve"><value>应用于不属于任何 Unicode 范围的字符的样式。</value></data>
+<data name="TextStyleMapOutputLabel" xml:space="preserve"><value>Unicode 文本样式映射</value></data>
+<data name="TextStyleMapOutputDescription" xml:space="preserve"><value>按 Unicode 码位范围分组的文本样式。</value></data>
+<data name="UnicodeTextStyleNode" xml:space="preserve"><value>Unicode 文本样式</value></data>
+<data name="UnicodeTextStyleNodeDescription" xml:space="preserve"><value>为每个 Unicode 码位范围指定文本样式和垂直于文本方向的偏移量。</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode 范围样式</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode 范围样式</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode 范围样式</value></data>
+<data name="TextStyleLabel" xml:space="preserve"><value>样式覆盖</value></data>
+<data name="TextStyleDescription" xml:space="preserve"><value>指定每个 Unicode 范围的文字样式。仅应用于与范围匹配的字符。</value></data>
+<data name="TextFontWeightDescription" xml:space="preserve"><value>指定字体粗细。</value></data>
+<data name="TextScaleLabel" xml:space="preserve"><value>文字方向缩放</value></data>
+<data name="TextScaleDescription" xml:space="preserve"><value>沿文字书写方向应用的缩放倍率。</value></data>
+<data name="TextSkewLabel" xml:space="preserve"><value>倾斜</value></data>
+<data name="TextSkewDescription" xml:space="preserve"><value>沿水平方向倾斜文字。</value></data>
+<data name="TextSlantLabel" xml:space="preserve"><value>倾斜</value></data>
+<data name="TextSlantUpright" xml:space="preserve"><value>正体</value></data>
+<data name="TextSlantItalic" xml:space="preserve"><value>斜体</value></data>
+<data name="TextSlantOblique" xml:space="preserve"><value>伪斜体</value></data>
+<data name="PartOfSpeechTextStyleNode" xml:space="preserve"><value>词性文字样式</value></data>
+<data name="PartOfSpeechTextStyleNodeDescription" xml:space="preserve"><value>使用形态分析将文本切分为单词并为不同词性应用不同文字样式。未指定的词性使用文本节点的基本样式。</value></data>
+<data name="PartOfSpeechTextStyleMapOutputLabel" xml:space="preserve"><value>词性文字样式映射</value></data>
+<data name="PartOfSpeechTextStyleMapOutputDescription" xml:space="preserve"><value>按词性保存文字样式并根据完整文本解析每个字符适用样式的值。</value></data>
+<data name="NounStyleLabel" xml:space="preserve"><value>名词</value></data>
+<data name="VerbStyleLabel" xml:space="preserve"><value>动词</value></data>
+<data name="AdjectiveStyleLabel" xml:space="preserve"><value>形容词</value></data>
+<data name="AdverbStyleLabel" xml:space="preserve"><value>副词</value></data>
+<data name="ParticleStyleLabel" xml:space="preserve"><value>助词</value></data>
+<data name="AuxiliaryVerbStyleLabel" xml:space="preserve"><value>助动词</value></data>
+<data name="ConjunctionStyleLabel" xml:space="preserve"><value>连词</value></data>
+<data name="InterjectionStyleLabel" xml:space="preserve"><value>感叹词</value></data>
+<data name="AdnominalStyleLabel" xml:space="preserve"><value>连体词</value></data>
+<data name="PrefixStyleLabel" xml:space="preserve"><value>前缀</value></data>
+<data name="SuffixStyleLabel" xml:space="preserve"><value>后缀</value></data>
+<data name="SymbolStyleLabel" xml:space="preserve"><value>符号</value></data>
+<data name="FillerStyleLabel" xml:space="preserve"><value>语气词</value></data>
+<data name="OtherStyleLabel" xml:space="preserve"><value>其他</value></data>
 <data name="VectorCategoryName" xml:space="preserve"><value>Vector</value></data>
 <data name="LogicCategoryName" xml:space="preserve"><value>Logic</value></data>
 <data name="NoiseCategoryName" xml:space="preserve"><value>Noise &amp; Wave</value></data>

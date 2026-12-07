@@ -635,6 +635,50 @@
 <data name="ZeroFormatDescription" xml:space="preserve"><value>ما إذا كان سيتم عرض الصفر البادئ عند عرض قيمة عشرية أقل من 1.</value></data>
 <data name="ZeroFormatInclude" xml:space="preserve"><value>إظهار الصفر</value></data>
 <data name="ZeroFormatOmit" xml:space="preserve"><value>حذف الصفر</value></data>
+<data name="TextStyleMapLabel" xml:space="preserve"><value>خريطة أنماط النصوص لـ Unicode</value></data>
+<data name="TextStyleMapDescription" xml:space="preserve"><value>أنماط النص المحددة وفقًا لنطاق نقاط ترميز Unicode.</value></data>
+<data name="TextWritingDirectionLabel" xml:space="preserve"><value>اتجاه النص</value></data>
+<data name="TextWritingDirectionDescription" xml:space="preserve"><value>يعرض النص أفقيًا أو عموديًا.</value></data>
+<data name="TextDirectionHorizontal" xml:space="preserve"><value>أفقي</value></data>
+<data name="TextDirectionVertical" xml:space="preserve"><value>عمودي</value></data>
+<data name="TextStyleDefaultLabel" xml:space="preserve"><value>نمط النص الافتراضي</value></data>
+<data name="TextStyleDefaultDescription" xml:space="preserve"><value>النمط المطبق على الأحرف التي لا تقع ضمن أي نطاق من نطاقات Unicode.</value></data>
+<data name="TextStyleMapOutputLabel" xml:space="preserve"><value>خريطة أنماط النصوص لـ Unicode</value></data>
+<data name="TextStyleMapOutputDescription" xml:space="preserve"><value>أنماط النص المجمّعة حسب نطاق نقاط ترميز Unicode.</value></data>
+<data name="UnicodeTextStyleNode" xml:space="preserve"><value>نمط نص Unicode</value></data>
+<data name="UnicodeTextStyleNodeDescription" xml:space="preserve"><value>يحدد أنماط النص والإزاحات العمودية على اتجاه النص لكل نطاق من نقاط ترميز Unicode.</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>نمط نطاق Unicode</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>أنماط نطاقات Unicode</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>نمط نطاق Unicode</value></data>
+<data name="TextStyleLabel" xml:space="preserve"><value>تجاوز النمط</value></data>
+<data name="TextStyleDescription" xml:space="preserve"><value>يحدد أنماط النص لكل نطاق Unicode. يُطبّق فقط على الأحرف المطابقة للنطاق.</value></data>
+<data name="TextFontWeightDescription" xml:space="preserve"><value>يحدد سماكة الخط.</value></data>
+<data name="TextScaleLabel" xml:space="preserve"><value>مقياس اتجاه النص</value></data>
+<data name="TextScaleDescription" xml:space="preserve"><value>المقياس المطبق على اتجاه كتابة النص.</value></data>
+<data name="TextSkewLabel" xml:space="preserve"><value>إمالة</value></data>
+<data name="TextSkewDescription" xml:space="preserve"><value>يميل النص أفقيًا.</value></data>
+<data name="TextSlantLabel" xml:space="preserve"><value>ميل</value></data>
+<data name="TextSlantUpright" xml:space="preserve"><value>مستقيم</value></data>
+<data name="TextSlantItalic" xml:space="preserve"><value>مائل</value></data>
+<data name="TextSlantOblique" xml:space="preserve"><value>مائل</value></data>
+<data name="PartOfSpeechTextStyleNode" xml:space="preserve"><value>نمط النص حسب نوع الكلمة</value></data>
+<data name="PartOfSpeechTextStyleNodeDescription" xml:space="preserve"><value>يقسم النص إلى كلمات باستخدام التحليل الصرفي ويطبق نمط نص مختلفًا لكل فئة نحوية. تستخدم الفئات غير المحددة النمط الأساسي لعقدة النص.</value></data>
+<data name="PartOfSpeechTextStyleMapOutputLabel" xml:space="preserve"><value>خريطة أنماط النص حسب الفئة النحوية</value></data>
+<data name="PartOfSpeechTextStyleMapOutputDescription" xml:space="preserve"><value>يخزن أنماط النص حسب الفئة النحوية ويحدد النمط المطبق على كل حرف في النص الكامل.</value></data>
+<data name="NounStyleLabel" xml:space="preserve"><value>اسم</value></data>
+<data name="VerbStyleLabel" xml:space="preserve"><value>فعل</value></data>
+<data name="AdjectiveStyleLabel" xml:space="preserve"><value>صفة</value></data>
+<data name="AdverbStyleLabel" xml:space="preserve"><value>ظرف</value></data>
+<data name="ParticleStyleLabel" xml:space="preserve"><value>أداة</value></data>
+<data name="AuxiliaryVerbStyleLabel" xml:space="preserve"><value>فعل مساعد</value></data>
+<data name="ConjunctionStyleLabel" xml:space="preserve"><value>حرف عطف</value></data>
+<data name="InterjectionStyleLabel" xml:space="preserve"><value>أداة تعجب</value></data>
+<data name="AdnominalStyleLabel" xml:space="preserve"><value>اسم وصفي</value></data>
+<data name="PrefixStyleLabel" xml:space="preserve"><value>بادئة</value></data>
+<data name="SuffixStyleLabel" xml:space="preserve"><value>لاحقة</value></data>
+<data name="SymbolStyleLabel" xml:space="preserve"><value>رمز</value></data>
+<data name="FillerStyleLabel" xml:space="preserve"><value>كلمة حشو</value></data>
+<data name="OtherStyleLabel" xml:space="preserve"><value>أخرى</value></data>
 <data name="VectorCategoryName" xml:space="preserve"><value>Vector</value></data>
 <data name="LogicCategoryName" xml:space="preserve"><value>Logic</value></data>
 <data name="NoiseCategoryName" xml:space="preserve"><value>Noise &amp; Wave</value></data>

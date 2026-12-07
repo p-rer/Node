@@ -635,6 +635,50 @@
 <data name="ZeroFormatDescription" xml:space="preserve"><value>Whether to display the leading zero when displaying a fractional value less than 1.</value></data>
 <data name="ZeroFormatInclude" xml:space="preserve"><value>Include Zero</value></data>
 <data name="ZeroFormatOmit" xml:space="preserve"><value>Omit Zero</value></data>
+<data name="TextStyleMapLabel" xml:space="preserve"><value>Unicode Text Style Map</value></data>
+<data name="TextStyleMapDescription" xml:space="preserve"><value>Text styles selected by Unicode code-point range.</value></data>
+<data name="TextWritingDirectionLabel" xml:space="preserve"><value>Text Direction</value></data>
+<data name="TextWritingDirectionDescription" xml:space="preserve"><value>Places the text horizontally or vertically.</value></data>
+<data name="TextDirectionHorizontal" xml:space="preserve"><value>Horizontal</value></data>
+<data name="TextDirectionVertical" xml:space="preserve"><value>Vertical</value></data>
+<data name="TextStyleDefaultLabel" xml:space="preserve"><value>Default Text Style</value></data>
+<data name="TextStyleDefaultDescription" xml:space="preserve"><value>Style applied to characters outside all Unicode ranges.</value></data>
+<data name="TextStyleMapOutputLabel" xml:space="preserve"><value>Unicode Text Style Map</value></data>
+<data name="TextStyleMapOutputDescription" xml:space="preserve"><value>Text styles grouped by Unicode code-point range.</value></data>
+<data name="UnicodeTextStyleNode" xml:space="preserve"><value>Unicode Text Style</value></data>
+<data name="UnicodeTextStyleNodeDescription" xml:space="preserve"><value>Specifies text styles and offsets perpendicular to the text direction for each Unicode code-point range.</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode Range Styles</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="TextStyleLabel" xml:space="preserve"><value>Style Override</value></data>
+<data name="TextStyleDescription" xml:space="preserve"><value>Specifies text styles for each Unicode range. Applies only to characters matching a range.</value></data>
+<data name="TextFontWeightDescription" xml:space="preserve"><value>Specifies the font weight.</value></data>
+<data name="TextScaleLabel" xml:space="preserve"><value>Writing Direction Scale</value></data>
+<data name="TextScaleDescription" xml:space="preserve"><value>Scale applied along the text writing direction.</value></data>
+<data name="TextSkewLabel" xml:space="preserve"><value>Skew</value></data>
+<data name="TextSkewDescription" xml:space="preserve"><value>Skews the text horizontally.</value></data>
+<data name="TextSlantLabel" xml:space="preserve"><value>Slant</value></data>
+<data name="TextSlantUpright" xml:space="preserve"><value>Upright</value></data>
+<data name="TextSlantItalic" xml:space="preserve"><value>Italic</value></data>
+<data name="TextSlantOblique" xml:space="preserve"><value>Oblique</value></data>
+<data name="PartOfSpeechTextStyleNode" xml:space="preserve"><value>Part-of-Speech Text Style</value></data>
+<data name="PartOfSpeechTextStyleNodeDescription" xml:space="preserve"><value>Segments text into words using morphological analysis and applies a different text style to each part of speech. Unspecified categories use the base style from the text node.</value></data>
+<data name="PartOfSpeechTextStyleMapOutputLabel" xml:space="preserve"><value>Part-of-Speech Text Style Map</value></data>
+<data name="PartOfSpeechTextStyleMapOutputDescription" xml:space="preserve"><value>Stores text styles by part of speech and resolves the applicable style for each character in the complete text.</value></data>
+<data name="NounStyleLabel" xml:space="preserve"><value>Noun</value></data>
+<data name="VerbStyleLabel" xml:space="preserve"><value>Verb</value></data>
+<data name="AdjectiveStyleLabel" xml:space="preserve"><value>Adjective</value></data>
+<data name="AdverbStyleLabel" xml:space="preserve"><value>Adverb</value></data>
+<data name="ParticleStyleLabel" xml:space="preserve"><value>Particle</value></data>
+<data name="AuxiliaryVerbStyleLabel" xml:space="preserve"><value>Auxiliary Verb</value></data>
+<data name="ConjunctionStyleLabel" xml:space="preserve"><value>Conjunction</value></data>
+<data name="InterjectionStyleLabel" xml:space="preserve"><value>Interjection</value></data>
+<data name="AdnominalStyleLabel" xml:space="preserve"><value>Adnominal</value></data>
+<data name="PrefixStyleLabel" xml:space="preserve"><value>Prefix</value></data>
+<data name="SuffixStyleLabel" xml:space="preserve"><value>Suffix</value></data>
+<data name="SymbolStyleLabel" xml:space="preserve"><value>Symbol</value></data>
+<data name="FillerStyleLabel" xml:space="preserve"><value>Filler</value></data>
+<data name="OtherStyleLabel" xml:space="preserve"><value>Other</value></data>
 <data name="VectorCategoryName" xml:space="preserve"><value>Vector</value></data>
 <data name="LogicCategoryName" xml:space="preserve"><value>Logic</value></data>
 <data name="NoiseCategoryName" xml:space="preserve"><value>Noise &amp; Wave</value></data>

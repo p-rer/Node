@@ -441,6 +441,24 @@ public class TextOutlineNode : NodeLogic
         set => SetInput(value);
     }
 
+    [InputPort(nameof(TextNode.TextStyleLabel), nameof(TextNode.TextStyleDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.DarkSlateGray))]
+    public TextStyleMap? StyleOverride
+    {
+        get => GetInput<TextStyleMap>();
+        set => SetInput(value);
+    }
+
+    [InputPort(nameof(TextNode.TextWritingDirectionLabel), nameof(TextNode.TextWritingDirectionDescription),
+        typeof(TextNode))]
+    [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(TextWritingDirection))]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public TextWritingDirection WritingDirection
+    {
+        get => GetInput<TextWritingDirection>();
+        set => SetInput(value);
+    }
+
     [InputPort(nameof(TextNode.TextOriginXLabel), nameof(TextNode.TextOriginXDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
@@ -489,17 +507,35 @@ public class TextOutlineNode : NodeLogic
 
     protected override Task Calculate()
     {
-        var weight = Bold ? SKFontStyleWeight.Bold : SKFontStyleWeight.Normal;
-        var slant = Italic ? SKFontStyleSlant.Italic : SKFontStyleSlant.Upright;
+        var baseStyle = new TextStyle
+        {
+            FontFamily = FontFamily,
+            Size = Math.Max(1f, Size),
+            Weight = Bold ? 700 : 400,
+            Slant = Italic ? TextFontSlant.Italic : TextFontSlant.Upright
+        };
+
+        var styleOverride = StyleOverride;
+        var weight = (SKFontStyleWeight)Math.Clamp(baseStyle.Weight, 1, 1000);
+        var slant = baseStyle.Slant switch
+        {
+            TextFontSlant.Italic => SKFontStyleSlant.Italic,
+            TextFontSlant.Oblique => SKFontStyleSlant.Oblique,
+            _ => SKFontStyleSlant.Upright
+        };
 
         using var typeface = SKTypeface.FromFamilyName(
-            string.IsNullOrWhiteSpace(FontFamily) ? null : FontFamily,
+            string.IsNullOrWhiteSpace(baseStyle.FontFamily) ? null : baseStyle.FontFamily,
             weight, SKFontStyleWidth.Normal, slant);
-        using var font = new SKFont(typeface, Math.Max(1f, Size));
+        using var font = new SKFont(typeface, baseStyle.Size);
+        font.ScaleX = Math.Max(0.01f, baseStyle.Scale);
+        font.SkewX = baseStyle.SkewX;
 
-        var path = font.GetTextPath(Text, new SKPoint(0f, 0f));
+        var path = WritingDirection == TextWritingDirection.Horizontal
+            ? BuildHorizontalPath(font, baseStyle, Text, styleOverride)
+            : BuildVerticalPath(baseStyle, Text, styleOverride);
+
         var bounds = path.Bounds;
-
         var horizontalRatio = Math.Clamp((HorizontalOffset + 1f) / 2f, 0f, 1f);
         var verticalRatio = Math.Clamp((VerticalOffset + 1f) / 2f, 0f, 1f);
         var anchorX = bounds.Left + (bounds.Right - bounds.Left) * horizontalRatio;
@@ -512,6 +548,88 @@ public class TextOutlineNode : NodeLogic
         Output = new OutlineWrapper { Path = _path };
 
         return Task.CompletedTask;
+    }
+
+    private static SKPath BuildHorizontalPath(
+        SKFont fallbackFont, TextStyle baseStyle, string text, TextStyleMap? map)
+    {
+        if (map == null || !map.HasRules)
+            return fallbackFont.GetTextPath(text, new SKPoint(0, 0));
+
+        var result = new SKPath();
+        var x = 0f;
+
+        foreach (var styledCharacter in map.ResolveText(text, baseStyle))
+        {
+            var style = styledCharacter.Style;
+            var glyphText = styledCharacter.Character.ToString();
+
+            using var tf = SKTypeface.FromFamilyName(
+                string.IsNullOrWhiteSpace(style.FontFamily) ? null : style.FontFamily,
+                (SKFontStyleWeight)Math.Clamp(style.Weight, 1, 1000), SKFontStyleWidth.Normal,
+                style.Slant == TextFontSlant.Italic ? SKFontStyleSlant.Italic :
+                style.Slant == TextFontSlant.Oblique ? SKFontStyleSlant.Oblique : SKFontStyleSlant.Upright);
+
+            using var font = new SKFont(tf, Math.Max(1f, style.Size));
+            font.ScaleX = Math.Max(0.01f, style.Scale);
+            font.SkewX = style.SkewX;
+
+            using var glyph = font.GetTextPath(glyphText, new SKPoint(x, styledCharacter.Offset));
+            result.AddPath(glyph);
+            x += font.MeasureText(glyphText);
+        }
+
+        return result;
+    }
+
+    private static SKPath BuildVerticalPath(TextStyle baseStyle, string text, TextStyleMap? map)
+    {
+        var result = new SKPath();
+        var y = 0f;
+        var styledCharacters = map != null && map.HasRules
+            ? map.ResolveText(text, baseStyle)
+            : text.EnumerateRunes().Select(rune => new StyledTextCharacter(rune, baseStyle, 0f));
+
+        foreach (var styledCharacter in styledCharacters)
+        {
+            var rune = styledCharacter.Character;
+            var style = styledCharacter.Style;
+
+            using var tf = SKTypeface.FromFamilyName(
+                string.IsNullOrWhiteSpace(style.FontFamily) ? null : style.FontFamily,
+                (SKFontStyleWeight)Math.Clamp(style.Weight, 1, 1000), SKFontStyleWidth.Normal,
+                style.Slant == TextFontSlant.Italic ? SKFontStyleSlant.Italic :
+                style.Slant == TextFontSlant.Oblique ? SKFontStyleSlant.Oblique : SKFontStyleSlant.Upright);
+
+            using var font = new SKFont(tf, Math.Max(1f, style.Size));
+            font.ScaleX = 1f;
+            font.SkewX = style.SkewX;
+
+            var glyphText = rune.ToString();
+            using var glyph = font.GetTextPath(glyphText, new SKPoint(0, 0));
+
+            if (!IsVerticalUprightRune(rune.Value))
+                glyph.Transform(SKMatrix.CreateRotationDegrees(-90));
+
+            var scale = Math.Max(0.01f, style.Scale);
+            glyph.Transform(SKMatrix.CreateScale(1f, scale));
+            glyph.Transform(SKMatrix.CreateTranslation(styledCharacter.Offset, y));
+            result.AddPath(glyph);
+
+            var advance = Math.Max(1f, font.MeasureText(glyphText));
+            y += advance * scale;
+        }
+
+        return result;
+    }
+
+    private static bool IsVerticalUprightRune(int codePoint)
+    {
+        return codePoint is
+            >= 0x2E80 and <= 0x9FFF or
+            >= 0xF900 and <= 0xFAFF or
+            >= 0xAC00 and <= 0xD7AF or
+            >= 0xFF00 and <= 0xFFEF;
     }
 
     public override void Dispose()

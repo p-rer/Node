@@ -635,6 +635,50 @@
 <data name="ZeroFormatDescription" xml:space="preserve"><value>Apakah nol di depan ditampilkan saat menampilkan nilai pecahan kurang dari 1.</value></data>
 <data name="ZeroFormatInclude" xml:space="preserve"><value>Tampilkan nol</value></data>
 <data name="ZeroFormatOmit" xml:space="preserve"><value>Abaikan nol</value></data>
+<data name="TextStyleMapLabel" xml:space="preserve"><value>Peta Gaya Teks Unicode</value></data>
+<data name="TextStyleMapDescription" xml:space="preserve"><value>Gaya teks yang dipilih berdasarkan rentang titik kode Unicode.</value></data>
+<data name="TextWritingDirectionLabel" xml:space="preserve"><value>Arah Teks</value></data>
+<data name="TextWritingDirectionDescription" xml:space="preserve"><value>Menempatkan teks secara horizontal atau vertikal.</value></data>
+<data name="TextDirectionHorizontal" xml:space="preserve"><value>Horizontal</value></data>
+<data name="TextDirectionVertical" xml:space="preserve"><value>Vertikal</value></data>
+<data name="TextStyleDefaultLabel" xml:space="preserve"><value>Gaya Teks Default</value></data>
+<data name="TextStyleDefaultDescription" xml:space="preserve"><value>Gaya yang diterapkan pada karakter di luar semua rentang Unicode.</value></data>
+<data name="TextStyleMapOutputLabel" xml:space="preserve"><value>Peta Gaya Teks Unicode</value></data>
+<data name="TextStyleMapOutputDescription" xml:space="preserve"><value>Gaya teks yang dikelompokkan berdasarkan rentang titik kode Unicode.</value></data>
+<data name="UnicodeTextStyleNode" xml:space="preserve"><value>Gaya Teks Unicode</value></data>
+<data name="UnicodeTextStyleNodeDescription" xml:space="preserve"><value>Menentukan gaya teks dan offset yang tegak lurus terhadap arah teks untuk setiap rentang titik kode Unicode.</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Gaya Rentang Unicode</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Gaya Rentang Unicode</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Gaya Rentang UnicodeTextStyleLabel</value></data>
+<data name="TextStyleLabel" xml:space="preserve"><value>Penggantian Gaya</value></data>
+<data name="TextStyleDescription" xml:space="preserve"><value>Menentukan gaya teks untuk setiap rentang Unicode. Hanya diterapkan pada karakter yang cocok dengan rentang.TextFontWeightLabel</value></data>
+<data name="TextFontWeightDescription" xml:space="preserve"><value>Menentukan ketebalan font.</value></data>
+<data name="TextScaleLabel" xml:space="preserve"><value>Skala arah teks</value></data>
+<data name="TextScaleDescription" xml:space="preserve"><value>Skala yang diterapkan sepanjang arah penulisan teks.</value></data>
+<data name="TextSkewLabel" xml:space="preserve"><value>Kemiringan</value></data>
+<data name="TextSkewDescription" xml:space="preserve"><value>Memiringkan teks secara horizontal.</value></data>
+<data name="TextSlantLabel" xml:space="preserve"><value>Kemiringan</value></data>
+<data name="TextSlantUpright" xml:space="preserve"><value>Tegak</value></data>
+<data name="TextSlantItalic" xml:space="preserve"><value>Miring</value></data>
+<data name="TextSlantOblique" xml:space="preserve"><value>Miring 비스듬히</value></data>
+<data name="PartOfSpeechTextStyleNode" xml:space="preserve"><value>Gaya teks berdasarkan kelas kata</value></data>
+<data name="PartOfSpeechTextStyleNodeDescription" xml:space="preserve"><value>Membagi teks menjadi kata menggunakan analisis morfologi dan menerapkan gaya teks berbeda untuk setiap kelas kata. Kategori yang tidak ditentukan menggunakan gaya dasar node teks.</value></data>
+<data name="PartOfSpeechTextStyleMapOutputLabel" xml:space="preserve"><value>Peta gaya teks berdasarkan kelas kata</value></data>
+<data name="PartOfSpeechTextStyleMapOutputDescription" xml:space="preserve"><value>Menyimpan gaya teks berdasarkan kelas kata dan menentukan gaya yang berlaku untuk setiap karakter dalam keseluruhan teks.</value></data>
+<data name="NounStyleLabel" xml:space="preserve"><value>Kata benda</value></data>
+<data name="VerbStyleLabel" xml:space="preserve"><value>Kata kerja</value></data>
+<data name="AdjectiveStyleLabel" xml:space="preserve"><value>Kata sifat</value></data>
+<data name="AdverbStyleLabel" xml:space="preserve"><value>Kata keterangan</value></data>
+<data name="ParticleStyleLabel" xml:space="preserve"><value>Kata tugas</value></data>
+<data name="AuxiliaryVerbStyleLabel" xml:space="preserve"><value>Kata kerja bantu</value></data>
+<data name="ConjunctionStyleLabel" xml:space="preserve"><value>Kata hubung</value></data>
+<data name="InterjectionStyleLabel" xml:space="preserve"><value>Kata seru</value></data>
+<data name="AdnominalStyleLabel" xml:space="preserve"><value>Kata atributif</value></data>
+<data name="PrefixStyleLabel" xml:space="preserve"><value>Awalan</value></data>
+<data name="SuffixStyleLabel" xml:space="preserve"><value>Akhiran</value></data>
+<data name="SymbolStyleLabel" xml:space="preserve"><value>Simbol</value></data>
+<data name="FillerStyleLabel" xml:space="preserve"><value>Kata pengisi</value></data>
+<data name="OtherStyleLabel" xml:space="preserve"><value>Lainnya</value></data>
 <data name="VectorCategoryName" xml:space="preserve"><value>Vector</value></data>
 <data name="LogicCategoryName" xml:space="preserve"><value>Logic</value></data>
 <data name="NoiseCategoryName" xml:space="preserve"><value>Noise &amp; Wave</value></data>

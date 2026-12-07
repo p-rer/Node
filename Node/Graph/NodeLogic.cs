@@ -293,10 +293,12 @@ public abstract class NodeLogic : IDisposable
 
     public event EventHandler<NeedToReinitializeInputPortsEvent>? NeedToReinitializeInputPorts;
 
-    internal void InvokeNeedToReinitializeInputPorts(object? sender, NeedToReinitializeInputPortsEvent @event)
+    protected void RequestInputPortReinitialization(string propName, InputsContainer newContainer)
     {
-        NeedToReinitializeInputPorts?.Invoke(sender, @event);
+        NeedToReinitializeInputPorts?.Invoke(this,
+            new NeedToReinitializeInputPortsEvent(propName, newContainer));
     }
+
 
     protected void SetOutput(object? value, [CallerMemberName] string name = null!)
     {

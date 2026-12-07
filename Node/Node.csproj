@@ -17,7 +17,7 @@
 
     <!--バージョン指定 -->
     <PropertyGroup>
-        <Version>1.0.0</Version>
+        <Version>1.1.1</Version>
     </PropertyGroup>
 
     <!--YMM4のdllや、カスタムdllを参照。-->
@@ -81,6 +81,7 @@
         <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.142"/>
         <PackageReference Include="SkiaSharp" Version="4.151.1"/>
         <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.151.1"/>
+        <PackageReference Include="LibNMeCab.IpaDicBin" Version="0.10.0"/>
     </ItemGroup>
 
     <!--ビルド後、YMM4フォルダに関連ファイルをコピーする-->
@@ -91,6 +92,12 @@
     <ItemGroup>
         <ProjectReference Include="..\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
         <AdditionalFiles Include="**/*.csv"/>
+    </ItemGroup>
+
+    <!--共有グラフ機能の一時撤廃: マネージャー用XAMLをビルド対象から外す。対応する.xaml.csは全体をコメントアウト済み。-->
+    <ItemGroup>
+        <Page Remove="Editor\View\GraphLibraryManageView.xaml"/>
+        <Page Remove="Editor\View\GraphLibraryManageWindow.xaml"/>
     </ItemGroup>
 
     <ItemGroup>

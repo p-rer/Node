@@ -141,5 +141,40 @@
 <data name="ArgumentPortDeleteLabel" xml:space="preserve"><value>Delete</value></data>
 <data name="ArgumentPortFixedLabel" xml:space="preserve"><value>Fixed</value></data>
 <data name="ArgumentPortNameInvalid" xml:space="preserve"><value>Enter a name that is not used by another argument.</value></data>
-<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>A single effect supports up to 16 number arguments.</value></data>
+<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>A single effect supports up to {0} number arguments.</value></data>
+<data name="ArgumentPortLimitReached" xml:space="preserve"><value>A single effect supports up to {0} arguments. No more can be added.</value></data>
+<data name="PortIncompatibleTypes" xml:space="preserve"><value>The value cannot be passed because the types do not match ({0} → {1}).</value></data>
+<data name="PortValueMayChange" xml:space="preserve"><value>Converting from {0} to {1} may change the value (for example, fractional parts are rounded or out-of-range values are lost).</value></data>
+<data name="PortEnumMismatch" xml:space="preserve"><value>Different enum types ({0} → {1}) are connected. Values are mapped by their integer value, so the resulting item may not be the intended one.</value></data>
+<data name="ConnectionRejectedBothOutputs" xml:space="preserve"><value>Output ports cannot be connected to each other.</value></data>
+<data name="ConnectionRejectedBothInputs" xml:space="preserve"><value>Input ports cannot be connected to each other.</value></data>
+<data name="ConnectionRejectedCycle" xml:space="preserve"><value>This would create a circular connection, so it cannot be connected. A node cannot connect to itself or loop data back upstream.</value></data>
+<data name="ConnectionRejectedUnknown" xml:space="preserve"><value>Cannot connect to this port.</value></data>
+<data name="AddStringPortButton" xml:space="preserve"><value>+ Add String</value></data>
+<data name="EditStringPortsTitle" xml:space="preserve"><value>Edit Strings</value></data>
+<data name="StringPortDialogTitle" xml:space="preserve"><value>String</value></data>
+<data name="ArgumentTypeInteger" xml:space="preserve"><value>Integer</value></data>
+<data name="ArgumentTypeImage" xml:space="preserve"><value>Image</value></data>
+<data name="ArgumentTypeMask" xml:space="preserve"><value>Mask</value></data>
+<data name="ArgumentTypeOutline" xml:space="preserve"><value>Outline</value></data>
+<data name="ArgumentTypeBrush" xml:space="preserve"><value>Brush</value></data>
+<data name="EditInputPortsButton" xml:space="preserve"><value>Edit Inputs</value></data>
+<data name="EditOutputPortsButton" xml:space="preserve"><value>Edit Outputs</value></data>
+<data name="EditInputPortsTitle" xml:space="preserve"><value>Edit Input Ports</value></data>
+<data name="InputPortDialogTitle" xml:space="preserve"><value>Input Port</value></data>
+<data name="EditOutputPortsTitle" xml:space="preserve"><value>Edit Output Ports</value></data>
+<data name="OutputPortDialogTitle" xml:space="preserve"><value>Output Port</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode Range Styles</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="AddPartOfSpeechPortButton" xml:space="preserve"><value>+ Add Part-of-Speech Style</value></data>
+<data name="AddUnicodeRangePortButton" xml:space="preserve"><value>+ Add Range Style</value></data>
+<data name="EditPartOfSpeechPortsTitle" xml:space="preserve"><value>Edit Part-of-Speech Styles</value></data>
+<data name="PartOfSpeechPortDialogTitle" xml:space="preserve"><value>Part-of-Speech Style</value></data>
+<data name="PartOfSpeechStylePortName" xml:space="preserve"><value>Part-of-Speech Style</value></data>
+<data name="PartOfSpeechPortKindLabel" xml:space="preserve"><value>Parts of Speech</value></data>
+<data name="PartOfSpeechPortNoneSelected" xml:space="preserve"><value>Select at least one part of speech.</value></data>
+<data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>Unicode Ranges</value></data>
+<data name="UnicodeRangeAddLabel" xml:space="preserve"><value>Add Range</value></data>
+<data name="UnicodeRangeInvalid" xml:space="preserve"><value>Enter each range as hexadecimal code points (0 to 10FFFF) with the start not greater than the end.</value></data>
 </root>

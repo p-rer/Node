@@ -141,5 +141,40 @@
 <data name="ArgumentPortDeleteLabel" xml:space="preserve"><value>削除</value></data>
 <data name="ArgumentPortFixedLabel" xml:space="preserve"><value>固定</value></data>
 <data name="ArgumentPortNameInvalid" xml:space="preserve"><value>名前を入力してください（他の引数と同じ名前は使えません）。</value></data>
-<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>数値の引数は1つのエフェクトにつき最大16個までです。</value></data>
+<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>数値の引数は1つのエフェクトにつき最大{0}個までです。</value></data>
+<data name="ArgumentPortLimitReached" xml:space="preserve"><value>引数は1つのエフェクトにつき最大{0}個までです。これ以上追加できません。</value></data>
+<data name="PortIncompatibleTypes" xml:space="preserve"><value>型が合わないため、値を受け渡せません（{0} → {1}）。</value></data>
+<data name="PortValueMayChange" xml:space="preserve"><value>{0} から {1} へ変換する際、小数部の丸めや範囲外の値の欠落などにより、値が変わる可能性があります。</value></data>
+<data name="PortEnumMismatch" xml:space="preserve"><value>異なる列挙型（{0} → {1}）が接続されています。値は整数として対応付けられるため、意図した項目と一致しない可能性があります。</value></data>
+<data name="ConnectionRejectedBothOutputs" xml:space="preserve"><value>出力端子どうしは接続できません。</value></data>
+<data name="ConnectionRejectedBothInputs" xml:space="preserve"><value>入力端子どうしは接続できません。</value></data>
+<data name="ConnectionRejectedCycle" xml:space="preserve"><value>循環接続になるため接続できません。ノード自身や、データの流れをさかのぼる向きには接続できません。</value></data>
+<data name="ConnectionRejectedUnknown" xml:space="preserve"><value>この端子には接続できません。</value></data>
+<data name="AddStringPortButton" xml:space="preserve"><value>+ 文字列を追加</value></data>
+<data name="EditStringPortsTitle" xml:space="preserve"><value>文字列の編集</value></data>
+<data name="StringPortDialogTitle" xml:space="preserve"><value>文字列</value></data>
+<data name="ArgumentTypeInteger" xml:space="preserve"><value>整数</value></data>
+<data name="ArgumentTypeImage" xml:space="preserve"><value>画像</value></data>
+<data name="ArgumentTypeMask" xml:space="preserve"><value>マスク</value></data>
+<data name="ArgumentTypeOutline" xml:space="preserve"><value>アウトライン</value></data>
+<data name="ArgumentTypeBrush" xml:space="preserve"><value>ブラシ</value></data>
+<data name="EditInputPortsButton" xml:space="preserve"><value>入力を編集</value></data>
+<data name="EditOutputPortsButton" xml:space="preserve"><value>出力を編集</value></data>
+<data name="EditInputPortsTitle" xml:space="preserve"><value>入力ポートの編集</value></data>
+<data name="InputPortDialogTitle" xml:space="preserve"><value>入力ポート</value></data>
+<data name="EditOutputPortsTitle" xml:space="preserve"><value>出力ポートの編集</value></data>
+<data name="OutputPortDialogTitle" xml:space="preserve"><value>出力ポート</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode範囲スタイル</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode範囲スタイル</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode範囲スタイル</value></data>
+<data name="AddPartOfSpeechPortButton" xml:space="preserve"><value>+ 品詞スタイルを追加</value></data>
+<data name="AddUnicodeRangePortButton" xml:space="preserve"><value>+ 範囲スタイルを追加</value></data>
+<data name="EditPartOfSpeechPortsTitle" xml:space="preserve"><value>品詞スタイルの編集</value></data>
+<data name="PartOfSpeechPortDialogTitle" xml:space="preserve"><value>品詞スタイル</value></data>
+<data name="PartOfSpeechStylePortName" xml:space="preserve"><value>品詞スタイル</value></data>
+<data name="PartOfSpeechPortKindLabel" xml:space="preserve"><value>対象の品詞</value></data>
+<data name="PartOfSpeechPortNoneSelected" xml:space="preserve"><value>品詞を1つ以上選択してください。</value></data>
+<data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>対象のUnicode範囲</value></data>
+<data name="UnicodeRangeAddLabel" xml:space="preserve"><value>範囲を追加</value></data>
+<data name="UnicodeRangeInvalid" xml:space="preserve"><value>範囲は16進数のコードポイント（0～10FFFF）で、開始が終了以下になるよう入力してください。</value></data>
 </root>

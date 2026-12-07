@@ -3,11 +3,33 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media;
 using Node.Graph;
+using Node.Graph.Port;
+using Node.Localize;
 
 namespace Node.Editor.ViewModel;
 
 public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 {
+    private static readonly Dictionary<Type, string> TypeAliases = new()
+    {
+        [typeof(bool)] = "bool",
+        [typeof(byte)] = "byte",
+        [typeof(sbyte)] = "sbyte",
+        [typeof(short)] = "short",
+        [typeof(ushort)] = "ushort",
+        [typeof(int)] = "int",
+        [typeof(uint)] = "uint",
+        [typeof(long)] = "long",
+        [typeof(ulong)] = "ulong",
+        [typeof(float)] = "float",
+        [typeof(double)] = "double",
+        [typeof(decimal)] = "decimal",
+        [typeof(string)] = "string",
+        [typeof(object)] = "object"
+    };
+
+    private readonly PropertyChangedEventHandler _portPropertyChangedHandler;
+
     public ConnectionViewModel(
         NodeConnection connection,
         Dictionary<Guid, NodeViewModel> nodeViewModels)
@@ -27,11 +49,23 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
                 ToPort.IsConnected = true;
         }
 
+        if (FromPort != null && ToPort != null)
+            ProblemMessage = CreateProblemMessage(FromPort.ValueType, ToPort.ValueType);
+
+        _portPropertyChangedHandler = (_, e) =>
+        {
+            if (e.PropertyName == nameof(PortViewModel.Position))
+            {
+                OnPropertyChanged(nameof(Geometry));
+                OnPropertyChanged(nameof(Brush));
+            }
+        };
+
         if (FromPort != null)
-            FromPort.PropertyChanged += OnPortPropertyChanged;
+            FromPort.PropertyChanged += _portPropertyChangedHandler;
 
         if (ToPort != null)
-            ToPort.PropertyChanged += OnPortPropertyChanged;
+            ToPort.PropertyChanged += _portPropertyChangedHandler;
     }
 
     public Guid FromNodeId { get; }
@@ -41,6 +75,10 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 
     public PortViewModel? FromPort { get; }
     public PortViewModel? ToPort { get; }
+
+    public string? ProblemMessage { get; }
+
+    public bool HasProblem => ProblemMessage is not null;
 
     public Geometry Geometry
     {
@@ -68,7 +106,10 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         get
         {
             if (FromPort is null || ToPort is null)
-                return Brushes.SlateGray;
+                return new SolidColorBrush(Colors.SlateGray);
+
+            if (HasProblem)
+                return Brushes.Red;
 
             var reverseX = ToPort.Position.X < FromPort.Position.X;
             var reverseY = ToPort.Position.Y < FromPort.Position.Y;
@@ -89,23 +130,38 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
-
+    /// <summary>
+    ///     GraphViewModel がノードの VM を使い回すようになったため、端子の PropertyChanged への購読を
+    ///     接続の VM を捨てるたびに解除する。解除しないと、古い接続の VM が端子の位置変更に反応し続ける。
+    /// </summary>
     public void Dispose()
     {
         if (FromPort != null)
-            FromPort.PropertyChanged -= OnPortPropertyChanged;
+            FromPort.PropertyChanged -= _portPropertyChangedHandler;
         if (ToPort != null)
-            ToPort.PropertyChanged -= OnPortPropertyChanged;
+            ToPort.PropertyChanged -= _portPropertyChangedHandler;
     }
 
-    private void OnPortPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal static string? CreateProblemMessage(Type outputType, Type inputType)
     {
-        if (e.PropertyName == nameof(PortViewModel.Position))
+        var format = PortTypeCompatibility.Evaluate(outputType, inputType) switch
         {
-            OnPropertyChanged(nameof(Geometry));
-            OnPropertyChanged(nameof(Brush));
-        }
+            PortCompatibility.Incompatible => TextUi.PortIncompatibleTypes,
+            PortCompatibility.ValueMayChange => TextUi.PortValueMayChange,
+            PortCompatibility.EnumMismatch => TextUi.PortEnumMismatch,
+            _ => null
+        };
+
+        return format is null
+            ? null
+            : string.Format(format, GetTypeDisplayName(outputType), GetTypeDisplayName(inputType));
+    }
+
+    private static string GetTypeDisplayName(Type type)
+    {
+        return TypeAliases.TryGetValue(type, out var alias) ? alias : type.Name;
     }
 
     private static Color ResolveColor(string colorName)
@@ -129,5 +185,13 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
+        field = value;
+        OnPropertyChanged(propertyName);
+        return true;
     }
 }

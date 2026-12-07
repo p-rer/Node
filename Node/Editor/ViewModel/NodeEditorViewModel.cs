@@ -9,13 +9,15 @@ using Node.Editor.View;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Graph.Snapshot;
+using Node.Localize;
 using Node.Nodes.Effect.DynamicLoaded;
 using Node.Nodes.Func;
 using YukkuriMovieMaker.Commons;
+using YukkuriMovieMaker.Plugin;
 
 namespace Node.Editor.ViewModel;
 
-public sealed class NodeEditorViewModel : INotifyPropertyChanged
+public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
 {
     private readonly Dictionary<string, List<NodeTypeInfo>> _nodeCategories;
     private AddNodePopup? _addNodePopup;
@@ -34,6 +36,7 @@ public sealed class NodeEditorViewModel : INotifyPropertyChanged
         ResetZoomCommand = new RelayCommand(ResetZoom, () => SelectedTab != null);
         ZoomUpCommand = new RelayCommand(ZoomUp, () => SelectedTab != null);
         ZoomDownCommand = new RelayCommand(ZoomDown, () => SelectedTab != null);
+        SelectAllCommand = new RelayCommand(() => SelectedTab?.GraphViewModel.SelectAll(), () => SelectedTab != null);
         CopyCommand = new RelayCommand(Copy, () => SelectedTab?.GraphViewModel.SelectedNodes.Count > 0);
         CutCommand = new RelayCommand(Cut, () => SelectedTab?.GraphViewModel.SelectedNodes.Count > 0);
         PasteCommand = new RelayCommand(Paste, () => SelectedTab != null && _clipboard != null);
@@ -60,6 +63,7 @@ public sealed class NodeEditorViewModel : INotifyPropertyChanged
     public ICommand ResetZoomCommand { get; private set; }
     public ICommand ZoomUpCommand { get; private set; }
     public ICommand ZoomDownCommand { get; private set; }
+    public ICommand SelectAllCommand { get; private set; }
     public ICommand CopyCommand { get; private set; }
     public ICommand CutCommand { get; private set; }
     public ICommand PasteCommand { get; private set; }
@@ -72,7 +76,27 @@ public sealed class NodeEditorViewModel : INotifyPropertyChanged
         set => SetField(ref field, value);
     } = GraphControlMode.RectSelection;
 
+    public string? Title => TextUi.Node;
+
+    /// <summary>
+    ///     タブが裏に回ってもViewModelを破棄させない。
+    ///     開いているグラフタブや選択状態をViewModelが保持しているため、破棄されると失われる。
+    /// </summary>
+    public bool CanSuspend => false;
+
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public event EventHandler<CreateNewToolViewRequestedEventArgs>? CreateNewToolViewRequested;
+
+    public ToolState SaveState()
+    {
+        // グラフは各エフェクトが保持するため、ツール側で保存する状態は無い。
+        return new ToolState();
+    }
+
+    public void LoadState(ToolState stateData)
+    {
+    }
 
     public event EventHandler? GraphUpdated;
 
@@ -81,35 +105,28 @@ public sealed class NodeEditorViewModel : INotifyPropertyChanged
         GraphUpdated?.Invoke(this, EventArgs.Empty);
     }
 
-    public void OpenGraph(NodeGraph graph, string title = "Main", IEditorInfo? editorInfo = null,
-        Guid? graphId = null)
+    public void OpenGraph(NodeGraph graph, string title = "Main", IEditorInfo? editorInfo = null)
     {
         if (Tabs.Any(tab => tab.Graph == graph))
         {
             var existing = Tabs.First(tab => tab.Graph == graph);
             if (editorInfo != null)
                 existing.SetEditorInfo(editorInfo);
-            existing.SetGraphIdentity(graphId, title);
+            existing.SetTitle(title);
             SelectedTab = existing;
             return;
         }
 
-        var mainTab = new TabViewModel(graph, title, this, CloseTab, editorInfo, graphId);
+        var mainTab = new TabViewModel(graph, title, this, CloseTab, editorInfo);
         Tabs.Add(mainTab);
         SelectedTab = mainTab;
     }
 
-    public void UpdateGraphIdentity(NodeGraph graph, string title, Guid? graphId)
-    {
-        Tabs.FirstOrDefault(t => t.Graph == graph)?.SetGraphIdentity(graphId, title);
-    }
-
-    // A background/shared update must not select a tab or reopen a closed tab.
-    public void RefreshGraph(NodeGraph graph, string title, IEditorInfo? editorInfo, Guid? graphId)
+    // 背景からの更新では、タブを選択したり、閉じたタブを開き直したりしない。
+    public void RefreshGraph(NodeGraph graph, IEditorInfo? editorInfo)
     {
         var tab = Tabs.FirstOrDefault(t => t.Graph == graph);
         if (tab == null) return;
-        tab.SetGraphIdentity(graphId, title);
         tab.SetEditorInfo(editorInfo);
         tab.GraphViewModel.Refresh();
     }

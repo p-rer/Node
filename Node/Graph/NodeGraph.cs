@@ -7,13 +7,6 @@ namespace Node.Graph;
 
 public sealed class NodeGraph
 {
-    private static readonly HashSet<Type> NumericPortTypes =
-    [
-        typeof(int), typeof(uint), typeof(long), typeof(ulong),
-        typeof(short), typeof(ushort), typeof(byte), typeof(sbyte),
-        typeof(float), typeof(double), typeof(decimal)
-    ];
-
     private readonly Dictionary<Guid, NodeLogic> _nodes = new();
     public readonly List<NodeConnection> Connections = [];
     public readonly Lock GraphLock = new();
@@ -205,28 +198,51 @@ public sealed class NodeGraph
     ///     引数ノードのポート定義を丸ごと差し替えます（引数ポートの追加・削除・型/名前の変更・並べ替え）。
     ///     ポートは作り直されるため、いったん引数ノードからの接続をすべて外し、
     ///     同じ名前のポートが残っていて型が互換な接続だけを張り直します。
+    ///     文字列結合ノードが対象の場合は、文字列端子の定義を差し替えます（ReplaceTextPorts）。
     /// </summary>
     /// <param name="nodeId">自由追加に対応した引数ノードのID</param>
     /// <param name="portDefinitions">新しいポート定義（並び順がそのまま表示順になる）</param>
     /// <returns>
     ///     差し替えた場合はtrue。対象が自由追加に対応した引数ノードでない場合、元からある固定ポートが
-    ///     変更・削除されている場合、ポート名が重複している場合、追加ポートの型が未対応の場合は何もせずfalse。
+    ///     変更・削除されている場合、ポート名が重複している場合、追加ポートの型が未対応の場合、
+    ///     追加によって引数ポート数が上限（ArgumentPortKinds.MaxCustomPorts）を超える場合は何もせずfalse。
     /// </returns>
     public bool ReplaceArgumentPorts(Guid nodeId, PortDefinition[] portDefinitions)
     {
-        if (!_nodes.TryGetValue(nodeId, out var node) ||
-            node is not ArgumentsNode { AllowCustomPorts: true } argumentsNode)
+        if (!_nodes.TryGetValue(nodeId, out var target))
             return false;
 
-        if (portDefinitions.Select(d => d.Name).Distinct().Count() != portDefinitions.Length)
-            return false;
+        if (target is ArgumentsNode { AllowCustomPorts: true } argumentsNode)
+        {
+            if (portDefinitions.Select(d => d.Name).Distinct().Count() != portDefinitions.Length)
+                return false;
 
-        if (argumentsNode.GetPortDefinitions().Any(d => !d.IsCustom && !portDefinitions.Contains(d)))
-            return false;
+            if (argumentsNode.GetPortDefinitions().Any(d => !d.IsCustom && !portDefinitions.Contains(d)))
+                return false;
 
-        if (portDefinitions.Any(d => d.IsCustom && !ArgumentPortKinds.TryGetKind(d.ValueType, out _)))
-            return false;
+            if (portDefinitions.Any(d => d.IsCustom && !ArgumentPortKinds.TryGetKind(d.ValueType, out _)))
+                return false;
 
+            // 引数ポート数の上限を超える追加は拒否する。上限を超えて保存済みのグラフでも、
+            // 数を増やさない編集（名前変更・削除・並べ替え）は許可する。
+            var customCount = portDefinitions.Count(d => d.IsCustom);
+            if (customCount > ArgumentPortKinds.MaxCustomPorts &&
+                customCount > argumentsNode.GetPortDefinitions().Count(d => d.IsCustom))
+                return false;
+
+            ApplyArgumentPorts(argumentsNode, portDefinitions);
+            return true;
+        }
+
+        if (target is IPortDefinitionNode dynamicNode)
+            return ReplaceDynamicPorts(dynamicNode, portDefinitions);
+
+        return false;
+    }
+
+    private void ApplyArgumentPorts(ArgumentsNode argumentsNode, PortDefinition[] portDefinitions)
+    {
+        var nodeId = argumentsNode.Id;
         var outgoing = Connections.Where(c => c.FromId == nodeId).ToList();
         foreach (var c in outgoing)
             DisconnectSilently(c.FromId, c.FromPort, c.ToId, c.ToPort);
@@ -239,6 +255,72 @@ public sealed class NodeGraph
 
         argumentsNode.Invalidate();
         OnGraphChanged(new ConnectionChangedEventArgs(null, null, nodeId, null));
+    }
+
+    private void ApplyReturnPorts(ReturnNode returnNode, PortDefinition[] portDefinitions)
+    {
+        var nodeId = returnNode.Id;
+        var incoming = Connections.Where(c => c.ToId == nodeId).ToList();
+        foreach (var c in incoming)
+            DisconnectSilently(c.FromId, c.FromPort, c.ToId, c.ToPort);
+
+        returnNode.Initialize(portDefinitions);
+
+        foreach (var c in incoming)
+            if (returnNode.Inputs.ContainsKey(c.ToPort))
+                Connect(c.FromId, c.FromPort, c.ToId, c.ToPort);
+
+        returnNode.Invalidate();
+        OnGraphChanged(new ConnectionChangedEventArgs(null, null, nodeId, null));
+    }
+
+    private bool ReplaceDynamicPorts(IPortDefinitionNode node, PortDefinition[] portDefinitions)
+    {
+        if (!node.IsValidPortSet(portDefinitions))
+            return false;
+
+        var nodeLogic = (NodeLogic)node;
+        var remainingNames = portDefinitions.Select(d => d.Name).ToHashSet();
+
+        var connections = node.DynamicPortsAreOutputs
+            ? Connections.Where(c => c.FromId == nodeLogic.Id &&
+                                     node.GetPortDefinitions().Any(d => d.Name == c.FromPort))
+                .ToList()
+            : Connections.Where(c => c.ToId == nodeLogic.Id &&
+                                     node.GetPortDefinitions().Any(d => d.Name == c.ToPort))
+                .ToList();
+
+        var oldValues = node.DynamicPortsAreOutputs
+            ? new Dictionary<string, object?>()
+            : node.GetPortDefinitions()
+                .Where(d => nodeLogic.Inputs.ContainsKey(d.Name))
+                .ToDictionary(d => d.Name, d => nodeLogic.Inputs[d.Name].LocalValue);
+
+        foreach (var connection in connections)
+            DisconnectSilently(connection.FromId, connection.FromPort, connection.ToId, connection.ToPort);
+
+        node.Initialize(portDefinitions);
+
+        if (!node.DynamicPortsAreOutputs)
+        {
+            foreach (var definition in portDefinitions)
+            {
+                if (oldValues.TryGetValue(definition.Name, out var value) && value != null &&
+                    nodeLogic.Inputs.TryGetValue(definition.Name, out var input))
+                    input.SetValue(value);
+            }
+        }
+
+        foreach (var connection in connections)
+        {
+            var portName = node.DynamicPortsAreOutputs ? connection.FromPort : connection.ToPort;
+            if (remainingNames.Contains(portName))
+                Connect(connection.FromId, connection.FromPort, connection.ToId, connection.ToPort);
+        }
+
+        node.NotifyPortDefinitionsChanged();
+        nodeLogic.Invalidate();
+        OnGraphChanged(new ConnectionChangedEventArgs(null, null, nodeLogic.Id, null));
         return true;
     }
 
@@ -262,15 +344,10 @@ public sealed class NodeGraph
         Guid from, string outputName,
         Guid to, string inputName)
     {
-        if (WouldCreateCycle(from, to))
+        if (GetConnectionRejection(from, outputName, to, inputName) != ConnectionRejection.None)
             return false;
 
-        if (!_nodes.TryGetValue(from, out var fromNode) || !fromNode.Outputs.TryGetValue(outputName, out var output))
-            return false;
-        if (!_nodes.TryGetValue(to, out var toNode) || !toNode.Inputs.TryGetValue(inputName, out var input))
-            return false;
-
-        if (!ArePortTypesCompatible(output.ValueType, input.ValueType))
+        if (!TryGetPorts(from, outputName, to, inputName, out var output, out var input))
             return false;
 
         var existing = Connections
@@ -289,6 +366,31 @@ public sealed class NodeGraph
     }
 
     /// <summary>
+    ///     指定した出力ポートから入力ポートへの接続が拒否されるかどうかを判定し、拒否される場合はその理由を返す。
+    ///     Connect が接続を拒否する条件はこのメソッドが唯一の基準であり、エディタ上での事前表示も同じ判定を共有する。
+    /// </summary>
+    /// <param name="from">接続元の出力ポートを持つノードのID</param>
+    /// <param name="outputName">接続元の出力ポート名</param>
+    /// <param name="to">接続先の入力ポートを持つノードのID</param>
+    /// <param name="inputName">接続先の入力ポート名</param>
+    /// <returns>接続できる場合は None。拒否される場合はその理由。</returns>
+    public ConnectionRejection GetConnectionRejection(
+        Guid from, string outputName,
+        Guid to, string inputName)
+    {
+        if (WouldCreateCycle(from, to))
+            return ConnectionRejection.Cycle;
+
+        if (!TryGetPorts(from, outputName, to, inputName, out var output, out var input))
+            return ConnectionRejection.PortNotFound;
+
+        if (!ArePortTypesCompatible(output.ValueType, input.ValueType))
+            return ConnectionRejection.IncompatibleTypes;
+
+        return ConnectionRejection.None;
+    }
+
+    /// <summary>
     ///     出力ポートの型を入力ポートへ接続してよいかどうかを判定する。
     /// </summary>
     /// <param name="outputType">接続元の出力ポートの値の型</param>
@@ -296,12 +398,7 @@ public sealed class NodeGraph
     /// <returns>接続を許可できる場合はtrue</returns>
     private static bool ArePortTypesCompatible(Type outputType, Type inputType)
     {
-        if (outputType == inputType) return true;
-        if (inputType.IsAssignableFrom(outputType)) return true;
-
-        var outputIsNumericLike = NumericPortTypes.Contains(outputType) || outputType.IsEnum;
-        var inputIsNumericLike = NumericPortTypes.Contains(inputType) || inputType.IsEnum;
-        return outputIsNumericLike && inputIsNumericLike;
+        return PortTypeCompatibility.Evaluate(outputType, inputType) != PortCompatibility.Incompatible;
     }
 
     /// <summary>

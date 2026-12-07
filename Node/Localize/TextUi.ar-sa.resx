@@ -141,5 +141,40 @@
 <data name="ArgumentPortDeleteLabel" xml:space="preserve"><value>حذف</value></data>
 <data name="ArgumentPortFixedLabel" xml:space="preserve"><value>ثابت</value></data>
 <data name="ArgumentPortNameInvalid" xml:space="preserve"><value>أدخل اسمًا غير مستخدم في معامل آخر.</value></data>
-<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>يدعم التأثير الواحد ما يصل إلى 16 معاملًا رقميًا.</value></data>
+<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>يدعم التأثير الواحد ما يصل إلى {0} معاملًا رقميًا.</value></data>
+<data name="ArgumentPortLimitReached" xml:space="preserve"><value>يدعم التأثير الواحد ما يصل إلى {0} معاملًا. لا يمكن إضافة المزيد.</value></data>
+<data name="PortIncompatibleTypes" xml:space="preserve"><value>لا يمكن تمرير القيمة لأن الأنواع غير متطابقة (من {0} إلى {1}).</value></data>
+<data name="PortValueMayChange" xml:space="preserve"><value>قد تتغير القيمة عند التحويل من {0} إلى {1} (مثلًا يتم تقريب الجزء العشري أو تُفقد القيم الخارجة عن النطاق).</value></data>
+<data name="PortEnumMismatch" xml:space="preserve"><value>تم توصيل أنواع تعداد مختلفة (من {0} إلى {1}). تُطابَق القيم بحسب العدد الصحيح وقد لا يكون العنصر الناتج هو المقصود.</value></data>
+<data name="ConnectionRejectedBothOutputs" xml:space="preserve"><value>لا يمكن توصيل منافذ الإخراج ببعضها.</value></data>
+<data name="ConnectionRejectedBothInputs" xml:space="preserve"><value>لا يمكن توصيل منافذ الإدخال ببعضها.</value></data>
+<data name="ConnectionRejectedCycle" xml:space="preserve"><value>لا يمكن التوصيل لأنه سيُنشئ اتصالًا دائريًا. لا يمكن لعقدة أن تتصل بنفسها أو تعيد البيانات إلى الاتجاه السابق في التدفق.</value></data>
+<data name="ConnectionRejectedUnknown" xml:space="preserve"><value>لا يمكن التوصيل بهذا المنفذ.</value></data>
+<data name="AddStringPortButton" xml:space="preserve"><value>+ إضافة سلسلة</value></data>
+<data name="EditStringPortsTitle" xml:space="preserve"><value>تحرير السلاسل</value></data>
+<data name="StringPortDialogTitle" xml:space="preserve"><value>سلسلة</value></data>
+<data name="ArgumentTypeInteger" xml:space="preserve"><value>عدد صحيح</value></data>
+<data name="ArgumentTypeImage" xml:space="preserve"><value>صورة</value></data>
+<data name="ArgumentTypeMask" xml:space="preserve"><value>قناع</value></data>
+<data name="ArgumentTypeOutline" xml:space="preserve"><value>المخطط</value></data>
+<data name="ArgumentTypeBrush" xml:space="preserve"><value>فرشاة</value></data>
+<data name="EditInputPortsButton" xml:space="preserve"><value>تحرير المدخلات</value></data>
+<data name="EditOutputPortsButton" xml:space="preserve"><value>تحرير المخرجات</value></data>
+<data name="EditInputPortsTitle" xml:space="preserve"><value>تحرير منافذ الإدخال</value></data>
+<data name="InputPortDialogTitle" xml:space="preserve"><value>منفذ الإدخال</value></data>
+<data name="EditOutputPortsTitle" xml:space="preserve"><value>تحرير منافذ الإخراج</value></data>
+<data name="OutputPortDialogTitle" xml:space="preserve"><value>منفذ الإخراج</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode Range Styles</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="AddPartOfSpeechPortButton" xml:space="preserve"><value>+ إضافة نمط نوع الكلمة</value></data>
+<data name="AddUnicodeRangePortButton" xml:space="preserve"><value>+ إضافة نمط نطاق</value></data>
+<data name="EditPartOfSpeechPortsTitle" xml:space="preserve"><value>تحرير أنماط نوع الكلمة</value></data>
+<data name="PartOfSpeechPortDialogTitle" xml:space="preserve"><value>نمط نوع الكلمة</value></data>
+<data name="PartOfSpeechStylePortName" xml:space="preserve"><value>نمط نوع الكلمة</value></data>
+<data name="PartOfSpeechPortKindLabel" xml:space="preserve"><value>أنواع الكلمات</value></data>
+<data name="PartOfSpeechPortNoneSelected" xml:space="preserve"><value>حدد نوع كلمة واحدًا على الأقل.</value></data>
+<data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>نطاقات Unicode</value></data>
+<data name="UnicodeRangeAddLabel" xml:space="preserve"><value>إضافة نطاق</value></data>
+<data name="UnicodeRangeInvalid" xml:space="preserve"><value>أدخل كل نطاق كنقاط ترميز سداسية عشرية (من 0 إلى 10FFFF) بحيث لا تكون البداية أكبر من النهاية.</value></data>
 </root>

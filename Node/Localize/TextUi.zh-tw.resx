@@ -141,5 +141,40 @@
 <data name="ArgumentPortDeleteLabel" xml:space="preserve"><value>刪除</value></data>
 <data name="ArgumentPortFixedLabel" xml:space="preserve"><value>固定</value></data>
 <data name="ArgumentPortNameInvalid" xml:space="preserve"><value>請輸入未被其他參數使用的名稱。</value></data>
-<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>每個效果最多支援16個數值參數。</value></data>
+<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>每個效果最多支援{0}個數值參數。</value></data>
+<data name="ArgumentPortLimitReached" xml:space="preserve"><value>每個效果最多支援{0}個參數，無法再新增。</value></data>
+<data name="PortIncompatibleTypes" xml:space="preserve"><value>類型不符，無法傳遞值（{0} → {1}）。</value></data>
+<data name="PortValueMayChange" xml:space="preserve"><value>從 {0} 轉換為 {1} 時，值可能會改變（例如小數部分被捨入或超出範圍的值遺失）。</value></data>
+<data name="PortEnumMismatch" xml:space="preserve"><value>連接了不同的列舉類型（{0} → {1}）。值會依整數對應，因此得到的選項可能不是預期的選項。</value></data>
+<data name="ConnectionRejectedBothOutputs" xml:space="preserve"><value>輸出連接埠之間無法連接。</value></data>
+<data name="ConnectionRejectedBothInputs" xml:space="preserve"><value>輸入連接埠之間無法連接。</value></data>
+<data name="ConnectionRejectedCycle" xml:space="preserve"><value>會形成循環連接，因此無法連接。節點不能連接到自身，也不能讓資料流回上游。</value></data>
+<data name="ConnectionRejectedUnknown" xml:space="preserve"><value>無法連接到此連接埠。</value></data>
+<data name="AddStringPortButton" xml:space="preserve"><value>+ 新增字串</value></data>
+<data name="EditStringPortsTitle" xml:space="preserve"><value>編輯字串</value></data>
+<data name="StringPortDialogTitle" xml:space="preserve"><value>字串</value></data>
+<data name="ArgumentTypeInteger" xml:space="preserve"><value>整數</value></data>
+<data name="ArgumentTypeImage" xml:space="preserve"><value>影像</value></data>
+<data name="ArgumentTypeMask" xml:space="preserve"><value>遮罩</value></data>
+<data name="ArgumentTypeOutline" xml:space="preserve"><value>輪廓</value></data>
+<data name="ArgumentTypeBrush" xml:space="preserve"><value>筆刷</value></data>
+<data name="EditInputPortsButton" xml:space="preserve"><value>編輯輸入</value></data>
+<data name="EditOutputPortsButton" xml:space="preserve"><value>編輯輸出</value></data>
+<data name="EditInputPortsTitle" xml:space="preserve"><value>編輯輸入埠</value></data>
+<data name="InputPortDialogTitle" xml:space="preserve"><value>輸入埠</value></data>
+<data name="EditOutputPortsTitle" xml:space="preserve"><value>編輯輸出埠</value></data>
+<data name="OutputPortDialogTitle" xml:space="preserve"><value>輸出埠</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode Range Styles</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="AddPartOfSpeechPortButton" xml:space="preserve"><value>+ 新增詞性樣式</value></data>
+<data name="AddUnicodeRangePortButton" xml:space="preserve"><value>+ 新增範圍樣式</value></data>
+<data name="EditPartOfSpeechPortsTitle" xml:space="preserve"><value>編輯詞性樣式</value></data>
+<data name="PartOfSpeechPortDialogTitle" xml:space="preserve"><value>詞性樣式</value></data>
+<data name="PartOfSpeechStylePortName" xml:space="preserve"><value>詞性樣式</value></data>
+<data name="PartOfSpeechPortKindLabel" xml:space="preserve"><value>目標詞性</value></data>
+<data name="PartOfSpeechPortNoneSelected" xml:space="preserve"><value>請至少選擇一個詞性。</value></data>
+<data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>目標 Unicode 範圍</value></data>
+<data name="UnicodeRangeAddLabel" xml:space="preserve"><value>新增範圍</value></data>
+<data name="UnicodeRangeInvalid" xml:space="preserve"><value>請以十六進位碼位（0～10FFFF）輸入範圍，且起始值不大於結束值。</value></data>
 </root>

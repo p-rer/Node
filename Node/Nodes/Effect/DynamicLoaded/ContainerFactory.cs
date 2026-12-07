@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Security.Cryptography;
@@ -343,11 +344,9 @@ public class ContainerFactory
                         }
                         catch (Exception ex)
                         {
-#if DEBUG
-                            Console.WriteLine(
+                            Debug.WriteLine(
                                 $@"[ContainerFactory] Failed to attach custom editor to '{port.PropName}': " +
                                 $@"{ex.GetType().Name}: {ex.Message}");
-#endif
                         }
 
                     break;
@@ -358,13 +357,12 @@ public class ContainerFactory
 
         var type = tb.CreateType()
                    ?? throw new InvalidOperationException();
-#if DEBUG
         foreach (var p in type.GetProperties())
         {
             var hasAttr = Attribute.IsDefined(p, typeof(InputPortAttribute));
-            Console.WriteLine($@"[ContainerFactory] {type.Name}.{p.Name} HasInputPort={hasAttr}");
+            Debug.WriteLine($@"[ContainerFactory] {type.Name}.{p.Name} HasInputPort={hasAttr}");
         }
-#endif
+
         TypeCache[name] = type;
 
         return type;

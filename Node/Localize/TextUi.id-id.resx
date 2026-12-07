@@ -141,5 +141,40 @@
 <data name="ArgumentPortDeleteLabel" xml:space="preserve"><value>Hapus</value></data>
 <data name="ArgumentPortFixedLabel" xml:space="preserve"><value>Tetap</value></data>
 <data name="ArgumentPortNameInvalid" xml:space="preserve"><value>Masukkan nama yang tidak dipakai argumen lain.</value></data>
-<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>Satu efek mendukung hingga 16 argumen angka.</value></data>
+<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>Satu efek mendukung hingga {0} argumen angka.</value></data>
+<data name="ArgumentPortLimitReached" xml:space="preserve"><value>Satu efek mendukung hingga {0} argumen. Tidak dapat menambah lagi.</value></data>
+<data name="PortIncompatibleTypes" xml:space="preserve"><value>Nilai tidak dapat diteruskan karena tipenya tidak cocok ({0} → {1}).</value></data>
+<data name="PortValueMayChange" xml:space="preserve"><value>Konversi dari {0} ke {1} dapat mengubah nilai (misalnya bagian desimal dibulatkan atau nilai di luar rentang hilang).</value></data>
+<data name="PortEnumMismatch" xml:space="preserve"><value>Tipe enum yang berbeda ({0} → {1}) saling terhubung. Nilai dipetakan menurut bilangan bulatnya sehingga item yang dihasilkan mungkin bukan yang diinginkan.</value></data>
+<data name="ConnectionRejectedBothOutputs" xml:space="preserve"><value>Port keluaran tidak dapat saling terhubung.</value></data>
+<data name="ConnectionRejectedBothInputs" xml:space="preserve"><value>Port masukan tidak dapat saling terhubung.</value></data>
+<data name="ConnectionRejectedCycle" xml:space="preserve"><value>Tidak dapat terhubung karena akan membuat koneksi melingkar. Node tidak dapat terhubung ke dirinya sendiri atau mengembalikan data ke arah hulu.</value></data>
+<data name="ConnectionRejectedUnknown" xml:space="preserve"><value>Tidak dapat terhubung ke port ini.</value></data>
+<data name="AddStringPortButton" xml:space="preserve"><value>+ Tambah String</value></data>
+<data name="EditStringPortsTitle" xml:space="preserve"><value>Edit String</value></data>
+<data name="StringPortDialogTitle" xml:space="preserve"><value>String</value></data>
+<data name="ArgumentTypeInteger" xml:space="preserve"><value>Bilangan bulat</value></data>
+<data name="ArgumentTypeImage" xml:space="preserve"><value>Gambar</value></data>
+<data name="ArgumentTypeMask" xml:space="preserve"><value>Mask</value></data>
+<data name="ArgumentTypeOutline" xml:space="preserve"><value>Kontur</value></data>
+<data name="ArgumentTypeBrush" xml:space="preserve"><value>Kuas</value></data>
+<data name="EditInputPortsButton" xml:space="preserve"><value>Edit Masukan</value></data>
+<data name="EditOutputPortsButton" xml:space="preserve"><value>Edit Keluaran</value></data>
+<data name="EditInputPortsTitle" xml:space="preserve"><value>Edit Port Masukan</value></data>
+<data name="InputPortDialogTitle" xml:space="preserve"><value>Port Masukan</value></data>
+<data name="EditOutputPortsTitle" xml:space="preserve"><value>Edit Port Keluaran</value></data>
+<data name="OutputPortDialogTitle" xml:space="preserve"><value>Port Keluaran</value></data>
+<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode Range Styles</value></data>
+<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode Range Style</value></data>
+<data name="AddPartOfSpeechPortButton" xml:space="preserve"><value>+ Tambah Gaya Kelas Kata</value></data>
+<data name="AddUnicodeRangePortButton" xml:space="preserve"><value>+ Tambah Gaya Rentang</value></data>
+<data name="EditPartOfSpeechPortsTitle" xml:space="preserve"><value>Edit Gaya Kelas Kata</value></data>
+<data name="PartOfSpeechPortDialogTitle" xml:space="preserve"><value>Gaya Kelas Kata</value></data>
+<data name="PartOfSpeechStylePortName" xml:space="preserve"><value>Gaya Kelas Kata</value></data>
+<data name="PartOfSpeechPortKindLabel" xml:space="preserve"><value>Kelas Kata</value></data>
+<data name="PartOfSpeechPortNoneSelected" xml:space="preserve"><value>Pilih setidaknya satu kelas kata.</value></data>
+<data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>Rentang Unicode</value></data>
+<data name="UnicodeRangeAddLabel" xml:space="preserve"><value>Tambah Rentang</value></data>
+<data name="UnicodeRangeInvalid" xml:space="preserve"><value>Masukkan setiap rentang sebagai titik kode heksadesimal (0 hingga 10FFFF) dengan awal tidak lebih besar dari akhir.</value></data>
 </root>
