@@ -9,7 +9,7 @@ public class ColorToBrushConverter : IValueConverter
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not string colorName)
-            return false;
+            return Brushes.SlateGray;
 
         return Convert(colorName);
     }
@@ -17,7 +17,7 @@ public class ColorToBrushConverter : IValueConverter
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value == null)
-            return false;
+            return Binding.DoNothing;
         return value is not SolidColorBrush brush
             ? nameof(Colors.SlateGray)
             : ConvertBack(brush);
@@ -25,12 +25,25 @@ public class ColorToBrushConverter : IValueConverter
 
     public static SolidColorBrush Convert(string colorName)
     {
-        var color = (Color)(colorName.StartsWith('#')
-            ? ColorConverter.ConvertFromString(colorName)
-            : typeof(Colors).GetProperty(colorName)?.GetValue(null) ??
-              throw new InvalidOperationException($"Unknown color: {colorName}"));
+        try
+        {
+            var colorObj = colorName.StartsWith('#')
+                ? ColorConverter.ConvertFromString(colorName)
+                : typeof(Colors).GetProperty(colorName)?.GetValue(null);
 
-        return new SolidColorBrush(color);
+            if (colorObj is Color color)
+            {
+                var brush = new SolidColorBrush(color);
+                brush.Freeze();
+                return brush;
+            }
+        }
+        catch
+        {
+            // 未知の色名や不正なフォーマットは既定色にフォールバックする。
+        }
+
+        return Brushes.SlateGray;
     }
 
     public static string ConvertBack(SolidColorBrush brush)

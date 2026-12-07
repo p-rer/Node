@@ -635,4 +635,615 @@
 <data name="ZeroFormatDescription" xml:space="preserve"><value>ما إذا كان سيتم عرض الصفر البادئ عند عرض قيمة عشرية أقل من 1.</value></data>
 <data name="ZeroFormatInclude" xml:space="preserve"><value>إظهار الصفر</value></data>
 <data name="ZeroFormatOmit" xml:space="preserve"><value>حذف الصفر</value></data>
+<data name="VectorCategoryName" xml:space="preserve"><value>Vector</value></data>
+<data name="LogicCategoryName" xml:space="preserve"><value>Logic</value></data>
+<data name="NoiseCategoryName" xml:space="preserve"><value>Noise &amp; Wave</value></data>
+<data name="TimeCategoryName" xml:space="preserve"><value>Time</value></data>
+<data name="FilterCategoryName" xml:space="preserve"><value>Filter</value></data>
+<data name="CombineVector2Node" xml:space="preserve"><value>Combine XY</value></data>
+<data name="CombineVector2NodeDescription" xml:space="preserve"><value>Combine X and Y into a 2D vector.</value></data>
+<data name="SeparateVector2Node" xml:space="preserve"><value>Separate XY</value></data>
+<data name="SeparateVector2NodeDescription" xml:space="preserve"><value>Separate a 2D vector into X and Y.</value></data>
+<data name="CombineVector3Node" xml:space="preserve"><value>Combine XYZ</value></data>
+<data name="CombineVector3NodeDescription" xml:space="preserve"><value>Combine X, Y, and Z into a 3D vector.</value></data>
+<data name="SeparateVector3Node" xml:space="preserve"><value>Separate XYZ</value></data>
+<data name="SeparateVector3NodeDescription" xml:space="preserve"><value>Separate a 3D vector into X, Y, and Z.</value></data>
+<data name="Vector2MathNode" xml:space="preserve"><value>Vector2 Math</value></data>
+<data name="Vector2MathNodeDescription" xml:space="preserve"><value>Perform mathematical operations on 2D vectors.</value></data>
+<data name="Vector2LengthNode" xml:space="preserve"><value>Vector2 Length &amp; Distance</value></data>
+<data name="Vector2LengthNodeDescription" xml:space="preserve"><value>Calculate length and distance of 2D vectors.</value></data>
+<data name="Vector2NormalizeNode" xml:space="preserve"><value>Vector2 Normalize</value></data>
+<data name="Vector2NormalizeNodeDescription" xml:space="preserve"><value>Normalize a 2D vector to unit length.</value></data>
+<data name="Vector2DotCrossNode" xml:space="preserve"><value>Vector2 Dot &amp; Cross</value></data>
+<data name="Vector2DotCrossNodeDescription" xml:space="preserve"><value>Calculate dot product, 2D cross product, and angle.</value></data>
+<data name="Vector2RotateNode" xml:space="preserve"><value>Vector2 Rotate</value></data>
+<data name="Vector2RotateNodeDescription" xml:space="preserve"><value>Rotate a 2D vector around a center point.</value></data>
+<data name="Vector2LerpNode" xml:space="preserve"><value>Vector2 Lerp</value></data>
+<data name="Vector2LerpNodeDescription" xml:space="preserve"><value>Linearly interpolate between two 2D vectors.</value></data>
+<data name="Vector2PolarNode" xml:space="preserve"><value>Polar to Vector2</value></data>
+<data name="Vector2PolarNodeDescription" xml:space="preserve"><value>Convert polar coordinates (radius, angle) to a 2D vector.</value></data>
+<data name="Vector2ToPolarNode" xml:space="preserve"><value>Vector2 to Polar</value></data>
+<data name="Vector2ToPolarNodeDescription" xml:space="preserve"><value>Convert a 2D vector to radius and angle.</value></data>
+<data name="Vector2ClampNode" xml:space="preserve"><value>Vector2 Clamp</value></data>
+<data name="Vector2ClampNodeDescription" xml:space="preserve"><value>Clamp each component of a 2D vector.</value></data>
+<data name="Vector3MathNode" xml:space="preserve"><value>Vector3 Math</value></data>
+<data name="Vector3MathNodeDescription" xml:space="preserve"><value>Perform mathematical operations on 3D vectors.</value></data>
+<data name="Vector3DotLengthNode" xml:space="preserve"><value>Vector3 Dot &amp; Length</value></data>
+<data name="Vector3DotLengthNodeDescription" xml:space="preserve"><value>Calculate dot product, length, and distance of 3D vectors.</value></data>
+<data name="Vector3NormalizeNode" xml:space="preserve"><value>Vector3 Normalize</value></data>
+<data name="Vector3NormalizeNodeDescription" xml:space="preserve"><value>Normalize a 3D vector to unit length.</value></data>
+<data name="Vector3RotateNode" xml:space="preserve"><value>Vector3 Rotate Axis</value></data>
+<data name="Vector3RotateNodeDescription" xml:space="preserve"><value>Rotate a 3D vector around an axis.</value></data>
+<data name="Vector3LerpNode" xml:space="preserve"><value>Vector3 Lerp</value></data>
+<data name="Vector3LerpNodeDescription" xml:space="preserve"><value>Linearly interpolate between two 3D vectors.</value></data>
+<data name="MapRangeNode" xml:space="preserve"><value>Map Range</value></data>
+<data name="MapRangeNodeDescription" xml:space="preserve"><value>Remap a value from one range to another.</value></data>
+<data name="FloatCurveNode" xml:space="preserve"><value>Float Curve</value></data>
+<data name="FloatCurveNodeDescription" xml:space="preserve"><value>Shape a 0-1 value using gamma, bias, and gain.</value></data>
+<data name="SnapNode" xml:space="preserve"><value>Snap</value></data>
+<data name="SnapNodeDescription" xml:space="preserve"><value>Snap a value to the nearest lower increment.</value></data>
+<data name="TruncateNode" xml:space="preserve"><value>Truncate</value></data>
+<data name="TruncateNodeDescription" xml:space="preserve"><value>Truncate the fractional part of a number.</value></data>
+<data name="HypotNode" xml:space="preserve"><value>Hypotenuse</value></data>
+<data name="HypotNodeDescription" xml:space="preserve"><value>Compute sqrt(X*X + Y*Y).</value></data>
+<data name="CbrtNode" xml:space="preserve"><value>Cube Root</value></data>
+<data name="CbrtNodeDescription" xml:space="preserve"><value>Calculate the cube root of a value.</value></data>
+<data name="HyperbolicNode" xml:space="preserve"><value>Hyperbolic</value></data>
+<data name="HyperbolicNodeDescription" xml:space="preserve"><value>Calculate sinh, cosh, or tanh.</value></data>
+<data name="SmoothMinMaxNode" xml:space="preserve"><value>Smooth Min / Max</value></data>
+<data name="SmoothMinMaxNodeDescription" xml:space="preserve"><value>Return a smoothly blended minimum or maximum of two values.</value></data>
+<data name="MathConstantsNode" xml:space="preserve"><value>Math Constants</value></data>
+<data name="MathConstantsNodeDescription" xml:space="preserve"><value>Output mathematical constants PI, TAU, E, PHI, and SQRT2.</value></data>
+<data name="RemapAngleNode" xml:space="preserve"><value>Wrap Angle</value></data>
+<data name="RemapAngleNodeDescription" xml:space="preserve"><value>Wrap an angle into [-180, 180] or [0, 360] degrees.</value></data>
+<data name="BooleanMathNode" xml:space="preserve"><value>Boolean Math</value></data>
+<data name="BooleanMathNodeDescription" xml:space="preserve"><value>Perform boolean logic operations.</value></data>
+<data name="SwitchFloatNode" xml:space="preserve"><value>Switch (Float)</value></data>
+<data name="SwitchFloatNodeDescription" xml:space="preserve"><value>Switch between two float values based on a condition.</value></data>
+<data name="SwitchIntNode" xml:space="preserve"><value>Switch (Int)</value></data>
+<data name="SwitchIntNodeDescription" xml:space="preserve"><value>Switch between two integer values based on a condition.</value></data>
+<data name="SwitchStringNode" xml:space="preserve"><value>Switch (String)</value></data>
+<data name="SwitchStringNodeDescription" xml:space="preserve"><value>Switch between two strings based on a condition.</value></data>
+<data name="SwitchColorNode" xml:space="preserve"><value>Switch (Color)</value></data>
+<data name="SwitchColorNodeDescription" xml:space="preserve"><value>Switch between two colors based on a condition.</value></data>
+<data name="SwitchVector2Node" xml:space="preserve"><value>Switch (Vector2)</value></data>
+<data name="SwitchVector2NodeDescription" xml:space="preserve"><value>Switch between two 2D vectors based on a condition.</value></data>
+<data name="SwitchOutlineNode" xml:space="preserve"><value>Switch (Outline)</value></data>
+<data name="SwitchOutlineNodeDescription" xml:space="preserve"><value>Switch between two outlines based on a condition.</value></data>
+<data name="SwitchImageNode" xml:space="preserve"><value>Switch (Image)</value></data>
+<data name="SwitchImageNodeDescription" xml:space="preserve"><value>Switch between two images based on a condition.</value></data>
+<data name="IndexSwitchFloatNode" xml:space="preserve"><value>Index Switch (Float)</value></data>
+<data name="IndexSwitchFloatNodeDescription" xml:space="preserve"><value>Select one of four float values by index.</value></data>
+<data name="IntegerMathNode" xml:space="preserve"><value>Integer Math</value></data>
+<data name="IntegerMathNodeDescription" xml:space="preserve"><value>Perform integer math operations including GCD and LCM.</value></data>
+<data name="PerlinNoise2DNode" xml:space="preserve"><value>Perlin Noise 2D</value></data>
+<data name="PerlinNoise2DNodeDescription" xml:space="preserve"><value>Generate 2D fractal Perlin noise in [0, 1].</value></data>
+<data name="FbmNoise1DNode" xml:space="preserve"><value>1D fBm Noise</value></data>
+<data name="FbmNoise1DNodeDescription" xml:space="preserve"><value>Generate multi-octave 1D fractal Brownian motion noise.</value></data>
+<data name="VoronoiNoise2DNode" xml:space="preserve"><value>Voronoi Noise 2D</value></data>
+<data name="VoronoiNoise2DNodeDescription" xml:space="preserve"><value>Compute 2D Voronoi cell distance, position, and ID.</value></data>
+<data name="WhiteNoise2DNode" xml:space="preserve"><value>White Noise 2D</value></data>
+<data name="WhiteNoise2DNodeDescription" xml:space="preserve"><value>Generate deterministic 2D white noise in [0, 1].</value></data>
+<data name="WaveFunctionNode" xml:space="preserve"><value>Wave Generator</value></data>
+<data name="WaveFunctionNodeDescription" xml:space="preserve"><value>Generate sine, triangle, sawtooth, or square waves.</value></data>
+<data name="RandomRangeNode" xml:space="preserve"><value>Random Value</value></data>
+<data name="RandomRangeNodeDescription" xml:space="preserve"><value>Generate a deterministic random float, int, and bool in range.</value></data>
+<data name="RandomVector2Node" xml:space="preserve"><value>Random Vector2</value></data>
+<data name="RandomVector2NodeDescription" xml:space="preserve"><value>Generate a deterministic random 2D vector in range.</value></data>
+<data name="HashValueNode" xml:space="preserve"><value>Hash Value</value></data>
+<data name="HashValueNodeDescription" xml:space="preserve"><value>Compute a deterministic hash from a numeric value.</value></data>
+<data name="SceneTimeNode" xml:space="preserve"><value>Scene Time</value></data>
+<data name="SceneTimeNodeDescription" xml:space="preserve"><value>Output current frame, seconds, duration, progress, and FPS.</value></data>
+<data name="BeatClockNode" xml:space="preserve"><value>BPM Beat Clock</value></data>
+<data name="BeatClockNodeDescription" xml:space="preserve"><value>Generate BPM-synchronized beat count, phase, and pulse.</value></data>
+<data name="TimeLoopNode" xml:space="preserve"><value>Time Loop</value></data>
+<data name="TimeLoopNodeDescription" xml:space="preserve"><value>Loop or ping-pong time over a given period.</value></data>
+<data name="PulseWaveNode" xml:space="preserve"><value>Pulse Wave</value></data>
+<data name="PulseWaveNodeDescription" xml:space="preserve"><value>Generate a periodic pulse signal with adjustable duty cycle.</value></data>
+<data name="DampedOscillatorNode" xml:space="preserve"><value>Damped Oscillator</value></data>
+<data name="DampedOscillatorNodeDescription" xml:space="preserve"><value>Calculate a spring-like damped sinusoidal oscillation.</value></data>
+<data name="FrameDelayProgressNode" xml:space="preserve"><value>Staggered Progress</value></data>
+<data name="FrameDelayProgressNodeDescription" xml:space="preserve"><value>Compute 0-1 progress delayed per item index.</value></data>
+<data name="StringLengthNode" xml:space="preserve"><value>String Length</value></data>
+<data name="StringLengthNodeDescription" xml:space="preserve"><value>Return the character count of a string.</value></data>
+<data name="SliceStringNode" xml:space="preserve"><value>Slice String</value></data>
+<data name="SliceStringNodeDescription" xml:space="preserve"><value>Extract a substring by start index and length.</value></data>
+<data name="ReplaceStringNode" xml:space="preserve"><value>Replace String</value></data>
+<data name="ReplaceStringNodeDescription" xml:space="preserve"><value>Replace occurrences of a substring.</value></data>
+<data name="StringCaseNode" xml:space="preserve"><value>String Case</value></data>
+<data name="StringCaseNodeDescription" xml:space="preserve"><value>Convert string case or trim whitespace.</value></data>
+<data name="StringContainsNode" xml:space="preserve"><value>String Match</value></data>
+<data name="StringContainsNodeDescription" xml:space="preserve"><value>Check substring match and return its index.</value></data>
+<data name="StringRepeatNode" xml:space="preserve"><value>String Repeat</value></data>
+<data name="StringRepeatNodeDescription" xml:space="preserve"><value>Repeat a string a specified number of times.</value></data>
+<data name="StringPadNode" xml:space="preserve"><value>String Pad</value></data>
+<data name="StringPadNodeDescription" xml:space="preserve"><value>Pad a string on the left or right to a target width.</value></data>
+<data name="StringReverseNode" xml:space="preserve"><value>String Reverse</value></data>
+<data name="StringReverseNodeDescription" xml:space="preserve"><value>Reverse the order of characters in a string.</value></data>
+<data name="StringSplitGetNode" xml:space="preserve"><value>String Split &amp; Get</value></data>
+<data name="StringSplitGetNodeDescription" xml:space="preserve"><value>Split a string by separator and get the element at index.</value></data>
+<data name="StringToNumberNode" xml:space="preserve"><value>String to Number</value></data>
+<data name="StringToNumberNodeDescription" xml:space="preserve"><value>Parse a string into a number with fallback.</value></data>
+<data name="MixColorNode" xml:space="preserve"><value>Mix Color</value></data>
+<data name="MixColorNodeDescription" xml:space="preserve"><value>Mix two colors using various blend modes.</value></data>
+<data name="ColorRampNode" xml:space="preserve"><value>Color Ramp</value></data>
+<data name="ColorRampNodeDescription" xml:space="preserve"><value>Sample a color from a 3-stop gradient ramp.</value></data>
+<data name="CombineRGBANode" xml:space="preserve"><value>Combine RGBA</value></data>
+<data name="CombineRGBANodeDescription" xml:space="preserve"><value>Combine R, G, B, and A channels into a color.</value></data>
+<data name="SeparateRGBANode" xml:space="preserve"><value>Separate RGBA</value></data>
+<data name="SeparateRGBANodeDescription" xml:space="preserve"><value>Separate a color into R, G, B, and A channels.</value></data>
+<data name="HueSaturationValueNode" xml:space="preserve"><value>Hue / Saturation / Value</value></data>
+<data name="HueSaturationValueNodeDescription" xml:space="preserve"><value>Adjust hue, saturation, and value of a color.</value></data>
+<data name="InvertColorValueNode" xml:space="preserve"><value>Invert Color</value></data>
+<data name="InvertColorValueNodeDescription" xml:space="preserve"><value>Invert the RGB channels of a color.</value></data>
+<data name="ColorLuminanceNode" xml:space="preserve"><value>Color Luminance</value></data>
+<data name="ColorLuminanceNodeDescription" xml:space="preserve"><value>Calculate relative luminance and grayscale color.</value></data>
+<data name="BlackbodyColorNode" xml:space="preserve"><value>Blackbody</value></data>
+<data name="BlackbodyColorNodeDescription" xml:space="preserve"><value>Convert color temperature in Kelvin to RGB color.</value></data>
+<data name="WavelengthColorNode" xml:space="preserve"><value>Wavelength</value></data>
+<data name="WavelengthColorNodeDescription" xml:space="preserve"><value>Convert light wavelength in nanometers to RGB color.</value></data>
+<data name="ColorHarmonyNode" xml:space="preserve"><value>Color Harmony</value></data>
+<data name="ColorHarmonyNodeDescription" xml:space="preserve"><value>Generate complementary, analogous, and triad colors.</value></data>
+<data name="CurveArcNode" xml:space="preserve"><value>Curve Arc</value></data>
+<data name="CurveArcNodeDescription" xml:space="preserve"><value>Create an arc or pie-slice outline.</value></data>
+<data name="CurveSpiralNode" xml:space="preserve"><value>Curve Spiral</value></data>
+<data name="CurveSpiralNodeDescription" xml:space="preserve"><value>Create a spiral curve outline.</value></data>
+<data name="CurveQuadraticBezierNode" xml:space="preserve"><value>Quadratic Bezier</value></data>
+<data name="CurveQuadraticBezierNodeDescription" xml:space="preserve"><value>Create a quadratic Bezier curve from 3 points.</value></data>
+<data name="CurveCubicBezierNode" xml:space="preserve"><value>Cubic Bezier</value></data>
+<data name="CurveCubicBezierNodeDescription" xml:space="preserve"><value>Create a cubic Bezier curve from 4 points.</value></data>
+<data name="CurveWaveNode" xml:space="preserve"><value>Curve Wave</value></data>
+<data name="CurveWaveNodeDescription" xml:space="preserve"><value>Create a sinusoidal wave curve.</value></data>
+<data name="CurveGridNode" xml:space="preserve"><value>Curve Grid</value></data>
+<data name="CurveGridNodeDescription" xml:space="preserve"><value>Create a 2D grid of lines.</value></data>
+<data name="ShapeRingNode" xml:space="preserve"><value>Shape Ring</value></data>
+<data name="ShapeRingNodeDescription" xml:space="preserve"><value>Create a ring (annulus) outline.</value></data>
+<data name="ShapeGearNode" xml:space="preserve"><value>Shape Gear</value></data>
+<data name="ShapeGearNodeDescription" xml:space="preserve"><value>Create a procedural gear outline.</value></data>
+<data name="ShapeHeartNode" xml:space="preserve"><value>Shape Heart</value></data>
+<data name="ShapeHeartNodeDescription" xml:space="preserve"><value>Create a heart outline.</value></data>
+<data name="ShapeArrowNode" xml:space="preserve"><value>Shape Arrow</value></data>
+<data name="ShapeArrowNodeDescription" xml:space="preserve"><value>Create an arrow outline.</value></data>
+<data name="ShapeCrossNode" xml:space="preserve"><value>Shape Cross</value></data>
+<data name="ShapeCrossNodeDescription" xml:space="preserve"><value>Create a cross/plus outline.</value></data>
+<data name="ShapeCapsuleNode" xml:space="preserve"><value>Shape Capsule</value></data>
+<data name="ShapeCapsuleNodeDescription" xml:space="preserve"><value>Create a capsule/pill outline.</value></data>
+<data name="JoinOutlineNode" xml:space="preserve"><value>Join Geometry</value></data>
+<data name="JoinOutlineNodeDescription" xml:space="preserve"><value>Combine up to four outlines into one.</value></data>
+<data name="TrimCurveNode" xml:space="preserve"><value>Trim Curve</value></data>
+<data name="TrimCurveNodeDescription" xml:space="preserve"><value>Trim a curve to a start/end factor range.</value></data>
+<data name="ResampleCurveNode" xml:space="preserve"><value>Resample Curve</value></data>
+<data name="ResampleCurveNodeDescription" xml:space="preserve"><value>Resample a curve to a uniform point count.</value></data>
+<data name="SampleCurveNode" xml:space="preserve"><value>Sample Curve</value></data>
+<data name="SampleCurveNodeDescription" xml:space="preserve"><value>Sample position, tangent, angle, and length along a curve.</value></data>
+<data name="OutlineBoundsNode" xml:space="preserve"><value>Bounding Box</value></data>
+<data name="OutlineBoundsNodeDescription" xml:space="preserve"><value>Measure center, size, width, height, and total length of an outline.</value></data>
+<data name="PathLinearArrayNode" xml:space="preserve"><value>Linear Array</value></data>
+<data name="PathLinearArrayNodeDescription" xml:space="preserve"><value>Repeat an outline along a line with incremental transforms.</value></data>
+<data name="PathCircularArrayNode" xml:space="preserve"><value>Circular Array</value></data>
+<data name="PathCircularArrayNodeDescription" xml:space="preserve"><value>Repeat an outline radially around a circle.</value></data>
+<data name="PathGridArrayNode" xml:space="preserve"><value>Grid Array</value></data>
+<data name="PathGridArrayNodeDescription" xml:space="preserve"><value>Repeat an outline in a 2D grid.</value></data>
+<data name="PathMirrorNode" xml:space="preserve"><value>Mirror Outline</value></data>
+<data name="PathMirrorNodeDescription" xml:space="preserve"><value>Mirror an outline across X and/or Y axes.</value></data>
+<data name="PathDisplaceNoiseNode" xml:space="preserve"><value>Noise Displace</value></data>
+<data name="PathDisplaceNoiseNodeDescription" xml:space="preserve"><value>Displace outline vertices using 2D Perlin noise.</value></data>
+<data name="PathWaveDeformNode" xml:space="preserve"><value>Wave Deform</value></data>
+<data name="PathWaveDeformNodeDescription" xml:space="preserve"><value>Deform an outline with a sine wave.</value></data>
+<data name="PathTwistDeformNode" xml:space="preserve"><value>Twist Deform</value></data>
+<data name="PathTwistDeformNodeDescription" xml:space="preserve"><value>Twist an outline around a center point.</value></data>
+<data name="PathDashNode" xml:space="preserve"><value>Dash Curve</value></data>
+<data name="PathDashNodeDescription" xml:space="preserve"><value>Split an outline into dashed segments.</value></data>
+<data name="PathOutlineStrokeNode" xml:space="preserve"><value>Curve to Stroke Outline</value></data>
+<data name="PathOutlineStrokeNodeDescription" xml:space="preserve"><value>Convert a stroked curve into a filled outline.</value></data>
+<data name="SolidColorImageNode" xml:space="preserve"><value>Solid Color Image</value></data>
+<data name="SolidColorImageNodeDescription" xml:space="preserve"><value>Generate a solid color image.</value></data>
+<data name="CheckerTextureNode" xml:space="preserve"><value>Checker Texture</value></data>
+<data name="CheckerTextureNodeDescription" xml:space="preserve"><value>Generate a checkerboard pattern image.</value></data>
+<data name="GradientTextureNode" xml:space="preserve"><value>Gradient Texture</value></data>
+<data name="GradientTextureNodeDescription" xml:space="preserve"><value>Generate a linear or radial gradient image.</value></data>
+<data name="StripeTextureNode" xml:space="preserve"><value>Stripe Texture</value></data>
+<data name="StripeTextureNodeDescription" xml:space="preserve"><value>Generate a striped pattern image.</value></data>
+<data name="GridTextureNode" xml:space="preserve"><value>Grid Texture</value></data>
+<data name="GridTextureNodeDescription" xml:space="preserve"><value>Generate a grid pattern image.</value></data>
+<data name="NoiseTextureImageNode" xml:space="preserve"><value>Noise Texture Image</value></data>
+<data name="NoiseTextureImageNodeDescription" xml:space="preserve"><value>Generate a GPU Perlin turbulence noise image.</value></data>
+<data name="Transform2DNode" xml:space="preserve"><value>Transform 2D</value></data>
+<data name="Transform2DNodeDescription" xml:space="preserve"><value>Apply translation, scale, rotation, skew, and pivot in one node.</value></data>
+<data name="FlipImageNode" xml:space="preserve"><value>Flip Image</value></data>
+<data name="FlipImageNodeDescription" xml:space="preserve"><value>Flip an image horizontally and/or vertically.</value></data>
+<data name="CropImageNode" xml:space="preserve"><value>Crop Image</value></data>
+<data name="CropImageNodeDescription" xml:space="preserve"><value>Crop an image to a specified rectangle.</value></data>
+<data name="TileImageNode" xml:space="preserve"><value>Tile Image</value></data>
+<data name="TileImageNodeDescription" xml:space="preserve"><value>Repeat an image in a tiled pattern.</value></data>
+<data name="GaussianBlurNode" xml:space="preserve"><value>Gaussian Blur</value></data>
+<data name="GaussianBlurNodeDescription" xml:space="preserve"><value>Apply Gaussian blur to an image.</value></data>
+<data name="DirectionalBlurNode" xml:space="preserve"><value>Directional Blur</value></data>
+<data name="DirectionalBlurNodeDescription" xml:space="preserve"><value>Apply directional motion blur to an image.</value></data>
+<data name="HueRotationNode" xml:space="preserve"><value>Hue Rotation</value></data>
+<data name="HueRotationNodeDescription" xml:space="preserve"><value>Rotate the hue of an image.</value></data>
+<data name="SaturationImageNode" xml:space="preserve"><value>Saturation</value></data>
+<data name="SaturationImageNodeDescription" xml:space="preserve"><value>Adjust the saturation of an image.</value></data>
+<data name="ContrastImageNode" xml:space="preserve"><value>Contrast</value></data>
+<data name="ContrastImageNodeDescription" xml:space="preserve"><value>Adjust the contrast of an image.</value></data>
+<data name="ExposureImageNode" xml:space="preserve"><value>Exposure</value></data>
+<data name="ExposureImageNodeDescription" xml:space="preserve"><value>Adjust the exposure of an image.</value></data>
+<data name="TemperatureTintNode" xml:space="preserve"><value>Temperature &amp; Tint</value></data>
+<data name="TemperatureTintNodeDescription" xml:space="preserve"><value>Adjust color temperature and tint of an image.</value></data>
+<data name="InvertImageNode" xml:space="preserve"><value>Invert Image</value></data>
+<data name="InvertImageNodeDescription" xml:space="preserve"><value>Invert the colors of an image.</value></data>
+<data name="GrayscaleImageNode" xml:space="preserve"><value>Grayscale</value></data>
+<data name="GrayscaleImageNodeDescription" xml:space="preserve"><value>Convert an image to grayscale.</value></data>
+<data name="SepiaImageNode" xml:space="preserve"><value>Sepia</value></data>
+<data name="SepiaImageNodeDescription" xml:space="preserve"><value>Apply a sepia tone filter to an image.</value></data>
+<data name="ShadowImageNode" xml:space="preserve"><value>Drop Shadow</value></data>
+<data name="ShadowImageNodeDescription" xml:space="preserve"><value>Add a blurred drop shadow behind an image.</value></data>
+<data name="EdgeDetectionNode" xml:space="preserve"><value>Edge Detection</value></data>
+<data name="EdgeDetectionNodeDescription" xml:space="preserve"><value>Detect edges in an image.</value></data>
+<data name="EmbossImageNode" xml:space="preserve"><value>Emboss</value></data>
+<data name="EmbossImageNodeDescription" xml:space="preserve"><value>Apply an emboss relief effect to an image.</value></data>
+<data name="MorphologyImageNode" xml:space="preserve"><value>Morphology (Dilate/Erode)</value></data>
+<data name="MorphologyImageNodeDescription" xml:space="preserve"><value>Dilate or erode an image.</value></data>
+<data name="PosterizeImageNode" xml:space="preserve"><value>Posterize</value></data>
+<data name="PosterizeImageNodeDescription" xml:space="preserve"><value>Reduce the number of color levels in an image.</value></data>
+<data name="VignetteImageNode" xml:space="preserve"><value>Vignette</value></data>
+<data name="VignetteImageNodeDescription" xml:space="preserve"><value>Apply a vignette border effect to an image.</value></data>
+<data name="VecOpAdd" xml:space="preserve"><value>Add</value></data>
+<data name="VecOpSubtract" xml:space="preserve"><value>Subtract</value></data>
+<data name="VecOpMultiply" xml:space="preserve"><value>Multiply</value></data>
+<data name="VecOpDivide" xml:space="preserve"><value>Divide</value></data>
+<data name="VecOpScale" xml:space="preserve"><value>Scale</value></data>
+<data name="VecOpCross" xml:space="preserve"><value>Cross</value></data>
+<data name="VecOpMin" xml:space="preserve"><value>Minimum</value></data>
+<data name="VecOpMax" xml:space="preserve"><value>Maximum</value></data>
+<data name="VecOpFloor" xml:space="preserve"><value>Floor</value></data>
+<data name="VecOpCeil" xml:space="preserve"><value>Ceil</value></data>
+<data name="VecOpFraction" xml:space="preserve"><value>Fraction</value></data>
+<data name="VecOpModulo" xml:space="preserve"><value>Modulo</value></data>
+<data name="VecOpSnap" xml:space="preserve"><value>Snap</value></data>
+<data name="VecOpAbs" xml:space="preserve"><value>Absolute</value></data>
+<data name="VecOpReflect" xml:space="preserve"><value>Reflect</value></data>
+<data name="VecOpProject" xml:space="preserve"><value>Project</value></data>
+<data name="MapRangeLinear" xml:space="preserve"><value>Linear</value></data>
+<data name="MapRangeStepped" xml:space="preserve"><value>Stepped Linear</value></data>
+<data name="MapRangeSmoothStep" xml:space="preserve"><value>Smooth Step</value></data>
+<data name="MapRangeSmootherStep" xml:space="preserve"><value>Smoother Step</value></data>
+<data name="HyperbolicSinh" xml:space="preserve"><value>Sinh</value></data>
+<data name="HyperbolicCosh" xml:space="preserve"><value>Cosh</value></data>
+<data name="HyperbolicTanh" xml:space="preserve"><value>Tanh</value></data>
+<data name="BoolOpAnd" xml:space="preserve"><value>AND</value></data>
+<data name="BoolOpOr" xml:space="preserve"><value>OR</value></data>
+<data name="BoolOpNot" xml:space="preserve"><value>NOT</value></data>
+<data name="BoolOpNand" xml:space="preserve"><value>NAND</value></data>
+<data name="BoolOpNor" xml:space="preserve"><value>NOR</value></data>
+<data name="BoolOpXor" xml:space="preserve"><value>XOR</value></data>
+<data name="BoolOpXnor" xml:space="preserve"><value>XNOR</value></data>
+<data name="BoolOpImply" xml:space="preserve"><value>IMPLY</value></data>
+<data name="BoolOpNimply" xml:space="preserve"><value>NIMPLY</value></data>
+<data name="IntOpAdd" xml:space="preserve"><value>Add</value></data>
+<data name="IntOpSubtract" xml:space="preserve"><value>Subtract</value></data>
+<data name="IntOpMultiply" xml:space="preserve"><value>Multiply</value></data>
+<data name="IntOpDivide" xml:space="preserve"><value>Divide</value></data>
+<data name="IntOpModulo" xml:space="preserve"><value>Modulo</value></data>
+<data name="IntOpMin" xml:space="preserve"><value>Minimum</value></data>
+<data name="IntOpMax" xml:space="preserve"><value>Maximum</value></data>
+<data name="IntOpAbs" xml:space="preserve"><value>Absolute</value></data>
+<data name="IntOpGcd" xml:space="preserve"><value>GCD</value></data>
+<data name="IntOpLcm" xml:space="preserve"><value>LCM</value></data>
+<data name="WaveSine" xml:space="preserve"><value>Sine</value></data>
+<data name="WaveTriangle" xml:space="preserve"><value>Triangle</value></data>
+<data name="WaveSawtooth" xml:space="preserve"><value>Sawtooth</value></data>
+<data name="WaveSquare" xml:space="preserve"><value>Square</value></data>
+<data name="StringCaseUpper" xml:space="preserve"><value>Uppercase</value></data>
+<data name="StringCaseLower" xml:space="preserve"><value>Lowercase</value></data>
+<data name="StringCaseTitle" xml:space="preserve"><value>Title Case</value></data>
+<data name="StringCaseTrim" xml:space="preserve"><value>Trim</value></data>
+<data name="StringMatchContains" xml:space="preserve"><value>Contains</value></data>
+<data name="StringMatchStartsWith" xml:space="preserve"><value>Starts With</value></data>
+<data name="StringMatchEndsWith" xml:space="preserve"><value>Ends With</value></data>
+<data name="StringMatchEquals" xml:space="preserve"><value>Equals</value></data>
+<data name="ColorMixNormal" xml:space="preserve"><value>Mix</value></data>
+<data name="ColorMixAdd" xml:space="preserve"><value>Add</value></data>
+<data name="ColorMixMultiply" xml:space="preserve"><value>Multiply</value></data>
+<data name="ColorMixScreen" xml:space="preserve"><value>Screen</value></data>
+<data name="ColorMixOverlay" xml:space="preserve"><value>Overlay</value></data>
+<data name="ColorMixDifference" xml:space="preserve"><value>Difference</value></data>
+<data name="ColorMixDarken" xml:space="preserve"><value>Darken</value></data>
+<data name="ColorMixLighten" xml:space="preserve"><value>Lighten</value></data>
+<data name="ColorRampConstant" xml:space="preserve"><value>Constant</value></data>
+<data name="StrokeCapButt" xml:space="preserve"><value>Butt</value></data>
+<data name="StrokeCapRound" xml:space="preserve"><value>Round</value></data>
+<data name="StrokeCapSquare" xml:space="preserve"><value>Square</value></data>
+<data name="StrokeJoinMiter" xml:space="preserve"><value>Miter</value></data>
+<data name="StrokeJoinRound" xml:space="preserve"><value>Round</value></data>
+<data name="StrokeJoinBevel" xml:space="preserve"><value>Bevel</value></data>
+<data name="GradientLinear" xml:space="preserve"><value>Linear</value></data>
+<data name="GradientRadial" xml:space="preserve"><value>Radial</value></data>
+<data name="MorphologyErode" xml:space="preserve"><value>Erode</value></data>
+<data name="MorphologyDilate" xml:space="preserve"><value>Dilate</value></data>
+<data name="ZValue" xml:space="preserve"><value>Z</value></data>
+<data name="ZValueDescription" xml:space="preserve"><value>Z coordinate value.</value></data>
+<data name="VectorPortLabel" xml:space="preserve"><value>Vector</value></data>
+<data name="VectorAPortLabel" xml:space="preserve"><value>Vector A</value></data>
+<data name="VectorBPortLabel" xml:space="preserve"><value>Vector B</value></data>
+<data name="VectorPortDescription" xml:space="preserve"><value>Vector value.</value></data>
+<data name="OperationLabel" xml:space="preserve"><value>Operation</value></data>
+<data name="OperationDescription" xml:space="preserve"><value>Select the operation mode.</value></data>
+<data name="ScaleLabel" xml:space="preserve"><value>Scale</value></data>
+<data name="ScaleDescription" xml:space="preserve"><value>Scale factor.</value></data>
+<data name="DistanceLabel" xml:space="preserve"><value>Distance</value></data>
+<data name="DistanceDescription" xml:space="preserve"><value>Distance between two points.</value></data>
+<data name="DistanceSqLabel" xml:space="preserve"><value>Distance Squared</value></data>
+<data name="DistanceSqDescription" xml:space="preserve"><value>Squared distance between two points.</value></data>
+<data name="DotLabel" xml:space="preserve"><value>Dot</value></data>
+<data name="DotDescription" xml:space="preserve"><value>Dot product result.</value></data>
+<data name="CrossLabel" xml:space="preserve"><value>Cross</value></data>
+<data name="CrossDescription" xml:space="preserve"><value>2D cross product result.</value></data>
+<data name="CenterVectorLabel" xml:space="preserve"><value>Center</value></data>
+<data name="CenterVectorDescription" xml:space="preserve"><value>Center position vector.</value></data>
+<data name="SizeVectorLabel" xml:space="preserve"><value>Size</value></data>
+<data name="SizeVectorDescription" xml:space="preserve"><value>Width and height vector.</value></data>
+<data name="RadiusLabel" xml:space="preserve"><value>Radius</value></data>
+<data name="RadiusXLabel" xml:space="preserve"><value>Radius X</value></data>
+<data name="RadiusYLabel" xml:space="preserve"><value>Radius Y</value></data>
+<data name="StartRadiusLabel" xml:space="preserve"><value>Start Radius</value></data>
+<data name="EndRadiusLabel" xml:space="preserve"><value>End Radius</value></data>
+<data name="OuterRadiusLabel" xml:space="preserve"><value>Outer Radius</value></data>
+<data name="InnerRadiusLabel" xml:space="preserve"><value>Inner Radius</value></data>
+<data name="RadiusDescription" xml:space="preserve"><value>Radius value.</value></data>
+<data name="MinXLabel" xml:space="preserve"><value>Min X</value></data>
+<data name="MinYLabel" xml:space="preserve"><value>Min Y</value></data>
+<data name="MaxXLabel" xml:space="preserve"><value>Max X</value></data>
+<data name="MaxYLabel" xml:space="preserve"><value>Max Y</value></data>
+<data name="AxisLabel" xml:space="preserve"><value>Axis</value></data>
+<data name="AxisDescription" xml:space="preserve"><value>3D rotation axis vector.</value></data>
+<data name="FromMinLabel" xml:space="preserve"><value>From Min</value></data>
+<data name="FromMinDescription" xml:space="preserve"><value>Minimum of the input range.</value></data>
+<data name="FromMaxLabel" xml:space="preserve"><value>From Max</value></data>
+<data name="FromMaxDescription" xml:space="preserve"><value>Maximum of the input range.</value></data>
+<data name="ToMinLabel" xml:space="preserve"><value>To Min</value></data>
+<data name="ToMinDescription" xml:space="preserve"><value>Minimum of the output range.</value></data>
+<data name="ToMaxLabel" xml:space="preserve"><value>To Max</value></data>
+<data name="ToMaxDescription" xml:space="preserve"><value>Maximum of the output range.</value></data>
+<data name="StepsLabel" xml:space="preserve"><value>Steps</value></data>
+<data name="StepsDescription" xml:space="preserve"><value>Number of steps.</value></data>
+<data name="InterpolationModeLabel" xml:space="preserve"><value>Interpolation</value></data>
+<data name="InterpolationModeDescription" xml:space="preserve"><value>Select the interpolation method.</value></data>
+<data name="ClampLabel" xml:space="preserve"><value>Clamp</value></data>
+<data name="ClampFlagDescription" xml:space="preserve"><value>Clamp output to the target range.</value></data>
+<data name="GammaLabel" xml:space="preserve"><value>Gamma</value></data>
+<data name="GammaDescription" xml:space="preserve"><value>Gamma exponent.</value></data>
+<data name="BiasLabel" xml:space="preserve"><value>Bias</value></data>
+<data name="BiasDescription" xml:space="preserve"><value>Midpoint bias (0.5 is neutral).</value></data>
+<data name="GainLabel" xml:space="preserve"><value>Gain</value></data>
+<data name="GainDescription" xml:space="preserve"><value>S-curve contrast (0.5 is neutral).</value></data>
+<data name="InvertValueDescription" xml:space="preserve"><value>Invert the result (1 - x).</value></data>
+<data name="IncrementLabel" xml:space="preserve"><value>Increment</value></data>
+<data name="IncrementDescription" xml:space="preserve"><value>Snap step increment.</value></data>
+<data name="SmoothnessLabel" xml:space="preserve"><value>Smoothness</value></data>
+<data name="SmoothnessDescription" xml:space="preserve"><value>Blending smoothness factor.</value></data>
+<data name="UseMaxLabel" xml:space="preserve"><value>Use Max</value></data>
+<data name="UseMaxDescription" xml:space="preserve"><value>Compute smooth max when true, smooth min when false.</value></data>
+<data name="ConstPiLabel" xml:space="preserve"><value>PI</value></data>
+<data name="ConstPiDescription" xml:space="preserve"><value>Pi (~3.14159).</value></data>
+<data name="ConstTauLabel" xml:space="preserve"><value>TAU</value></data>
+<data name="ConstTauDescription" xml:space="preserve"><value>Tau = 2*Pi (~6.28318).</value></data>
+<data name="ConstELabel" xml:space="preserve"><value>E</value></data>
+<data name="ConstEDescription" xml:space="preserve"><value>Euler number e (~2.71828).</value></data>
+<data name="ConstPhiLabel" xml:space="preserve"><value>PHI</value></data>
+<data name="ConstPhiDescription" xml:space="preserve"><value>Golden ratio (~1.61803).</value></data>
+<data name="ConstSqrt2Label" xml:space="preserve"><value>SQRT2</value></data>
+<data name="ConstSqrt2Description" xml:space="preserve"><value>Square root of 2 (~1.41421).</value></data>
+<data name="SignedRangeLabel" xml:space="preserve"><value>Signed (-180..180)</value></data>
+<data name="SignedRangeDescription" xml:space="preserve"><value>Wrap to [-180, 180] when true, [0, 360] when false.</value></data>
+<data name="Item0Label" xml:space="preserve"><value>Value 0</value></data>
+<data name="Item1Label" xml:space="preserve"><value>Value 1</value></data>
+<data name="Item2Label" xml:space="preserve"><value>Value 2</value></data>
+<data name="Item3Label" xml:space="preserve"><value>Value 3</value></data>
+<data name="OctavesLabel" xml:space="preserve"><value>Octaves</value></data>
+<data name="OctavesDescription" xml:space="preserve"><value>Number of noise octaves.</value></data>
+<data name="RoughnessLabel" xml:space="preserve"><value>Roughness</value></data>
+<data name="RoughnessDescription" xml:space="preserve"><value>Amplitude decay per octave.</value></data>
+<data name="LacunarityLabel" xml:space="preserve"><value>Lacunarity</value></data>
+<data name="LacunarityDescription" xml:space="preserve"><value>Frequency multiplier per octave.</value></data>
+<data name="RandomnessLabel" xml:space="preserve"><value>Randomness</value></data>
+<data name="RandomnessDescription" xml:space="preserve"><value>Randomness of Voronoi feature points (0-1).</value></data>
+<data name="CellPositionLabel" xml:space="preserve"><value>Cell Position</value></data>
+<data name="CellPositionDescription" xml:space="preserve"><value>Position of the nearest Voronoi cell.</value></data>
+<data name="CellIdLabel" xml:space="preserve"><value>Cell ID</value></data>
+<data name="CellIdDescription" xml:space="preserve"><value>Unique random ID (0-1) for the nearest cell.</value></data>
+<data name="WaveTypeLabel" xml:space="preserve"><value>Wave Type</value></data>
+<data name="WaveTypeDescription" xml:space="preserve"><value>Select the waveform type.</value></data>
+<data name="FrequencyLabel" xml:space="preserve"><value>Frequency</value></data>
+<data name="FrequencyDescription" xml:space="preserve"><value>Wave or noise frequency.</value></data>
+<data name="PhaseLabel" xml:space="preserve"><value>Phase</value></data>
+<data name="PhaseDescription" xml:space="preserve"><value>Phase offset.</value></data>
+<data name="AmplitudeLabel" xml:space="preserve"><value>Amplitude</value></data>
+<data name="AmplitudeDescription" xml:space="preserve"><value>Wave or deformation amplitude.</value></data>
+<data name="OffsetLabel" xml:space="preserve"><value>Offset</value></data>
+<data name="OffsetDescription" xml:space="preserve"><value>Offset value.</value></data>
+<data name="IntValueLabel" xml:space="preserve"><value>Integer</value></data>
+<data name="IntValueDescription" xml:space="preserve"><value>Integer output value.</value></data>
+<data name="BoolValueLabel" xml:space="preserve"><value>Boolean</value></data>
+<data name="BoolValueDescription" xml:space="preserve"><value>Boolean output value.</value></data>
+<data name="SecondsLabel" xml:space="preserve"><value>Seconds</value></data>
+<data name="SceneFrameDescription" xml:space="preserve"><value>Current frame index in the item.</value></data>
+<data name="SceneSecondsDescription" xml:space="preserve"><value>Current time in seconds.</value></data>
+<data name="DurationFramesLabel" xml:space="preserve"><value>Duration (Frames)</value></data>
+<data name="DurationFramesDescription" xml:space="preserve"><value>Total item duration in frames.</value></data>
+<data name="DurationSecondsLabel" xml:space="preserve"><value>Duration (Sec)</value></data>
+<data name="DurationSecondsDescription" xml:space="preserve"><value>Total item duration in seconds.</value></data>
+<data name="ProgressLabel" xml:space="preserve"><value>Progress</value></data>
+<data name="SceneProgressDescription" xml:space="preserve"><value>Normalized item progress (0-1).</value></data>
+<data name="ProgressDescription" xml:space="preserve"><value>Normalized progress (0-1).</value></data>
+<data name="FpsLabel" xml:space="preserve"><value>FPS</value></data>
+<data name="FpsDescription" xml:space="preserve"><value>Project frame rate.</value></data>
+<data name="TimeSecondsInputDescription" xml:space="preserve"><value>Input time in seconds.</value></data>
+<data name="BpmLabel" xml:space="preserve"><value>BPM</value></data>
+<data name="BpmDescription" xml:space="preserve"><value>Beats per minute.</value></data>
+<data name="SubdivisionLabel" xml:space="preserve"><value>Subdivision</value></data>
+<data name="SubdivisionDescription" xml:space="preserve"><value>Beat subdivision multiplier.</value></data>
+<data name="BeatLabel" xml:space="preserve"><value>Beat</value></data>
+<data name="BeatDescription" xml:space="preserve"><value>Continuous beat count.</value></data>
+<data name="BeatIndexLabel" xml:space="preserve"><value>Beat Index</value></data>
+<data name="BeatIndexDescription" xml:space="preserve"><value>Current integer beat index.</value></data>
+<data name="BeatPhaseLabel" xml:space="preserve"><value>Beat Phase</value></data>
+<data name="BeatPhaseDescription" xml:space="preserve"><value>Fractional progress within the current beat (0-1).</value></data>
+<data name="BeatPulseLabel" xml:space="preserve"><value>Beat Pulse</value></data>
+<data name="BeatPulseDescription" xml:space="preserve"><value>Decaying pulse peaking at 1 on each beat.</value></data>
+<data name="PeriodLabel" xml:space="preserve"><value>Period</value></data>
+<data name="PeriodDescription" xml:space="preserve"><value>Duration of one cycle.</value></data>
+<data name="PingPongModeLabel" xml:space="preserve"><value>Ping-Pong</value></data>
+<data name="PingPongModeDescription" xml:space="preserve"><value>Alternate direction on every cycle.</value></data>
+<data name="LoopIndexLabel" xml:space="preserve"><value>Loop Index</value></data>
+<data name="LoopIndexDescription" xml:space="preserve"><value>Current loop iteration index.</value></data>
+<data name="DutyCycleLabel" xml:space="preserve"><value>Duty Cycle</value></data>
+<data name="DutyCycleDescription" xml:space="preserve"><value>Fraction of the period the pulse is active (0-1).</value></data>
+<data name="DampingLabel" xml:space="preserve"><value>Damping</value></data>
+<data name="DampingDescription" xml:space="preserve"><value>Exponential damping rate.</value></data>
+<data name="DelayLabel" xml:space="preserve"><value>Delay</value></data>
+<data name="DelayDescription" xml:space="preserve"><value>Delay per item index.</value></data>
+<data name="DurationLabel" xml:space="preserve"><value>Duration</value></data>
+<data name="DurationDescription" xml:space="preserve"><value>Duration of the transition.</value></data>
+<data name="StringLengthOutputDescription" xml:space="preserve"><value>Number of text elements in the string.</value></data>
+<data name="StartIndexLabel" xml:space="preserve"><value>Start</value></data>
+<data name="StartIndexDescription" xml:space="preserve"><value>Starting index.</value></data>
+<data name="FindLabel" xml:space="preserve"><value>Find</value></data>
+<data name="FindDescription" xml:space="preserve"><value>Substring to search for.</value></data>
+<data name="ReplaceLabel" xml:space="preserve"><value>Replace</value></data>
+<data name="ReplaceDescription" xml:space="preserve"><value>Replacement string.</value></data>
+<data name="CountLabel" xml:space="preserve"><value>Count</value></data>
+<data name="CountDescription" xml:space="preserve"><value>Item count or repetition count.</value></data>
+<data name="PadLeftLabel" xml:space="preserve"><value>Pad Left</value></data>
+<data name="PadLeftDescription" xml:space="preserve"><value>Pad on the left when true, right when false.</value></data>
+<data name="FallbackLabel" xml:space="preserve"><value>Fallback</value></data>
+<data name="FallbackDescription" xml:space="preserve"><value>Value returned if parsing fails.</value></data>
+<data name="SuccessLabel" xml:space="preserve"><value>Success</value></data>
+<data name="SuccessDescription" xml:space="preserve"><value>True if the operation succeeded.</value></data>
+<data name="ColorALabel" xml:space="preserve"><value>Color A</value></data>
+<data name="ColorBLabel" xml:space="preserve"><value>Color B</value></data>
+<data name="Color0Label" xml:space="preserve"><value>Color 0</value></data>
+<data name="Color1Label" xml:space="preserve"><value>Color 1</value></data>
+<data name="Color2Label" xml:space="preserve"><value>Color 2</value></data>
+<data name="Pos0Label" xml:space="preserve"><value>Pos 0</value></data>
+<data name="Pos1Label" xml:space="preserve"><value>Pos 1</value></data>
+<data name="Pos2Label" xml:space="preserve"><value>Pos 2</value></data>
+<data name="StopPositionDescription" xml:space="preserve"><value>Gradient stop position (0-1).</value></data>
+<data name="AlphaChannelDescription" xml:space="preserve"><value>Alpha channel (0-255).</value></data>
+<data name="HueShiftDescription" xml:space="preserve"><value>Hue shift in degrees.</value></data>
+<data name="SaturationScaleDescription" xml:space="preserve"><value>Saturation multiplier.</value></data>
+<data name="BrightnessScaleDescription" xml:space="preserve"><value>Brightness multiplier.</value></data>
+<data name="LuminanceOutputDescription" xml:space="preserve"><value>Relative luminance (0-1).</value></data>
+<data name="TemperatureLabel" xml:space="preserve"><value>Temperature</value></data>
+<data name="TemperatureKelvinDescription" xml:space="preserve"><value>Color temperature in Kelvin (1000-40000K).</value></data>
+<data name="WavelengthLabel" xml:space="preserve"><value>Wavelength</value></data>
+<data name="WavelengthDescription" xml:space="preserve"><value>Light wavelength in nanometers (380-780nm).</value></data>
+<data name="ComplementaryLabel" xml:space="preserve"><value>Complementary</value></data>
+<data name="ComplementaryDescription" xml:space="preserve"><value>Opposite color on the hue wheel.</value></data>
+<data name="Analogous1Label" xml:space="preserve"><value>Analogous 1</value></data>
+<data name="Analogous2Label" xml:space="preserve"><value>Analogous 2</value></data>
+<data name="AnalogousDescription" xml:space="preserve"><value>Analogous color (+/-30 degrees).</value></data>
+<data name="Triad1Label" xml:space="preserve"><value>Triad 1</value></data>
+<data name="Triad2Label" xml:space="preserve"><value>Triad 2</value></data>
+<data name="TriadDescription" xml:space="preserve"><value>Triadic harmony color (+/-120 degrees).</value></data>
+<data name="StartAngleLabel" xml:space="preserve"><value>Start Angle</value></data>
+<data name="StartAngleDescription" xml:space="preserve"><value>Starting angle in degrees.</value></data>
+<data name="SweepAngleLabel" xml:space="preserve"><value>Sweep Angle</value></data>
+<data name="SweepAngleDescription" xml:space="preserve"><value>Angular sweep in degrees.</value></data>
+<data name="ClosePieLabel" xml:space="preserve"><value>Close Pie</value></data>
+<data name="ClosePieDescription" xml:space="preserve"><value>Connect to center to close as a pie slice.</value></data>
+<data name="RotationsLabel" xml:space="preserve"><value>Rotations</value></data>
+<data name="RotationsDescription" xml:space="preserve"><value>Number of spiral turns.</value></data>
+<data name="ResolutionLabel" xml:space="preserve"><value>Resolution</value></data>
+<data name="ResolutionDescription" xml:space="preserve"><value>Number of segments along the curve.</value></data>
+<data name="Point0XLabel" xml:space="preserve"><value>P0 X</value></data>
+<data name="Point0YLabel" xml:space="preserve"><value>P0 Y</value></data>
+<data name="Point1XLabel" xml:space="preserve"><value>P1 X</value></data>
+<data name="Point1YLabel" xml:space="preserve"><value>P1 Y</value></data>
+<data name="Point2XLabel" xml:space="preserve"><value>P2 X</value></data>
+<data name="Point2YLabel" xml:space="preserve"><value>P2 Y</value></data>
+<data name="Point3XLabel" xml:space="preserve"><value>P3 X</value></data>
+<data name="Point3YLabel" xml:space="preserve"><value>P3 Y</value></data>
+<data name="ColumnsLabel" xml:space="preserve"><value>Columns</value></data>
+<data name="ColumnsDescription" xml:space="preserve"><value>Number of columns.</value></data>
+<data name="RowsLabel" xml:space="preserve"><value>Rows</value></data>
+<data name="RowsDescription" xml:space="preserve"><value>Number of rows.</value></data>
+<data name="TeethLabel" xml:space="preserve"><value>Teeth</value></data>
+<data name="TeethDescription" xml:space="preserve"><value>Number of gear teeth.</value></data>
+<data name="HoleRadiusLabel" xml:space="preserve"><value>Hole Radius</value></data>
+<data name="HoleRadiusDescription" xml:space="preserve"><value>Radius of the center hole.</value></data>
+<data name="ShaftWidthLabel" xml:space="preserve"><value>Shaft Width</value></data>
+<data name="ShaftWidthDescription" xml:space="preserve"><value>Width of the arrow shaft.</value></data>
+<data name="HeadLengthLabel" xml:space="preserve"><value>Head Length</value></data>
+<data name="HeadLengthDescription" xml:space="preserve"><value>Length of the arrow head.</value></data>
+<data name="HeadWidthLabel" xml:space="preserve"><value>Head Width</value></data>
+<data name="HeadWidthDescription" xml:space="preserve"><value>Width of the arrow head.</value></data>
+<data name="ThicknessLabel" xml:space="preserve"><value>Thickness</value></data>
+<data name="ThicknessDescription" xml:space="preserve"><value>Thickness of the shape.</value></data>
+<data name="PathInput3Label" xml:space="preserve"><value>Outline 3</value></data>
+<data name="PathInput4Label" xml:space="preserve"><value>Outline 4</value></data>
+<data name="TrimStartLabel" xml:space="preserve"><value>Start</value></data>
+<data name="TrimStartDescription" xml:space="preserve"><value>Normalized trim start position (0-1).</value></data>
+<data name="TrimEndLabel" xml:space="preserve"><value>End</value></data>
+<data name="TrimEndDescription" xml:space="preserve"><value>Normalized trim end position (0-1).</value></data>
+<data name="ResampleCountDescription" xml:space="preserve"><value>Number of resampled segments.</value></data>
+<data name="SampleCurveFactorDescription" xml:space="preserve"><value>Normalized position along the curve (0-1).</value></data>
+<data name="PositionLabel" xml:space="preserve"><value>Position</value></data>
+<data name="SamplePositionDescription" xml:space="preserve"><value>Sampled point position.</value></data>
+<data name="TangentLabel" xml:space="preserve"><value>Tangent</value></data>
+<data name="SampleTangentDescription" xml:space="preserve"><value>Unit tangent vector at the sampled point.</value></data>
+<data name="RotationStepLabel" xml:space="preserve"><value>Rotation Step</value></data>
+<data name="RotationStepDescription" xml:space="preserve"><value>Incremental rotation per copy.</value></data>
+<data name="ScaleStepLabel" xml:space="preserve"><value>Scale Step</value></data>
+<data name="ScaleStepDescription" xml:space="preserve"><value>Scale multiplier per copy.</value></data>
+<data name="AlignRotationLabel" xml:space="preserve"><value>Align Rotation</value></data>
+<data name="AlignRotationDescription" xml:space="preserve"><value>Rotate each copy along the circle.</value></data>
+<data name="SpacingXLabel" xml:space="preserve"><value>Spacing X</value></data>
+<data name="SpacingYLabel" xml:space="preserve"><value>Spacing Y</value></data>
+<data name="SpacingDescription" xml:space="preserve"><value>Spacing between copies.</value></data>
+<data name="MirrorXLabel" xml:space="preserve"><value>Mirror X</value></data>
+<data name="MirrorXDescription" xml:space="preserve"><value>Mirror horizontally.</value></data>
+<data name="MirrorYLabel" xml:space="preserve"><value>Mirror Y</value></data>
+<data name="MirrorYDescription" xml:space="preserve"><value>Mirror vertically.</value></data>
+<data name="KeepOriginalLabel" xml:space="preserve"><value>Keep Original</value></data>
+<data name="KeepOriginalDescription" xml:space="preserve"><value>Keep the original outline alongside the mirrored copy.</value></data>
+<data name="StepLengthLabel" xml:space="preserve"><value>Step Length</value></data>
+<data name="StepLengthDescription" xml:space="preserve"><value>Resampling step length in pixels before deformation.</value></data>
+<data name="WaveLengthPxDescription" xml:space="preserve"><value>Wavelength in pixels.</value></data>
+<data name="VerticalLabel" xml:space="preserve"><value>Vertical</value></data>
+<data name="VerticalWaveDescription" xml:space="preserve"><value>Wave horizontally along Y when true.</value></data>
+<data name="DashLengthLabel" xml:space="preserve"><value>Dash Length</value></data>
+<data name="DashLengthDescription" xml:space="preserve"><value>Length of each dash segment.</value></data>
+<data name="GapLengthLabel" xml:space="preserve"><value>Gap Length</value></data>
+<data name="GapLengthDescription" xml:space="preserve"><value>Length of each gap between dashes.</value></data>
+<data name="StrokeCapLabel" xml:space="preserve"><value>Stroke Cap</value></data>
+<data name="StrokeCapDescription" xml:space="preserve"><value>Select the stroke line cap style.</value></data>
+<data name="StrokeJoinLabel" xml:space="preserve"><value>Stroke Join</value></data>
+<data name="StrokeJoinDescription" xml:space="preserve"><value>Select the stroke corner join style.</value></data>
+<data name="TextureOutputDescription" xml:space="preserve"><value>Generated texture image.</value></data>
+<data name="CellSizeLabel" xml:space="preserve"><value>Cell Size</value></data>
+<data name="CellSizeDescription" xml:space="preserve"><value>Size of one cell in pixels.</value></data>
+<data name="GradientKindDescription" xml:space="preserve"><value>Gradient type.</value></data>
+<data name="StripeWidthLabel" xml:space="preserve"><value>Stripe Width</value></data>
+<data name="StripeWidthDescription" xml:space="preserve"><value>Width of one stripe in pixels.</value></data>
+<data name="TileWidthLabel" xml:space="preserve"><value>Tile Width</value></data>
+<data name="TileHeightLabel" xml:space="preserve"><value>Tile Height</value></data>
+<data name="TileSizeDescription" xml:space="preserve"><value>Size of one repeated tile in pixels.</value></data>
+<data name="FilterInputImageDescription" xml:space="preserve"><value>Input image to filter.</value></data>
+<data name="FilterOutputImageDescription" xml:space="preserve"><value>Filtered output image.</value></data>
+<data name="BlurRadiusLabel" xml:space="preserve"><value>Blur Radius</value></data>
+<data name="BlurRadiusDescription" xml:space="preserve"><value>Blur standard deviation.</value></data>
+<data name="ContrastLabel" xml:space="preserve"><value>Contrast</value></data>
+<data name="ContrastDescription" xml:space="preserve"><value>Contrast adjustment (-1 to 1).</value></data>
+<data name="ExposureLabel" xml:space="preserve"><value>Exposure</value></data>
+<data name="ExposureDescription" xml:space="preserve"><value>Exposure adjustment in EV (-2 to 2).</value></data>
+<data name="TemperatureShiftDescription" xml:space="preserve"><value>Color temperature shift (-1 to 1).</value></data>
+<data name="TintLabel" xml:space="preserve"><value>Tint</value></data>
+<data name="TintDescription" xml:space="preserve"><value>Green-magenta tint shift (-1 to 1).</value></data>
+<data name="IntensityLabel" xml:space="preserve"><value>Intensity</value></data>
+<data name="IntensityDescription" xml:space="preserve"><value>Effect strength or intensity.</value></data>
+<data name="MorphologyKernelDescription" xml:space="preserve"><value>Morphology kernel size in pixels.</value></data>
+<data name="PosterizeLevelsDescription" xml:space="preserve"><value>Number of color levels per channel (2-16).</value></data>
+<data name="TransitionSizeLabel" xml:space="preserve"><value>Transition Size</value></data>
+<data name="TransitionSizeDescription" xml:space="preserve"><value>Vignette edge transition smoothness (0-1).</value></data>
 </root>

@@ -47,7 +47,7 @@ public class Alpha : NodeLogic
             return Task.FromException(new NullReferenceException(nameof(InputImage)));
 
         _opacityEffect ??= new Opacity(EvaluationContext.Devices.DeviceContext);
-        _opacityEffect.Value = Opacity / 100f;
+        _opacityEffect.Value = float.IsFinite(Opacity) ? Math.Clamp(Opacity / 100f, 0f, 1f) : 1f;
         _opacityEffect.SetInput(0, InputImage.Image, true);
         _effectOutput?.Dispose();
         _effectOutput = _opacityEffect.Output;

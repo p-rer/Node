@@ -160,10 +160,16 @@ public partial class ColorPort
         if (cp._suppress)
             return;
 
-        // Component changed, update SelectedColor
+        // Component changed, update SelectedColor and synchronize HSV
         cp._suppress = true;
-        cp.SelectedColor = Color.FromArgb(cp.Alpha, cp.Red, cp.Green, cp.Blue);
+        var color = Color.FromArgb(cp.Alpha, cp.Red, cp.Green, cp.Blue);
+        HsvFromColor(color, out var h, out var s, out var v);
+        cp.Hue = h;
+        cp.Saturation = s;
+        cp.BValue = v;
+        cp.SelectedColor = color;
         cp._suppress = false;
+        cp.ValueChanging?.Invoke(cp, EventArgs.Empty);
     }
 
     private static void OnHsvComponentChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -179,6 +185,7 @@ public partial class ColorPort
         cp.Blue = newColor.B;
         cp.SelectedColor = newColor;
         cp._suppress = false;
+        cp.ValueChanging?.Invoke(cp, EventArgs.Empty);
     }
 
     private static Color HsvToColor(double hue, double saturation, double value, byte alpha)
@@ -342,8 +349,12 @@ public partial class ColorPort
         e.Handled = true;
     }
 
+    private bool _isHexEditing;
+
     private void HexTextBox_OnGotFocus(object sender, RoutedEventArgs e)
     {
+        if (_isHexEditing) return;
+        _isHexEditing = true;
         BeginEditCommand?.Execute(null);
     }
 
@@ -362,6 +373,8 @@ public partial class ColorPort
     {
         if (sender is TextBox box)
             BindingOperations.GetBindingExpression(box, TextBox.TextProperty)?.UpdateSource();
+        if (!_isHexEditing) return;
+        _isHexEditing = false;
         EndEditCommand?.Execute(null);
     }
 }

@@ -96,6 +96,7 @@ public sealed class NodeGraph
             Disconnect(c.FromId, c.FromPort, c.ToId, c.ToPort);
         node.Invalidate();
         _nodes.Remove(nodeId);
+        VisualStates.Remove(nodeId);
         // グラフから永久に取り除くのでD2Dリソースを解放する。
         node.Dispose();
 

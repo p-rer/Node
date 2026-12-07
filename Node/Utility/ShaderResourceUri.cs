@@ -1,6 +1,6 @@
-﻿namespace Node.Utility;
+namespace Node.Utility;
 
-internal class ShaderResourceUri
+internal static class ShaderResourceUri
 {
     public static Uri Get(string shaderName)
     {

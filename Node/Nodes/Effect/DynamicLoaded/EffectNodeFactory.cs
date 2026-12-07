@@ -399,7 +399,7 @@ internal static class DynamicPropertyFlattener
         if (t == typeof(bool)) return true;
         if (t == typeof(float) || t == typeof(double) || t == typeof(int)) return true;
         if (t == typeof(Color)) return true;
-        if (t == typeof(BrushWrapper)) return true;
+        if (t == typeof(YukkuriMovieMaker.Plugin.Brush.Brush) || t == typeof(BrushWrapper)) return true;
         if (prop.GetCustomAttributesData()
             .Any(ad => typeof(PropertyEditorAttribute2).IsAssignableFrom(ad.AttributeType)))
             return true;
@@ -1030,6 +1030,7 @@ public static class EffectNodeCalculator
 
                 var prefix = propName + ".";
 
+                List<(string Key, InputPort Port)> inputSnapshot;
                 lock (self.DynamicContainerLock)
                 {
                     var currentLeaves = new List<DynamicPropertyFlattener.Leaf>();
@@ -1051,10 +1052,7 @@ public static class EffectNodeCalculator
                             var newContainer = (InputsContainer?)Activator.CreateInstance(containerType);
                             if (newContainer != null)
                             {
-                                typeof(NodeLogic)
-                                    .GetMethod("SwapDynamicContainer",
-                                        BindingFlags.NonPublic | BindingFlags.Instance)
-                                    ?.Invoke(self, [propName, newContainer]);
+                                self.SwapDynamicContainer(propName, newContainer);
 
                                 foreach (var leaf in currentLeaves)
                                 {
@@ -1080,17 +1078,21 @@ public static class EffectNodeCalculator
                         }
                     }
 
-                    lock (loader)
+                    inputSnapshot = self.Inputs
+                        .Where(kv => kv.Key.StartsWith(prefix))
+                        .Select(kv => (kv.Key, kv.Value))
+                        .ToList();
+                }
+
+                lock (loader)
+                {
+                    foreach (var (key, port) in inputSnapshot)
                     {
-                        foreach (var kv in self.Inputs)
-                        {
-                            if (!kv.Key.StartsWith(prefix)) continue;
-                            var subPropName = kv.Key.Substring(prefix.Length);
-                            var resolved = DynamicPropertyFlattener.ResolveLeaf(subObject, subPropName);
-                            if (resolved == null) continue;
-                            var raw = kv.Value.GetValue(ctx).GetAwaiter().GetResult();
-                            SetSubPropertyDirect(resolved.Value.Owner, resolved.Value.Property, raw);
-                        }
+                        var subPropName = key.Substring(prefix.Length);
+                        var resolved = DynamicPropertyFlattener.ResolveLeaf(subObject, subPropName);
+                        if (resolved == null) continue;
+                        var raw = port.GetValue(ctx).GetAwaiter().GetResult();
+                        SetSubPropertyDirect(resolved.Value.Owner, resolved.Value.Property, raw);
                     }
                 }
             }

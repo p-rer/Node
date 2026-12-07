@@ -17,6 +17,18 @@ namespace System.Windows
     }
 }
 namespace YukkuriMovieMaker.Commons { public interface IEditorInfo { } }
+namespace YukkuriMovieMaker.Json
+{
+    public static class Json
+    {
+        private static readonly Newtonsoft.Json.JsonSerializerSettings Settings = new()
+        {
+            TypeNameHandling = Newtonsoft.Json.TypeNameHandling.Auto
+        };
+        public static string GetJsonText(object value) => Newtonsoft.Json.JsonConvert.SerializeObject(value, Settings);
+        public static T? LoadFromText<T>(string json) => Newtonsoft.Json.JsonConvert.DeserializeObject<T>(json, Settings);
+    }
+}
 namespace YukkuriMovieMaker.Plugin
 {
     public interface IToolViewModel { }
@@ -27,8 +39,15 @@ namespace Node
 {
     public sealed class NodeEffect
     {
+        public string? GraphName { get; private set; }
+        public int? GraphOrder { get; private set; }
         public List<(Guid Id, GraphSnapshot Snapshot)> Received { get; } = [];
         public void ApplyExternalGraphUpdate(Guid id, GraphSnapshot snapshot) => Received.Add((id, snapshot));
+        public void ApplyLibraryMetadata(string? name, int? order)
+        {
+            GraphName = name;
+            GraphOrder = order;
+        }
     }
 }
 namespace Node.Graph

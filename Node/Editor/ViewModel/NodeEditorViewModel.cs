@@ -36,7 +36,7 @@ public sealed class NodeEditorViewModel : INotifyPropertyChanged
         ZoomDownCommand = new RelayCommand(ZoomDown, () => SelectedTab != null);
         CopyCommand = new RelayCommand(Copy, () => SelectedTab?.GraphViewModel.SelectedNodes.Count > 0);
         CutCommand = new RelayCommand(Cut, () => SelectedTab?.GraphViewModel.SelectedNodes.Count > 0);
-        PasteCommand = new RelayCommand(Paste, () => _clipboard != null);
+        PasteCommand = new RelayCommand(Paste, () => SelectedTab != null && _clipboard != null);
         DeleteSelectedCommand =
             new RelayCommand(DeleteSelected, () =>
                 SelectedTab?.GraphViewModel.SelectedNodes.Any(n =>
@@ -304,37 +304,19 @@ public sealed class NodeEditorViewModel : INotifyPropertyChanged
         graphVm.PanY = 0;
     }
 
-    private void ZoomUp()
+    private void ZoomUp() => ZoomBy(1.1);
+
+    private void ZoomDown() => ZoomBy(1.0 / 1.1);
+
+    private void ZoomBy(double factor)
     {
         if (SelectedTab == null)
             return;
 
         var graphVm = SelectedTab.GraphViewModel;
         var oldZoom = graphVm.Zoom;
-        var newZoom = oldZoom * 1.1;
-
-        if (newZoom < 0.1) newZoom = 0.1;
-        if (newZoom > 5.0) newZoom = 5.0;
-
-        var cx = graphVm.Width / 2;
-        var cy = graphVm.Height / 2;
-
-        graphVm.Zoom = newZoom;
-        graphVm.PanX = cx - (cx - graphVm.PanX) * (newZoom / oldZoom);
-        graphVm.PanY = cy - (cy - graphVm.PanY) * (newZoom / oldZoom);
-    }
-
-    private void ZoomDown()
-    {
-        if (SelectedTab == null)
-            return;
-
-        var graphVm = SelectedTab.GraphViewModel;
-        var oldZoom = graphVm.Zoom;
-        var newZoom = oldZoom / 1.1;
-
-        if (newZoom < 0.1) newZoom = 0.1;
-        if (newZoom > 5.0) newZoom = 5.0;
+        if (oldZoom <= 0) oldZoom = 1.0;
+        var newZoom = Math.Clamp(oldZoom * factor, 0.1, 5.0);
 
         var cx = graphVm.Width / 2;
         var cy = graphVm.Height / 2;
@@ -371,7 +353,7 @@ public sealed class NodeEditorViewModel : INotifyPropertyChanged
 
     private void EditSelectedNodePort()
     {
-        SelectedTab?.GraphViewModel.SelectedNodes.First().EditArgumentPortsCommand.Execute(null);
+        SelectedTab?.GraphViewModel.SelectedNodes.FirstOrDefault()?.EditArgumentPortsCommand.Execute(null);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

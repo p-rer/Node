@@ -699,12 +699,14 @@ public static class BrushNodeCalculator
 
                 var prefix = propName + ".";
 
+                List<(string Key, InputPort Port)> inputSnapshot;
                 lock (self.DynamicContainerLock)
                 {
-                    var subPropNames = subObject.GetType()
-                        .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                        .Where(p => p.GetCustomAttribute<DisplayAttribute>() != null)
-                        .Select(p => prefix + p.Name)
+                    var currentLeaves = new List<DynamicPropertyFlattener.Leaf>();
+                    DynamicPropertyFlattener.CollectLeaves(subObject, "", currentLeaves);
+
+                    var subPropNames = currentLeaves
+                        .Select(leaf => prefix + leaf.Path)
                         .ToHashSet();
 
                     var registeredKeys = self.Inputs.Keys
@@ -719,18 +721,13 @@ public static class BrushNodeCalculator
                             var newContainer = (InputsContainer?)Activator.CreateInstance(containerType);
                             if (newContainer != null)
                             {
-                                typeof(NodeLogic)
-                                    .GetMethod("SwapDynamicContainer",
-                                        BindingFlags.NonPublic | BindingFlags.Instance)
-                                    ?.Invoke(self, [propName, newContainer]);
+                                self.SwapDynamicContainer(propName, newContainer);
 
-                                foreach (var subProp in subObject.GetType()
-                                             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
-                                             .Where(p => p.GetCustomAttribute<DisplayAttribute>() != null))
+                                foreach (var leaf in currentLeaves)
                                 {
-                                    var key = prefix + subProp.Name;
+                                    var key = prefix + leaf.Path;
                                     if (!self.Inputs.TryGetValue(key, out var port)) continue;
-                                    var currentValue = GetSubPropertyDirect(subObject, subProp);
+                                    var currentValue = GetSubPropertyDirect(leaf.Owner, leaf.Property);
                                     if (currentValue != null)
                                         port.SetValue(currentValue);
                                 }
@@ -749,19 +746,22 @@ public static class BrushNodeCalculator
                             }
                         }
                     }
+
+                    inputSnapshot = self.Inputs
+                        .Where(kv => kv.Key.StartsWith(prefix))
+                        .Select(kv => (kv.Key, kv.Value))
+                        .ToList();
                 }
 
                 lock (loader)
                 {
-                    foreach (var kv in self.Inputs)
+                    foreach (var (key, port) in inputSnapshot)
                     {
-                        if (!kv.Key.StartsWith(prefix)) continue;
-                        var subPropName = kv.Key.Substring(prefix.Length);
-                        var subProp = subObject.GetType().GetProperty(subPropName,
-                            BindingFlags.Public | BindingFlags.Instance);
-                        if (subProp == null) continue;
-                        var raw = kv.Value.GetValue(ctx).GetAwaiter().GetResult();
-                        SetSubPropertyDirect(subObject, subProp, raw);
+                        var subPropName = key.Substring(prefix.Length);
+                        var resolved = DynamicPropertyFlattener.ResolveLeaf(subObject, subPropName);
+                        if (resolved == null) continue;
+                        var raw = port.GetValue(ctx).GetAwaiter().GetResult();
+                        SetSubPropertyDirect(resolved.Value.Owner, resolved.Value.Property, raw);
                     }
                 }
             }

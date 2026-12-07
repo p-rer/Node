@@ -527,10 +527,18 @@ public sealed class NodeEffect : VideoEffectBase
         try
         {
             var tempGraph = Serializer.Restore(Graph);
-            return EnumerateFilePathPorts(tempGraph)
-                .Select(p => p.Path)
-                .Distinct()
-                .ToList();
+            try
+            {
+                return EnumerateFilePathPorts(tempGraph)
+                    .Select(p => p.Path)
+                    .Distinct()
+                    .ToList();
+            }
+            finally
+            {
+                foreach (var node in tempGraph.Nodes.Values)
+                    node.Dispose();
+            }
         }
         catch (Exception)
         {
@@ -545,17 +553,25 @@ public sealed class NodeEffect : VideoEffectBase
             try
             {
                 var tempGraph = Serializer.Restore(Graph);
-                var savedMatches = EnumerateFilePathPorts(tempGraph)
-                    .Where(p => p.Path == from)
-                    .ToList();
+                try
+                {
+                    var savedMatches = EnumerateFilePathPorts(tempGraph)
+                        .Where(p => p.Path == from)
+                        .ToList();
 
-                if (savedMatches.Count == 0)
-                    return;
+                    if (savedMatches.Count == 0)
+                        return;
 
-                foreach (var match in savedMatches)
-                    match.Port.SetValue(to);
+                    foreach (var match in savedMatches)
+                        match.Port.SetValue(to);
 
-                Graph = Serializer.Create(tempGraph);
+                    Graph = Serializer.Create(tempGraph);
+                }
+                finally
+                {
+                    foreach (var node in tempGraph.Nodes.Values)
+                        node.Dispose();
+                }
             }
             catch (Exception)
             {
@@ -914,11 +930,23 @@ public sealed class Processor : IVideoEffectProcessor
 
         var deviceContext = _devices.DeviceContext;
         var previousTarget = deviceContext.Target;
-        deviceContext.Target = _blankBitmap;
-        deviceContext.BeginDraw();
-        deviceContext.Clear(new Color(0, 0, 0, 0));
-        deviceContext.EndDraw();
-        deviceContext.Target = previousTarget;
+        try
+        {
+            deviceContext.Target = _blankBitmap;
+            deviceContext.BeginDraw();
+            try
+            {
+                deviceContext.Clear(new Color(0, 0, 0, 0));
+            }
+            finally
+            {
+                deviceContext.EndDraw();
+            }
+        }
+        finally
+        {
+            deviceContext.Target = previousTarget;
+        }
 
         _outputImage = _blankBitmap;
     }

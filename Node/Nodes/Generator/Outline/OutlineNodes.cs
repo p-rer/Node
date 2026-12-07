@@ -256,7 +256,7 @@ public class ShapeOutlineNode : NodeLogic
         var height = GetDynamicValue<float>("Height");
         var rotation = GetDynamicValue<float>("Rotation");
 
-        var builder = new SKPathBuilder();
+        using var builder = new SKPathBuilder();
 
         switch (kind)
         {
@@ -292,7 +292,7 @@ public class ShapeOutlineNode : NodeLogic
 
             case ShapeKind.Polygon:
             {
-                var sides = Math.Max(3, (int)GetDynamicValue<float>("Sides"));
+                var sides = Math.Clamp((int)GetDynamicValue<float>("Sides"), 3, 256);
 
                 builder.AddPoly(
                     BuildStarPoints(centerX, centerY, width / 2f, height / 2f,
@@ -302,7 +302,7 @@ public class ShapeOutlineNode : NodeLogic
             }
             case ShapeKind.Star:
             {
-                var sides = Math.Max(3, (int)GetDynamicValue<float>("Sides"));
+                var sides = Math.Clamp((int)GetDynamicValue<float>("Sides"), 3, 256);
                 var innerRadiusRatio = Math.Clamp(
                     GetDynamicValue<float>("InnerRadiusRatio") / 100f, 0f, 1f);
 

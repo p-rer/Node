@@ -39,16 +39,12 @@ internal sealed class NodeBrushParameter : IBrushParameter
     public IBrushSource CreateBrush(
         IGraphicsDevicesAndContext devices)
     {
-#if DEBUG
-        Console.WriteLine(
-            $@"  NodeBrushParameter.CreateBrush called, _brush={_brush.NativePointer:x8}");
-#endif
         return new NodeBrushSource(_brush);
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
-    public event PropertyChangingEventHandler? PropertyChanging;
-    public event EventHandler<UndoRedoEventArgs>? UndoRedoCommandCreated;
+    public event PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+    public event PropertyChangingEventHandler? PropertyChanging { add { } remove { } }
+    public event EventHandler<UndoRedoEventArgs>? UndoRedoCommandCreated { add { } remove { } }
 
     public void BeginEdit()
     {

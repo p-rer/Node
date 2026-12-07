@@ -176,14 +176,15 @@ public sealed partial class NumberPort
 
     private void Update(float value)
     {
-        var v = value;
-        if (!float.IsNaN(Min) && value < Min) v = Min;
-        if (!float.IsNaN(Max) && value > Max) v = Max;
-        var newValue = (float)Math.Round(v, Digits);
+        var v = float.IsFinite(value) ? value : Value;
+        if (!float.IsNaN(Min) && v < Min) v = Min;
+        if (!float.IsNaN(Max) && v > Max) v = Max;
+        var digits = Math.Clamp(Digits, 0, 15);
+        var newValue = (float)Math.Round(v, digits);
         if (Math.Abs(Value - newValue) > 1e-8)
             Value = newValue;
         else
-            Text = newValue.ToString("F" + Digits, CultureInfo.InvariantCulture);
+            Text = newValue.ToString("F" + digits, CultureInfo.InvariantCulture);
 
         Keyboard.ClearFocus();
         IsFocusable = false;
@@ -271,6 +272,7 @@ public sealed partial class NumberPort
 
     private void Box_LostFocus(object _, RoutedEventArgs e)
     {
+        if (!_isEditing) return;
         _isEditing = false;
         Update();
         EndEditCommand?.Execute(null);
@@ -297,8 +299,14 @@ public sealed partial class NumberPort
     private void ValueSubmit(object sender, KeyEventArgs e)
     {
         if (e.Key is not Key.Return) return;
-        Update();
+        if (!_isEditing)
+        {
+            Update();
+            return;
+        }
+
         _isEditing = false;
+        Update();
         EndEditCommand?.Execute(null);
     }
 

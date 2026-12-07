@@ -8,6 +8,7 @@ using YukkuriMovieMaker.Plugin;
 var passed = 0;
 void Check(string name, Action test)
 {
+    GraphLibraryViewModel.ResetSharedState();
     test();
     Console.WriteLine($"PASS {name}");
     passed++;
@@ -130,6 +131,7 @@ Check("reordered library survives JSON save and reload", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("A"); var b = library.CreateNew("B");
     library.Move(b.Id, -1); var saved = library.SaveState();
+    GraphLibraryViewModel.ResetSharedState();
     var restored = new GraphLibraryViewModel(); restored.LoadState(saved);
     Equal(b.Id, restored.Entries[0].Id); Equal(a.Id, restored.Entries[1].Id);
 });

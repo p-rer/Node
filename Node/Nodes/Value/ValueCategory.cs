@@ -20,3 +20,9 @@ public sealed class ColorCategory : INodeCategory
     public string Category => "NodeEffectKey_ValueCategoryName/NodeEffectKey_ColorCategoryName";
     public string Color => nameof(Colors.Gold);
 }
+
+public sealed class TimeCategory : INodeCategory
+{
+    public string Category => "NodeEffectKey_ValueCategoryName/NodeEffectKey_TimeCategoryName";
+    public string Color => nameof(Colors.Tomato);
+}

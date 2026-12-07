@@ -29,13 +29,16 @@ public class VideoEffectsLoader : IDisposable
     private static readonly Lock ShaderRegistrationLock = new();
     private readonly IBrushParameter? _brushParameter;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
-    private readonly ShaderEffect? _shaderEffect;
+    private ShaderEffect? _shaderEffect;
+    private ID2D1Image? _shaderOutput;
     private readonly Lock _stateLock = new();
     private readonly EffectType _type;
     private readonly IVideoEffect? _videoEffect;
     private DrawDescriptionApplicator? _drawDescriptionApplicator;
     private IVideoEffectProcessor? _processor;
+    private IGraphicsDevicesAndContext? _processorDevices;
     private IBrushSource? _source;
+    private bool _disposed;
 
     private VideoEffectsLoader(IVideoEffect? effect)
     {
@@ -62,26 +65,39 @@ public class VideoEffectsLoader : IDisposable
     {
         lock (_stateLock)
         {
-            _processor?.ClearInput();
-            _processor?.Dispose();
-            _processor = null;
-            _drawDescriptionApplicator?.Dispose();
-            _drawDescriptionApplicator = null;
-            _shaderEffect?.Output?.Dispose();
-            for (var i = 0; i < _shaderEffect?.InputCount; i++)
-                _shaderEffect?.SetInput(i, null, true);
-            _shaderEffect?.Dispose();
-            _source?.Brush.Dispose();
+            if (_disposed) return;
+            _disposed = true;
+
+            DisposeProcessorLocked();
+
+            _shaderOutput?.Dispose();
+            _shaderOutput = null;
+
+            if (_shaderEffect != null)
+            {
+                for (var i = 0; i < _shaderEffect.InputCount; i++)
+                    _shaderEffect.SetInput(i, null, true);
+                _shaderEffect.Dispose();
+                _shaderEffect = null;
+            }
+
             _source?.Dispose();
             _source = null;
         }
 
+        _semaphore.Dispose();
         GC.SuppressFinalize(this);
     }
 
-    ~VideoEffectsLoader()
+    private void DisposeProcessorLocked()
     {
-        Dispose();
+        _processor?.ClearInput();
+        _processor?.Dispose();
+        _processor = null;
+        _processorDevices = null;
+
+        _drawDescriptionApplicator?.Dispose();
+        _drawDescriptionApplicator = null;
     }
 
     public VideoEffectsLoader SetValue(params object[]? values)
@@ -341,6 +357,7 @@ public class VideoEffectsLoader : IDisposable
                 if (displayAttr != null && prop.Name == name) return (obj, prop);
 
                 // Recursively search (excluding string type)
+                if (prop.PropertyType == typeof(string)) continue;
                 var dotIndex = name.IndexOf('.');
                 if (dotIndex <= 0) continue;
                 var parentName = name[..dotIndex];
@@ -351,7 +368,7 @@ public class VideoEffectsLoader : IDisposable
                 {
                     subObj = prop.GetValue(obj);
                 }
-                catch
+                catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                 {
                     // Skip if an exception occurs while retrieving the property
                     continue;
@@ -359,10 +376,11 @@ public class VideoEffectsLoader : IDisposable
 
                 if (subObj == null) continue;
 
-                return FindPropertyByDisplay(
+                var found = FindPropertyByDisplay(
                     subObj,
                     name[(dotIndex + 1)..],
                     visited);
+                if (found != null) return found;
             }
 
             return null;
@@ -373,24 +391,46 @@ public class VideoEffectsLoader : IDisposable
     {
         output = null;
         ArgumentNullException.ThrowIfNull(evaluationContext);
+        if (_disposed) return false;
         switch (_type)
         {
             case EffectType.VideoEffect when _videoEffect != null:
             {
-                if (image[0] == null) return false;
+                if (image.Length == 0 || image[0] == null) return false;
                 lock (_stateLock)
                 {
+                    if (_disposed) return false;
                     try
                     {
-                        _processor ??= _videoEffect.CreateVideoEffect(evaluationContext.Devices);
-                        try
+                        if (!ReferenceEquals(_processorDevices, evaluationContext.Devices))
                         {
-                            if (_processor.Output.NativePointer == IntPtr.Zero)
-                                _processor = _videoEffect.CreateVideoEffect(evaluationContext.Devices);
+                            DisposeProcessorLocked();
+                            _processor = _videoEffect.CreateVideoEffect(evaluationContext.Devices);
+                            _processorDevices = evaluationContext.Devices;
                         }
-                        catch (InvalidOperationException)
+                        else if (_processor == null)
                         {
                             _processor = _videoEffect.CreateVideoEffect(evaluationContext.Devices);
+                            _processorDevices = evaluationContext.Devices;
+                        }
+                        else
+                        {
+                            var needsRecreate = false;
+                            try
+                            {
+                                needsRecreate = _processor.Output.NativePointer == IntPtr.Zero;
+                            }
+                            catch (InvalidOperationException)
+                            {
+                                needsRecreate = true;
+                            }
+
+                            if (needsRecreate)
+                            {
+                                DisposeProcessorLocked();
+                                _processor = _videoEffect.CreateVideoEffect(evaluationContext.Devices);
+                                _processorDevices = evaluationContext.Devices;
+                            }
                         }
 
                         _processor.SetInput(image[0]);
@@ -401,7 +441,7 @@ public class VideoEffectsLoader : IDisposable
                             evaluationContext.Devices);
                         return true;
                     }
-                    catch
+                    catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                     {
                         return false;
                     }
@@ -411,14 +451,17 @@ public class VideoEffectsLoader : IDisposable
             {
                 lock (_stateLock)
                 {
+                    if (_disposed || _shaderEffect == null) return false;
                     try
                     {
                         for (var i = 0; i < image.Length; i++)
                             _shaderEffect.SetInput(i, image[i], true);
-                        output = _shaderEffect.Output;
+                        _shaderOutput?.Dispose();
+                        _shaderOutput = _shaderEffect.Output;
+                        output = _shaderOutput;
                         return true;
                     }
-                    catch
+                    catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                     {
                         return false;
                     }
@@ -434,19 +477,33 @@ public class VideoEffectsLoader : IDisposable
     public bool Update(out ID2D1Brush? output, EffectDescription info)
     {
         output = null;
+        if (_disposed) return false;
         switch (_type)
         {
             case EffectType.BrushEffect when _brushParameter != null:
             {
                 lock (_stateLock)
                 {
+                    if (_disposed) return false;
                     try
                     {
-                        _source?.Update(info);
+                        if (_source is IBrushSource2 source2)
+                        {
+#pragma warning disable CS0618
+                            source2.Update(info);
+#pragma warning restore CS0618
+                        }
+                        else
+                        {
+#pragma warning disable CS0618
+                            _source?.Update(info);
+#pragma warning restore CS0618
+                        }
+
                         output = _source?.Brush;
                         return true;
                     }
-                    catch
+                    catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                     {
                         return false;
                     }
@@ -588,8 +645,9 @@ public class VideoEffectsLoader : IDisposable
             string shaderId,
             int inputImageNum)
         {
-            // Generate a unique class name based on properties
-            var className = $"ShaderEffect_{shaderId}_{string.Join("_", properties.Select(p => p.type.Name + p.name))}";
+            // Generate a unique class name based on properties and input image count
+            var className =
+                $"ShaderEffect_{shaderId}_in{inputImageNum}_{string.Join("_", properties.Select(p => p.type.Name + p.name))}";
             var effectType = GenerateEffectType(className, properties, shaderId, inputImageNum);
 
             var effectInstance = Activator.CreateInstance(effectType, context) as ShaderEffect
@@ -597,13 +655,12 @@ public class VideoEffectsLoader : IDisposable
 
             effectInstance._propertiesCount = properties.Count;
 
-            return effectInstance
-                   ?? throw new InvalidOperationException(TextUi.CannotCastToShaderEffect);
+            return effectInstance;
         }
 
         public void SetValueByIndex(int index, object? value)
         {
-            var properties = GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
+            var properties = GetType().GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance);
 
             if (index < 0 || index >= properties.Length)
                 throw new IndexOutOfRangeException(TextUi.IndexOutOfRange);
@@ -661,16 +718,22 @@ public class VideoEffectsLoader : IDisposable
             }
         }
 
+#if !ASM_EXPORT
+        private static readonly ModuleBuilder SharedModuleBuilder =
+            AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("DynamicID2D1PropertiesAssembly"),
+                    AssemblyBuilderAccess.Run)
+                .DefineDynamicModule("MainModule");
+#endif
+
         private static Type GenerateEffectTypeCore(string className, List<(Type, string)> properties,
             string shaderId, int inputImageNum)
         {
-            AssemblyName assemblyName = new("DynamicID2D1PropertiesAssembly");
 #if ASM_EXPORT
+            AssemblyName assemblyName = new("DynamicID2D1PropertiesAssembly");
             var persistedAssemblyBuilder = new PersistedAssemblyBuilder(assemblyName, typeof(object).Assembly);
             var moduleBuilder = persistedAssemblyBuilder.DefineDynamicModule("MainModule");
 #else
-            var assemblyBuilder = AssemblyBuilder.DefineDynamicAssembly(assemblyName, AssemblyBuilderAccess.Run);
-            var moduleBuilder = assemblyBuilder.DefineDynamicModule("MainModule");
+            var moduleBuilder = SharedModuleBuilder;
 #endif
 
             var typeBuilder = moduleBuilder.DefineType(className, TypeAttributes.Public, typeof(ShaderEffect));
@@ -789,9 +852,10 @@ public class VideoEffectsLoader : IDisposable
                     not null when type == typeof(Vector2) => typeof(ShaderEffect).GetMethod("GetVector2Value"),
                     not null when type == typeof(Vector3) => typeof(ShaderEffect).GetMethod("GetVector3Value"),
                     not null when type == typeof(Vector4) => typeof(ShaderEffect).GetMethod("GetVector4Value"),
-                    not null when type == typeof(Enum) => typeof(ShaderEffect).GetMethod("GetEnumValue")
+                    not null when type.IsEnum => typeof(ShaderEffect).GetMethod("GetEnumValue")
                         ?.MakeGenericMethod(type),
-                    not null when type == typeof(ComObject) => typeof(ShaderEffect).GetMethod("GetIUnknownValue")
+                    not null when typeof(ComObject).IsAssignableFrom(type) => typeof(ShaderEffect)
+                        .GetMethod("GetIUnknownValue")
                         ?.MakeGenericMethod(type),
                     not null when type == typeof(ID2D1ColorContext) => typeof(ShaderEffect).GetMethod(
                         "GetColorContextValue"),
@@ -810,8 +874,9 @@ public static class DynamicEffectImplGenerator
     public static Type GenerateEffectImpl(List<(Type type, string name)> fields, string shaderId,
         ModuleBuilder moduleBuild, int inputImageNum)
     {
-        // Ensure unique type name based on shader name and field definitions
-        var typeName = $"ShaderEffectImpl_{shaderId}_{string.Join("_", fields.Select(f => f.type.Name + f.name))}";
+        // Ensure unique type name based on shader name, input count and field definitions
+        var typeName =
+            $"ShaderEffectImpl_{shaderId}_in{inputImageNum}_{string.Join("_", fields.Select(f => f.type.Name + f.name))}";
 
         lock (TypeCacheLock)
         {
@@ -1269,11 +1334,11 @@ public static class DynamicEffectImplGenerator
             return PropertyType.Vector4;
         if (type == typeof(float[]))
             return PropertyType.Blob;
-        if (type == typeof(IUnknown))
+        if (typeof(IUnknown).IsAssignableFrom(type))
             return PropertyType.IUnknown;
-        if (type == typeof(Enum))
+        if (type.IsEnum)
             return PropertyType.Enum;
-        if (type == typeof(Array))
+        if (type.IsArray)
             return PropertyType.Array;
         if (type == typeof(Guid))
             return PropertyType.Clsid;
@@ -1288,15 +1353,6 @@ public static class DynamicEffectImplGenerator
         if (type == typeof(ID2D1ColorContext))
             return PropertyType.ColorContext;
         return PropertyType.Unknown;
-    }
-
-    public abstract class EffectImplBase : D2D1CustomShaderEffectImplBase<EffectImplBase>
-    {
-        public EffectImplBase(byte[] shaderBytes) : base(shaderBytes)
-        {
-        }
-
-        protected abstract override void UpdateConstants();
     }
 }
 

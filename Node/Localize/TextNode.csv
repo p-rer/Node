@@ -575,3 +575,614 @@ ZeroFormat,0表示入力ラベル,0の表示,Zero Display,0的显示,0的顯示,
 ZeroFormatDescription,0表示入力説明,0未満の小数を表示する際に整数部の0を表示するかどうか。,Whether to display the leading zero when displaying a fractional value less than 1.,显示小于1的小数时是否显示整数部分的0。,顯示小於1的小數時是否顯示整數部分的0。,1 미만의 소수를 표시할 때 정수 부분의 0을 표시할지 여부입니다.,Indica si se muestra el cero inicial al mostrar un valor decimal menor que 1.,ما إذا كان سيتم عرض الصفر البادئ عند عرض قيمة عشرية أقل من 1.,Apakah nol di depan ditampilkan saat menampilkan nilai pecahan kurang dari 1.
 ZeroFormatInclude,0を表示,0を表示,Include Zero,显示0,顯示0,0 표시,Mostrar cero,إظهار الصفر,Tampilkan nol
 ZeroFormatOmit,0を省略,0を省略,Omit Zero,省略0,省略0,0 생략,Omitir cero,حذف الصفر,Abaikan nol
+VectorCategoryName,ベクトル,ベクトル,Vector,Vector,Vector,Vector,Vector,Vector,Vector
+LogicCategoryName,論理・分岐,論理・分岐,Logic,Logic,Logic,Logic,Logic,Logic,Logic
+NoiseCategoryName,ノイズ・波形,ノイズ・波形,Noise & Wave,Noise & Wave,Noise & Wave,Noise & Wave,Noise & Wave,Noise & Wave,Noise & Wave
+TimeCategoryName,時間,時間,Time,Time,Time,Time,Time,Time,Time
+FilterCategoryName,フィルター,フィルター,Filter,Filter,Filter,Filter,Filter,Filter,Filter
+CombineVector2Node,Vector2結合,Vector2結合,Combine XY,Combine XY,Combine XY,Combine XY,Combine XY,Combine XY,Combine XY
+CombineVector2NodeDescription,XとYの数値から2Dベクトルを作成します。,XとYの数値から2Dベクトルを作成します。,Combine X and Y into a 2D vector.,Combine X and Y into a 2D vector.,Combine X and Y into a 2D vector.,Combine X and Y into a 2D vector.,Combine X and Y into a 2D vector.,Combine X and Y into a 2D vector.,Combine X and Y into a 2D vector.
+SeparateVector2Node,Vector2分解,Vector2分解,Separate XY,Separate XY,Separate XY,Separate XY,Separate XY,Separate XY,Separate XY
+SeparateVector2NodeDescription,2DベクトルをXとYの数値に分解します。,2DベクトルをXとYの数値に分解します。,Separate a 2D vector into X and Y.,Separate a 2D vector into X and Y.,Separate a 2D vector into X and Y.,Separate a 2D vector into X and Y.,Separate a 2D vector into X and Y.,Separate a 2D vector into X and Y.,Separate a 2D vector into X and Y.
+CombineVector3Node,Vector3結合,Vector3結合,Combine XYZ,Combine XYZ,Combine XYZ,Combine XYZ,Combine XYZ,Combine XYZ,Combine XYZ
+CombineVector3NodeDescription,X、Y、Zの数値から3Dベクトルを作成します。,X、Y、Zの数値から3Dベクトルを作成します。,"Combine X, Y, and Z into a 3D vector.","Combine X, Y, and Z into a 3D vector.","Combine X, Y, and Z into a 3D vector.","Combine X, Y, and Z into a 3D vector.","Combine X, Y, and Z into a 3D vector.","Combine X, Y, and Z into a 3D vector.","Combine X, Y, and Z into a 3D vector."
+SeparateVector3Node,Vector3分解,Vector3分解,Separate XYZ,Separate XYZ,Separate XYZ,Separate XYZ,Separate XYZ,Separate XYZ,Separate XYZ
+SeparateVector3NodeDescription,3DベクトルをX、Y、Zの数値に分解します。,3DベクトルをX、Y、Zの数値に分解します。,"Separate a 3D vector into X, Y, and Z.","Separate a 3D vector into X, Y, and Z.","Separate a 3D vector into X, Y, and Z.","Separate a 3D vector into X, Y, and Z.","Separate a 3D vector into X, Y, and Z.","Separate a 3D vector into X, Y, and Z.","Separate a 3D vector into X, Y, and Z."
+Vector2MathNode,Vector2演算,Vector2演算,Vector2 Math,Vector2 Math,Vector2 Math,Vector2 Math,Vector2 Math,Vector2 Math,Vector2 Math
+Vector2MathNodeDescription,2Dベクトル同士の各種演算を行います。,2Dベクトル同士の各種演算を行います。,Perform mathematical operations on 2D vectors.,Perform mathematical operations on 2D vectors.,Perform mathematical operations on 2D vectors.,Perform mathematical operations on 2D vectors.,Perform mathematical operations on 2D vectors.,Perform mathematical operations on 2D vectors.,Perform mathematical operations on 2D vectors.
+Vector2LengthNode,Vector2長さ・距離,Vector2長さ・距離,Vector2 Length & Distance,Vector2 Length & Distance,Vector2 Length & Distance,Vector2 Length & Distance,Vector2 Length & Distance,Vector2 Length & Distance,Vector2 Length & Distance
+Vector2LengthNodeDescription,2Dベクトルの長さと2点間の距離を計算します。,2Dベクトルの長さと2点間の距離を計算します。,Calculate length and distance of 2D vectors.,Calculate length and distance of 2D vectors.,Calculate length and distance of 2D vectors.,Calculate length and distance of 2D vectors.,Calculate length and distance of 2D vectors.,Calculate length and distance of 2D vectors.,Calculate length and distance of 2D vectors.
+Vector2NormalizeNode,Vector2正規化,Vector2正規化,Vector2 Normalize,Vector2 Normalize,Vector2 Normalize,Vector2 Normalize,Vector2 Normalize,Vector2 Normalize,Vector2 Normalize
+Vector2NormalizeNodeDescription,2Dベクトルを長さ1に正規化します。,2Dベクトルを長さ1に正規化します。,Normalize a 2D vector to unit length.,Normalize a 2D vector to unit length.,Normalize a 2D vector to unit length.,Normalize a 2D vector to unit length.,Normalize a 2D vector to unit length.,Normalize a 2D vector to unit length.,Normalize a 2D vector to unit length.
+Vector2DotCrossNode,Vector2内積・外積,Vector2内積・外積,Vector2 Dot & Cross,Vector2 Dot & Cross,Vector2 Dot & Cross,Vector2 Dot & Cross,Vector2 Dot & Cross,Vector2 Dot & Cross,Vector2 Dot & Cross
+Vector2DotCrossNodeDescription,2Dベクトルの内積、外積、なす角を計算します。,2Dベクトルの内積、外積、なす角を計算します。,"Calculate dot product, 2D cross product, and angle.","Calculate dot product, 2D cross product, and angle.","Calculate dot product, 2D cross product, and angle.","Calculate dot product, 2D cross product, and angle.","Calculate dot product, 2D cross product, and angle.","Calculate dot product, 2D cross product, and angle.","Calculate dot product, 2D cross product, and angle."
+Vector2RotateNode,Vector2回転,Vector2回転,Vector2 Rotate,Vector2 Rotate,Vector2 Rotate,Vector2 Rotate,Vector2 Rotate,Vector2 Rotate,Vector2 Rotate
+Vector2RotateNodeDescription,2Dベクトルを指定した中心まわりに回転します。,2Dベクトルを指定した中心まわりに回転します。,Rotate a 2D vector around a center point.,Rotate a 2D vector around a center point.,Rotate a 2D vector around a center point.,Rotate a 2D vector around a center point.,Rotate a 2D vector around a center point.,Rotate a 2D vector around a center point.,Rotate a 2D vector around a center point.
+Vector2LerpNode,Vector2補間,Vector2補間,Vector2 Lerp,Vector2 Lerp,Vector2 Lerp,Vector2 Lerp,Vector2 Lerp,Vector2 Lerp,Vector2 Lerp
+Vector2LerpNodeDescription,2つの2Dベクトルを線形補間します。,2つの2Dベクトルを線形補間します。,Linearly interpolate between two 2D vectors.,Linearly interpolate between two 2D vectors.,Linearly interpolate between two 2D vectors.,Linearly interpolate between two 2D vectors.,Linearly interpolate between two 2D vectors.,Linearly interpolate between two 2D vectors.,Linearly interpolate between two 2D vectors.
+Vector2PolarNode,極座標→Vector2,極座標→Vector2,Polar to Vector2,Polar to Vector2,Polar to Vector2,Polar to Vector2,Polar to Vector2,Polar to Vector2,Polar to Vector2
+Vector2PolarNodeDescription,半径と角度から2Dベクトルを作成します。,半径と角度から2Dベクトルを作成します。,"Convert polar coordinates (radius, angle) to a 2D vector.","Convert polar coordinates (radius, angle) to a 2D vector.","Convert polar coordinates (radius, angle) to a 2D vector.","Convert polar coordinates (radius, angle) to a 2D vector.","Convert polar coordinates (radius, angle) to a 2D vector.","Convert polar coordinates (radius, angle) to a 2D vector.","Convert polar coordinates (radius, angle) to a 2D vector."
+Vector2ToPolarNode,Vector2→極座標,Vector2→極座標,Vector2 to Polar,Vector2 to Polar,Vector2 to Polar,Vector2 to Polar,Vector2 to Polar,Vector2 to Polar,Vector2 to Polar
+Vector2ToPolarNodeDescription,2Dベクトルを半径と角度に変換します。,2Dベクトルを半径と角度に変換します。,Convert a 2D vector to radius and angle.,Convert a 2D vector to radius and angle.,Convert a 2D vector to radius and angle.,Convert a 2D vector to radius and angle.,Convert a 2D vector to radius and angle.,Convert a 2D vector to radius and angle.,Convert a 2D vector to radius and angle.
+Vector2ClampNode,Vector2クランプ,Vector2クランプ,Vector2 Clamp,Vector2 Clamp,Vector2 Clamp,Vector2 Clamp,Vector2 Clamp,Vector2 Clamp,Vector2 Clamp
+Vector2ClampNodeDescription,2Dベクトルの各成分を指定範囲に制限します。,2Dベクトルの各成分を指定範囲に制限します。,Clamp each component of a 2D vector.,Clamp each component of a 2D vector.,Clamp each component of a 2D vector.,Clamp each component of a 2D vector.,Clamp each component of a 2D vector.,Clamp each component of a 2D vector.,Clamp each component of a 2D vector.
+Vector3MathNode,Vector3演算,Vector3演算,Vector3 Math,Vector3 Math,Vector3 Math,Vector3 Math,Vector3 Math,Vector3 Math,Vector3 Math
+Vector3MathNodeDescription,3Dベクトル同士の各種演算を行います。,3Dベクトル同士の各種演算を行います。,Perform mathematical operations on 3D vectors.,Perform mathematical operations on 3D vectors.,Perform mathematical operations on 3D vectors.,Perform mathematical operations on 3D vectors.,Perform mathematical operations on 3D vectors.,Perform mathematical operations on 3D vectors.,Perform mathematical operations on 3D vectors.
+Vector3DotLengthNode,Vector3内積・距離,Vector3内積・距離,Vector3 Dot & Length,Vector3 Dot & Length,Vector3 Dot & Length,Vector3 Dot & Length,Vector3 Dot & Length,Vector3 Dot & Length,Vector3 Dot & Length
+Vector3DotLengthNodeDescription,3Dベクトルの内積、長さ、距離を計算します。,3Dベクトルの内積、長さ、距離を計算します。,"Calculate dot product, length, and distance of 3D vectors.","Calculate dot product, length, and distance of 3D vectors.","Calculate dot product, length, and distance of 3D vectors.","Calculate dot product, length, and distance of 3D vectors.","Calculate dot product, length, and distance of 3D vectors.","Calculate dot product, length, and distance of 3D vectors.","Calculate dot product, length, and distance of 3D vectors."
+Vector3NormalizeNode,Vector3正規化,Vector3正規化,Vector3 Normalize,Vector3 Normalize,Vector3 Normalize,Vector3 Normalize,Vector3 Normalize,Vector3 Normalize,Vector3 Normalize
+Vector3NormalizeNodeDescription,3Dベクトルを長さ1に正規化します。,3Dベクトルを長さ1に正規化します。,Normalize a 3D vector to unit length.,Normalize a 3D vector to unit length.,Normalize a 3D vector to unit length.,Normalize a 3D vector to unit length.,Normalize a 3D vector to unit length.,Normalize a 3D vector to unit length.,Normalize a 3D vector to unit length.
+Vector3RotateNode,Vector3軸回転,Vector3軸回転,Vector3 Rotate Axis,Vector3 Rotate Axis,Vector3 Rotate Axis,Vector3 Rotate Axis,Vector3 Rotate Axis,Vector3 Rotate Axis,Vector3 Rotate Axis
+Vector3RotateNodeDescription,3Dベクトルを任意軸まわりに回転します。,3Dベクトルを任意軸まわりに回転します。,Rotate a 3D vector around an axis.,Rotate a 3D vector around an axis.,Rotate a 3D vector around an axis.,Rotate a 3D vector around an axis.,Rotate a 3D vector around an axis.,Rotate a 3D vector around an axis.,Rotate a 3D vector around an axis.
+Vector3LerpNode,Vector3補間,Vector3補間,Vector3 Lerp,Vector3 Lerp,Vector3 Lerp,Vector3 Lerp,Vector3 Lerp,Vector3 Lerp,Vector3 Lerp
+Vector3LerpNodeDescription,2つの3Dベクトルを線形補間します。,2つの3Dベクトルを線形補間します。,Linearly interpolate between two 3D vectors.,Linearly interpolate between two 3D vectors.,Linearly interpolate between two 3D vectors.,Linearly interpolate between two 3D vectors.,Linearly interpolate between two 3D vectors.,Linearly interpolate between two 3D vectors.,Linearly interpolate between two 3D vectors.
+MapRangeNode,範囲マッピング,範囲マッピング,Map Range,Map Range,Map Range,Map Range,Map Range,Map Range,Map Range
+MapRangeNodeDescription,値を入力範囲から出力範囲へ再マッピングします。,値を入力範囲から出力範囲へ再マッピングします。,Remap a value from one range to another.,Remap a value from one range to another.,Remap a value from one range to another.,Remap a value from one range to another.,Remap a value from one range to another.,Remap a value from one range to another.,Remap a value from one range to another.
+FloatCurveNode,カーブ補正,カーブ補正,Float Curve,Float Curve,Float Curve,Float Curve,Float Curve,Float Curve,Float Curve
+FloatCurveNodeDescription,ガンマ・バイアス・ゲインで0〜1の値をカーブ調整します。,ガンマ・バイアス・ゲインで0〜1の値をカーブ調整します。,"Shape a 0-1 value using gamma, bias, and gain.","Shape a 0-1 value using gamma, bias, and gain.","Shape a 0-1 value using gamma, bias, and gain.","Shape a 0-1 value using gamma, bias, and gain.","Shape a 0-1 value using gamma, bias, and gain.","Shape a 0-1 value using gamma, bias, and gain.","Shape a 0-1 value using gamma, bias, and gain."
+SnapNode,スナップ,スナップ,Snap,Snap,Snap,Snap,Snap,Snap,Snap
+SnapNodeDescription,値を指定した刻み幅にスナップします。,値を指定した刻み幅にスナップします。,Snap a value to the nearest lower increment.,Snap a value to the nearest lower increment.,Snap a value to the nearest lower increment.,Snap a value to the nearest lower increment.,Snap a value to the nearest lower increment.,Snap a value to the nearest lower increment.,Snap a value to the nearest lower increment.
+TruncateNode,0方向切り捨て,0方向切り捨て,Truncate,Truncate,Truncate,Truncate,Truncate,Truncate,Truncate
+TruncateNodeDescription,小数部を切り捨てて整数部を返します。,小数部を切り捨てて整数部を返します。,Truncate the fractional part of a number.,Truncate the fractional part of a number.,Truncate the fractional part of a number.,Truncate the fractional part of a number.,Truncate the fractional part of a number.,Truncate the fractional part of a number.,Truncate the fractional part of a number.
+HypotNode,斜辺長(Hypot),斜辺長(Hypot),Hypotenuse,Hypotenuse,Hypotenuse,Hypotenuse,Hypotenuse,Hypotenuse,Hypotenuse
+HypotNodeDescription,XとYから直角三角形の斜辺長を求めます。,XとYから直角三角形の斜辺長を求めます。,Compute sqrt(X*X + Y*Y).,Compute sqrt(X*X + Y*Y).,Compute sqrt(X*X + Y*Y).,Compute sqrt(X*X + Y*Y).,Compute sqrt(X*X + Y*Y).,Compute sqrt(X*X + Y*Y).,Compute sqrt(X*X + Y*Y).
+CbrtNode,立方根,立方根,Cube Root,Cube Root,Cube Root,Cube Root,Cube Root,Cube Root,Cube Root
+CbrtNodeDescription,値の立方根を計算します。,値の立方根を計算します。,Calculate the cube root of a value.,Calculate the cube root of a value.,Calculate the cube root of a value.,Calculate the cube root of a value.,Calculate the cube root of a value.,Calculate the cube root of a value.,Calculate the cube root of a value.
+HyperbolicNode,双曲線関数,双曲線関数,Hyperbolic,Hyperbolic,Hyperbolic,Hyperbolic,Hyperbolic,Hyperbolic,Hyperbolic
+HyperbolicNodeDescription,sinh・cosh・tanhを計算します。,sinh・cosh・tanhを計算します。,"Calculate sinh, cosh, or tanh.","Calculate sinh, cosh, or tanh.","Calculate sinh, cosh, or tanh.","Calculate sinh, cosh, or tanh.","Calculate sinh, cosh, or tanh.","Calculate sinh, cosh, or tanh.","Calculate sinh, cosh, or tanh."
+SmoothMinMaxNode,スムーズ最小・最大,スムーズ最小・最大,Smooth Min / Max,Smooth Min / Max,Smooth Min / Max,Smooth Min / Max,Smooth Min / Max,Smooth Min / Max,Smooth Min / Max
+SmoothMinMaxNodeDescription,2つの値を滑らかにブレンドした最小値または最大値を返します。,2つの値を滑らかにブレンドした最小値または最大値を返します。,Return a smoothly blended minimum or maximum of two values.,Return a smoothly blended minimum or maximum of two values.,Return a smoothly blended minimum or maximum of two values.,Return a smoothly blended minimum or maximum of two values.,Return a smoothly blended minimum or maximum of two values.,Return a smoothly blended minimum or maximum of two values.,Return a smoothly blended minimum or maximum of two values.
+MathConstantsNode,数学定数,数学定数,Math Constants,Math Constants,Math Constants,Math Constants,Math Constants,Math Constants,Math Constants
+MathConstantsNodeDescription,円周率π、τ、ネイピア数e、黄金比φ、√2を出力します。,円周率π、τ、ネイピア数e、黄金比φ、√2を出力します。,"Output mathematical constants PI, TAU, E, PHI, and SQRT2.","Output mathematical constants PI, TAU, E, PHI, and SQRT2.","Output mathematical constants PI, TAU, E, PHI, and SQRT2.","Output mathematical constants PI, TAU, E, PHI, and SQRT2.","Output mathematical constants PI, TAU, E, PHI, and SQRT2.","Output mathematical constants PI, TAU, E, PHI, and SQRT2.","Output mathematical constants PI, TAU, E, PHI, and SQRT2."
+RemapAngleNode,角度正規化,角度正規化,Wrap Angle,Wrap Angle,Wrap Angle,Wrap Angle,Wrap Angle,Wrap Angle,Wrap Angle
+RemapAngleNodeDescription,角度を-180〜180°または0〜360°の範囲に正規化します。,角度を-180〜180°または0〜360°の範囲に正規化します。,"Wrap an angle into [-180, 180] or [0, 360] degrees.","Wrap an angle into [-180, 180] or [0, 360] degrees.","Wrap an angle into [-180, 180] or [0, 360] degrees.","Wrap an angle into [-180, 180] or [0, 360] degrees.","Wrap an angle into [-180, 180] or [0, 360] degrees.","Wrap an angle into [-180, 180] or [0, 360] degrees.","Wrap an angle into [-180, 180] or [0, 360] degrees."
+BooleanMathNode,論理演算,論理演算,Boolean Math,Boolean Math,Boolean Math,Boolean Math,Boolean Math,Boolean Math,Boolean Math
+BooleanMathNodeDescription,AND・OR・NOT・XORなどの論理演算を行います。,AND・OR・NOT・XORなどの論理演算を行います。,Perform boolean logic operations.,Perform boolean logic operations.,Perform boolean logic operations.,Perform boolean logic operations.,Perform boolean logic operations.,Perform boolean logic operations.,Perform boolean logic operations.
+SwitchFloatNode,スイッチ(数値),スイッチ(数値),Switch (Float),Switch (Float),Switch (Float),Switch (Float),Switch (Float),Switch (Float),Switch (Float)
+SwitchFloatNodeDescription,条件に応じて2つの数値を切り替えます。,条件に応じて2つの数値を切り替えます。,Switch between two float values based on a condition.,Switch between two float values based on a condition.,Switch between two float values based on a condition.,Switch between two float values based on a condition.,Switch between two float values based on a condition.,Switch between two float values based on a condition.,Switch between two float values based on a condition.
+SwitchIntNode,スイッチ(整数),スイッチ(整数),Switch (Int),Switch (Int),Switch (Int),Switch (Int),Switch (Int),Switch (Int),Switch (Int)
+SwitchIntNodeDescription,条件に応じて2つの整数を切り替えます。,条件に応じて2つの整数を切り替えます。,Switch between two integer values based on a condition.,Switch between two integer values based on a condition.,Switch between two integer values based on a condition.,Switch between two integer values based on a condition.,Switch between two integer values based on a condition.,Switch between two integer values based on a condition.,Switch between two integer values based on a condition.
+SwitchStringNode,スイッチ(文字列),スイッチ(文字列),Switch (String),Switch (String),Switch (String),Switch (String),Switch (String),Switch (String),Switch (String)
+SwitchStringNodeDescription,条件に応じて2つの文字列を切り替えます。,条件に応じて2つの文字列を切り替えます。,Switch between two strings based on a condition.,Switch between two strings based on a condition.,Switch between two strings based on a condition.,Switch between two strings based on a condition.,Switch between two strings based on a condition.,Switch between two strings based on a condition.,Switch between two strings based on a condition.
+SwitchColorNode,スイッチ(色),スイッチ(色),Switch (Color),Switch (Color),Switch (Color),Switch (Color),Switch (Color),Switch (Color),Switch (Color)
+SwitchColorNodeDescription,条件に応じて2つの色を切り替えます。,条件に応じて2つの色を切り替えます。,Switch between two colors based on a condition.,Switch between two colors based on a condition.,Switch between two colors based on a condition.,Switch between two colors based on a condition.,Switch between two colors based on a condition.,Switch between two colors based on a condition.,Switch between two colors based on a condition.
+SwitchVector2Node,スイッチ(Vector2),スイッチ(Vector2),Switch (Vector2),Switch (Vector2),Switch (Vector2),Switch (Vector2),Switch (Vector2),Switch (Vector2),Switch (Vector2)
+SwitchVector2NodeDescription,条件に応じて2つのVector2を切り替えます。,条件に応じて2つのVector2を切り替えます。,Switch between two 2D vectors based on a condition.,Switch between two 2D vectors based on a condition.,Switch between two 2D vectors based on a condition.,Switch between two 2D vectors based on a condition.,Switch between two 2D vectors based on a condition.,Switch between two 2D vectors based on a condition.,Switch between two 2D vectors based on a condition.
+SwitchOutlineNode,スイッチ(アウトライン),スイッチ(アウトライン),Switch (Outline),Switch (Outline),Switch (Outline),Switch (Outline),Switch (Outline),Switch (Outline),Switch (Outline)
+SwitchOutlineNodeDescription,条件に応じて2つのアウトラインを切り替えます。,条件に応じて2つのアウトラインを切り替えます。,Switch between two outlines based on a condition.,Switch between two outlines based on a condition.,Switch between two outlines based on a condition.,Switch between two outlines based on a condition.,Switch between two outlines based on a condition.,Switch between two outlines based on a condition.,Switch between two outlines based on a condition.
+SwitchImageNode,スイッチ(画像),スイッチ(画像),Switch (Image),Switch (Image),Switch (Image),Switch (Image),Switch (Image),Switch (Image),Switch (Image)
+SwitchImageNodeDescription,条件に応じて2つの画像を切り替えます。,条件に応じて2つの画像を切り替えます。,Switch between two images based on a condition.,Switch between two images based on a condition.,Switch between two images based on a condition.,Switch between two images based on a condition.,Switch between two images based on a condition.,Switch between two images based on a condition.,Switch between two images based on a condition.
+IndexSwitchFloatNode,インデックススイッチ(数値),インデックススイッチ(数値),Index Switch (Float),Index Switch (Float),Index Switch (Float),Index Switch (Float),Index Switch (Float),Index Switch (Float),Index Switch (Float)
+IndexSwitchFloatNodeDescription,インデックス(0〜3)に応じて数値を選択します。,インデックス(0〜3)に応じて数値を選択します。,Select one of four float values by index.,Select one of four float values by index.,Select one of four float values by index.,Select one of four float values by index.,Select one of four float values by index.,Select one of four float values by index.,Select one of four float values by index.
+IntegerMathNode,整数演算,整数演算,Integer Math,Integer Math,Integer Math,Integer Math,Integer Math,Integer Math,Integer Math
+IntegerMathNodeDescription,整数同士の四則演算や最大公約数・最小公倍数を計算します。,整数同士の四則演算や最大公約数・最小公倍数を計算します。,Perform integer math operations including GCD and LCM.,Perform integer math operations including GCD and LCM.,Perform integer math operations including GCD and LCM.,Perform integer math operations including GCD and LCM.,Perform integer math operations including GCD and LCM.,Perform integer math operations including GCD and LCM.,Perform integer math operations including GCD and LCM.
+PerlinNoise2DNode,2Dパーリンノイズ,2Dパーリンノイズ,Perlin Noise 2D,Perlin Noise 2D,Perlin Noise 2D,Perlin Noise 2D,Perlin Noise 2D,Perlin Noise 2D,Perlin Noise 2D
+PerlinNoise2DNodeDescription,2D座標から滑らかなフラクタルパーリンノイズ(0〜1)を生成します。,2D座標から滑らかなフラクタルパーリンノイズ(0〜1)を生成します。,"Generate 2D fractal Perlin noise in [0, 1].","Generate 2D fractal Perlin noise in [0, 1].","Generate 2D fractal Perlin noise in [0, 1].","Generate 2D fractal Perlin noise in [0, 1].","Generate 2D fractal Perlin noise in [0, 1].","Generate 2D fractal Perlin noise in [0, 1].","Generate 2D fractal Perlin noise in [0, 1]."
+FbmNoise1DNode,1D fBmノイズ,1D fBmノイズ,1D fBm Noise,1D fBm Noise,1D fBm Noise,1D fBm Noise,1D fBm Noise,1D fBm Noise,1D fBm Noise
+FbmNoise1DNodeDescription,複数オクターブを重ねた1Dフラクタルノイズを生成します。,複数オクターブを重ねた1Dフラクタルノイズを生成します。,Generate multi-octave 1D fractal Brownian motion noise.,Generate multi-octave 1D fractal Brownian motion noise.,Generate multi-octave 1D fractal Brownian motion noise.,Generate multi-octave 1D fractal Brownian motion noise.,Generate multi-octave 1D fractal Brownian motion noise.,Generate multi-octave 1D fractal Brownian motion noise.,Generate multi-octave 1D fractal Brownian motion noise.
+VoronoiNoise2DNode,2Dボロノイノイズ,2Dボロノイノイズ,Voronoi Noise 2D,Voronoi Noise 2D,Voronoi Noise 2D,Voronoi Noise 2D,Voronoi Noise 2D,Voronoi Noise 2D,Voronoi Noise 2D
+VoronoiNoise2DNodeDescription,2Dボロノイセルの最近傍距離・中心位置・セルIDを出力します。,2Dボロノイセルの最近傍距離・中心位置・セルIDを出力します。,"Compute 2D Voronoi cell distance, position, and ID.","Compute 2D Voronoi cell distance, position, and ID.","Compute 2D Voronoi cell distance, position, and ID.","Compute 2D Voronoi cell distance, position, and ID.","Compute 2D Voronoi cell distance, position, and ID.","Compute 2D Voronoi cell distance, position, and ID.","Compute 2D Voronoi cell distance, position, and ID."
+WhiteNoise2DNode,2Dホワイトノイズ,2Dホワイトノイズ,White Noise 2D,White Noise 2D,White Noise 2D,White Noise 2D,White Noise 2D,White Noise 2D,White Noise 2D
+WhiteNoise2DNodeDescription,2D座標から決定論的なホワイトノイズ(0〜1)を生成します。,2D座標から決定論的なホワイトノイズ(0〜1)を生成します。,"Generate deterministic 2D white noise in [0, 1].","Generate deterministic 2D white noise in [0, 1].","Generate deterministic 2D white noise in [0, 1].","Generate deterministic 2D white noise in [0, 1].","Generate deterministic 2D white noise in [0, 1].","Generate deterministic 2D white noise in [0, 1].","Generate deterministic 2D white noise in [0, 1]."
+WaveFunctionNode,波形ジェネレーター,波形ジェネレーター,Wave Generator,Wave Generator,Wave Generator,Wave Generator,Wave Generator,Wave Generator,Wave Generator
+WaveFunctionNodeDescription,サイン波・三角波・ノコギリ波・矩形波を生成します。,サイン波・三角波・ノコギリ波・矩形波を生成します。,"Generate sine, triangle, sawtooth, or square waves.","Generate sine, triangle, sawtooth, or square waves.","Generate sine, triangle, sawtooth, or square waves.","Generate sine, triangle, sawtooth, or square waves.","Generate sine, triangle, sawtooth, or square waves.","Generate sine, triangle, sawtooth, or square waves.","Generate sine, triangle, sawtooth, or square waves."
+RandomRangeNode,範囲ランダム,範囲ランダム,Random Value,Random Value,Random Value,Random Value,Random Value,Random Value,Random Value
+RandomRangeNodeDescription,指定した最小〜最大の範囲でランダムな数値・整数・真偽値を出力します。,指定した最小〜最大の範囲でランダムな数値・整数・真偽値を出力します。,"Generate a deterministic random float, int, and bool in range.","Generate a deterministic random float, int, and bool in range.","Generate a deterministic random float, int, and bool in range.","Generate a deterministic random float, int, and bool in range.","Generate a deterministic random float, int, and bool in range.","Generate a deterministic random float, int, and bool in range.","Generate a deterministic random float, int, and bool in range."
+RandomVector2Node,ランダムVector2,ランダムVector2,Random Vector2,Random Vector2,Random Vector2,Random Vector2,Random Vector2,Random Vector2,Random Vector2
+RandomVector2NodeDescription,指定範囲内のランダムな2Dベクトルを生成します。,指定範囲内のランダムな2Dベクトルを生成します。,Generate a deterministic random 2D vector in range.,Generate a deterministic random 2D vector in range.,Generate a deterministic random 2D vector in range.,Generate a deterministic random 2D vector in range.,Generate a deterministic random 2D vector in range.,Generate a deterministic random 2D vector in range.,Generate a deterministic random 2D vector in range.
+HashValueNode,ハッシュ値,ハッシュ値,Hash Value,Hash Value,Hash Value,Hash Value,Hash Value,Hash Value,Hash Value
+HashValueNodeDescription,入力数値から決定論的なハッシュ値を生成します。,入力数値から決定論的なハッシュ値を生成します。,Compute a deterministic hash from a numeric value.,Compute a deterministic hash from a numeric value.,Compute a deterministic hash from a numeric value.,Compute a deterministic hash from a numeric value.,Compute a deterministic hash from a numeric value.,Compute a deterministic hash from a numeric value.,Compute a deterministic hash from a numeric value.
+SceneTimeNode,シーン時間,シーン時間,Scene Time,Scene Time,Scene Time,Scene Time,Scene Time,Scene Time,Scene Time
+SceneTimeNodeDescription,現在のフレーム番号、秒数、長さ、進行度(0〜1)、FPSを出力します。,現在のフレーム番号、秒数、長さ、進行度(0〜1)、FPSを出力します。,"Output current frame, seconds, duration, progress, and FPS.","Output current frame, seconds, duration, progress, and FPS.","Output current frame, seconds, duration, progress, and FPS.","Output current frame, seconds, duration, progress, and FPS.","Output current frame, seconds, duration, progress, and FPS.","Output current frame, seconds, duration, progress, and FPS.","Output current frame, seconds, duration, progress, and FPS."
+BeatClockNode,BPMビートクロック,BPMビートクロック,BPM Beat Clock,BPM Beat Clock,BPM Beat Clock,BPM Beat Clock,BPM Beat Clock,BPM Beat Clock,BPM Beat Clock
+BeatClockNodeDescription,BPMに同期したビート数、位相、パルスを出力します。,BPMに同期したビート数、位相、パルスを出力します。,"Generate BPM-synchronized beat count, phase, and pulse.","Generate BPM-synchronized beat count, phase, and pulse.","Generate BPM-synchronized beat count, phase, and pulse.","Generate BPM-synchronized beat count, phase, and pulse.","Generate BPM-synchronized beat count, phase, and pulse.","Generate BPM-synchronized beat count, phase, and pulse.","Generate BPM-synchronized beat count, phase, and pulse."
+TimeLoopNode,時間ループ,時間ループ,Time Loop,Time Loop,Time Loop,Time Loop,Time Loop,Time Loop,Time Loop
+TimeLoopNodeDescription,時間を指定周期でループまたはピンポン往復させます。,時間を指定周期でループまたはピンポン往復させます。,Loop or ping-pong time over a given period.,Loop or ping-pong time over a given period.,Loop or ping-pong time over a given period.,Loop or ping-pong time over a given period.,Loop or ping-pong time over a given period.,Loop or ping-pong time over a given period.,Loop or ping-pong time over a given period.
+PulseWaveNode,パルス波,パルス波,Pulse Wave,Pulse Wave,Pulse Wave,Pulse Wave,Pulse Wave,Pulse Wave,Pulse Wave
+PulseWaveNodeDescription,周期とデューティ比からオン/オフのパルス信号を生成します。,周期とデューティ比からオン/オフのパルス信号を生成します。,Generate a periodic pulse signal with adjustable duty cycle.,Generate a periodic pulse signal with adjustable duty cycle.,Generate a periodic pulse signal with adjustable duty cycle.,Generate a periodic pulse signal with adjustable duty cycle.,Generate a periodic pulse signal with adjustable duty cycle.,Generate a periodic pulse signal with adjustable duty cycle.,Generate a periodic pulse signal with adjustable duty cycle.
+DampedOscillatorNode,減衰振動(バネ),減衰振動(バネ),Damped Oscillator,Damped Oscillator,Damped Oscillator,Damped Oscillator,Damped Oscillator,Damped Oscillator,Damped Oscillator
+DampedOscillatorNodeDescription,バネのような減衰サイン波を計算します。,バネのような減衰サイン波を計算します。,Calculate a spring-like damped sinusoidal oscillation.,Calculate a spring-like damped sinusoidal oscillation.,Calculate a spring-like damped sinusoidal oscillation.,Calculate a spring-like damped sinusoidal oscillation.,Calculate a spring-like damped sinusoidal oscillation.,Calculate a spring-like damped sinusoidal oscillation.,Calculate a spring-like damped sinusoidal oscillation.
+FrameDelayProgressNode,遅延プログレス,遅延プログレス,Staggered Progress,Staggered Progress,Staggered Progress,Staggered Progress,Staggered Progress,Staggered Progress,Staggered Progress
+FrameDelayProgressNodeDescription,インデックスごとに開始を遅らせた0〜1の進行度を計算します。,インデックスごとに開始を遅らせた0〜1の進行度を計算します。,Compute 0-1 progress delayed per item index.,Compute 0-1 progress delayed per item index.,Compute 0-1 progress delayed per item index.,Compute 0-1 progress delayed per item index.,Compute 0-1 progress delayed per item index.,Compute 0-1 progress delayed per item index.,Compute 0-1 progress delayed per item index.
+StringLengthNode,文字列の長さ,文字列の長さ,String Length,String Length,String Length,String Length,String Length,String Length,String Length
+StringLengthNodeDescription,文字列の文字数を取得します。,文字列の文字数を取得します。,Return the character count of a string.,Return the character count of a string.,Return the character count of a string.,Return the character count of a string.,Return the character count of a string.,Return the character count of a string.,Return the character count of a string.
+SliceStringNode,文字列スライス,文字列スライス,Slice String,Slice String,Slice String,Slice String,Slice String,Slice String,Slice String
+SliceStringNodeDescription,指定位置から指定文字数分の部分文字列を切り出します。,指定位置から指定文字数分の部分文字列を切り出します。,Extract a substring by start index and length.,Extract a substring by start index and length.,Extract a substring by start index and length.,Extract a substring by start index and length.,Extract a substring by start index and length.,Extract a substring by start index and length.,Extract a substring by start index and length.
+ReplaceStringNode,文字列置換,文字列置換,Replace String,Replace String,Replace String,Replace String,Replace String,Replace String,Replace String
+ReplaceStringNodeDescription,文字列内の指定テキストを別のテキストに置換します。,文字列内の指定テキストを別のテキストに置換します。,Replace occurrences of a substring.,Replace occurrences of a substring.,Replace occurrences of a substring.,Replace occurrences of a substring.,Replace occurrences of a substring.,Replace occurrences of a substring.,Replace occurrences of a substring.
+StringCaseNode,文字列変換(大文字等),文字列変換(大文字等),String Case,String Case,String Case,String Case,String Case,String Case,String Case
+StringCaseNodeDescription,大文字・小文字・タイトルケース変換や前後空白除去を行います。,大文字・小文字・タイトルケース変換や前後空白除去を行います。,Convert string case or trim whitespace.,Convert string case or trim whitespace.,Convert string case or trim whitespace.,Convert string case or trim whitespace.,Convert string case or trim whitespace.,Convert string case or trim whitespace.,Convert string case or trim whitespace.
+StringContainsNode,文字列検索・一致,文字列検索・一致,String Match,String Match,String Match,String Match,String Match,String Match,String Match
+StringContainsNodeDescription,文字列の包含・前方一致・後方一致・完全一致と位置を判定します。,文字列の包含・前方一致・後方一致・完全一致と位置を判定します。,Check substring match and return its index.,Check substring match and return its index.,Check substring match and return its index.,Check substring match and return its index.,Check substring match and return its index.,Check substring match and return its index.,Check substring match and return its index.
+StringRepeatNode,文字列リピート,文字列リピート,String Repeat,String Repeat,String Repeat,String Repeat,String Repeat,String Repeat,String Repeat
+StringRepeatNodeDescription,文字列を指定回数だけ繰り返して連結します。,文字列を指定回数だけ繰り返して連結します。,Repeat a string a specified number of times.,Repeat a string a specified number of times.,Repeat a string a specified number of times.,Repeat a string a specified number of times.,Repeat a string a specified number of times.,Repeat a string a specified number of times.,Repeat a string a specified number of times.
+StringPadNode,文字列パディング,文字列パディング,String Pad,String Pad,String Pad,String Pad,String Pad,String Pad,String Pad
+StringPadNodeDescription,指定幅になるよう左または右を文字で埋めます。,指定幅になるよう左または右を文字で埋めます。,Pad a string on the left or right to a target width.,Pad a string on the left or right to a target width.,Pad a string on the left or right to a target width.,Pad a string on the left or right to a target width.,Pad a string on the left or right to a target width.,Pad a string on the left or right to a target width.,Pad a string on the left or right to a target width.
+StringReverseNode,文字列反転,文字列反転,String Reverse,String Reverse,String Reverse,String Reverse,String Reverse,String Reverse,String Reverse
+StringReverseNodeDescription,文字列の並び順を逆転します。,文字列の並び順を逆転します。,Reverse the order of characters in a string.,Reverse the order of characters in a string.,Reverse the order of characters in a string.,Reverse the order of characters in a string.,Reverse the order of characters in a string.,Reverse the order of characters in a string.,Reverse the order of characters in a string.
+StringSplitGetNode,文字列分割・取得,文字列分割・取得,String Split & Get,String Split & Get,String Split & Get,String Split & Get,String Split & Get,String Split & Get,String Split & Get
+StringSplitGetNodeDescription,区切り文字で分割し、指定インデックスの要素と総数を返します。,区切り文字で分割し、指定インデックスの要素と総数を返します。,Split a string by separator and get the element at index.,Split a string by separator and get the element at index.,Split a string by separator and get the element at index.,Split a string by separator and get the element at index.,Split a string by separator and get the element at index.,Split a string by separator and get the element at index.,Split a string by separator and get the element at index.
+StringToNumberNode,文字列→数値,文字列→数値,String to Number,String to Number,String to Number,String to Number,String to Number,String to Number,String to Number
+StringToNumberNodeDescription,文字列を数値に変換します。失敗時はフォールバック値を返します。,文字列を数値に変換します。失敗時はフォールバック値を返します。,Parse a string into a number with fallback.,Parse a string into a number with fallback.,Parse a string into a number with fallback.,Parse a string into a number with fallback.,Parse a string into a number with fallback.,Parse a string into a number with fallback.,Parse a string into a number with fallback.
+MixColorNode,色ミックス,色ミックス,Mix Color,Mix Color,Mix Color,Mix Color,Mix Color,Mix Color,Mix Color
+MixColorNodeDescription,2つの色を様々なブレンドモードで合成します。,2つの色を様々なブレンドモードで合成します。,Mix two colors using various blend modes.,Mix two colors using various blend modes.,Mix two colors using various blend modes.,Mix two colors using various blend modes.,Mix two colors using various blend modes.,Mix two colors using various blend modes.,Mix two colors using various blend modes.
+ColorRampNode,カラーランプ,カラーランプ,Color Ramp,Color Ramp,Color Ramp,Color Ramp,Color Ramp,Color Ramp,Color Ramp
+ColorRampNodeDescription,0〜1の係数に応じて3色グラデーションから色を取得します。,0〜1の係数に応じて3色グラデーションから色を取得します。,Sample a color from a 3-stop gradient ramp.,Sample a color from a 3-stop gradient ramp.,Sample a color from a 3-stop gradient ramp.,Sample a color from a 3-stop gradient ramp.,Sample a color from a 3-stop gradient ramp.,Sample a color from a 3-stop gradient ramp.,Sample a color from a 3-stop gradient ramp.
+CombineRGBANode,RGBA結合,RGBA結合,Combine RGBA,Combine RGBA,Combine RGBA,Combine RGBA,Combine RGBA,Combine RGBA,Combine RGBA
+CombineRGBANodeDescription,R・G・B・A(0〜255)から色を作成します。,R・G・B・A(0〜255)から色を作成します。,"Combine R, G, B, and A channels into a color.","Combine R, G, B, and A channels into a color.","Combine R, G, B, and A channels into a color.","Combine R, G, B, and A channels into a color.","Combine R, G, B, and A channels into a color.","Combine R, G, B, and A channels into a color.","Combine R, G, B, and A channels into a color."
+SeparateRGBANode,RGBA分解,RGBA分解,Separate RGBA,Separate RGBA,Separate RGBA,Separate RGBA,Separate RGBA,Separate RGBA,Separate RGBA
+SeparateRGBANodeDescription,色をR・G・B・A(0〜255)に分解します。,色をR・G・B・A(0〜255)に分解します。,"Separate a color into R, G, B, and A channels.","Separate a color into R, G, B, and A channels.","Separate a color into R, G, B, and A channels.","Separate a color into R, G, B, and A channels.","Separate a color into R, G, B, and A channels.","Separate a color into R, G, B, and A channels.","Separate a color into R, G, B, and A channels."
+HueSaturationValueNode,HSV調整,HSV調整,Hue / Saturation / Value,Hue / Saturation / Value,Hue / Saturation / Value,Hue / Saturation / Value,Hue / Saturation / Value,Hue / Saturation / Value,Hue / Saturation / Value
+HueSaturationValueNodeDescription,色の色相・彩度・明度を調整します。,色の色相・彩度・明度を調整します。,"Adjust hue, saturation, and value of a color.","Adjust hue, saturation, and value of a color.","Adjust hue, saturation, and value of a color.","Adjust hue, saturation, and value of a color.","Adjust hue, saturation, and value of a color.","Adjust hue, saturation, and value of a color.","Adjust hue, saturation, and value of a color."
+InvertColorValueNode,色反転,色反転,Invert Color,Invert Color,Invert Color,Invert Color,Invert Color,Invert Color,Invert Color
+InvertColorValueNodeDescription,色のRGBを反転します。,色のRGBを反転します。,Invert the RGB channels of a color.,Invert the RGB channels of a color.,Invert the RGB channels of a color.,Invert the RGB channels of a color.,Invert the RGB channels of a color.,Invert the RGB channels of a color.,Invert the RGB channels of a color.
+ColorLuminanceNode,輝度・グレースケール,輝度・グレースケール,Color Luminance,Color Luminance,Color Luminance,Color Luminance,Color Luminance,Color Luminance,Color Luminance
+ColorLuminanceNodeDescription,色の輝度(0〜1)とグレースケール色を出力します。,色の輝度(0〜1)とグレースケール色を出力します。,Calculate relative luminance and grayscale color.,Calculate relative luminance and grayscale color.,Calculate relative luminance and grayscale color.,Calculate relative luminance and grayscale color.,Calculate relative luminance and grayscale color.,Calculate relative luminance and grayscale color.,Calculate relative luminance and grayscale color.
+BlackbodyColorNode,黒体放射(色温度),黒体放射(色温度),Blackbody,Blackbody,Blackbody,Blackbody,Blackbody,Blackbody,Blackbody
+BlackbodyColorNodeDescription,色温度(ケルビン)から対応する色を生成します。,色温度(ケルビン)から対応する色を生成します。,Convert color temperature in Kelvin to RGB color.,Convert color temperature in Kelvin to RGB color.,Convert color temperature in Kelvin to RGB color.,Convert color temperature in Kelvin to RGB color.,Convert color temperature in Kelvin to RGB color.,Convert color temperature in Kelvin to RGB color.,Convert color temperature in Kelvin to RGB color.
+WavelengthColorNode,波長→色,波長→色,Wavelength,Wavelength,Wavelength,Wavelength,Wavelength,Wavelength,Wavelength
+WavelengthColorNodeDescription,可視光波長(380〜780nm)から色を生成します。,可視光波長(380〜780nm)から色を生成します。,Convert light wavelength in nanometers to RGB color.,Convert light wavelength in nanometers to RGB color.,Convert light wavelength in nanometers to RGB color.,Convert light wavelength in nanometers to RGB color.,Convert light wavelength in nanometers to RGB color.,Convert light wavelength in nanometers to RGB color.,Convert light wavelength in nanometers to RGB color.
+ColorHarmonyNode,配色ハーモニー,配色ハーモニー,Color Harmony,Color Harmony,Color Harmony,Color Harmony,Color Harmony,Color Harmony,Color Harmony
+ColorHarmonyNodeDescription,入力色から補色・類似色・トライアド配色を生成します。,入力色から補色・類似色・トライアド配色を生成します。,"Generate complementary, analogous, and triad colors.","Generate complementary, analogous, and triad colors.","Generate complementary, analogous, and triad colors.","Generate complementary, analogous, and triad colors.","Generate complementary, analogous, and triad colors.","Generate complementary, analogous, and triad colors.","Generate complementary, analogous, and triad colors."
+CurveArcNode,円弧・扇形,円弧・扇形,Curve Arc,Curve Arc,Curve Arc,Curve Arc,Curve Arc,Curve Arc,Curve Arc
+CurveArcNodeDescription,円弧または扇形のアウトラインを生成します。,円弧または扇形のアウトラインを生成します。,Create an arc or pie-slice outline.,Create an arc or pie-slice outline.,Create an arc or pie-slice outline.,Create an arc or pie-slice outline.,Create an arc or pie-slice outline.,Create an arc or pie-slice outline.,Create an arc or pie-slice outline.
+CurveSpiralNode,スパイラル(螺旋),スパイラル(螺旋),Curve Spiral,Curve Spiral,Curve Spiral,Curve Spiral,Curve Spiral,Curve Spiral,Curve Spiral
+CurveSpiralNodeDescription,螺旋カーブのアウトラインを生成します。,螺旋カーブのアウトラインを生成します。,Create a spiral curve outline.,Create a spiral curve outline.,Create a spiral curve outline.,Create a spiral curve outline.,Create a spiral curve outline.,Create a spiral curve outline.,Create a spiral curve outline.
+CurveQuadraticBezierNode,2次ベジェ曲線,2次ベジェ曲線,Quadratic Bezier,Quadratic Bezier,Quadratic Bezier,Quadratic Bezier,Quadratic Bezier,Quadratic Bezier,Quadratic Bezier
+CurveQuadraticBezierNodeDescription,3点から2次ベジェ曲線を生成します。,3点から2次ベジェ曲線を生成します。,Create a quadratic Bezier curve from 3 points.,Create a quadratic Bezier curve from 3 points.,Create a quadratic Bezier curve from 3 points.,Create a quadratic Bezier curve from 3 points.,Create a quadratic Bezier curve from 3 points.,Create a quadratic Bezier curve from 3 points.,Create a quadratic Bezier curve from 3 points.
+CurveCubicBezierNode,3次ベジェ曲線,3次ベジェ曲線,Cubic Bezier,Cubic Bezier,Cubic Bezier,Cubic Bezier,Cubic Bezier,Cubic Bezier,Cubic Bezier
+CurveCubicBezierNodeDescription,4点から3次ベジェ曲線を生成します。,4点から3次ベジェ曲線を生成します。,Create a cubic Bezier curve from 4 points.,Create a cubic Bezier curve from 4 points.,Create a cubic Bezier curve from 4 points.,Create a cubic Bezier curve from 4 points.,Create a cubic Bezier curve from 4 points.,Create a cubic Bezier curve from 4 points.,Create a cubic Bezier curve from 4 points.
+CurveWaveNode,波線カーブ,波線カーブ,Curve Wave,Curve Wave,Curve Wave,Curve Wave,Curve Wave,Curve Wave,Curve Wave
+CurveWaveNodeDescription,サイン波形のカーブを生成します。,サイン波形のカーブを生成します。,Create a sinusoidal wave curve.,Create a sinusoidal wave curve.,Create a sinusoidal wave curve.,Create a sinusoidal wave curve.,Create a sinusoidal wave curve.,Create a sinusoidal wave curve.,Create a sinusoidal wave curve.
+CurveGridNode,グリッド線,グリッド線,Curve Grid,Curve Grid,Curve Grid,Curve Grid,Curve Grid,Curve Grid,Curve Grid
+CurveGridNodeDescription,格子状のグリッドラインを生成します。,格子状のグリッドラインを生成します。,Create a 2D grid of lines.,Create a 2D grid of lines.,Create a 2D grid of lines.,Create a 2D grid of lines.,Create a 2D grid of lines.,Create a 2D grid of lines.,Create a 2D grid of lines.
+ShapeRingNode,リング(円環),リング(円環),Shape Ring,Shape Ring,Shape Ring,Shape Ring,Shape Ring,Shape Ring,Shape Ring
+ShapeRingNodeDescription,ドーナツ状のリング図形を生成します。,ドーナツ状のリング図形を生成します。,Create a ring (annulus) outline.,Create a ring (annulus) outline.,Create a ring (annulus) outline.,Create a ring (annulus) outline.,Create a ring (annulus) outline.,Create a ring (annulus) outline.,Create a ring (annulus) outline.
+ShapeGearNode,歯車(ギア),歯車(ギア),Shape Gear,Shape Gear,Shape Gear,Shape Gear,Shape Gear,Shape Gear,Shape Gear
+ShapeGearNodeDescription,歯車型のアウトラインを生成します。,歯車型のアウトラインを生成します。,Create a procedural gear outline.,Create a procedural gear outline.,Create a procedural gear outline.,Create a procedural gear outline.,Create a procedural gear outline.,Create a procedural gear outline.,Create a procedural gear outline.
+ShapeHeartNode,ハート,ハート,Shape Heart,Shape Heart,Shape Heart,Shape Heart,Shape Heart,Shape Heart,Shape Heart
+ShapeHeartNodeDescription,ハート型のアウトラインを生成します。,ハート型のアウトラインを生成します。,Create a heart outline.,Create a heart outline.,Create a heart outline.,Create a heart outline.,Create a heart outline.,Create a heart outline.,Create a heart outline.
+ShapeArrowNode,矢印,矢印,Shape Arrow,Shape Arrow,Shape Arrow,Shape Arrow,Shape Arrow,Shape Arrow,Shape Arrow
+ShapeArrowNodeDescription,矢印型のアウトラインを生成します。,矢印型のアウトラインを生成します。,Create an arrow outline.,Create an arrow outline.,Create an arrow outline.,Create an arrow outline.,Create an arrow outline.,Create an arrow outline.,Create an arrow outline.
+ShapeCrossNode,十字(クロス),十字(クロス),Shape Cross,Shape Cross,Shape Cross,Shape Cross,Shape Cross,Shape Cross,Shape Cross
+ShapeCrossNodeDescription,十字型のアウトラインを生成します。,十字型のアウトラインを生成します。,Create a cross/plus outline.,Create a cross/plus outline.,Create a cross/plus outline.,Create a cross/plus outline.,Create a cross/plus outline.,Create a cross/plus outline.,Create a cross/plus outline.
+ShapeCapsuleNode,カプセル,カプセル,Shape Capsule,Shape Capsule,Shape Capsule,Shape Capsule,Shape Capsule,Shape Capsule,Shape Capsule
+ShapeCapsuleNodeDescription,両端が半円のカプセル型アウトラインを生成します。,両端が半円のカプセル型アウトラインを生成します。,Create a capsule/pill outline.,Create a capsule/pill outline.,Create a capsule/pill outline.,Create a capsule/pill outline.,Create a capsule/pill outline.,Create a capsule/pill outline.,Create a capsule/pill outline.
+JoinOutlineNode,アウトライン統合,アウトライン統合,Join Geometry,Join Geometry,Join Geometry,Join Geometry,Join Geometry,Join Geometry,Join Geometry
+JoinOutlineNodeDescription,最大4つのアウトラインを1つにまとめます。,最大4つのアウトラインを1つにまとめます。,Combine up to four outlines into one.,Combine up to four outlines into one.,Combine up to four outlines into one.,Combine up to four outlines into one.,Combine up to four outlines into one.,Combine up to four outlines into one.,Combine up to four outlines into one.
+TrimCurveNode,カーブトリム,カーブトリム,Trim Curve,Trim Curve,Trim Curve,Trim Curve,Trim Curve,Trim Curve,Trim Curve
+TrimCurveNodeDescription,カーブの開始〜終了位置(0〜1)の範囲を切り出します。,カーブの開始〜終了位置(0〜1)の範囲を切り出します。,Trim a curve to a start/end factor range.,Trim a curve to a start/end factor range.,Trim a curve to a start/end factor range.,Trim a curve to a start/end factor range.,Trim a curve to a start/end factor range.,Trim a curve to a start/end factor range.,Trim a curve to a start/end factor range.
+ResampleCurveNode,カーブリサンプル,カーブリサンプル,Resample Curve,Resample Curve,Resample Curve,Resample Curve,Resample Curve,Resample Curve,Resample Curve
+ResampleCurveNodeDescription,カーブを指定した分割数で等間隔にリサンプルします。,カーブを指定した分割数で等間隔にリサンプルします。,Resample a curve to a uniform point count.,Resample a curve to a uniform point count.,Resample a curve to a uniform point count.,Resample a curve to a uniform point count.,Resample a curve to a uniform point count.,Resample a curve to a uniform point count.,Resample a curve to a uniform point count.
+SampleCurveNode,カーブサンプル,カーブサンプル,Sample Curve,Sample Curve,Sample Curve,Sample Curve,Sample Curve,Sample Curve,Sample Curve
+SampleCurveNodeDescription,カーブ上の指定位置(0〜1)の座標・接線・角度・全長を取得します。,カーブ上の指定位置(0〜1)の座標・接線・角度・全長を取得します。,"Sample position, tangent, angle, and length along a curve.","Sample position, tangent, angle, and length along a curve.","Sample position, tangent, angle, and length along a curve.","Sample position, tangent, angle, and length along a curve.","Sample position, tangent, angle, and length along a curve.","Sample position, tangent, angle, and length along a curve.","Sample position, tangent, angle, and length along a curve."
+OutlineBoundsNode,バウンディングボックス,バウンディングボックス,Bounding Box,Bounding Box,Bounding Box,Bounding Box,Bounding Box,Bounding Box,Bounding Box
+OutlineBoundsNodeDescription,アウトラインの中心・サイズ・幅・高さ・全長を取得します。,アウトラインの中心・サイズ・幅・高さ・全長を取得します。,"Measure center, size, width, height, and total length of an outline.","Measure center, size, width, height, and total length of an outline.","Measure center, size, width, height, and total length of an outline.","Measure center, size, width, height, and total length of an outline.","Measure center, size, width, height, and total length of an outline.","Measure center, size, width, height, and total length of an outline.","Measure center, size, width, height, and total length of an outline."
+PathLinearArrayNode,直線配列コピー,直線配列コピー,Linear Array,Linear Array,Linear Array,Linear Array,Linear Array,Linear Array,Linear Array
+PathLinearArrayNodeDescription,アウトラインを移動・回転・拡縮しながら直線状に複製します。,アウトラインを移動・回転・拡縮しながら直線状に複製します。,Repeat an outline along a line with incremental transforms.,Repeat an outline along a line with incremental transforms.,Repeat an outline along a line with incremental transforms.,Repeat an outline along a line with incremental transforms.,Repeat an outline along a line with incremental transforms.,Repeat an outline along a line with incremental transforms.,Repeat an outline along a line with incremental transforms.
+PathCircularArrayNode,円形配列コピー,円形配列コピー,Circular Array,Circular Array,Circular Array,Circular Array,Circular Array,Circular Array,Circular Array
+PathCircularArrayNodeDescription,アウトラインを円周上に放射状複製します。,アウトラインを円周上に放射状複製します。,Repeat an outline radially around a circle.,Repeat an outline radially around a circle.,Repeat an outline radially around a circle.,Repeat an outline radially around a circle.,Repeat an outline radially around a circle.,Repeat an outline radially around a circle.,Repeat an outline radially around a circle.
+PathGridArrayNode,グリッド配列コピー,グリッド配列コピー,Grid Array,Grid Array,Grid Array,Grid Array,Grid Array,Grid Array,Grid Array
+PathGridArrayNodeDescription,アウトラインを格子状に複製配置します。,アウトラインを格子状に複製配置します。,Repeat an outline in a 2D grid.,Repeat an outline in a 2D grid.,Repeat an outline in a 2D grid.,Repeat an outline in a 2D grid.,Repeat an outline in a 2D grid.,Repeat an outline in a 2D grid.,Repeat an outline in a 2D grid.
+PathMirrorNode,アウトラインミラー,アウトラインミラー,Mirror Outline,Mirror Outline,Mirror Outline,Mirror Outline,Mirror Outline,Mirror Outline,Mirror Outline
+PathMirrorNodeDescription,アウトラインをX/Y軸で反転・対称複製します。,アウトラインをX/Y軸で反転・対称複製します。,Mirror an outline across X and/or Y axes.,Mirror an outline across X and/or Y axes.,Mirror an outline across X and/or Y axes.,Mirror an outline across X and/or Y axes.,Mirror an outline across X and/or Y axes.,Mirror an outline across X and/or Y axes.,Mirror an outline across X and/or Y axes.
+PathDisplaceNoiseNode,ノイズ変形,ノイズ変形,Noise Displace,Noise Displace,Noise Displace,Noise Displace,Noise Displace,Noise Displace,Noise Displace
+PathDisplaceNoiseNodeDescription,2Dパーリンノイズでアウトラインの頂点を揺らします。,2Dパーリンノイズでアウトラインの頂点を揺らします。,Displace outline vertices using 2D Perlin noise.,Displace outline vertices using 2D Perlin noise.,Displace outline vertices using 2D Perlin noise.,Displace outline vertices using 2D Perlin noise.,Displace outline vertices using 2D Perlin noise.,Displace outline vertices using 2D Perlin noise.,Displace outline vertices using 2D Perlin noise.
+PathWaveDeformNode,波変形,波変形,Wave Deform,Wave Deform,Wave Deform,Wave Deform,Wave Deform,Wave Deform,Wave Deform
+PathWaveDeformNodeDescription,サイン波でアウトラインを波打ち変形します。,サイン波でアウトラインを波打ち変形します。,Deform an outline with a sine wave.,Deform an outline with a sine wave.,Deform an outline with a sine wave.,Deform an outline with a sine wave.,Deform an outline with a sine wave.,Deform an outline with a sine wave.,Deform an outline with a sine wave.
+PathTwistDeformNode,ツイスト変形,ツイスト変形,Twist Deform,Twist Deform,Twist Deform,Twist Deform,Twist Deform,Twist Deform,Twist Deform
+PathTwistDeformNodeDescription,中心からの距離に応じてアウトラインをねじります。,中心からの距離に応じてアウトラインをねじります。,Twist an outline around a center point.,Twist an outline around a center point.,Twist an outline around a center point.,Twist an outline around a center point.,Twist an outline around a center point.,Twist an outline around a center point.,Twist an outline around a center point.
+PathDashNode,破線化(ダッシュ),破線化(ダッシュ),Dash Curve,Dash Curve,Dash Curve,Dash Curve,Dash Curve,Dash Curve,Dash Curve
+PathDashNodeDescription,アウトラインを破線パターンに分割します。,アウトラインを破線パターンに分割します。,Split an outline into dashed segments.,Split an outline into dashed segments.,Split an outline into dashed segments.,Split an outline into dashed segments.,Split an outline into dashed segments.,Split an outline into dashed segments.,Split an outline into dashed segments.
+PathOutlineStrokeNode,ストローク輪郭化,ストローク輪郭化,Curve to Stroke Outline,Curve to Stroke Outline,Curve to Stroke Outline,Curve to Stroke Outline,Curve to Stroke Outline,Curve to Stroke Outline,Curve to Stroke Outline
+PathOutlineStrokeNodeDescription,線の太さを持つストロークを塗り潰し可能なアウトラインに変換します。,線の太さを持つストロークを塗り潰し可能なアウトラインに変換します。,Convert a stroked curve into a filled outline.,Convert a stroked curve into a filled outline.,Convert a stroked curve into a filled outline.,Convert a stroked curve into a filled outline.,Convert a stroked curve into a filled outline.,Convert a stroked curve into a filled outline.,Convert a stroked curve into a filled outline.
+SolidColorImageNode,単色画像,単色画像,Solid Color Image,Solid Color Image,Solid Color Image,Solid Color Image,Solid Color Image,Solid Color Image,Solid Color Image
+SolidColorImageNodeDescription,指定サイズ・単色の画像を生成します。,指定サイズ・単色の画像を生成します。,Generate a solid color image.,Generate a solid color image.,Generate a solid color image.,Generate a solid color image.,Generate a solid color image.,Generate a solid color image.,Generate a solid color image.
+CheckerTextureNode,チェッカーテクスチャ,チェッカーテクスチャ,Checker Texture,Checker Texture,Checker Texture,Checker Texture,Checker Texture,Checker Texture,Checker Texture
+CheckerTextureNodeDescription,市松模様のチェッカー画像を生成します。,市松模様のチェッカー画像を生成します。,Generate a checkerboard pattern image.,Generate a checkerboard pattern image.,Generate a checkerboard pattern image.,Generate a checkerboard pattern image.,Generate a checkerboard pattern image.,Generate a checkerboard pattern image.,Generate a checkerboard pattern image.
+GradientTextureNode,グラデーションテクスチャ,グラデーションテクスチャ,Gradient Texture,Gradient Texture,Gradient Texture,Gradient Texture,Gradient Texture,Gradient Texture,Gradient Texture
+GradientTextureNodeDescription,線形または放射状グラデーション画像を生成します。,線形または放射状グラデーション画像を生成します。,Generate a linear or radial gradient image.,Generate a linear or radial gradient image.,Generate a linear or radial gradient image.,Generate a linear or radial gradient image.,Generate a linear or radial gradient image.,Generate a linear or radial gradient image.,Generate a linear or radial gradient image.
+StripeTextureNode,ストライプテクスチャ,ストライプテクスチャ,Stripe Texture,Stripe Texture,Stripe Texture,Stripe Texture,Stripe Texture,Stripe Texture,Stripe Texture
+StripeTextureNodeDescription,縞模様のストライプ画像を生成します。,縞模様のストライプ画像を生成します。,Generate a striped pattern image.,Generate a striped pattern image.,Generate a striped pattern image.,Generate a striped pattern image.,Generate a striped pattern image.,Generate a striped pattern image.,Generate a striped pattern image.
+GridTextureNode,グリッドテクスチャ,グリッドテクスチャ,Grid Texture,Grid Texture,Grid Texture,Grid Texture,Grid Texture,Grid Texture,Grid Texture
+GridTextureNodeDescription,格子模様のグリッド画像を生成します。,格子模様のグリッド画像を生成します。,Generate a grid pattern image.,Generate a grid pattern image.,Generate a grid pattern image.,Generate a grid pattern image.,Generate a grid pattern image.,Generate a grid pattern image.,Generate a grid pattern image.
+NoiseTextureImageNode,ノイズテクスチャ画像,ノイズテクスチャ画像,Noise Texture Image,Noise Texture Image,Noise Texture Image,Noise Texture Image,Noise Texture Image,Noise Texture Image,Noise Texture Image
+NoiseTextureImageNodeDescription,GPUパーリンタービュランスノイズ画像を生成します。,GPUパーリンタービュランスノイズ画像を生成します。,Generate a GPU Perlin turbulence noise image.,Generate a GPU Perlin turbulence noise image.,Generate a GPU Perlin turbulence noise image.,Generate a GPU Perlin turbulence noise image.,Generate a GPU Perlin turbulence noise image.,Generate a GPU Perlin turbulence noise image.,Generate a GPU Perlin turbulence noise image.
+Transform2DNode,2D統合変換,2D統合変換,Transform 2D,Transform 2D,Transform 2D,Transform 2D,Transform 2D,Transform 2D,Transform 2D
+Transform2DNodeDescription,移動・拡大縮小・回転・せん断・基準点を一括変換します。,移動・拡大縮小・回転・せん断・基準点を一括変換します。,"Apply translation, scale, rotation, skew, and pivot in one node.","Apply translation, scale, rotation, skew, and pivot in one node.","Apply translation, scale, rotation, skew, and pivot in one node.","Apply translation, scale, rotation, skew, and pivot in one node.","Apply translation, scale, rotation, skew, and pivot in one node.","Apply translation, scale, rotation, skew, and pivot in one node.","Apply translation, scale, rotation, skew, and pivot in one node."
+FlipImageNode,画像反転,画像反転,Flip Image,Flip Image,Flip Image,Flip Image,Flip Image,Flip Image,Flip Image
+FlipImageNodeDescription,画像を左右または上下に反転します。,画像を左右または上下に反転します。,Flip an image horizontally and/or vertically.,Flip an image horizontally and/or vertically.,Flip an image horizontally and/or vertically.,Flip an image horizontally and/or vertically.,Flip an image horizontally and/or vertically.,Flip an image horizontally and/or vertically.,Flip an image horizontally and/or vertically.
+CropImageNode,画像クロップ,画像クロップ,Crop Image,Crop Image,Crop Image,Crop Image,Crop Image,Crop Image,Crop Image
+CropImageNodeDescription,指定した矩形領域で画像を切り抜きます。,指定した矩形領域で画像を切り抜きます。,Crop an image to a specified rectangle.,Crop an image to a specified rectangle.,Crop an image to a specified rectangle.,Crop an image to a specified rectangle.,Crop an image to a specified rectangle.,Crop an image to a specified rectangle.,Crop an image to a specified rectangle.
+TileImageNode,画像タイリング,画像タイリング,Tile Image,Tile Image,Tile Image,Tile Image,Tile Image,Tile Image,Tile Image
+TileImageNodeDescription,画像をタイル状に繰り返し敷き詰めます。,画像をタイル状に繰り返し敷き詰めます。,Repeat an image in a tiled pattern.,Repeat an image in a tiled pattern.,Repeat an image in a tiled pattern.,Repeat an image in a tiled pattern.,Repeat an image in a tiled pattern.,Repeat an image in a tiled pattern.,Repeat an image in a tiled pattern.
+GaussianBlurNode,ガウスぼかし,ガウスぼかし,Gaussian Blur,Gaussian Blur,Gaussian Blur,Gaussian Blur,Gaussian Blur,Gaussian Blur,Gaussian Blur
+GaussianBlurNodeDescription,画像にガウスぼかしを適用します。,画像にガウスぼかしを適用します。,Apply Gaussian blur to an image.,Apply Gaussian blur to an image.,Apply Gaussian blur to an image.,Apply Gaussian blur to an image.,Apply Gaussian blur to an image.,Apply Gaussian blur to an image.,Apply Gaussian blur to an image.
+DirectionalBlurNode,方向ぼかし,方向ぼかし,Directional Blur,Directional Blur,Directional Blur,Directional Blur,Directional Blur,Directional Blur,Directional Blur
+DirectionalBlurNodeDescription,指定した角度方向にモーションブラーを適用します。,指定した角度方向にモーションブラーを適用します。,Apply directional motion blur to an image.,Apply directional motion blur to an image.,Apply directional motion blur to an image.,Apply directional motion blur to an image.,Apply directional motion blur to an image.,Apply directional motion blur to an image.,Apply directional motion blur to an image.
+HueRotationNode,色相回転,色相回転,Hue Rotation,Hue Rotation,Hue Rotation,Hue Rotation,Hue Rotation,Hue Rotation,Hue Rotation
+HueRotationNodeDescription,画像の色相を指定角度だけ回転します。,画像の色相を指定角度だけ回転します。,Rotate the hue of an image.,Rotate the hue of an image.,Rotate the hue of an image.,Rotate the hue of an image.,Rotate the hue of an image.,Rotate the hue of an image.,Rotate the hue of an image.
+SaturationImageNode,彩度調整,彩度調整,Saturation,Saturation,Saturation,Saturation,Saturation,Saturation,Saturation
+SaturationImageNodeDescription,画像の彩度を調整します。,画像の彩度を調整します。,Adjust the saturation of an image.,Adjust the saturation of an image.,Adjust the saturation of an image.,Adjust the saturation of an image.,Adjust the saturation of an image.,Adjust the saturation of an image.,Adjust the saturation of an image.
+ContrastImageNode,コントラスト,コントラスト,Contrast,Contrast,Contrast,Contrast,Contrast,Contrast,Contrast
+ContrastImageNodeDescription,画像のコントラストを調整します。,画像のコントラストを調整します。,Adjust the contrast of an image.,Adjust the contrast of an image.,Adjust the contrast of an image.,Adjust the contrast of an image.,Adjust the contrast of an image.,Adjust the contrast of an image.,Adjust the contrast of an image.
+ExposureImageNode,露光量,露光量,Exposure,Exposure,Exposure,Exposure,Exposure,Exposure,Exposure
+ExposureImageNodeDescription,画像の露光量(明るさ)を調整します。,画像の露光量(明るさ)を調整します。,Adjust the exposure of an image.,Adjust the exposure of an image.,Adjust the exposure of an image.,Adjust the exposure of an image.,Adjust the exposure of an image.,Adjust the exposure of an image.,Adjust the exposure of an image.
+TemperatureTintNode,色温度・色合い,色温度・色合い,Temperature & Tint,Temperature & Tint,Temperature & Tint,Temperature & Tint,Temperature & Tint,Temperature & Tint,Temperature & Tint
+TemperatureTintNodeDescription,画像の色温度と色合いを調整します。,画像の色温度と色合いを調整します。,Adjust color temperature and tint of an image.,Adjust color temperature and tint of an image.,Adjust color temperature and tint of an image.,Adjust color temperature and tint of an image.,Adjust color temperature and tint of an image.,Adjust color temperature and tint of an image.,Adjust color temperature and tint of an image.
+InvertImageNode,画像色反転,画像色反転,Invert Image,Invert Image,Invert Image,Invert Image,Invert Image,Invert Image,Invert Image
+InvertImageNodeDescription,画像の色をネガ反転します。,画像の色をネガ反転します。,Invert the colors of an image.,Invert the colors of an image.,Invert the colors of an image.,Invert the colors of an image.,Invert the colors of an image.,Invert the colors of an image.,Invert the colors of an image.
+GrayscaleImageNode,グレースケール,グレースケール,Grayscale,Grayscale,Grayscale,Grayscale,Grayscale,Grayscale,Grayscale
+GrayscaleImageNodeDescription,画像を白黒グレースケールに変換します。,画像を白黒グレースケールに変換します。,Convert an image to grayscale.,Convert an image to grayscale.,Convert an image to grayscale.,Convert an image to grayscale.,Convert an image to grayscale.,Convert an image to grayscale.,Convert an image to grayscale.
+SepiaImageNode,セピア調,セピア調,Sepia,Sepia,Sepia,Sepia,Sepia,Sepia,Sepia
+SepiaImageNodeDescription,画像にセピア調フィルターを適用します。,画像にセピア調フィルターを適用します。,Apply a sepia tone filter to an image.,Apply a sepia tone filter to an image.,Apply a sepia tone filter to an image.,Apply a sepia tone filter to an image.,Apply a sepia tone filter to an image.,Apply a sepia tone filter to an image.,Apply a sepia tone filter to an image.
+ShadowImageNode,ドロップシャドウ,ドロップシャドウ,Drop Shadow,Drop Shadow,Drop Shadow,Drop Shadow,Drop Shadow,Drop Shadow,Drop Shadow
+ShadowImageNodeDescription,画像にぼかし付きの影を追加します。,画像にぼかし付きの影を追加します。,Add a blurred drop shadow behind an image.,Add a blurred drop shadow behind an image.,Add a blurred drop shadow behind an image.,Add a blurred drop shadow behind an image.,Add a blurred drop shadow behind an image.,Add a blurred drop shadow behind an image.,Add a blurred drop shadow behind an image.
+EdgeDetectionNode,輪郭抽出,輪郭抽出,Edge Detection,Edge Detection,Edge Detection,Edge Detection,Edge Detection,Edge Detection,Edge Detection
+EdgeDetectionNodeDescription,画像のエッジ(輪郭)を検出します。,画像のエッジ(輪郭)を検出します。,Detect edges in an image.,Detect edges in an image.,Detect edges in an image.,Detect edges in an image.,Detect edges in an image.,Detect edges in an image.,Detect edges in an image.
+EmbossImageNode,エンボス,エンボス,Emboss,Emboss,Emboss,Emboss,Emboss,Emboss,Emboss
+EmbossImageNodeDescription,画像に立体的なエンボス加工を適用します。,画像に立体的なエンボス加工を適用します。,Apply an emboss relief effect to an image.,Apply an emboss relief effect to an image.,Apply an emboss relief effect to an image.,Apply an emboss relief effect to an image.,Apply an emboss relief effect to an image.,Apply an emboss relief effect to an image.,Apply an emboss relief effect to an image.
+MorphologyImageNode,膨張・収縮,膨張・収縮,Morphology (Dilate/Erode),Morphology (Dilate/Erode),Morphology (Dilate/Erode),Morphology (Dilate/Erode),Morphology (Dilate/Erode),Morphology (Dilate/Erode),Morphology (Dilate/Erode)
+MorphologyImageNodeDescription,画像を膨張または収縮させます。,画像を膨張または収縮させます。,Dilate or erode an image.,Dilate or erode an image.,Dilate or erode an image.,Dilate or erode an image.,Dilate or erode an image.,Dilate or erode an image.,Dilate or erode an image.
+PosterizeImageNode,ポスタライズ,ポスタライズ,Posterize,Posterize,Posterize,Posterize,Posterize,Posterize,Posterize
+PosterizeImageNodeDescription,画像の階調数を減らしてポスタライズします。,画像の階調数を減らしてポスタライズします。,Reduce the number of color levels in an image.,Reduce the number of color levels in an image.,Reduce the number of color levels in an image.,Reduce the number of color levels in an image.,Reduce the number of color levels in an image.,Reduce the number of color levels in an image.,Reduce the number of color levels in an image.
+VignetteImageNode,ビネット,ビネット,Vignette,Vignette,Vignette,Vignette,Vignette,Vignette,Vignette
+VignetteImageNodeDescription,画像の周囲を暗く(または指定色で)縁取ります。,画像の周囲を暗く(または指定色で)縁取ります。,Apply a vignette border effect to an image.,Apply a vignette border effect to an image.,Apply a vignette border effect to an image.,Apply a vignette border effect to an image.,Apply a vignette border effect to an image.,Apply a vignette border effect to an image.,Apply a vignette border effect to an image.
+VecOpAdd,加算,加算,Add,Add,Add,Add,Add,Add,Add
+VecOpSubtract,減算,減算,Subtract,Subtract,Subtract,Subtract,Subtract,Subtract,Subtract
+VecOpMultiply,乗算,乗算,Multiply,Multiply,Multiply,Multiply,Multiply,Multiply,Multiply
+VecOpDivide,除算,除算,Divide,Divide,Divide,Divide,Divide,Divide,Divide
+VecOpScale,スカラー倍,スカラー倍,Scale,Scale,Scale,Scale,Scale,Scale,Scale
+VecOpCross,外積,外積,Cross,Cross,Cross,Cross,Cross,Cross,Cross
+VecOpMin,最小値,最小値,Minimum,Minimum,Minimum,Minimum,Minimum,Minimum,Minimum
+VecOpMax,最大値,最大値,Maximum,Maximum,Maximum,Maximum,Maximum,Maximum,Maximum
+VecOpFloor,切り捨て,切り捨て,Floor,Floor,Floor,Floor,Floor,Floor,Floor
+VecOpCeil,切り上げ,切り上げ,Ceil,Ceil,Ceil,Ceil,Ceil,Ceil,Ceil
+VecOpFraction,小数部,小数部,Fraction,Fraction,Fraction,Fraction,Fraction,Fraction,Fraction
+VecOpModulo,剰余,剰余,Modulo,Modulo,Modulo,Modulo,Modulo,Modulo,Modulo
+VecOpSnap,スナップ,スナップ,Snap,Snap,Snap,Snap,Snap,Snap,Snap
+VecOpAbs,絶対値,絶対値,Absolute,Absolute,Absolute,Absolute,Absolute,Absolute,Absolute
+VecOpReflect,反射,反射,Reflect,Reflect,Reflect,Reflect,Reflect,Reflect,Reflect
+VecOpProject,射影,射影,Project,Project,Project,Project,Project,Project,Project
+MapRangeLinear,線形,線形,Linear,Linear,Linear,Linear,Linear,Linear,Linear
+MapRangeStepped,ステップ,ステップ,Stepped Linear,Stepped Linear,Stepped Linear,Stepped Linear,Stepped Linear,Stepped Linear,Stepped Linear
+MapRangeSmoothStep,スムーズステップ,スムーズステップ,Smooth Step,Smooth Step,Smooth Step,Smooth Step,Smooth Step,Smooth Step,Smooth Step
+MapRangeSmootherStep,スムーザーステップ,スムーザーステップ,Smoother Step,Smoother Step,Smoother Step,Smoother Step,Smoother Step,Smoother Step,Smoother Step
+HyperbolicSinh,sinh,sinh,Sinh,Sinh,Sinh,Sinh,Sinh,Sinh,Sinh
+HyperbolicCosh,cosh,cosh,Cosh,Cosh,Cosh,Cosh,Cosh,Cosh,Cosh
+HyperbolicTanh,tanh,tanh,Tanh,Tanh,Tanh,Tanh,Tanh,Tanh,Tanh
+BoolOpAnd,AND,AND,AND,AND,AND,AND,AND,AND,AND
+BoolOpOr,OR,OR,OR,OR,OR,OR,OR,OR,OR
+BoolOpNot,NOT,NOT,NOT,NOT,NOT,NOT,NOT,NOT,NOT
+BoolOpNand,NAND,NAND,NAND,NAND,NAND,NAND,NAND,NAND,NAND
+BoolOpNor,NOR,NOR,NOR,NOR,NOR,NOR,NOR,NOR,NOR
+BoolOpXor,XOR,XOR,XOR,XOR,XOR,XOR,XOR,XOR,XOR
+BoolOpXnor,XNOR,XNOR,XNOR,XNOR,XNOR,XNOR,XNOR,XNOR,XNOR
+BoolOpImply,IMPLY,IMPLY,IMPLY,IMPLY,IMPLY,IMPLY,IMPLY,IMPLY,IMPLY
+BoolOpNimply,NIMPLY,NIMPLY,NIMPLY,NIMPLY,NIMPLY,NIMPLY,NIMPLY,NIMPLY,NIMPLY
+IntOpAdd,加算,加算,Add,Add,Add,Add,Add,Add,Add
+IntOpSubtract,減算,減算,Subtract,Subtract,Subtract,Subtract,Subtract,Subtract,Subtract
+IntOpMultiply,乗算,乗算,Multiply,Multiply,Multiply,Multiply,Multiply,Multiply,Multiply
+IntOpDivide,除算,除算,Divide,Divide,Divide,Divide,Divide,Divide,Divide
+IntOpModulo,剰余,剰余,Modulo,Modulo,Modulo,Modulo,Modulo,Modulo,Modulo
+IntOpMin,最小値,最小値,Minimum,Minimum,Minimum,Minimum,Minimum,Minimum,Minimum
+IntOpMax,最大値,最大値,Maximum,Maximum,Maximum,Maximum,Maximum,Maximum,Maximum
+IntOpAbs,絶対値,絶対値,Absolute,Absolute,Absolute,Absolute,Absolute,Absolute,Absolute
+IntOpGcd,最大公約数(GCD),最大公約数(GCD),GCD,GCD,GCD,GCD,GCD,GCD,GCD
+IntOpLcm,最小公倍数(LCM),最小公倍数(LCM),LCM,LCM,LCM,LCM,LCM,LCM,LCM
+WaveSine,サイン波,サイン波,Sine,Sine,Sine,Sine,Sine,Sine,Sine
+WaveTriangle,三角波,三角波,Triangle,Triangle,Triangle,Triangle,Triangle,Triangle,Triangle
+WaveSawtooth,ノコギリ波,ノコギリ波,Sawtooth,Sawtooth,Sawtooth,Sawtooth,Sawtooth,Sawtooth,Sawtooth
+WaveSquare,矩形波,矩形波,Square,Square,Square,Square,Square,Square,Square
+StringCaseUpper,大文字,大文字,Uppercase,Uppercase,Uppercase,Uppercase,Uppercase,Uppercase,Uppercase
+StringCaseLower,小文字,小文字,Lowercase,Lowercase,Lowercase,Lowercase,Lowercase,Lowercase,Lowercase
+StringCaseTitle,タイトルケース,タイトルケース,Title Case,Title Case,Title Case,Title Case,Title Case,Title Case,Title Case
+StringCaseTrim,空白除去,空白除去,Trim,Trim,Trim,Trim,Trim,Trim,Trim
+StringMatchContains,含む,含む,Contains,Contains,Contains,Contains,Contains,Contains,Contains
+StringMatchStartsWith,前方一致,前方一致,Starts With,Starts With,Starts With,Starts With,Starts With,Starts With,Starts With
+StringMatchEndsWith,後方一致,後方一致,Ends With,Ends With,Ends With,Ends With,Ends With,Ends With,Ends With
+StringMatchEquals,完全一致,完全一致,Equals,Equals,Equals,Equals,Equals,Equals,Equals
+ColorMixNormal,通常,通常,Mix,Mix,Mix,Mix,Mix,Mix,Mix
+ColorMixAdd,加算,加算,Add,Add,Add,Add,Add,Add,Add
+ColorMixMultiply,乗算,乗算,Multiply,Multiply,Multiply,Multiply,Multiply,Multiply,Multiply
+ColorMixScreen,スクリーン,スクリーン,Screen,Screen,Screen,Screen,Screen,Screen,Screen
+ColorMixOverlay,オーバーレイ,オーバーレイ,Overlay,Overlay,Overlay,Overlay,Overlay,Overlay,Overlay
+ColorMixDifference,差の絶対値,差の絶対値,Difference,Difference,Difference,Difference,Difference,Difference,Difference
+ColorMixDarken,比較(暗),比較(暗),Darken,Darken,Darken,Darken,Darken,Darken,Darken
+ColorMixLighten,比較(明),比較(明),Lighten,Lighten,Lighten,Lighten,Lighten,Lighten,Lighten
+ColorRampConstant,一定,一定,Constant,Constant,Constant,Constant,Constant,Constant,Constant
+StrokeCapButt,フラット,フラット,Butt,Butt,Butt,Butt,Butt,Butt,Butt
+StrokeCapRound,丸型,丸型,Round,Round,Round,Round,Round,Round,Round
+StrokeCapSquare,角型,角型,Square,Square,Square,Square,Square,Square,Square
+StrokeJoinMiter,マイター,マイター,Miter,Miter,Miter,Miter,Miter,Miter,Miter
+StrokeJoinRound,ラウンド,ラウンド,Round,Round,Round,Round,Round,Round,Round
+StrokeJoinBevel,ベベル,ベベル,Bevel,Bevel,Bevel,Bevel,Bevel,Bevel,Bevel
+GradientLinear,線形,線形,Linear,Linear,Linear,Linear,Linear,Linear,Linear
+GradientRadial,放射状,放射状,Radial,Radial,Radial,Radial,Radial,Radial,Radial
+MorphologyErode,収縮(Erode),収縮(Erode),Erode,Erode,Erode,Erode,Erode,Erode,Erode
+MorphologyDilate,膨張(Dilate),膨張(Dilate),Dilate,Dilate,Dilate,Dilate,Dilate,Dilate,Dilate
+ZValue,Z値,Z値,Z,Z,Z,Z,Z,Z,Z
+ZValueDescription,Z座標の値です。,Z座標の値です。,Z coordinate value.,Z coordinate value.,Z coordinate value.,Z coordinate value.,Z coordinate value.,Z coordinate value.,Z coordinate value.
+VectorPortLabel,ベクトル,ベクトル,Vector,Vector,Vector,Vector,Vector,Vector,Vector
+VectorAPortLabel,ベクトルA,ベクトルA,Vector A,Vector A,Vector A,Vector A,Vector A,Vector A,Vector A
+VectorBPortLabel,ベクトルB,ベクトルB,Vector B,Vector B,Vector B,Vector B,Vector B,Vector B,Vector B
+VectorPortDescription,ベクトル値です。,ベクトル値です。,Vector value.,Vector value.,Vector value.,Vector value.,Vector value.,Vector value.,Vector value.
+OperationLabel,演算,演算,Operation,Operation,Operation,Operation,Operation,Operation,Operation
+OperationDescription,実行する演算モードを選択します。,実行する演算モードを選択します。,Select the operation mode.,Select the operation mode.,Select the operation mode.,Select the operation mode.,Select the operation mode.,Select the operation mode.,Select the operation mode.
+ScaleLabel,スケール,スケール,Scale,Scale,Scale,Scale,Scale,Scale,Scale
+ScaleDescription,拡大率またはスケール係数です。,拡大率またはスケール係数です。,Scale factor.,Scale factor.,Scale factor.,Scale factor.,Scale factor.,Scale factor.,Scale factor.
+DistanceLabel,距離,距離,Distance,Distance,Distance,Distance,Distance,Distance,Distance
+DistanceDescription,2点間の距離です。,2点間の距離です。,Distance between two points.,Distance between two points.,Distance between two points.,Distance between two points.,Distance between two points.,Distance between two points.,Distance between two points.
+DistanceSqLabel,距離の2乗,距離の2乗,Distance Squared,Distance Squared,Distance Squared,Distance Squared,Distance Squared,Distance Squared,Distance Squared
+DistanceSqDescription,2点間の距離の2乗です。,2点間の距離の2乗です。,Squared distance between two points.,Squared distance between two points.,Squared distance between two points.,Squared distance between two points.,Squared distance between two points.,Squared distance between two points.,Squared distance between two points.
+DotLabel,内積,内積,Dot,Dot,Dot,Dot,Dot,Dot,Dot
+DotDescription,内積の結果です。,内積の結果です。,Dot product result.,Dot product result.,Dot product result.,Dot product result.,Dot product result.,Dot product result.,Dot product result.
+CrossLabel,外積,外積,Cross,Cross,Cross,Cross,Cross,Cross,Cross
+CrossDescription,2D外積の結果です。,2D外積の結果です。,2D cross product result.,2D cross product result.,2D cross product result.,2D cross product result.,2D cross product result.,2D cross product result.,2D cross product result.
+CenterVectorLabel,中心,中心,Center,Center,Center,Center,Center,Center,Center
+CenterVectorDescription,中心座標ベクトルです。,中心座標ベクトルです。,Center position vector.,Center position vector.,Center position vector.,Center position vector.,Center position vector.,Center position vector.,Center position vector.
+SizeVectorLabel,サイズ,サイズ,Size,Size,Size,Size,Size,Size,Size
+SizeVectorDescription,幅と高さのベクトルです。,幅と高さのベクトルです。,Width and height vector.,Width and height vector.,Width and height vector.,Width and height vector.,Width and height vector.,Width and height vector.,Width and height vector.
+RadiusLabel,半径,半径,Radius,Radius,Radius,Radius,Radius,Radius,Radius
+RadiusXLabel,半径X,半径X,Radius X,Radius X,Radius X,Radius X,Radius X,Radius X,Radius X
+RadiusYLabel,半径Y,半径Y,Radius Y,Radius Y,Radius Y,Radius Y,Radius Y,Radius Y,Radius Y
+StartRadiusLabel,開始半径,開始半径,Start Radius,Start Radius,Start Radius,Start Radius,Start Radius,Start Radius,Start Radius
+EndRadiusLabel,終了半径,終了半径,End Radius,End Radius,End Radius,End Radius,End Radius,End Radius,End Radius
+OuterRadiusLabel,外半径,外半径,Outer Radius,Outer Radius,Outer Radius,Outer Radius,Outer Radius,Outer Radius,Outer Radius
+InnerRadiusLabel,内半径,内半径,Inner Radius,Inner Radius,Inner Radius,Inner Radius,Inner Radius,Inner Radius,Inner Radius
+RadiusDescription,半径の値です。,半径の値です。,Radius value.,Radius value.,Radius value.,Radius value.,Radius value.,Radius value.,Radius value.
+MinXLabel,最小X,最小X,Min X,Min X,Min X,Min X,Min X,Min X,Min X
+MinYLabel,最小Y,最小Y,Min Y,Min Y,Min Y,Min Y,Min Y,Min Y,Min Y
+MaxXLabel,最大X,最大X,Max X,Max X,Max X,Max X,Max X,Max X,Max X
+MaxYLabel,最大Y,最大Y,Max Y,Max Y,Max Y,Max Y,Max Y,Max Y,Max Y
+AxisLabel,回転軸,回転軸,Axis,Axis,Axis,Axis,Axis,Axis,Axis
+AxisDescription,回転の軸となる3Dベクトルです。,回転の軸となる3Dベクトルです。,3D rotation axis vector.,3D rotation axis vector.,3D rotation axis vector.,3D rotation axis vector.,3D rotation axis vector.,3D rotation axis vector.,3D rotation axis vector.
+FromMinLabel,入力最小,入力最小,From Min,From Min,From Min,From Min,From Min,From Min,From Min
+FromMinDescription,入力範囲の最小値です。,入力範囲の最小値です。,Minimum of the input range.,Minimum of the input range.,Minimum of the input range.,Minimum of the input range.,Minimum of the input range.,Minimum of the input range.,Minimum of the input range.
+FromMaxLabel,入力最大,入力最大,From Max,From Max,From Max,From Max,From Max,From Max,From Max
+FromMaxDescription,入力範囲の最大値です。,入力範囲の最大値です。,Maximum of the input range.,Maximum of the input range.,Maximum of the input range.,Maximum of the input range.,Maximum of the input range.,Maximum of the input range.,Maximum of the input range.
+ToMinLabel,出力最小,出力最小,To Min,To Min,To Min,To Min,To Min,To Min,To Min
+ToMinDescription,出力範囲の最小値です。,出力範囲の最小値です。,Minimum of the output range.,Minimum of the output range.,Minimum of the output range.,Minimum of the output range.,Minimum of the output range.,Minimum of the output range.,Minimum of the output range.
+ToMaxLabel,出力最大,出力最大,To Max,To Max,To Max,To Max,To Max,To Max,To Max
+ToMaxDescription,出力範囲の最大値です。,出力範囲の最大値です。,Maximum of the output range.,Maximum of the output range.,Maximum of the output range.,Maximum of the output range.,Maximum of the output range.,Maximum of the output range.,Maximum of the output range.
+StepsLabel,ステップ数,ステップ数,Steps,Steps,Steps,Steps,Steps,Steps,Steps
+StepsDescription,階段状の分割数です。,階段状の分割数です。,Number of steps.,Number of steps.,Number of steps.,Number of steps.,Number of steps.,Number of steps.,Number of steps.
+InterpolationModeLabel,補間方式,補間方式,Interpolation,Interpolation,Interpolation,Interpolation,Interpolation,Interpolation,Interpolation
+InterpolationModeDescription,補間カーブの種類を選択します。,補間カーブの種類を選択します。,Select the interpolation method.,Select the interpolation method.,Select the interpolation method.,Select the interpolation method.,Select the interpolation method.,Select the interpolation method.,Select the interpolation method.
+ClampLabel,クランプ,クランプ,Clamp,Clamp,Clamp,Clamp,Clamp,Clamp,Clamp
+ClampFlagDescription,出力を指定範囲内に制限するかどうかです。,出力を指定範囲内に制限するかどうかです。,Clamp output to the target range.,Clamp output to the target range.,Clamp output to the target range.,Clamp output to the target range.,Clamp output to the target range.,Clamp output to the target range.,Clamp output to the target range.
+GammaLabel,ガンマ,ガンマ,Gamma,Gamma,Gamma,Gamma,Gamma,Gamma,Gamma
+GammaDescription,べき乗ガンマ係数です。,べき乗ガンマ係数です。,Gamma exponent.,Gamma exponent.,Gamma exponent.,Gamma exponent.,Gamma exponent.,Gamma exponent.,Gamma exponent.
+BiasLabel,バイアス,バイアス,Bias,Bias,Bias,Bias,Bias,Bias,Bias
+BiasDescription,カーブの中間点の偏り(0.5で変化なし)です。,カーブの中間点の偏り(0.5で変化なし)です。,Midpoint bias (0.5 is neutral).,Midpoint bias (0.5 is neutral).,Midpoint bias (0.5 is neutral).,Midpoint bias (0.5 is neutral).,Midpoint bias (0.5 is neutral).,Midpoint bias (0.5 is neutral).,Midpoint bias (0.5 is neutral).
+GainLabel,ゲイン,ゲイン,Gain,Gain,Gain,Gain,Gain,Gain,Gain
+GainDescription,S字カーブのコントラスト(0.5で変化なし)です。,S字カーブのコントラスト(0.5で変化なし)です。,S-curve contrast (0.5 is neutral).,S-curve contrast (0.5 is neutral).,S-curve contrast (0.5 is neutral).,S-curve contrast (0.5 is neutral).,S-curve contrast (0.5 is neutral).,S-curve contrast (0.5 is neutral).,S-curve contrast (0.5 is neutral).
+InvertValueDescription,結果を1-xで反転するかどうかです。,結果を1-xで反転するかどうかです。,Invert the result (1 - x).,Invert the result (1 - x).,Invert the result (1 - x).,Invert the result (1 - x).,Invert the result (1 - x).,Invert the result (1 - x).,Invert the result (1 - x).
+IncrementLabel,刻み幅,刻み幅,Increment,Increment,Increment,Increment,Increment,Increment,Increment
+IncrementDescription,スナップの刻み幅です。,スナップの刻み幅です。,Snap step increment.,Snap step increment.,Snap step increment.,Snap step increment.,Snap step increment.,Snap step increment.,Snap step increment.
+SmoothnessLabel,滑らかさ,滑らかさ,Smoothness,Smoothness,Smoothness,Smoothness,Smoothness,Smoothness,Smoothness
+SmoothnessDescription,ブレンドの滑らかさ係数です。,ブレンドの滑らかさ係数です。,Blending smoothness factor.,Blending smoothness factor.,Blending smoothness factor.,Blending smoothness factor.,Blending smoothness factor.,Blending smoothness factor.,Blending smoothness factor.
+UseMaxLabel,最大値モード,最大値モード,Use Max,Use Max,Use Max,Use Max,Use Max,Use Max,Use Max
+UseMaxDescription,オンでスムーズ最大値、オフでスムーズ最小値になります。,オンでスムーズ最大値、オフでスムーズ最小値になります。,"Compute smooth max when true, smooth min when false.","Compute smooth max when true, smooth min when false.","Compute smooth max when true, smooth min when false.","Compute smooth max when true, smooth min when false.","Compute smooth max when true, smooth min when false.","Compute smooth max when true, smooth min when false.","Compute smooth max when true, smooth min when false."
+ConstPiLabel,π (PI),π (PI),PI,PI,PI,PI,PI,PI,PI
+ConstPiDescription,円周率(約3.14159)です。,円周率(約3.14159)です。,Pi (~3.14159).,Pi (~3.14159).,Pi (~3.14159).,Pi (~3.14159).,Pi (~3.14159).,Pi (~3.14159).,Pi (~3.14159).
+ConstTauLabel,τ (TAU),τ (TAU),TAU,TAU,TAU,TAU,TAU,TAU,TAU
+ConstTauDescription,2π(約6.28318)です。,2π(約6.28318)です。,Tau = 2*Pi (~6.28318).,Tau = 2*Pi (~6.28318).,Tau = 2*Pi (~6.28318).,Tau = 2*Pi (~6.28318).,Tau = 2*Pi (~6.28318).,Tau = 2*Pi (~6.28318).,Tau = 2*Pi (~6.28318).
+ConstELabel,e,e,E,E,E,E,E,E,E
+ConstEDescription,自然対数の底(約2.71828)です。,自然対数の底(約2.71828)です。,Euler number e (~2.71828).,Euler number e (~2.71828).,Euler number e (~2.71828).,Euler number e (~2.71828).,Euler number e (~2.71828).,Euler number e (~2.71828).,Euler number e (~2.71828).
+ConstPhiLabel,φ (黄金比),φ (黄金比),PHI,PHI,PHI,PHI,PHI,PHI,PHI
+ConstPhiDescription,黄金比(約1.61803)です。,黄金比(約1.61803)です。,Golden ratio (~1.61803).,Golden ratio (~1.61803).,Golden ratio (~1.61803).,Golden ratio (~1.61803).,Golden ratio (~1.61803).,Golden ratio (~1.61803).,Golden ratio (~1.61803).
+ConstSqrt2Label,√2,√2,SQRT2,SQRT2,SQRT2,SQRT2,SQRT2,SQRT2,SQRT2
+ConstSqrt2Description,2の平方根(約1.41421)です。,2の平方根(約1.41421)です。,Square root of 2 (~1.41421).,Square root of 2 (~1.41421).,Square root of 2 (~1.41421).,Square root of 2 (~1.41421).,Square root of 2 (~1.41421).,Square root of 2 (~1.41421).,Square root of 2 (~1.41421).
+SignedRangeLabel,-180〜180°,-180〜180°,Signed (-180..180),Signed (-180..180),Signed (-180..180),Signed (-180..180),Signed (-180..180),Signed (-180..180),Signed (-180..180)
+SignedRangeDescription,オンで-180〜180°、オフで0〜360°に正規化します。,オンで-180〜180°、オフで0〜360°に正規化します。,"Wrap to [-180, 180] when true, [0, 360] when false.","Wrap to [-180, 180] when true, [0, 360] when false.","Wrap to [-180, 180] when true, [0, 360] when false.","Wrap to [-180, 180] when true, [0, 360] when false.","Wrap to [-180, 180] when true, [0, 360] when false.","Wrap to [-180, 180] when true, [0, 360] when false.","Wrap to [-180, 180] when true, [0, 360] when false."
+Item0Label,値0,値0,Value 0,Value 0,Value 0,Value 0,Value 0,Value 0,Value 0
+Item1Label,値1,値1,Value 1,Value 1,Value 1,Value 1,Value 1,Value 1,Value 1
+Item2Label,値2,値2,Value 2,Value 2,Value 2,Value 2,Value 2,Value 2,Value 2
+Item3Label,値3,値3,Value 3,Value 3,Value 3,Value 3,Value 3,Value 3,Value 3
+OctavesLabel,オクターブ,オクターブ,Octaves,Octaves,Octaves,Octaves,Octaves,Octaves,Octaves
+OctavesDescription,重ねるノイズ層の数です。,重ねるノイズ層の数です。,Number of noise octaves.,Number of noise octaves.,Number of noise octaves.,Number of noise octaves.,Number of noise octaves.,Number of noise octaves.,Number of noise octaves.
+RoughnessLabel,粗さ,粗さ,Roughness,Roughness,Roughness,Roughness,Roughness,Roughness,Roughness
+RoughnessDescription,高周波オクターブの減衰率です。,高周波オクターブの減衰率です。,Amplitude decay per octave.,Amplitude decay per octave.,Amplitude decay per octave.,Amplitude decay per octave.,Amplitude decay per octave.,Amplitude decay per octave.,Amplitude decay per octave.
+LacunarityLabel,周波数倍率,周波数倍率,Lacunarity,Lacunarity,Lacunarity,Lacunarity,Lacunarity,Lacunarity,Lacunarity
+LacunarityDescription,オクターブごとの周波数倍率です。,オクターブごとの周波数倍率です。,Frequency multiplier per octave.,Frequency multiplier per octave.,Frequency multiplier per octave.,Frequency multiplier per octave.,Frequency multiplier per octave.,Frequency multiplier per octave.,Frequency multiplier per octave.
+RandomnessLabel,ランダム度,ランダム度,Randomness,Randomness,Randomness,Randomness,Randomness,Randomness,Randomness
+RandomnessDescription,セル特徴点のランダムさ(0〜1)です。,セル特徴点のランダムさ(0〜1)です。,Randomness of Voronoi feature points (0-1).,Randomness of Voronoi feature points (0-1).,Randomness of Voronoi feature points (0-1).,Randomness of Voronoi feature points (0-1).,Randomness of Voronoi feature points (0-1).,Randomness of Voronoi feature points (0-1).,Randomness of Voronoi feature points (0-1).
+CellPositionLabel,セル中心,セル中心,Cell Position,Cell Position,Cell Position,Cell Position,Cell Position,Cell Position,Cell Position
+CellPositionDescription,最近傍ボロノイセルの中心位置です。,最近傍ボロノイセルの中心位置です。,Position of the nearest Voronoi cell.,Position of the nearest Voronoi cell.,Position of the nearest Voronoi cell.,Position of the nearest Voronoi cell.,Position of the nearest Voronoi cell.,Position of the nearest Voronoi cell.,Position of the nearest Voronoi cell.
+CellIdLabel,セルID,セルID,Cell ID,Cell ID,Cell ID,Cell ID,Cell ID,Cell ID,Cell ID
+CellIdDescription,最近傍セルごとの固有ランダム値(0〜1)です。,最近傍セルごとの固有ランダム値(0〜1)です。,Unique random ID (0-1) for the nearest cell.,Unique random ID (0-1) for the nearest cell.,Unique random ID (0-1) for the nearest cell.,Unique random ID (0-1) for the nearest cell.,Unique random ID (0-1) for the nearest cell.,Unique random ID (0-1) for the nearest cell.,Unique random ID (0-1) for the nearest cell.
+WaveTypeLabel,波形,波形,Wave Type,Wave Type,Wave Type,Wave Type,Wave Type,Wave Type,Wave Type
+WaveTypeDescription,生成する波形の種類を選択します。,生成する波形の種類を選択します。,Select the waveform type.,Select the waveform type.,Select the waveform type.,Select the waveform type.,Select the waveform type.,Select the waveform type.,Select the waveform type.
+FrequencyLabel,周波数,周波数,Frequency,Frequency,Frequency,Frequency,Frequency,Frequency,Frequency
+FrequencyDescription,波やノイズの周波数です。,波やノイズの周波数です。,Wave or noise frequency.,Wave or noise frequency.,Wave or noise frequency.,Wave or noise frequency.,Wave or noise frequency.,Wave or noise frequency.,Wave or noise frequency.
+PhaseLabel,位相,位相,Phase,Phase,Phase,Phase,Phase,Phase,Phase
+PhaseDescription,波やパターンの位相オフセットです。,波やパターンの位相オフセットです。,Phase offset.,Phase offset.,Phase offset.,Phase offset.,Phase offset.,Phase offset.,Phase offset.
+AmplitudeLabel,振幅,振幅,Amplitude,Amplitude,Amplitude,Amplitude,Amplitude,Amplitude,Amplitude
+AmplitudeDescription,波や変形の振幅です。,波や変形の振幅です。,Wave or deformation amplitude.,Wave or deformation amplitude.,Wave or deformation amplitude.,Wave or deformation amplitude.,Wave or deformation amplitude.,Wave or deformation amplitude.,Wave or deformation amplitude.
+OffsetLabel,オフセット,オフセット,Offset,Offset,Offset,Offset,Offset,Offset,Offset
+OffsetDescription,出力に加算するオフセット値です。,出力に加算するオフセット値です。,Offset value.,Offset value.,Offset value.,Offset value.,Offset value.,Offset value.,Offset value.
+IntValueLabel,整数,整数,Integer,Integer,Integer,Integer,Integer,Integer,Integer
+IntValueDescription,整数の出力値です。,整数の出力値です。,Integer output value.,Integer output value.,Integer output value.,Integer output value.,Integer output value.,Integer output value.,Integer output value.
+BoolValueLabel,真偽値,真偽値,Boolean,Boolean,Boolean,Boolean,Boolean,Boolean,Boolean
+BoolValueDescription,真偽値の出力値です。,真偽値の出力値です。,Boolean output value.,Boolean output value.,Boolean output value.,Boolean output value.,Boolean output value.,Boolean output value.,Boolean output value.
+SecondsLabel,秒,秒,Seconds,Seconds,Seconds,Seconds,Seconds,Seconds,Seconds
+SceneFrameDescription,アイテム内の現在フレーム番号です。,アイテム内の現在フレーム番号です。,Current frame index in the item.,Current frame index in the item.,Current frame index in the item.,Current frame index in the item.,Current frame index in the item.,Current frame index in the item.,Current frame index in the item.
+SceneSecondsDescription,アイテム内の現在秒数です。,アイテム内の現在秒数です。,Current time in seconds.,Current time in seconds.,Current time in seconds.,Current time in seconds.,Current time in seconds.,Current time in seconds.,Current time in seconds.
+DurationFramesLabel,総フレーム数,総フレーム数,Duration (Frames),Duration (Frames),Duration (Frames),Duration (Frames),Duration (Frames),Duration (Frames),Duration (Frames)
+DurationFramesDescription,アイテムの総フレーム数です。,アイテムの総フレーム数です。,Total item duration in frames.,Total item duration in frames.,Total item duration in frames.,Total item duration in frames.,Total item duration in frames.,Total item duration in frames.,Total item duration in frames.
+DurationSecondsLabel,総秒数,総秒数,Duration (Sec),Duration (Sec),Duration (Sec),Duration (Sec),Duration (Sec),Duration (Sec),Duration (Sec)
+DurationSecondsDescription,アイテムの総秒数です。,アイテムの総秒数です。,Total item duration in seconds.,Total item duration in seconds.,Total item duration in seconds.,Total item duration in seconds.,Total item duration in seconds.,Total item duration in seconds.,Total item duration in seconds.
+ProgressLabel,進行度,進行度,Progress,Progress,Progress,Progress,Progress,Progress,Progress
+SceneProgressDescription,アイテム全体の進行度(0〜1)です。,アイテム全体の進行度(0〜1)です。,Normalized item progress (0-1).,Normalized item progress (0-1).,Normalized item progress (0-1).,Normalized item progress (0-1).,Normalized item progress (0-1).,Normalized item progress (0-1).,Normalized item progress (0-1).
+ProgressDescription,0〜1の進行度です。,0〜1の進行度です。,Normalized progress (0-1).,Normalized progress (0-1).,Normalized progress (0-1).,Normalized progress (0-1).,Normalized progress (0-1).,Normalized progress (0-1).,Normalized progress (0-1).
+FpsLabel,FPS,FPS,FPS,FPS,FPS,FPS,FPS,FPS,FPS
+FpsDescription,プロジェクトのフレームレートです。,プロジェクトのフレームレートです。,Project frame rate.,Project frame rate.,Project frame rate.,Project frame rate.,Project frame rate.,Project frame rate.,Project frame rate.
+TimeSecondsInputDescription,入力時間(秒)です。,入力時間(秒)です。,Input time in seconds.,Input time in seconds.,Input time in seconds.,Input time in seconds.,Input time in seconds.,Input time in seconds.,Input time in seconds.
+BpmLabel,BPM,BPM,BPM,BPM,BPM,BPM,BPM,BPM,BPM
+BpmDescription,1分間あたりの拍数です。,1分間あたりの拍数です。,Beats per minute.,Beats per minute.,Beats per minute.,Beats per minute.,Beats per minute.,Beats per minute.,Beats per minute.
+SubdivisionLabel,分割倍率,分割倍率,Subdivision,Subdivision,Subdivision,Subdivision,Subdivision,Subdivision,Subdivision
+SubdivisionDescription,拍の分割倍率(2で8分音符等)です。,拍の分割倍率(2で8分音符等)です。,Beat subdivision multiplier.,Beat subdivision multiplier.,Beat subdivision multiplier.,Beat subdivision multiplier.,Beat subdivision multiplier.,Beat subdivision multiplier.,Beat subdivision multiplier.
+BeatLabel,ビート,ビート,Beat,Beat,Beat,Beat,Beat,Beat,Beat
+BeatDescription,連続ビート数です。,連続ビート数です。,Continuous beat count.,Continuous beat count.,Continuous beat count.,Continuous beat count.,Continuous beat count.,Continuous beat count.,Continuous beat count.
+BeatIndexLabel,ビート番号,ビート番号,Beat Index,Beat Index,Beat Index,Beat Index,Beat Index,Beat Index,Beat Index
+BeatIndexDescription,現在の整数ビート番号です。,現在の整数ビート番号です。,Current integer beat index.,Current integer beat index.,Current integer beat index.,Current integer beat index.,Current integer beat index.,Current integer beat index.,Current integer beat index.
+BeatPhaseLabel,ビート位相,ビート位相,Beat Phase,Beat Phase,Beat Phase,Beat Phase,Beat Phase,Beat Phase,Beat Phase
+BeatPhaseDescription,現在拍内の進行度(0〜1)です。,現在拍内の進行度(0〜1)です。,Fractional progress within the current beat (0-1).,Fractional progress within the current beat (0-1).,Fractional progress within the current beat (0-1).,Fractional progress within the current beat (0-1).,Fractional progress within the current beat (0-1).,Fractional progress within the current beat (0-1).,Fractional progress within the current beat (0-1).
+BeatPulseLabel,ビートパルス,ビートパルス,Beat Pulse,Beat Pulse,Beat Pulse,Beat Pulse,Beat Pulse,Beat Pulse,Beat Pulse
+BeatPulseDescription,拍の頭で1になり急激に減衰するパルス値です。,拍の頭で1になり急激に減衰するパルス値です。,Decaying pulse peaking at 1 on each beat.,Decaying pulse peaking at 1 on each beat.,Decaying pulse peaking at 1 on each beat.,Decaying pulse peaking at 1 on each beat.,Decaying pulse peaking at 1 on each beat.,Decaying pulse peaking at 1 on each beat.,Decaying pulse peaking at 1 on each beat.
+PeriodLabel,周期,周期,Period,Period,Period,Period,Period,Period,Period
+PeriodDescription,ループやパルスの1周期の長さです。,ループやパルスの1周期の長さです。,Duration of one cycle.,Duration of one cycle.,Duration of one cycle.,Duration of one cycle.,Duration of one cycle.,Duration of one cycle.,Duration of one cycle.
+PingPongModeLabel,ピンポン往復,ピンポン往復,Ping-Pong,Ping-Pong,Ping-Pong,Ping-Pong,Ping-Pong,Ping-Pong,Ping-Pong
+PingPongModeDescription,オンにすると周期ごとに往復します。,オンにすると周期ごとに往復します。,Alternate direction on every cycle.,Alternate direction on every cycle.,Alternate direction on every cycle.,Alternate direction on every cycle.,Alternate direction on every cycle.,Alternate direction on every cycle.,Alternate direction on every cycle.
+LoopIndexLabel,ループ回数,ループ回数,Loop Index,Loop Index,Loop Index,Loop Index,Loop Index,Loop Index,Loop Index
+LoopIndexDescription,現在のループ周回数です。,現在のループ周回数です。,Current loop iteration index.,Current loop iteration index.,Current loop iteration index.,Current loop iteration index.,Current loop iteration index.,Current loop iteration index.,Current loop iteration index.
+DutyCycleLabel,デューティ比,デューティ比,Duty Cycle,Duty Cycle,Duty Cycle,Duty Cycle,Duty Cycle,Duty Cycle,Duty Cycle
+DutyCycleDescription,1周期中でオンになる割合(0〜1)です。,1周期中でオンになる割合(0〜1)です。,Fraction of the period the pulse is active (0-1).,Fraction of the period the pulse is active (0-1).,Fraction of the period the pulse is active (0-1).,Fraction of the period the pulse is active (0-1).,Fraction of the period the pulse is active (0-1).,Fraction of the period the pulse is active (0-1).,Fraction of the period the pulse is active (0-1).
+DampingLabel,減衰率,減衰率,Damping,Damping,Damping,Damping,Damping,Damping,Damping
+DampingDescription,振動が収まる速さです。,振動が収まる速さです。,Exponential damping rate.,Exponential damping rate.,Exponential damping rate.,Exponential damping rate.,Exponential damping rate.,Exponential damping rate.,Exponential damping rate.
+DelayLabel,遅延量,遅延量,Delay,Delay,Delay,Delay,Delay,Delay,Delay
+DelayDescription,要素1つあたりの開始遅延時間です。,要素1つあたりの開始遅延時間です。,Delay per item index.,Delay per item index.,Delay per item index.,Delay per item index.,Delay per item index.,Delay per item index.,Delay per item index.
+DurationLabel,持続時間,持続時間,Duration,Duration,Duration,Duration,Duration,Duration,Duration
+DurationDescription,アニメーションの持続時間です。,アニメーションの持続時間です。,Duration of the transition.,Duration of the transition.,Duration of the transition.,Duration of the transition.,Duration of the transition.,Duration of the transition.,Duration of the transition.
+StringLengthOutputDescription,文字列の書記素文字数です。,文字列の書記素文字数です。,Number of text elements in the string.,Number of text elements in the string.,Number of text elements in the string.,Number of text elements in the string.,Number of text elements in the string.,Number of text elements in the string.,Number of text elements in the string.
+StartIndexLabel,開始位置,開始位置,Start,Start,Start,Start,Start,Start,Start
+StartIndexDescription,切り出しを開始するインデックスです。,切り出しを開始するインデックスです。,Starting index.,Starting index.,Starting index.,Starting index.,Starting index.,Starting index.,Starting index.
+FindLabel,検索文字列,検索文字列,Find,Find,Find,Find,Find,Find,Find
+FindDescription,検索対象の文字列です。,検索対象の文字列です。,Substring to search for.,Substring to search for.,Substring to search for.,Substring to search for.,Substring to search for.,Substring to search for.,Substring to search for.
+ReplaceLabel,置換文字列,置換文字列,Replace,Replace,Replace,Replace,Replace,Replace,Replace
+ReplaceDescription,置き換え後の文字列です。,置き換え後の文字列です。,Replacement string.,Replacement string.,Replacement string.,Replacement string.,Replacement string.,Replacement string.,Replacement string.
+CountLabel,個数,個数,Count,Count,Count,Count,Count,Count,Count
+CountDescription,繰り返し回数や分割数です。,繰り返し回数や分割数です。,Item count or repetition count.,Item count or repetition count.,Item count or repetition count.,Item count or repetition count.,Item count or repetition count.,Item count or repetition count.,Item count or repetition count.
+PadLeftLabel,左埋め,左埋め,Pad Left,Pad Left,Pad Left,Pad Left,Pad Left,Pad Left,Pad Left
+PadLeftDescription,オンで左埋め、オフで右埋めになります。,オンで左埋め、オフで右埋めになります。,"Pad on the left when true, right when false.","Pad on the left when true, right when false.","Pad on the left when true, right when false.","Pad on the left when true, right when false.","Pad on the left when true, right when false.","Pad on the left when true, right when false.","Pad on the left when true, right when false."
+FallbackLabel,失敗時の値,失敗時の値,Fallback,Fallback,Fallback,Fallback,Fallback,Fallback,Fallback
+FallbackDescription,変換に失敗した場合に返す数値です。,変換に失敗した場合に返す数値です。,Value returned if parsing fails.,Value returned if parsing fails.,Value returned if parsing fails.,Value returned if parsing fails.,Value returned if parsing fails.,Value returned if parsing fails.,Value returned if parsing fails.
+SuccessLabel,成功,成功,Success,Success,Success,Success,Success,Success,Success
+SuccessDescription,処理に成功したかどうかです。,処理に成功したかどうかです。,True if the operation succeeded.,True if the operation succeeded.,True if the operation succeeded.,True if the operation succeeded.,True if the operation succeeded.,True if the operation succeeded.,True if the operation succeeded.
+ColorALabel,色A,色A,Color A,Color A,Color A,Color A,Color A,Color A,Color A
+ColorBLabel,色B,色B,Color B,Color B,Color B,Color B,Color B,Color B,Color B
+Color0Label,色0,色0,Color 0,Color 0,Color 0,Color 0,Color 0,Color 0,Color 0
+Color1Label,色1,色1,Color 1,Color 1,Color 1,Color 1,Color 1,Color 1,Color 1
+Color2Label,色2,色2,Color 2,Color 2,Color 2,Color 2,Color 2,Color 2,Color 2
+Pos0Label,位置0,位置0,Pos 0,Pos 0,Pos 0,Pos 0,Pos 0,Pos 0,Pos 0
+Pos1Label,位置1,位置1,Pos 1,Pos 1,Pos 1,Pos 1,Pos 1,Pos 1,Pos 1
+Pos2Label,位置2,位置2,Pos 2,Pos 2,Pos 2,Pos 2,Pos 2,Pos 2,Pos 2
+StopPositionDescription,グラデーションストップの位置(0〜1)です。,グラデーションストップの位置(0〜1)です。,Gradient stop position (0-1).,Gradient stop position (0-1).,Gradient stop position (0-1).,Gradient stop position (0-1).,Gradient stop position (0-1).,Gradient stop position (0-1).,Gradient stop position (0-1).
+AlphaChannelDescription,不透明度アルファ(0〜255)です。,不透明度アルファ(0〜255)です。,Alpha channel (0-255).,Alpha channel (0-255).,Alpha channel (0-255).,Alpha channel (0-255).,Alpha channel (0-255).,Alpha channel (0-255).,Alpha channel (0-255).
+HueShiftDescription,色相のシフト量(度)です。,色相のシフト量(度)です。,Hue shift in degrees.,Hue shift in degrees.,Hue shift in degrees.,Hue shift in degrees.,Hue shift in degrees.,Hue shift in degrees.,Hue shift in degrees.
+SaturationScaleDescription,彩度の倍率です。,彩度の倍率です。,Saturation multiplier.,Saturation multiplier.,Saturation multiplier.,Saturation multiplier.,Saturation multiplier.,Saturation multiplier.,Saturation multiplier.
+BrightnessScaleDescription,明度の倍率です。,明度の倍率です。,Brightness multiplier.,Brightness multiplier.,Brightness multiplier.,Brightness multiplier.,Brightness multiplier.,Brightness multiplier.,Brightness multiplier.
+LuminanceOutputDescription,相対輝度(0〜1)です。,相対輝度(0〜1)です。,Relative luminance (0-1).,Relative luminance (0-1).,Relative luminance (0-1).,Relative luminance (0-1).,Relative luminance (0-1).,Relative luminance (0-1).,Relative luminance (0-1).
+TemperatureLabel,色温度,色温度,Temperature,Temperature,Temperature,Temperature,Temperature,Temperature,Temperature
+TemperatureKelvinDescription,ケルビン単位の色温度(1000〜40000K)です。,ケルビン単位の色温度(1000〜40000K)です。,Color temperature in Kelvin (1000-40000K).,Color temperature in Kelvin (1000-40000K).,Color temperature in Kelvin (1000-40000K).,Color temperature in Kelvin (1000-40000K).,Color temperature in Kelvin (1000-40000K).,Color temperature in Kelvin (1000-40000K).,Color temperature in Kelvin (1000-40000K).
+WavelengthLabel,波長,波長,Wavelength,Wavelength,Wavelength,Wavelength,Wavelength,Wavelength,Wavelength
+WavelengthDescription,ナノメートル単位の波長(380〜780nm)です。,ナノメートル単位の波長(380〜780nm)です。,Light wavelength in nanometers (380-780nm).,Light wavelength in nanometers (380-780nm).,Light wavelength in nanometers (380-780nm).,Light wavelength in nanometers (380-780nm).,Light wavelength in nanometers (380-780nm).,Light wavelength in nanometers (380-780nm).,Light wavelength in nanometers (380-780nm).
+ComplementaryLabel,補色,補色,Complementary,Complementary,Complementary,Complementary,Complementary,Complementary,Complementary
+ComplementaryDescription,色相環の反対側の補色です。,色相環の反対側の補色です。,Opposite color on the hue wheel.,Opposite color on the hue wheel.,Opposite color on the hue wheel.,Opposite color on the hue wheel.,Opposite color on the hue wheel.,Opposite color on the hue wheel.,Opposite color on the hue wheel.
+Analogous1Label,類似色1,類似色1,Analogous 1,Analogous 1,Analogous 1,Analogous 1,Analogous 1,Analogous 1,Analogous 1
+Analogous2Label,類似色2,類似色2,Analogous 2,Analogous 2,Analogous 2,Analogous 2,Analogous 2,Analogous 2,Analogous 2
+AnalogousDescription,±30°の類似色です。,±30°の類似色です。,Analogous color (+/-30 degrees).,Analogous color (+/-30 degrees).,Analogous color (+/-30 degrees).,Analogous color (+/-30 degrees).,Analogous color (+/-30 degrees).,Analogous color (+/-30 degrees).,Analogous color (+/-30 degrees).
+Triad1Label,トライアド1,トライアド1,Triad 1,Triad 1,Triad 1,Triad 1,Triad 1,Triad 1,Triad 1
+Triad2Label,トライアド2,トライアド2,Triad 2,Triad 2,Triad 2,Triad 2,Triad 2,Triad 2,Triad 2
+TriadDescription,±120°のトライアド配色です。,±120°のトライアド配色です。,Triadic harmony color (+/-120 degrees).,Triadic harmony color (+/-120 degrees).,Triadic harmony color (+/-120 degrees).,Triadic harmony color (+/-120 degrees).,Triadic harmony color (+/-120 degrees).,Triadic harmony color (+/-120 degrees).,Triadic harmony color (+/-120 degrees).
+StartAngleLabel,開始角,開始角,Start Angle,Start Angle,Start Angle,Start Angle,Start Angle,Start Angle,Start Angle
+StartAngleDescription,開始角度(度)です。,開始角度(度)です。,Starting angle in degrees.,Starting angle in degrees.,Starting angle in degrees.,Starting angle in degrees.,Starting angle in degrees.,Starting angle in degrees.,Starting angle in degrees.
+SweepAngleLabel,スイープ角,スイープ角,Sweep Angle,Sweep Angle,Sweep Angle,Sweep Angle,Sweep Angle,Sweep Angle,Sweep Angle
+SweepAngleDescription,描画する角度範囲(度)です。,描画する角度範囲(度)です。,Angular sweep in degrees.,Angular sweep in degrees.,Angular sweep in degrees.,Angular sweep in degrees.,Angular sweep in degrees.,Angular sweep in degrees.,Angular sweep in degrees.
+ClosePieLabel,扇形に閉じる,扇形に閉じる,Close Pie,Close Pie,Close Pie,Close Pie,Close Pie,Close Pie,Close Pie
+ClosePieDescription,中心を結んで扇形に閉じます。,中心を結んで扇形に閉じます。,Connect to center to close as a pie slice.,Connect to center to close as a pie slice.,Connect to center to close as a pie slice.,Connect to center to close as a pie slice.,Connect to center to close as a pie slice.,Connect to center to close as a pie slice.,Connect to center to close as a pie slice.
+RotationsLabel,回転数,回転数,Rotations,Rotations,Rotations,Rotations,Rotations,Rotations,Rotations
+RotationsDescription,螺旋の巻き数です。,螺旋の巻き数です。,Number of spiral turns.,Number of spiral turns.,Number of spiral turns.,Number of spiral turns.,Number of spiral turns.,Number of spiral turns.,Number of spiral turns.
+ResolutionLabel,分割数,分割数,Resolution,Resolution,Resolution,Resolution,Resolution,Resolution,Resolution
+ResolutionDescription,カーブの分割解像度です。,カーブの分割解像度です。,Number of segments along the curve.,Number of segments along the curve.,Number of segments along the curve.,Number of segments along the curve.,Number of segments along the curve.,Number of segments along the curve.,Number of segments along the curve.
+Point0XLabel,点0 X,点0 X,P0 X,P0 X,P0 X,P0 X,P0 X,P0 X,P0 X
+Point0YLabel,点0 Y,点0 Y,P0 Y,P0 Y,P0 Y,P0 Y,P0 Y,P0 Y,P0 Y
+Point1XLabel,点1 X,点1 X,P1 X,P1 X,P1 X,P1 X,P1 X,P1 X,P1 X
+Point1YLabel,点1 Y,点1 Y,P1 Y,P1 Y,P1 Y,P1 Y,P1 Y,P1 Y,P1 Y
+Point2XLabel,点2 X,点2 X,P2 X,P2 X,P2 X,P2 X,P2 X,P2 X,P2 X
+Point2YLabel,点2 Y,点2 Y,P2 Y,P2 Y,P2 Y,P2 Y,P2 Y,P2 Y,P2 Y
+Point3XLabel,点3 X,点3 X,P3 X,P3 X,P3 X,P3 X,P3 X,P3 X,P3 X
+Point3YLabel,点3 Y,点3 Y,P3 Y,P3 Y,P3 Y,P3 Y,P3 Y,P3 Y,P3 Y
+ColumnsLabel,列数,列数,Columns,Columns,Columns,Columns,Columns,Columns,Columns
+ColumnsDescription,横方向の列数です。,横方向の列数です。,Number of columns.,Number of columns.,Number of columns.,Number of columns.,Number of columns.,Number of columns.,Number of columns.
+RowsLabel,行数,行数,Rows,Rows,Rows,Rows,Rows,Rows,Rows
+RowsDescription,縦方向の行数です。,縦方向の行数です。,Number of rows.,Number of rows.,Number of rows.,Number of rows.,Number of rows.,Number of rows.,Number of rows.
+TeethLabel,歯数,歯数,Teeth,Teeth,Teeth,Teeth,Teeth,Teeth,Teeth
+TeethDescription,歯車の歯の数です。,歯車の歯の数です。,Number of gear teeth.,Number of gear teeth.,Number of gear teeth.,Number of gear teeth.,Number of gear teeth.,Number of gear teeth.,Number of gear teeth.
+HoleRadiusLabel,中心穴半径,中心穴半径,Hole Radius,Hole Radius,Hole Radius,Hole Radius,Hole Radius,Hole Radius,Hole Radius
+HoleRadiusDescription,中心の穴の半径です。,中心の穴の半径です。,Radius of the center hole.,Radius of the center hole.,Radius of the center hole.,Radius of the center hole.,Radius of the center hole.,Radius of the center hole.,Radius of the center hole.
+ShaftWidthLabel,軸の太さ,軸の太さ,Shaft Width,Shaft Width,Shaft Width,Shaft Width,Shaft Width,Shaft Width,Shaft Width
+ShaftWidthDescription,矢印の軸部分の太さです。,矢印の軸部分の太さです。,Width of the arrow shaft.,Width of the arrow shaft.,Width of the arrow shaft.,Width of the arrow shaft.,Width of the arrow shaft.,Width of the arrow shaft.,Width of the arrow shaft.
+HeadLengthLabel,矢じり長さ,矢じり長さ,Head Length,Head Length,Head Length,Head Length,Head Length,Head Length,Head Length
+HeadLengthDescription,矢印の先端部分の長さです。,矢印の先端部分の長さです。,Length of the arrow head.,Length of the arrow head.,Length of the arrow head.,Length of the arrow head.,Length of the arrow head.,Length of the arrow head.,Length of the arrow head.
+HeadWidthLabel,矢じり幅,矢じり幅,Head Width,Head Width,Head Width,Head Width,Head Width,Head Width,Head Width
+HeadWidthDescription,矢印の先端部分の幅です。,矢印の先端部分の幅です。,Width of the arrow head.,Width of the arrow head.,Width of the arrow head.,Width of the arrow head.,Width of the arrow head.,Width of the arrow head.,Width of the arrow head.
+ThicknessLabel,太さ,太さ,Thickness,Thickness,Thickness,Thickness,Thickness,Thickness,Thickness
+ThicknessDescription,図形の線の太さです。,図形の線の太さです。,Thickness of the shape.,Thickness of the shape.,Thickness of the shape.,Thickness of the shape.,Thickness of the shape.,Thickness of the shape.,Thickness of the shape.
+PathInput3Label,アウトライン3,アウトライン3,Outline 3,Outline 3,Outline 3,Outline 3,Outline 3,Outline 3,Outline 3
+PathInput4Label,アウトライン4,アウトライン4,Outline 4,Outline 4,Outline 4,Outline 4,Outline 4,Outline 4,Outline 4
+TrimStartLabel,開始(0〜1),開始(0〜1),Start,Start,Start,Start,Start,Start,Start
+TrimStartDescription,切り出し開始位置(0〜1)です。,切り出し開始位置(0〜1)です。,Normalized trim start position (0-1).,Normalized trim start position (0-1).,Normalized trim start position (0-1).,Normalized trim start position (0-1).,Normalized trim start position (0-1).,Normalized trim start position (0-1).,Normalized trim start position (0-1).
+TrimEndLabel,終了(0〜1),終了(0〜1),End,End,End,End,End,End,End
+TrimEndDescription,切り出し終了位置(0〜1)です。,切り出し終了位置(0〜1)です。,Normalized trim end position (0-1).,Normalized trim end position (0-1).,Normalized trim end position (0-1).,Normalized trim end position (0-1).,Normalized trim end position (0-1).,Normalized trim end position (0-1).,Normalized trim end position (0-1).
+ResampleCountDescription,リサンプル後の分割数です。,リサンプル後の分割数です。,Number of resampled segments.,Number of resampled segments.,Number of resampled segments.,Number of resampled segments.,Number of resampled segments.,Number of resampled segments.,Number of resampled segments.
+SampleCurveFactorDescription,サンプリングするカーブ上の位置(0〜1)です。,サンプリングするカーブ上の位置(0〜1)です。,Normalized position along the curve (0-1).,Normalized position along the curve (0-1).,Normalized position along the curve (0-1).,Normalized position along the curve (0-1).,Normalized position along the curve (0-1).,Normalized position along the curve (0-1).,Normalized position along the curve (0-1).
+PositionLabel,位置,位置,Position,Position,Position,Position,Position,Position,Position
+SamplePositionDescription,サンプリングした点の座標です。,サンプリングした点の座標です。,Sampled point position.,Sampled point position.,Sampled point position.,Sampled point position.,Sampled point position.,Sampled point position.,Sampled point position.
+TangentLabel,接線,接線,Tangent,Tangent,Tangent,Tangent,Tangent,Tangent,Tangent
+SampleTangentDescription,サンプリングした点の単位接線ベクトルです。,サンプリングした点の単位接線ベクトルです。,Unit tangent vector at the sampled point.,Unit tangent vector at the sampled point.,Unit tangent vector at the sampled point.,Unit tangent vector at the sampled point.,Unit tangent vector at the sampled point.,Unit tangent vector at the sampled point.,Unit tangent vector at the sampled point.
+RotationStepLabel,回転ステップ,回転ステップ,Rotation Step,Rotation Step,Rotation Step,Rotation Step,Rotation Step,Rotation Step,Rotation Step
+RotationStepDescription,複製ごとに加算する回転角度です。,複製ごとに加算する回転角度です。,Incremental rotation per copy.,Incremental rotation per copy.,Incremental rotation per copy.,Incremental rotation per copy.,Incremental rotation per copy.,Incremental rotation per copy.,Incremental rotation per copy.
+ScaleStepLabel,スケール倍率,スケール倍率,Scale Step,Scale Step,Scale Step,Scale Step,Scale Step,Scale Step,Scale Step
+ScaleStepDescription,複製ごとに乗算するスケール倍率です。,複製ごとに乗算するスケール倍率です。,Scale multiplier per copy.,Scale multiplier per copy.,Scale multiplier per copy.,Scale multiplier per copy.,Scale multiplier per copy.,Scale multiplier per copy.,Scale multiplier per copy.
+AlignRotationLabel,放射状に回転,放射状に回転,Align Rotation,Align Rotation,Align Rotation,Align Rotation,Align Rotation,Align Rotation,Align Rotation
+AlignRotationDescription,配置角度に合わせて各要素を回転します。,配置角度に合わせて各要素を回転します。,Rotate each copy along the circle.,Rotate each copy along the circle.,Rotate each copy along the circle.,Rotate each copy along the circle.,Rotate each copy along the circle.,Rotate each copy along the circle.,Rotate each copy along the circle.
+SpacingXLabel,間隔X,間隔X,Spacing X,Spacing X,Spacing X,Spacing X,Spacing X,Spacing X,Spacing X
+SpacingYLabel,間隔Y,間隔Y,Spacing Y,Spacing Y,Spacing Y,Spacing Y,Spacing Y,Spacing Y,Spacing Y
+SpacingDescription,要素間の配置間隔です。,要素間の配置間隔です。,Spacing between copies.,Spacing between copies.,Spacing between copies.,Spacing between copies.,Spacing between copies.,Spacing between copies.,Spacing between copies.
+MirrorXLabel,左右反転,左右反転,Mirror X,Mirror X,Mirror X,Mirror X,Mirror X,Mirror X,Mirror X
+MirrorXDescription,X軸(左右)方向に反転します。,X軸(左右)方向に反転します。,Mirror horizontally.,Mirror horizontally.,Mirror horizontally.,Mirror horizontally.,Mirror horizontally.,Mirror horizontally.,Mirror horizontally.
+MirrorYLabel,上下反転,上下反転,Mirror Y,Mirror Y,Mirror Y,Mirror Y,Mirror Y,Mirror Y,Mirror Y
+MirrorYDescription,Y軸(上下)方向に反転します。,Y軸(上下)方向に反転します。,Mirror vertically.,Mirror vertically.,Mirror vertically.,Mirror vertically.,Mirror vertically.,Mirror vertically.,Mirror vertically.
+KeepOriginalLabel,元を保持,元を保持,Keep Original,Keep Original,Keep Original,Keep Original,Keep Original,Keep Original,Keep Original
+KeepOriginalDescription,元のアウトラインも残して対称にします。,元のアウトラインも残して対称にします。,Keep the original outline alongside the mirrored copy.,Keep the original outline alongside the mirrored copy.,Keep the original outline alongside the mirrored copy.,Keep the original outline alongside the mirrored copy.,Keep the original outline alongside the mirrored copy.,Keep the original outline alongside the mirrored copy.,Keep the original outline alongside the mirrored copy.
+StepLengthLabel,分割間隔,分割間隔,Step Length,Step Length,Step Length,Step Length,Step Length,Step Length,Step Length
+StepLengthDescription,変形前にリサンプルするステップ長(px)です。,変形前にリサンプルするステップ長(px)です。,Resampling step length in pixels before deformation.,Resampling step length in pixels before deformation.,Resampling step length in pixels before deformation.,Resampling step length in pixels before deformation.,Resampling step length in pixels before deformation.,Resampling step length in pixels before deformation.,Resampling step length in pixels before deformation.
+WaveLengthPxDescription,波の1周期の長さ(px)です。,波の1周期の長さ(px)です。,Wavelength in pixels.,Wavelength in pixels.,Wavelength in pixels.,Wavelength in pixels.,Wavelength in pixels.,Wavelength in pixels.,Wavelength in pixels.
+VerticalLabel,縦方向,縦方向,Vertical,Vertical,Vertical,Vertical,Vertical,Vertical,Vertical
+VerticalWaveDescription,オンでY座標に応じてX方向へ波打ちます。,オンでY座標に応じてX方向へ波打ちます。,Wave horizontally along Y when true.,Wave horizontally along Y when true.,Wave horizontally along Y when true.,Wave horizontally along Y when true.,Wave horizontally along Y when true.,Wave horizontally along Y when true.,Wave horizontally along Y when true.
+DashLengthLabel,実線長,実線長,Dash Length,Dash Length,Dash Length,Dash Length,Dash Length,Dash Length,Dash Length
+DashLengthDescription,破線の描画部分の長さです。,破線の描画部分の長さです。,Length of each dash segment.,Length of each dash segment.,Length of each dash segment.,Length of each dash segment.,Length of each dash segment.,Length of each dash segment.,Length of each dash segment.
+GapLengthLabel,空白長,空白長,Gap Length,Gap Length,Gap Length,Gap Length,Gap Length,Gap Length,Gap Length
+GapLengthDescription,破線の隙間部分の長さです。,破線の隙間部分の長さです。,Length of each gap between dashes.,Length of each gap between dashes.,Length of each gap between dashes.,Length of each gap between dashes.,Length of each gap between dashes.,Length of each gap between dashes.,Length of each gap between dashes.
+StrokeCapLabel,端点の形,端点の形,Stroke Cap,Stroke Cap,Stroke Cap,Stroke Cap,Stroke Cap,Stroke Cap,Stroke Cap
+StrokeCapDescription,線の端点の形状を選択します。,線の端点の形状を選択します。,Select the stroke line cap style.,Select the stroke line cap style.,Select the stroke line cap style.,Select the stroke line cap style.,Select the stroke line cap style.,Select the stroke line cap style.,Select the stroke line cap style.
+StrokeJoinLabel,角の形,角の形,Stroke Join,Stroke Join,Stroke Join,Stroke Join,Stroke Join,Stroke Join,Stroke Join
+StrokeJoinDescription,線の角の結合形状を選択します。,線の角の結合形状を選択します。,Select the stroke corner join style.,Select the stroke corner join style.,Select the stroke corner join style.,Select the stroke corner join style.,Select the stroke corner join style.,Select the stroke corner join style.,Select the stroke corner join style.
+TextureOutputDescription,生成されたテクスチャ画像です。,生成されたテクスチャ画像です。,Generated texture image.,Generated texture image.,Generated texture image.,Generated texture image.,Generated texture image.,Generated texture image.,Generated texture image.
+CellSizeLabel,セルサイズ,セルサイズ,Cell Size,Cell Size,Cell Size,Cell Size,Cell Size,Cell Size,Cell Size
+CellSizeDescription,1マスの大きさ(px)です。,1マスの大きさ(px)です。,Size of one cell in pixels.,Size of one cell in pixels.,Size of one cell in pixels.,Size of one cell in pixels.,Size of one cell in pixels.,Size of one cell in pixels.,Size of one cell in pixels.
+GradientKindDescription,グラデーションの種類です。,グラデーションの種類です。,Gradient type.,Gradient type.,Gradient type.,Gradient type.,Gradient type.,Gradient type.,Gradient type.
+StripeWidthLabel,ストライプ幅,ストライプ幅,Stripe Width,Stripe Width,Stripe Width,Stripe Width,Stripe Width,Stripe Width,Stripe Width
+StripeWidthDescription,縞1本の幅(px)です。,縞1本の幅(px)です。,Width of one stripe in pixels.,Width of one stripe in pixels.,Width of one stripe in pixels.,Width of one stripe in pixels.,Width of one stripe in pixels.,Width of one stripe in pixels.,Width of one stripe in pixels.
+TileWidthLabel,タイル幅,タイル幅,Tile Width,Tile Width,Tile Width,Tile Width,Tile Width,Tile Width,Tile Width
+TileHeightLabel,タイル高さ,タイル高さ,Tile Height,Tile Height,Tile Height,Tile Height,Tile Height,Tile Height,Tile Height
+TileSizeDescription,繰り返す1タイルのサイズ(px)です。,繰り返す1タイルのサイズ(px)です。,Size of one repeated tile in pixels.,Size of one repeated tile in pixels.,Size of one repeated tile in pixels.,Size of one repeated tile in pixels.,Size of one repeated tile in pixels.,Size of one repeated tile in pixels.,Size of one repeated tile in pixels.
+FilterInputImageDescription,フィルターを適用する入力画像です。,フィルターを適用する入力画像です。,Input image to filter.,Input image to filter.,Input image to filter.,Input image to filter.,Input image to filter.,Input image to filter.,Input image to filter.
+FilterOutputImageDescription,フィルター適用後の出力画像です。,フィルター適用後の出力画像です。,Filtered output image.,Filtered output image.,Filtered output image.,Filtered output image.,Filtered output image.,Filtered output image.,Filtered output image.
+BlurRadiusLabel,ぼかし量,ぼかし量,Blur Radius,Blur Radius,Blur Radius,Blur Radius,Blur Radius,Blur Radius,Blur Radius
+BlurRadiusDescription,ぼかしの標準偏差(強さ)です。,ぼかしの標準偏差(強さ)です。,Blur standard deviation.,Blur standard deviation.,Blur standard deviation.,Blur standard deviation.,Blur standard deviation.,Blur standard deviation.,Blur standard deviation.
+ContrastLabel,コントラスト,コントラスト,Contrast,Contrast,Contrast,Contrast,Contrast,Contrast,Contrast
+ContrastDescription,コントラスト調整量(-1〜1)です。,コントラスト調整量(-1〜1)です。,Contrast adjustment (-1 to 1).,Contrast adjustment (-1 to 1).,Contrast adjustment (-1 to 1).,Contrast adjustment (-1 to 1).,Contrast adjustment (-1 to 1).,Contrast adjustment (-1 to 1).,Contrast adjustment (-1 to 1).
+ExposureLabel,露光量,露光量,Exposure,Exposure,Exposure,Exposure,Exposure,Exposure,Exposure
+ExposureDescription,露光量(EV、-2〜2)です。,露光量(EV、-2〜2)です。,Exposure adjustment in EV (-2 to 2).,Exposure adjustment in EV (-2 to 2).,Exposure adjustment in EV (-2 to 2).,Exposure adjustment in EV (-2 to 2).,Exposure adjustment in EV (-2 to 2).,Exposure adjustment in EV (-2 to 2).,Exposure adjustment in EV (-2 to 2).
+TemperatureShiftDescription,色温度のシフト量(-1〜1)です。,色温度のシフト量(-1〜1)です。,Color temperature shift (-1 to 1).,Color temperature shift (-1 to 1).,Color temperature shift (-1 to 1).,Color temperature shift (-1 to 1).,Color temperature shift (-1 to 1).,Color temperature shift (-1 to 1).,Color temperature shift (-1 to 1).
+TintLabel,色合い,色合い,Tint,Tint,Tint,Tint,Tint,Tint,Tint
+TintDescription,緑〜マゼンタの色合いシフト(-1〜1)です。,緑〜マゼンタの色合いシフト(-1〜1)です。,Green-magenta tint shift (-1 to 1).,Green-magenta tint shift (-1 to 1).,Green-magenta tint shift (-1 to 1).,Green-magenta tint shift (-1 to 1).,Green-magenta tint shift (-1 to 1).,Green-magenta tint shift (-1 to 1).,Green-magenta tint shift (-1 to 1).
+IntensityLabel,強さ,強さ,Intensity,Intensity,Intensity,Intensity,Intensity,Intensity,Intensity
+IntensityDescription,エフェクトの強度です。,エフェクトの強度です。,Effect strength or intensity.,Effect strength or intensity.,Effect strength or intensity.,Effect strength or intensity.,Effect strength or intensity.,Effect strength or intensity.,Effect strength or intensity.
+MorphologyKernelDescription,膨張・収縮カーネルのサイズ(px)です。,膨張・収縮カーネルのサイズ(px)です。,Morphology kernel size in pixels.,Morphology kernel size in pixels.,Morphology kernel size in pixels.,Morphology kernel size in pixels.,Morphology kernel size in pixels.,Morphology kernel size in pixels.,Morphology kernel size in pixels.
+PosterizeLevelsDescription,各チャンネルの階調数(2〜16)です。,各チャンネルの階調数(2〜16)です。,Number of color levels per channel (2-16).,Number of color levels per channel (2-16).,Number of color levels per channel (2-16).,Number of color levels per channel (2-16).,Number of color levels per channel (2-16).,Number of color levels per channel (2-16).,Number of color levels per channel (2-16).
+TransitionSizeLabel,境界ぼかし,境界ぼかし,Transition Size,Transition Size,Transition Size,Transition Size,Transition Size,Transition Size,Transition Size
+TransitionSizeDescription,ビネット境界の滑らかさ(0〜1)です。,ビネット境界の滑らかさ(0〜1)です。,Vignette edge transition smoothness (0-1).,Vignette edge transition smoothness (0-1).,Vignette edge transition smoothness (0-1).,Vignette edge transition smoothness (0-1).,Vignette edge transition smoothness (0-1).,Vignette edge transition smoothness (0-1).,Vignette edge transition smoothness (0-1).

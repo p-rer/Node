@@ -92,8 +92,15 @@ public class BezierEditor : System.Windows.Controls.Control, IBezierCoordinateCo
     {
         SnapsToDevicePixels = true;
         UpdatePens();
-        EditCompleted += (_, _) => StartPreview();
-        Unloaded += (_, _) => FinishMouseInteraction();
+        EditCompleted += (_, _) =>
+        {
+            if (IsLoaded) StartPreview();
+        };
+        Unloaded += (_, _) =>
+        {
+            FinishMouseInteraction();
+            StopPreview();
+        };
     }
 
     public Media.Brush ControlBrush
@@ -426,6 +433,7 @@ public class BezierEditor : System.Windows.Controls.Control, IBezierCoordinateCo
     protected override void OnMouseLeave(MouseEventArgs e)
     {
         base.OnMouseLeave(e);
+        if (IsMouseCaptured) return;
         FinishMouseInteraction();
     }
 
@@ -539,6 +547,14 @@ public class BezierEditor : System.Windows.Controls.Control, IBezierCoordinateCo
             _isPreviewPlaying = true;
             Media.CompositionTarget.Rendering += OnRendering;
         }
+    }
+
+    private void StopPreview()
+    {
+        if (!_isPreviewPlaying) return;
+        _isPreviewPlaying = false;
+        Media.CompositionTarget.Rendering -= OnRendering;
+        _trail.Clear();
     }
 
     private void OnRendering(object? sender, EventArgs e)

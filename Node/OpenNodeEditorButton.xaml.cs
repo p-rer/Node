@@ -440,6 +440,12 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         var previousGraph = pluginItem.InternalGraph;
         _graphUpdatedHandler = (_, _) =>
         {
+            if (!Dispatcher.CheckAccess())
+            {
+                Dispatcher.BeginInvoke(() => _graphUpdatedHandler?.Invoke(null, EventArgs.Empty));
+                return;
+            }
+
             try
             {
                 var newGraph = pluginItem.InternalGraph;
@@ -530,7 +536,8 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                 if (layout.IsActive)
                 {
                     foreach (var kb in nodeBindings)
-                        parentWindow.InputBindings.Add(kb);
+                        if (!parentWindow.InputBindings.Contains(kb))
+                            parentWindow.InputBindings.Add(kb);
                     // フォーカスを取り戻したタイミングでも同様に再同期しておく。
                     vm.RefreshAllOpenGraphs();
                 }
@@ -550,7 +557,8 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         if (layout.IsActive)
         {
             foreach (var kb in nodeBindings)
-                parentWindow.InputBindings.Add(kb);
+                if (!parentWindow.InputBindings.Contains(kb))
+                    parentWindow.InputBindings.Add(kb);
 
             vm.RefreshAllOpenGraphs();
         }

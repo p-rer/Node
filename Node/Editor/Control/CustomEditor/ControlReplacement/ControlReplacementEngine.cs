@@ -336,6 +336,8 @@ internal static class ControlReplacementEngine
         newControl.SetBinding(PortControlBase.BeginEditCommandProperty, new Binding("BeginEditCommand"));
         newControl.SetBinding(PortControlBase.EndEditCommandProperty, new Binding("EndEditCommand"));
 
+        if (!ReplaceInParent(parent, oldControl, newControl)) return;
+
         rule.Configure?.Invoke(oldControl, newControl);
 
         newControl.Loaded += OnLoadedWrapEditCommands;
@@ -358,8 +360,6 @@ internal static class ControlReplacementEngine
                 newControl.Unloaded += (_, _) => colorPort.ValueChanging -= colorChangingHandler;
             }
         }
-
-        if (!ReplaceInParent(parent, oldControl, newControl)) return;
 
         InvalidateAncestorsLayout(parent);
         ForceTopLevelLayoutRefresh(newControl);

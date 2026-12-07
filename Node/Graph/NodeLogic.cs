@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using Node.Graph.Attributes;
@@ -42,6 +43,13 @@ public abstract class NodeLogic : IDisposable
     /// </summary>
     public virtual void Dispose()
     {
+        lock (DynamicContainerLock)
+        {
+            foreach (var (container, handler) in _dynamicHandlers.Values)
+                container.PropertyChanged -= handler;
+            _dynamicHandlers.Clear();
+        }
+
         InvalidateForce();
         GC.SuppressFinalize(this);
     }
@@ -196,30 +204,30 @@ public abstract class NodeLogic : IDisposable
     protected async Task<T?> GetInputAsync<T>([CallerMemberName] string name = null!)
     {
         var value = await Inputs[name].GetValue(EvaluationContext).ConfigureAwait(false);
-        if (value is null) return default;
-        if (value is T typed) return typed;
-        try
-        {
-            if (typeof(T).IsEnum)
-                return (T)Enum.ToObject(typeof(T), Convert.ToInt64(value));
-            return (T?)Convert.ChangeType(value, typeof(T));
-        }
-        catch
-        {
-            return default;
-        }
+        return ConvertPortValue<T>(value);
     }
 
     protected T? GetInput<T>([CallerMemberName] string name = null!)
     {
         var value = Inputs[name].GetValue(EvaluationContext).GetAwaiter().GetResult();
+        return ConvertPortValue<T>(value);
+    }
+
+    private static T? ConvertPortValue<T>(object? value)
+    {
         if (value is null) return default;
         if (value is T typed) return typed;
         try
         {
-            if (typeof(T).IsEnum)
-                return (T)Enum.ToObject(typeof(T), Convert.ToInt64(value));
-            return (T?)Convert.ChangeType(value, typeof(T));
+            var targetType = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+            if (targetType.IsEnum)
+            {
+                if (value is string enumName)
+                    return (T)Enum.Parse(targetType, enumName, ignoreCase: true);
+                return (T)Enum.ToObject(targetType, Convert.ToInt64(value, CultureInfo.InvariantCulture));
+            }
+
+            return (T?)Convert.ChangeType(value, targetType, CultureInfo.InvariantCulture);
         }
         catch
         {
@@ -234,10 +242,11 @@ public abstract class NodeLogic : IDisposable
 
     protected internal void SetDynamicContainer(InputsContainer newContainer, [CallerMemberName] string name = null!)
     {
-        if (Application.Current.Dispatcher.CheckAccess())
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess())
             NeedToReinitializeInputPorts?.Invoke(this, new NeedToReinitializeInputPortsEvent(name, newContainer));
         else
-            Application.Current.Dispatcher.BeginInvoke(() =>
+            dispatcher.BeginInvoke(() =>
                 NeedToReinitializeInputPorts?.Invoke(this, new NeedToReinitializeInputPortsEvent(name, newContainer)));
     }
 
@@ -297,31 +306,13 @@ public abstract class NodeLogic : IDisposable
     protected async Task<T?> GetOutputAsync<T>([CallerMemberName] string name = null!)
     {
         var value = await Outputs[name].GetValue().ConfigureAwait(false);
-        if (value is null) return default;
-        if (value is T typed) return typed;
-        try
-        {
-            return (T?)Convert.ChangeType(value, typeof(T));
-        }
-        catch
-        {
-            return default;
-        }
+        return ConvertPortValue<T>(value);
     }
 
     protected T? GetOutput<T>([CallerMemberName] string name = null!)
     {
         var value = Outputs[name].GetValue().GetAwaiter().GetResult();
-        if (value is null) return default;
-        if (value is T typed) return typed;
-        try
-        {
-            return (T?)Convert.ChangeType(value, typeof(T));
-        }
-        catch
-        {
-            return default;
-        }
+        return ConvertPortValue<T>(value);
     }
 
     protected internal virtual void OnInputValueChanged(string portName, object? value)

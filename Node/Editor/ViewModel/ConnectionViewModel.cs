@@ -6,7 +6,7 @@ using Node.Graph;
 
 namespace Node.Editor.ViewModel;
 
-public sealed class ConnectionViewModel : INotifyPropertyChanged
+public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 {
     public ConnectionViewModel(
         NodeConnection connection,
@@ -28,24 +28,10 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         }
 
         if (FromPort != null)
-            FromPort.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(PortViewModel.Position))
-                {
-                    OnPropertyChanged(nameof(Geometry));
-                    OnPropertyChanged(nameof(Brush));
-                }
-            };
+            FromPort.PropertyChanged += OnPortPropertyChanged;
 
         if (ToPort != null)
-            ToPort.PropertyChanged += (_, e) =>
-            {
-                if (e.PropertyName == nameof(PortViewModel.Position))
-                {
-                    OnPropertyChanged(nameof(Geometry));
-                    OnPropertyChanged(nameof(Brush));
-                }
-            };
+            ToPort.PropertyChanged += OnPortPropertyChanged;
     }
 
     public Guid FromNodeId { get; }
@@ -71,7 +57,9 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
             var fig = new PathFigure { StartPoint = start };
             fig.Segments.Add(new BezierSegment(c1, c2, end, true));
 
-            return new PathGeometry([fig]);
+            var geometry = new PathGeometry([fig]);
+            geometry.Freeze();
+            return geometry;
         }
     }
 
@@ -80,7 +68,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
         get
         {
             if (FromPort is null || ToPort is null)
-                return new SolidColorBrush(Colors.SlateGray);
+                return Brushes.SlateGray;
 
             var reverseX = ToPort.Position.X < FromPort.Position.X;
             var reverseY = ToPort.Position.Y < FromPort.Position.Y;
@@ -96,11 +84,29 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
             var toColor = ResolveColor(ToPort.Color);
             brush.GradientStops.Add(new GradientStop(fromColor, 0.4));
             brush.GradientStops.Add(new GradientStop(toColor, 0.6));
+            brush.Freeze();
             return brush;
         }
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public void Dispose()
+    {
+        if (FromPort != null)
+            FromPort.PropertyChanged -= OnPortPropertyChanged;
+        if (ToPort != null)
+            ToPort.PropertyChanged -= OnPortPropertyChanged;
+    }
+
+    private void OnPortPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PortViewModel.Position))
+        {
+            OnPropertyChanged(nameof(Geometry));
+            OnPropertyChanged(nameof(Brush));
+        }
+    }
 
     private static Color ResolveColor(string colorName)
     {
@@ -123,13 +129,5 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
     }
 }

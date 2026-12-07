@@ -66,10 +66,15 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         IsError = nodeLogic.HasError;
         _errorStateChangedHandler = (sender, _) =>
         {
+            if (_isDisposed) return;
             var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher != null && !dispatcher.CheckAccess())
             {
-                dispatcher.BeginInvoke(() => IsError = ((NodeLogic)sender!).HasError);
+                dispatcher.BeginInvoke(() =>
+                {
+                    if (!_isDisposed)
+                        IsError = ((NodeLogic)sender!).HasError;
+                });
                 return;
             }
 
@@ -79,22 +84,32 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
         _needToReinitializeInputPortsHandler = (sender, @event) =>
         {
+            if (_isDisposed) return;
             var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher != null && !dispatcher.CheckAccess())
             {
-                dispatcher.Invoke(() => nodeLogic.InvokeNeedToReinitializeInputPorts(sender, @event));
+                dispatcher.Invoke(() => ReinitializeInputPorts((NodeLogic)sender!, @event));
                 return;
             }
 
-            var logic = (NodeLogic)sender!;
+            ReinitializeInputPorts((NodeLogic)sender!, @event);
+        };
+        nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
+    }
 
+    private void ReinitializeInputPorts(NodeLogic logic, NeedToReinitializeInputPortsEvent @event)
+    {
+        if (_isDisposed) return;
+
+        lock (_graph.GraphLock)
+        {
             var savedConnections = InputPorts
                 .Select(portVm => new
                 {
                     portVm.Name,
                     ControlAttributeType = portVm.ControlAttribute?.ControlType,
                     EditorAttributeType = portVm.EditorAttribute?.GetType(),
-                    Connections = graph.Connections
+                    Connections = _graph.Connections
                         .Where(c => c.ToId == Id && c.ToPort == portVm.Name)
                         .Select(c => new { c.FromId, c.FromPort })
                         .ToList(),
@@ -115,13 +130,13 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 if (!port.Name.StartsWith(prefix)) continue;
                 if (newSubPortNames.Contains(port.Name)) continue;
                 foreach (var conn in port.Connections)
-                    graph.DisconnectSilently(conn.FromId, conn.FromPort, Id, port.Name);
+                    _graph.DisconnectSilently(conn.FromId, conn.FromPort, Id, port.Name);
             }
 
             logic.SwapDynamicContainer(@event.PropName, @event.NewContainer);
 
             InputPorts.Clear();
-            foreach (var portVm in CreateInputPorts(logic, graph))
+            foreach (var portVm in CreateInputPorts(logic, _graph))
                 InputPorts.Add(portVm);
 
             var newPortsByName = InputPorts.ToDictionary(p => p.Name);
@@ -134,7 +149,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 if (saved.Connections.Count > 0)
                 {
                     foreach (var conn in saved.Connections)
-                        graph.Connect(conn.FromId, conn.FromPort, Id, saved.Name);
+                        _graph.Connect(conn.FromId, conn.FromPort, Id, saved.Name);
                 }
                 else if (saved.Name.StartsWith(prefix))
                 {
@@ -142,16 +157,15 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     var restoreValue = saved.LocalValue
                                        ?? @event.NewContainer.GetType().GetProperty(subName)
                                            ?.GetValue(@event.NewContainer);
-                    graph.SetInputValue(Id, saved.Name, restoreValue);
+                    _graph.SetInputValue(Id, saved.Name, restoreValue);
                 }
             }
 
             foreach (var portVm in InputPorts)
                 portVm.ApplyDefaultToGraph();
+        }
 
-            graph.OnGraphChanged(new ConnectionChangedEventArgs(null, null, Id, null));
-        };
-        nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
+        _graph.OnGraphChanged(new ConnectionChangedEventArgs(null, null, Id, null));
     }
 
     public ICommand EditArgumentPortsCommand { get; }

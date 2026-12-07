@@ -117,9 +117,14 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         _graph.GraphChanged -= OnGraphChanged;
         ParentEditor.GraphUpdated -= _graphUpdatedHandler;
 
+        foreach (var conn in Connections)
+            conn.Dispose();
+        Connections.Clear();
+
         foreach (var node in Nodes)
             node.Dispose();
         Nodes.Clear();
+        SelectedNodes.Clear();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -188,6 +193,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             foreach (var port in node.InputPorts)
                 port.IsConnected = false;
 
+            foreach (var conn in Connections)
+                conn.Dispose();
             Connections.Clear();
             foreach (var conn in _graph.Connections)
             {
@@ -202,6 +209,15 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     private void OnGraphChanged(object? sender, GraphChangedEventArgs e)
     {
+        if (_isDisposed) return;
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(() => OnGraphChanged(sender, e));
+            return;
+        }
+
         switch (e)
         {
             case NodeAddedEventArgs added:
@@ -228,6 +244,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 var node = Nodes.FirstOrDefault(n => n.Id == removed.NodeId);
                 if (node != null)
                 {
+                    SelectedNodes.Remove(node);
+                    node.IsSelected = false;
                     node.Dispose();
                     Nodes.Remove(node);
                 }

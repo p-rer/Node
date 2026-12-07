@@ -298,7 +298,7 @@ public class MaskToImageNode : NodeLogic
 
     protected override Task Calculate()
     {
-        if (Mask?.Mask is null)
+        if (Mask?.Mask is null || Mask.Mask.NativePointer == nint.Zero)
             return Task.FromException(new NullReferenceException(nameof(Mask)));
 
         Output = new ImageWrapper { Image = Mask.Mask };

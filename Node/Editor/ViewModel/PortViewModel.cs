@@ -49,8 +49,11 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
         if (direction == PortDirection.Input)
         {
-            var port = graph.Nodes[nodeId].Inputs[name];
-            _currentValue = port.LocalValue;
+            lock (graph.GraphLock)
+            {
+                if (graph.Nodes.TryGetValue(nodeId, out var node) && node.Inputs.TryGetValue(name, out var port))
+                    _currentValue = port.LocalValue;
+            }
 
             if (_currentValue == null && controlAttribute != null)
                 _currentValue = controlAttribute.GetDefaultValue();
@@ -160,8 +163,13 @@ public sealed class PortViewModel : INotifyPropertyChanged
     internal void ApplyDefaultToGraph()
     {
         if (Direction != PortDirection.Input) return;
-        var port = _graph.Nodes[NodeId].Inputs[Name];
-        if (port.LocalValue != null) return;
+        lock (_graph.GraphLock)
+        {
+            if (!_graph.Nodes.TryGetValue(NodeId, out var node) || !node.Inputs.TryGetValue(Name, out var port))
+                return;
+            if (port.LocalValue != null) return;
+        }
+
         if (ControlAttribute == null) return;
         var defaultValue = ControlAttribute.GetDefaultValue();
         if (defaultValue == null) return;
