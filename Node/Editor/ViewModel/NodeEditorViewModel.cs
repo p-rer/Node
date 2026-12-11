@@ -76,23 +76,15 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
         set => SetField(ref field, value);
     } = GraphControlMode.RectSelection;
 
-    public string? Title => TextUi.Node;
-
-    /// <summary>
-    ///     タブが裏に回ってもViewModelを破棄させない。
-    ///     開いているグラフタブや選択状態をViewModelが保持しているため、破棄されると失われる。
-    /// </summary>
-    public bool CanSuspend => false;
-
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public event EventHandler<CreateNewToolViewRequestedEventArgs>? CreateNewToolViewRequested;
 
-    public ToolState SaveState()
-    {
-        // グラフは各エフェクトが保持するため、ツール側で保存する状態は無い。
-        return new ToolState();
-    }
+    public string? Title => Node.Localize.TextUi.Node;
+
+    public bool CanSuspend => true;
+
+    public ToolState SaveState() => new();
 
     public void LoadState(ToolState stateData)
     {
