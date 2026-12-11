@@ -261,6 +261,10 @@ Check("generic port infrastructure delegates vector behavior through the adapter
 
     Equal("unchanged", (string)PortValueAdapterRegistry.ConvertLocalValue(
         "unchanged", typeof(string), null)!);
+    Equal(PortCompatibility.Incompatible,
+        PortTypeCompatibility.Evaluate(typeof(Vector2), typeof(Vector3)));
+    Throws<InvalidOperationException>(() => PortValueAdapterRegistry.ConvertLocalValue(
+        new Vector3(1f, 2f, 3f), typeof(Vector2), null));
 
     var unknownContext = new PortContext("unregistered-provider", "{}");
     Equal(PortCompatibility.Incompatible, PortTypeCompatibility.Evaluate(
