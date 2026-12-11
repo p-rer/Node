@@ -117,7 +117,7 @@ Check("VectorValue narrows to Vector2 only when the dimension is declared", () =
 {
     var context = VectorContext.Generic.WithComponentCount(2);
     Equal(PortCompatibility.ValueMayChange,
-        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(Vector2), context));
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(Vector2), VectorValuePortAdapter.Encode(context)));
     var converted = (Vector2)VectorValueConversion.ConvertConnectedValue(
         new VectorValue([1.5d, 2.5d], context: context),
         typeof(VectorValue), context, typeof(Vector2), null)!;
@@ -143,7 +143,7 @@ Check("VectorValue carries its own context through an unconstrained vector port"
     Equal(PortCompatibility.Compatible,
         PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue)));
     Equal(PortCompatibility.Incompatible,
-        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), null, position));
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), null, VectorValuePortAdapter.Encode(position)));
     var passed = (VectorValue)VectorValueConversion.ConvertConnectedValue(
         value, typeof(VectorValue), null, typeof(VectorValue), null)!;
     var local = (VectorValue)VectorValueConversion.ConvertLocalValue(
@@ -159,7 +159,7 @@ Check("semantic contexts prevent position and offset connections", () =>
     var position = VectorContext.Position("local", "px", 2);
     var offset = VectorContext.Offset("local", "px", 2);
     Equal(PortCompatibility.Incompatible,
-        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), position, offset));
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), VectorValuePortAdapter.Encode(position), VectorValuePortAdapter.Encode(offset)));
     Throws<InvalidOperationException>(() => VectorValueConversion.ConvertConnectedValue(
         new VectorValue([1d, 2d], context: position),
         typeof(VectorValue), position, typeof(VectorValue), offset));
@@ -170,7 +170,7 @@ Check("component-count mismatches are rejected before runtime conversion", () =>
     var two = VectorContext.Generic.WithComponentCount(2);
     var three = VectorContext.Generic.WithComponentCount(3);
     Equal(PortCompatibility.Incompatible,
-        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), two, three));
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), VectorValuePortAdapter.Encode(two), VectorValuePortAdapter.Encode(three)));
 });
 
 Check("vector serialization preserves values, component names, and semantic context", () =>
