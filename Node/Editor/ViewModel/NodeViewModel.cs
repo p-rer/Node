@@ -521,7 +521,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (type == typeof(MaskWrapper) || type == typeof(OutlineWrapper)) return nameof(Colors.MediumPurple);
         if (type == typeof(BrushWrapper)) return nameof(Colors.LawnGreen);
         if (type == typeof(Color)) return nameof(Colors.Gold);
-        if (VectorValueConversion.IsVectorType(type)) return nameof(Colors.MediumSlateBlue);
         if (type == typeof(bool)) return nameof(Colors.Green);
         return nameof(Colors.DarkOrange);
     }
@@ -570,7 +569,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 null,
                 graph,
                 node.Id,
-                port.VectorContext
+                port.Context
             );
         }
     }
