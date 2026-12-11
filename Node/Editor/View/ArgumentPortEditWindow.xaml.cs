@@ -92,7 +92,7 @@ public partial class ArgumentPortEditWindow
                 DefaultValue = _existing.ValueType == portType
                     ? _existing.DefaultValue
                     : selectedType.CreateDefault(),
-                VectorContext = _existing.ValueType == portType ? _existing.VectorContext : null
+                VectorContext = _existing.ValueType == portType ? _existing.Context : null
             };
 
         if (_kindEditor != null)
