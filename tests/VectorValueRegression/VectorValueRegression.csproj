@@ -11,6 +11,7 @@
     <Compile Include="../../Node/Graph/Port/PortContext.cs" Link="Production/PortContext.cs" />
     <Compile Include="../../Node/Graph/Port/IPortValueAdapter.cs" Link="Production/IPortValueAdapter.cs" />
     <Compile Include="../../Node/ValueTypes/VectorContext.cs" Link="Production/VectorContext.cs" />
+    <Compile Include="../../Node/ValueTypes/VectorContextCompatibility.cs" Link="Production/VectorContextCompatibility.cs" />
     <Compile Include="../../Node/ValueTypes/VectorValue.cs" Link="Production/VectorValue.cs" />
     <Compile Include="../../Node/ValueTypes/VectorValueConversion.cs" Link="Production/VectorValueConversion.cs" />
     <Compile Include="../../Node/ValueTypes/VectorValuePortAdapter.cs" Link="Production/VectorValuePortAdapter.cs" />
