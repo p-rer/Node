@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Text;
 using System.Windows;
 using Newtonsoft.Json.Linq;
 
@@ -53,8 +54,10 @@ internal static class PluginUpdateChecker
 
             var result = await CheckForUpdateAsync(GetCurrentVersion(), CancellationToken.None)
                 .ConfigureAwait(false);
+            if (result == null)
+                return;
 
-            if (result is not { HasUpdate: true })
+            if (!result.HasUpdate)
                 return;
 
             await app.Dispatcher.BeginInvoke(() => ShowNotification(result, pluginDirectory));
@@ -182,6 +185,19 @@ internal static class PluginUpdateChecker
 
             await ZipFile.ExtractToDirectoryAsync(zipPath, stagingDir, true, cancellationToken);
         }
+        catch
+        {
+            try
+            {
+                if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true);
+            }
+            catch
+            {
+                // ステージング削除失敗は無視する。
+            }
+
+            throw;
+        }
         finally
         {
             try
@@ -200,19 +216,15 @@ internal static class PluginUpdateChecker
     internal static void ScheduleApplyOnNextExit(UpdateCheckResult update, string stagingDir)
     {
         var pluginDirectory = GetPluginDirectory();
+        var destinationDirectory = Directory.GetParent(pluginDirectory)?.FullName
+                                   ?? throw new InvalidOperationException("プラグインの親ディレクトリを特定できませんでした。");
 
-        var state = PluginUpdateState.Load(pluginDirectory);
-        state.PendingApplyVersion = update.LatestVersion.ToString();
-        state.PendingStagingDirectory = stagingDir;
-        state.Save(pluginDirectory);
-
-        var currentProcess = Process.GetCurrentProcess();
-
+        var currentProcessId = Environment.ProcessId;
         var scriptPath = Path.Combine(Path.GetTempPath(), $"node-update-apply-{Guid.NewGuid():N}.ps1");
         var stateFilePath = Path.Combine(pluginDirectory, PluginUpdateState.FileName);
         var script = BuildApplyScript(
-            currentProcess.Id, stagingDir, pluginDirectory, stateFilePath, scriptPath);
-        File.WriteAllText(scriptPath, script);
+            currentProcessId, stagingDir, destinationDirectory, stateFilePath, scriptPath);
+        File.WriteAllText(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
         var psi = new ProcessStartInfo
         {
@@ -223,24 +235,56 @@ internal static class PluginUpdateChecker
             WindowStyle = ProcessWindowStyle.Hidden
         };
 
-        Process.Start(psi);
+        try
+        {
+            using var proc = Process.Start(psi)
+                             ?? throw new InvalidOperationException("更新適用プロセスの起動に失敗しました。");
+        }
+        catch
+        {
+            try
+            {
+                if (File.Exists(scriptPath)) File.Delete(scriptPath);
+            }
+            catch
+            {
+                // ignore
+            }
+
+            throw;
+        }
+
+        var state = PluginUpdateState.Load(pluginDirectory);
+        state.PendingApplyVersion = update.LatestVersion.ToString();
+        state.PendingStagingDirectory = stagingDir;
+        state.Save(pluginDirectory);
+    }
+
+    private static string EscapePowerShellSingleQuoted(string value)
+    {
+        return value.Replace("'", "''", StringComparison.Ordinal);
     }
 
     private static string BuildApplyScript(
         int waitForProcessId,
         string stagingDir,
-        string pluginDirectory,
+        string destinationDirectory,
         string stateFilePath,
         string selfPath)
     {
+        var escapedDestination = EscapePowerShellSingleQuoted(destinationDirectory);
+        var escapedStaging = EscapePowerShellSingleQuoted(stagingDir);
+        var escapedState = EscapePowerShellSingleQuoted(stateFilePath);
+        var escapedSelf = EscapePowerShellSingleQuoted(selfPath);
+
         return $"""
                 $ErrorActionPreference = 'SilentlyContinue'
                 Wait-Process -Id {waitForProcessId} -ErrorAction SilentlyContinue
                 Start-Sleep -Seconds 2
-                Copy-Item -Path "{stagingDir}\*" -Destination "{Directory.GetParent(pluginDirectory)?.FullName}" -Recurse -Force
-                Remove-Item -Path "{stagingDir}" -Recurse -Force -ErrorAction SilentlyContinue
-                Remove-Item -Path "{stateFilePath}" -Force -ErrorAction SilentlyContinue
-                Remove-Item -Path "{selfPath}" -Force -ErrorAction SilentlyContinue
+                Get-ChildItem -LiteralPath '{escapedStaging}' -Force | Copy-Item -Destination '{escapedDestination}' -Recurse -Force
+                Remove-Item -LiteralPath '{escapedStaging}' -Recurse -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath '{escapedState}' -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath '{escapedSelf}' -Force -ErrorAction SilentlyContinue
                 """;
     }
 
