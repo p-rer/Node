@@ -64,13 +64,16 @@ public static class PortValueAdapterRegistry
     public static object? ConvertConnectedValue(
         object? value, Type sourceType, PortContext? sourceContext, Type targetType, PortContext? targetContext)
     {
-        return Resolve(sourceType, targetType)?.ConvertConnectedValue(
-            value, sourceType, sourceContext, targetType, targetContext) ?? value;
+        var adapter = Resolve(sourceType, targetType);
+        return adapter is null
+            ? value
+            : adapter.ConvertConnectedValue(value, sourceType, sourceContext, targetType, targetContext);
     }
 
     public static object? ConvertLocalValue(object? value, Type targetType, PortContext? targetContext)
     {
         if (value is null) return null;
-        return Resolve(value.GetType(), targetType)?.ConvertLocalValue(value, targetType, targetContext) ?? value;
+        var adapter = Resolve(value.GetType(), targetType);
+        return adapter is null ? value : adapter.ConvertLocalValue(value, targetType, targetContext);
     }
 }
