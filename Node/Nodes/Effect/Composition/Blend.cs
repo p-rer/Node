@@ -169,7 +169,9 @@ public class BlendNode : NodeLogic
         }
 
         _blendEffect ??= new Blend(EvaluationContext.Devices.DeviceContext);
-        _blendEffect.Mode = (Vortice.Direct2D1.BlendMode)(Mode - 1);
+        var modeIndex = Math.Clamp(Mode - 1, (int)Vortice.Direct2D1.BlendMode.Multiply,
+            (int)Vortice.Direct2D1.BlendMode.Division);
+        _blendEffect.Mode = (Vortice.Direct2D1.BlendMode)modeIndex;
         _blendEffect.SetInput(0, InputImage1.Image, false);
         _blendEffect.SetInput(1, InputImage2.Image, true);
         _effectOutput?.Dispose();
