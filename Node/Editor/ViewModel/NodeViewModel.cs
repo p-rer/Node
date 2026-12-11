@@ -500,7 +500,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 _graphViewModel.EditorInfo,
                 graph,
                 node.Id,
-                port.VectorContext
+                port.Context
             );
         }
     }
