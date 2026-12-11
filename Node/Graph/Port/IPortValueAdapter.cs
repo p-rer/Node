@@ -74,14 +74,16 @@ public static class PortValueAdapterRegistry
             ValueAdapters.TryGetValue(targetType, out targetValueAdapter);
         }
 
-        if (sourceValueAdapter is not null && targetValueAdapter is not null &&
-            sourceValueAdapter.GetType() != targetValueAdapter.GetType())
+        var sourceAdapterType = sourceValueAdapter?.GetType() ?? GetAdapterType(sourceType);
+        var targetAdapterType = targetValueAdapter?.GetType() ?? GetAdapterType(targetType);
+        if (sourceAdapterType is not null && targetAdapterType is not null &&
+            sourceAdapterType != targetAdapterType)
             throw new InvalidOperationException("Port types require different value adapters.");
 
         if (sourceValueAdapter is not null) return sourceValueAdapter;
         if (targetValueAdapter is not null) return targetValueAdapter;
 
-        var adapterType = GetAdapterType(sourceType) ?? GetAdapterType(targetType);
+        var adapterType = sourceAdapterType ?? targetAdapterType;
         if (adapterType is null) return null;
 
         lock (Adapters)
