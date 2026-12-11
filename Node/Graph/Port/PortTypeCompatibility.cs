@@ -70,7 +70,7 @@ public static class PortTypeCompatibility
     /// <param name="outputType">接続元の出力ポートの値の型</param>
     /// <param name="inputType">接続先の入力ポートの値の型</param>
     /// <param name="outputContext">接続元のポート固有のコンテキスト</param>
-    /// <param name="inputContext">接続先のベクトルの意味コンテキスト</param>
+    /// <param name="inputContext">接続先のポート固有コンテキスト</param>
     public static PortCompatibility Evaluate(Type outputType, Type inputType)
     {
         return Evaluate(outputType, inputType, null, null);
