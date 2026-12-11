@@ -17,7 +17,6 @@ using Node.Localize;
 using Node.Nodes.Func;
 using Node.Nodes.Generator.Outline;
 using Node.Utility;
-using Node.ValueTypes;
 using YukkuriMovieMaker.Commons;
 using VisualStateChangedEventArgs = Node.Graph.Events.VisualStateChangedEventArgs;
 
