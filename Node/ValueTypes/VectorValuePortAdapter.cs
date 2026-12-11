@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Newtonsoft.Json;
 using Node.Graph.Port;
 
@@ -11,6 +12,7 @@ public sealed class VectorValuePortAdapter : IPortValueAdapter
 {
     private const string Provider = "vector";
     private static readonly VectorValuePortAdapter Shared = new();
+    private static readonly ConditionalWeakTable<PortContext, VectorContext> ContextCache = new();
 
     static VectorValuePortAdapter()
     {
@@ -64,7 +66,8 @@ public sealed class VectorValuePortAdapter : IPortValueAdapter
         if (context is null) return null;
         if (!string.Equals(context.Provider, Provider, StringComparison.Ordinal))
             throw new InvalidOperationException($"Unsupported port context provider: {context.Provider}.");
-        return JsonConvert.DeserializeObject<VectorContext>(context.Payload)
-            ?? throw new InvalidOperationException("The vector port context payload is invalid.");
+        return ContextCache.GetValue(context, static value =>
+            JsonConvert.DeserializeObject<VectorContext>(value.Payload)
+            ?? throw new InvalidOperationException("The vector port context payload is invalid."));
     }
 }
