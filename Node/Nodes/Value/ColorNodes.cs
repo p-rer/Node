@@ -209,7 +209,7 @@ internal static class ColorConversionUtility
         return HsvToRgb(h, s, v);
     }
 
-public static (double H, double S, double L) RgbToHsl(double r, double g, double b)
+    public static (double H, double S, double L) RgbToHsl(double r, double g, double b)
     {
         var max = Math.Max(r, Math.Max(g, b)); var min = Math.Min(r, Math.Min(g, b)); var delta = max - min; var l = (max + min) / 2;
         if (delta < 1e-9) return (0, 0, l);
@@ -218,209 +218,82 @@ public static (double H, double S, double L) RgbToHsl(double r, double g, double
         return (h, s, l);
     }
 
-public static (double R, double G, double B) HslToRgb(double h, double s, double l)
+    public static (double R, double G, double B) HslToRgb(double h, double s, double l)
     {
         h = (h % 360 + 360) % 360; var c = (1 - Math.Abs(2 * l - 1)) * s; var x = c * (1 - Math.Abs(h / 60 % 2 - 1)); var m = l - c / 2;
         var (r, g, b) = h switch { < 60 => (c, x, 0.0), < 120 => (x, c, 0.0), < 180 => (0.0, c, x), < 240 => (0.0, x, c), < 300 => (x, 0.0, c), _ => (c, 0.0, x) };
         return (r + m, g + m, b + m);
     }
 
-public static (double X, double Y, double Z) RgbToXyz(double r, double g, double b)
+    public static (double X, double Y, double Z) RgbToXyz(double r, double g, double b)
     {
         var rl = SrgbToLinear(r); var gl = SrgbToLinear(g); var bl = SrgbToLinear(b);
         return (0.4124564 * rl + 0.3575761 * gl + 0.1804375 * bl, 0.2126729 * rl + 0.7151522 * gl + 0.0721750 * bl, 0.0193339 * rl + 0.1191920 * gl + 0.9503041 * bl);
     }
 
-public static (double R, double G, double B) XyzToRgb(double x, double y, double z)
+    public static (double R, double G, double B) XyzToRgb(double x, double y, double z)
     {
         var rl = 3.2404542 * x - 1.5371385 * y - 0.4985314 * z; var gl = -0.9692660 * x + 1.8760108 * y + 0.0415560 * z; var bl = 0.0556434 * x - 0.2040259 * y + 1.0572252 * z;
         return (LinearToSrgb(Clamp01(rl)), LinearToSrgb(Clamp01(gl)), LinearToSrgb(Clamp01(bl)));
     }
 
-public static (double L, double C, double H) RgbToLch(double r, double g, double b)
+    public static (double L, double C, double H) RgbToLch(double r, double g, double b)
     {
         var (l, a, bb) = RgbToLab(r, g, b); var c = Math.Sqrt(a * a + bb * bb); var h = Math.Atan2(bb, a) * 180 / Math.PI; if (h < 0) h += 360; return (l, c, h);
     }
 
-public static (double R, double G, double B) LchToRgb(double l, double c, double h)
+    public static (double R, double G, double B) LchToRgb(double l, double c, double h)
     {
         var hr = h * Math.PI / 180; return LabToRgb(l, c * Math.Cos(hr), c * Math.Sin(hr));
     }
 
-public static (double R, double G, double B) LchToRgb(double l, double c, double h)
-    {
-        var hr = h * Math.PI / 180; return LabToRgb(l, c * Math.Cos(hr), c * Math.Sin(hr));
-    }
     private static (double X, double Y, double Z) P3ToXyz(double r, double g, double b)
     {
         var rl = SrgbToLinear(r); var gl = SrgbToLinear(g); var bl = SrgbToLinear(b);
         return (0.4865709486482162 * rl + 0.2656676931690931 * gl + 0.1982172852343625 * bl, 0.2289745640697488 * rl + 0.6917385218365064 * gl + 0.0792869140937450 * bl, 0.0000000000000000 * rl + 0.0451133818589026 * gl + 1.0439443689009760 * bl);
     }
 
-public static (double R, double G, double B) RgbToDisplayP3(double r, double g, double b)
+    public static (double R, double G, double B) RgbToDisplayP3(double r, double g, double b)
     {
         var (x, y, z) = RgbToXyz(r, g, b); var rl = 2.493496911941425 * x - 0.931383617919124 * y - 0.402710784450717 * z; var gl = -0.829488969561575 * x + 1.762664060318346 * y + 0.023624685841944 * z; var bl = 0.035845830243784 * x - 0.076172389268041 * y + 0.956884524007687 * z;
         return (LinearToSrgb(rl), LinearToSrgb(gl), LinearToSrgb(bl));
     }
 
-public static (double R, double G, double B) DisplayP3ToRgb(double r, double g, double b)
+    public static (double R, double G, double B) DisplayP3ToRgb(double r, double g, double b)
     {
         var (x, y, z) = P3ToXyz(r, g, b); return XyzToRgb(x, y, z);
     }
 
-public static (double R, double G, double B) DisplayP3ToRgb(double r, double g, double b)
-    {
-        var (x, y, z) = P3ToXyz(r, g, b); return XyzToRgb(x, y, z);
-    }
     private static double Rec2020ToLinear(double c)
     {
         const double alpha = 1.09929682680944, beta = 0.018053968510807; return c < beta * 4.5 ? c / 4.5 : Math.Pow((c + alpha - 1) / alpha, 1 / 0.45);
     }
 
-public static (double R, double G, double B) DisplayP3ToRgb(double r, double g, double b)
-    {
-        var (x, y, z) = P3ToXyz(r, g, b); return XyzToRgb(x, y, z);
-    }
-    private static double Rec2020ToLinear(double c)
-    {
-        const double alpha = 1.09929682680944, beta = 0.018053968510807; return c < beta * 4.5 ? c / 4.5 : Math.Pow((c + alpha - 1) / alpha, 1 / 0.45);
-    }
     private static double LinearToRec2020(double c)
     {
         const double alpha = 1.09929682680944, beta = 0.018053968510807; return c < beta ? 4.5 * c : alpha * Math.Pow(c, 0.45) - (alpha - 1);
     }
 
-public static (double R, double G, double B) DisplayP3ToRgb(double r, double g, double b)
-    {
-        var (x, y, z) = P3ToXyz(r, g, b); return XyzToRgb(x, y, z);
-    }
-    private static double Rec2020ToLinear(double c)
-    {
-        const double alpha = 1.09929682680944, beta = 0.018053968510807; return c < beta * 4.5 ? c / 4.5 : Math.Pow((c + alpha - 1) / alpha, 1 / 0.45);
-    }
-    private static double LinearToRec2020(double c)
-    {
-        const double alpha = 1.09929682680944, beta = 0.018053968510807; return c < beta ? 4.5 * c : alpha * Math.Pow(c, 0.45) - (alpha - 1);
-    }
     private static (double X, double Y, double Z) Rec2020ToXyz(double r, double g, double b)
     {
         var rl = Rec2020ToLinear(r); var gl = Rec2020ToLinear(g); var bl = Rec2020ToLinear(b);
         return (0.6369580483012914 * rl + 0.1446169035862083 * gl + 0.1688809751641721 * bl, 0.2627002120112671 * rl + 0.6779980715188708 * gl + 0.0593017164698619 * bl, 0.0000000000000000 * rl + 0.0280726930490874 * gl + 1.0609850577107910 * bl);
     }
 
-public static (double R, double G, double B) RgbToRec2020(double r, double g, double b)
+    public static (double R, double G, double B) RgbToRec2020(double r, double g, double b)
     {
         var (x, y, z) = RgbToXyz(r, g, b); var rl = 1.716651187971268 * x - 0.355670783776392 * y - 0.253366281373660 * z; var gl = -0.666684351832489 * x + 1.616481236634939 * y + 0.015768545813911 * z; var bl = 0.017639857445311 * x - 0.042770613257809 * y + 0.942103121235474 * z;
         return (LinearToRec2020(rl), LinearToRec2020(gl), LinearToRec2020(bl));
     }
 
-public static (double R, double G, double B) Rec2020ToRgb(double r, double g, double b)
+    public static (double R, double G, double B) Rec2020ToRgb(double r, double g, double b)
     {
         var (x, y, z) = Rec2020ToXyz(r, g, b); return XyzToRgb(x, y, z);
     }
 
-public static (double R, double G, double B) LinearRgbToRgb(double r, double g, double b) => (LinearToSrgb(r), LinearToSrgb(g), LinearToSrgb(b));
+    public static (double R, double G, double B) LinearRgbToRgb(double r, double g, double b) => (LinearToSrgb(r), LinearToSrgb(g), LinearToSrgb(b));
+
     public static (double R, double G, double B) RgbToLinearRgb(double r, double g, double b) => (SrgbToLinear(r), SrgbToLinear(g), SrgbToLinear(b));
-
-}
-
-[Node(typeof(ColorCategory), nameof(TextNode.RGBToColorNode), nameof(TextNode.RGBToColorNodeDescription),
-    typeof(TextNode))]
-public class RGBToColorNode : NodeLogic
-{
-    [InputPort(nameof(TextNode.Red), nameof(TextNode.RedDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 255, Digits = 0)]
-    [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float R
-    {
-        get => GetInput<float>();
-        set => SetInput(value);
-    }
-
-    [InputPort(nameof(TextNode.Green), nameof(TextNode.GreenDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 255, Digits = 0)]
-    [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float G
-    {
-        get => GetInput<float>();
-        set => SetInput(value);
-    }
-
-    [InputPort(nameof(TextNode.Blue), nameof(TextNode.BlueDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 255, Digits = 0)]
-    [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float B
-    {
-        get => GetInput<float>();
-        set => SetInput(value);
-    }
-
-    [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
-    [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result
-    {
-        get => GetOutput<Color>();
-        set => SetOutput(value);
-    }
-
-    protected override Task Calculate()
-    {
-        Result = Color.FromRgb(ColorConversionUtility.ToByte(R / 255.0), ColorConversionUtility.ToByte(G / 255.0),
-            ColorConversionUtility.ToByte(B / 255.0));
-        return Task.CompletedTask;
-    }
-}
-
-public static (double R, double G, double B) RgbToLinearRgb(double r, double g, double b) => (SrgbToLinear(r), SrgbToLinear(g), SrgbToLinear(b));
-
-}
-
-[Node(typeof(ColorCategory), nameof(TextNode.RGBToColorNode), nameof(TextNode.RGBToColorNodeDescription),
-    typeof(TextNode))]
-public class RGBToColorNode : NodeLogic
-{
-    [InputPort(nameof(TextNode.Red), nameof(TextNode.RedDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 255, Digits = 0)]
-    [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float R
-    {
-        get => GetInput<float>();
-        set => SetInput(value);
-    }
-
-    [InputPort(nameof(TextNode.Green), nameof(TextNode.GreenDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 255, Digits = 0)]
-    [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float G
-    {
-        get => GetInput<float>();
-        set => SetInput(value);
-    }
-
-    [InputPort(nameof(TextNode.Blue), nameof(TextNode.BlueDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 255, Digits = 0)]
-    [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float B
-    {
-        get => GetInput<float>();
-        set => SetInput(value);
-    }
-
-    [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
-    [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result
-    {
-        get => GetOutput<Color>();
-        set => SetOutput(value);
-    }
-
-    protected override Task Calculate()
-    {
-        Result = Color.FromRgb(ColorConversionUtility.ToByte(R / 255.0), ColorConversionUtility.ToByte(G / 255.0),
-            ColorConversionUtility.ToByte(B / 255.0));
-        return Task.CompletedTask;
-    }
-}
 }
 
 [Node(typeof(ColorCategory), nameof(TextNode.RGBToColorNode), nameof(TextNode.RGBToColorNodeDescription),
