@@ -71,6 +71,9 @@ public static class VectorValueConversion
         if (value is null) return null;
         if (!IsVectorType(sourceType) && !IsVectorType(targetType))
             return value;
+        if (IsVectorType(sourceType) && value.GetType() != sourceType)
+            throw new InvalidOperationException(
+                $"The output value is not an instance of its declared vector type ({sourceType}).");
 
         var compatibility = Evaluate(sourceType, targetType, sourceContext, targetContext);
         if (compatibility == PortCompatibility.Incompatible)
