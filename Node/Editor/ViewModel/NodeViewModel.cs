@@ -266,10 +266,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         {
             var builder = new StringBuilder();
             foreach (var (name, port) in node.Inputs)
-                builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(';');
+                builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(':')
+                    .Append(port.Context?.Provider).Append(':').Append(port.Context?.Payload).Append(';');
             builder.Append('|');
             foreach (var (name, port) in node.Outputs)
-                builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(';');
+                builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(':')
+                    .Append(port.Context?.Provider).Append(':').Append(port.Context?.Payload).Append(';');
             builder.Append('|');
 
             var subGraphNode = node as ISubGraphPortNode;
@@ -298,7 +300,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     .Append(RuntimeHelpers.GetHashCode(definition.ValueType)).Append(':')
                     .Append(definition.GetDisplayLabel()).Append(':')
                     .Append(definition.IsCustom).Append(':')
-                    .Append(definition.Settings).Append(';');
+                    .Append(definition.Settings).Append(':')
+                    .Append(definition.Context?.Provider).Append(':')
+                    .Append(definition.Context?.Payload).Append(';');
         builder.Append(']');
     }
 
