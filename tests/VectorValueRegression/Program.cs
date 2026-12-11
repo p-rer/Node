@@ -252,6 +252,9 @@ Check("generic port infrastructure delegates vector behavior through the adapter
         new Vector2(7f, 9f), typeof(Vector2), portContext, typeof(VectorValue), portContext)!;
     Equal(true, converted.Context.HasSameMeaning(context));
     SequenceEqual(new[] { 7d, 9d }, converted.Components);
+    Throws<InvalidOperationException>(() => VectorValueConversion.ConvertConnectedValue(
+        new VectorValue([7d, 9d], context: context), typeof(Vector2), context,
+        typeof(VectorValue), context));
 
     var adapter = new VectorValuePortAdapter();
     adapter.ValidatePort(typeof(Vector2), portContext);
