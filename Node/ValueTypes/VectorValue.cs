@@ -161,11 +161,15 @@ public sealed class VectorValue
     {
         var existing = existingNames.ToHashSet(StringComparer.Ordinal);
         string[] standard = ["X", "Y", "Z", "W"];
-        for (var i = 0; i < standard.Length; i++)
-            if (!existing.Contains(standard[i]))
-                return standard[i];
+        var componentIndex = existing.Count;
+        var candidate = componentIndex < standard.Length
+            ? standard[componentIndex]
+            : $"C{componentIndex + 1}";
 
-        var suffix = 1;
+        if (!existing.Contains(candidate))
+            return candidate;
+
+        var suffix = componentIndex + 1;
         while (existing.Contains($"C{suffix}"))
             suffix++;
         return $"C{suffix}";
