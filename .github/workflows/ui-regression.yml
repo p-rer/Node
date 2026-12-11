@@ -16,4 +16,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet run --project tests/Node.UiRegression/Node.UiRegression.csproj -c Release
+      - name: Run WPF UI regression
+        run: dotnet run --project tests/Node.UiRegression/Node.UiRegression.csproj -c Release
+      - name: Run vector value regression
+        run: dotnet run --project tests/VectorValueRegression/VectorValueRegression.csproj -c Release
