@@ -247,6 +247,12 @@ Check("generic port infrastructure delegates vector behavior through the adapter
     Equal(true, converted.Context.HasSameMeaning(context));
     SequenceEqual(new[] { 7d, 9d }, converted.Components);
 
+    var offsetContext = VectorValuePortAdapter.Encode(VectorContext.Offset("world", "px", 2));
+    Equal(PortCompatibility.Incompatible, PortTypeCompatibility.Evaluate(
+        typeof(Vector2), typeof(Vector2), portContext, offsetContext));
+    Throws<InvalidOperationException>(() => PortValueAdapterRegistry.ConvertConnectedValue(
+        new Vector2(1f, 2f), typeof(Vector2), portContext, typeof(Vector2), offsetContext));
+
     Equal("unchanged", (string)PortValueAdapterRegistry.ConvertLocalValue(
         "unchanged", typeof(string), null)!);
 });
