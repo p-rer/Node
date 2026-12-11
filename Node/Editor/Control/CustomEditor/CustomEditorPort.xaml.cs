@@ -32,7 +32,14 @@ public partial class CustomEditorPort
         ControlReplacementEngine.EnsureInitialized();
 
         DataContextChanged += OnDataContextChanged;
+        Loaded += OnLoaded;
         Unloaded += OnUnloaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (_hostedControl == null && DataContext is PortViewModel port)
+            Attach(port);
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -138,6 +145,21 @@ public partial class CustomEditorPort
             }
             catch (Exception ex)
             {
+                editorControl.BeginEdit -= OnControlBeginEdit;
+                editorControl.EndEdit -= OnControlEndEdit;
+                try
+                {
+                    editorAttribute.ClearBindings(control);
+                }
+                catch
+                {
+                    // ignore
+                }
+
+                fallbackHost?.Detach();
+                _shadowInstance = null;
+                _shadowRealOwner = null;
+                _shadowEditedProperty = null;
                 ShowError(port, ex);
                 return;
             }
