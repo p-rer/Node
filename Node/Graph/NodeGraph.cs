@@ -380,7 +380,7 @@ public sealed class NodeGraph
 
     /// <summary>
     ///     指定した出力ポートから入力ポートへの接続が拒否されるかどうかを判定し、拒否される場合はその理由を返す。
-    ///     ベクトル型の場合は、.NET の型に加えて意味コンテキストと次元数も照合する。
+    ///     ポート型に応じた互換性規則を適用する。
     ///     Connect が接続を拒否する条件はこのメソッドが唯一の基準であり、エディタ上での事前表示も同じ判定を共有する。
     /// </summary>
     /// <param name="from">接続元の出力ポートを持つノードのID</param>
@@ -413,7 +413,7 @@ public sealed class NodeGraph
     private static bool ArePortTypesCompatible(OutputPort output, InputPort input)
     {
         return PortTypeCompatibility.Evaluate(
-            output.ValueType, input.ValueType, output.VectorContext, input.VectorContext) !=
+            output.ValueType, input.ValueType, output.Context, input.Context) !=
             PortCompatibility.Incompatible;
     }
 
