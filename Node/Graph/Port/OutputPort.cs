@@ -1,3 +1,5 @@
+using Node.ValueTypes;
+
 namespace Node.Graph.Port;
 
 public class OutputPort : Port
@@ -6,7 +8,8 @@ public class OutputPort : Port
     private object? _cachedValue;
     private bool _isCached;
 
-    public OutputPort(NodeLogic owner, Type valueType) : base(owner, valueType)
+    public OutputPort(NodeLogic owner, Type valueType, VectorContext? vectorContext = null)
+        : base(owner, valueType, vectorContext)
     {
     }
 

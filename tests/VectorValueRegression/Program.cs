@@ -1,0 +1,163 @@
+using System.Numerics;
+using Newtonsoft.Json;
+using Node.Graph.Port;
+using Node.ValueTypes;
+
+var passed = 0;
+
+void Check(string name, Action test)
+{
+    test();
+    Console.WriteLine($"PASS {name}");
+    passed++;
+}
+
+void Equal<T>(T expected, T actual)
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+        throw new Exception($"Expected {expected}; actual {actual}");
+}
+
+void SequenceEqual<T>(IEnumerable<T> expected, IEnumerable<T> actual)
+{
+    if (!expected.SequenceEqual(actual))
+        throw new Exception($"Expected [{string.Join(", ", expected)}]; actual [{string.Join(", ", actual)}]");
+}
+
+void Throws<TException>(Action action) where TException : Exception
+{
+    try
+    {
+        action();
+    }
+    catch (TException)
+    {
+        return;
+    }
+
+    throw new Exception($"Expected {typeof(TException).Name}.");
+}
+
+Check("component arrays are copied on construction and access", () =>
+{
+    var source = new[] { 1d, 2d };
+    var vector = new VectorValue(source);
+    source[0] = 99;
+    var returned = vector.Components;
+    returned[1] = 99;
+    SequenceEqual(new[] { 1d, 2d }, vector.Components);
+});
+
+Check("component names are stable and unique", () =>
+{
+    var vector = new VectorValue([1d, 2d, 3d, 4d, 5d]);
+    SequenceEqual(new[] { "X", "Y", "Z", "W", "C5" }, vector.ComponentNames);
+    Throws<ArgumentException>(() => new VectorValue([1d, 2d], ["X", "X"]));
+});
+
+Check("component edits return new vectors without mutating the original", () =>
+{
+    var original = new VectorValue([1d, 2d], ["east", "north"]);
+    var changed = original.WithComponent(0, 3d).WithComponentName(1, "up");
+    var expanded = changed.AddComponent(4d, "depth");
+    var reduced = expanded.RemoveComponent(0);
+    SequenceEqual(new[] { 1d, 2d }, original.Components);
+    SequenceEqual(new[] { 3d, 2d }, changed.Components);
+    SequenceEqual(new[] { 2d, 4d }, reduced.Components);
+    SequenceEqual(new[] { "north", "depth" }, reduced.ComponentNames);
+});
+
+Check("local vector values inherit the destination port context", () =>
+{
+    var position = VectorContext.Position("local", "px", 2);
+    var fromLegacy = (VectorValue)VectorValueConversion.ConvertLocalValue(
+        new Vector2(3f, 4f), typeof(VectorValue), position)!;
+    Equal(true, fromLegacy.Context.HasSameMeaning(position));
+    SequenceEqual(new[] { 3d, 4d }, fromLegacy.Components);
+
+    var restored = (VectorValue)VectorValueConversion.ConvertLocalValue(
+        new VectorValue([5d, 6d], context: VectorContext.Position("local", "px", 2).WithComponentCount(null)),
+        typeof(VectorValue), position)!;
+    SequenceEqual(new[] { 5d, 6d }, restored.Components);
+});
+
+Check("dimension-constrained contexts prevent component-count changes", () =>
+{
+    var vector = new VectorValue([1d, 2d], context: VectorContext.Generic.WithComponentCount(2));
+    Throws<InvalidOperationException>(() => vector.AddComponent(3d));
+    Throws<InvalidOperationException>(() => vector.RemoveComponent(0));
+    Throws<ArgumentException>(() => new VectorValue([1d, 2d, 3d], context: VectorContext.Generic.WithComponentCount(2)));
+});
+
+Check("legacy Vector2 widens to a generic VectorValue without changing components", () =>
+{
+    Equal(PortCompatibility.Compatible,
+        PortTypeCompatibility.Evaluate(typeof(Vector2), typeof(VectorValue)));
+    var converted = (VectorValue)VectorValueConversion.ConvertConnectedValue(
+        new Vector2(1.25f, -2.5f), typeof(Vector2), null, typeof(VectorValue), null)!;
+    SequenceEqual(new[] { (double)1.25f, (double)-2.5f }, converted.Components);
+    SequenceEqual(new[] { "X", "Y" }, converted.ComponentNames);
+});
+
+Check("legacy Vector3 widens to a three-component VectorValue", () =>
+{
+    var converted = (VectorValue)VectorValueConversion.ConvertConnectedValue(
+        new Vector3(1f, 2f, 3f), typeof(Vector3), null, typeof(VectorValue), null)!;
+    SequenceEqual(new[] { 1d, 2d, 3d }, converted.Components);
+});
+
+Check("VectorValue narrows to Vector2 only when the dimension is declared", () =>
+{
+    var context = VectorContext.Generic.WithComponentCount(2);
+    Equal(PortCompatibility.ValueMayChange,
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(Vector2), context));
+    var converted = (Vector2)VectorValueConversion.ConvertConnectedValue(
+        new VectorValue([1.5d, 2.5d], context: context),
+        typeof(VectorValue), context, typeof(Vector2), null)!;
+    Equal(new Vector2(1.5f, 2.5f), converted);
+    Equal(PortCompatibility.Incompatible,
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(Vector2)));
+});
+
+Check("semantic contexts prevent position and offset connections", () =>
+{
+    var position = VectorContext.Position("local", "px", 2);
+    var offset = VectorContext.Offset("local", "px", 2);
+    Equal(PortCompatibility.Incompatible,
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), position, offset));
+    Throws<InvalidOperationException>(() => VectorValueConversion.ConvertConnectedValue(
+        new VectorValue([1d, 2d], context: position),
+        typeof(VectorValue), position, typeof(VectorValue), offset));
+});
+
+Check("component-count mismatches are rejected before runtime conversion", () =>
+{
+    var two = VectorContext.Generic.WithComponentCount(2);
+    var three = VectorContext.Generic.WithComponentCount(3);
+    Equal(PortCompatibility.Incompatible,
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), two, three));
+});
+
+Check("vector serialization preserves values, component names, and semantic context", () =>
+{
+    var context = VectorContext.ColorSpace("sRGB", 4, encoding: "gamma-encoded", whitePoint: "D65");
+    var vector = new VectorValue([0.1d, 0.2d, 0.3d, 1d], ["R", "G", "B", "A"], context);
+    var json = JsonConvert.SerializeObject(vector);
+    var restored = JsonConvert.DeserializeObject<VectorValue>(json)!;
+    SequenceEqual(vector.Components, restored.Components);
+    SequenceEqual(vector.ComponentNames, restored.ComponentNames);
+    Equal(true, vector.Context.HasSameMeaning(restored.Context));
+    Equal(vector.Context.ComponentCount, restored.Context.ComponentCount);
+});
+
+Check("non-vector compatibility and value forwarding remain unchanged", () =>
+{
+    Equal(PortCompatibility.Compatible,
+        PortTypeCompatibility.Evaluate(typeof(string), typeof(string)));
+    Equal("unchanged", (string)VectorValueConversion.ConvertConnectedValue(
+        "unchanged", typeof(string), null, typeof(string), null)!);
+    Equal(PortCompatibility.Incompatible,
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(string)));
+});
+
+Console.WriteLine($"{passed} vector regression checks passed.");

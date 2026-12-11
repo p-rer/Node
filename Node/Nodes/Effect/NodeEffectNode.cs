@@ -29,7 +29,7 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
     internal static readonly Type[] SupportedPortTypes =
     [
         typeof(ImageWrapper), typeof(float), typeof(int), typeof(bool), typeof(Color), typeof(string),
-        typeof(MaskWrapper), typeof(OutlineWrapper), typeof(BrushWrapper)
+        typeof(MaskWrapper), typeof(OutlineWrapper), typeof(BrushWrapper), typeof(VectorValue)
     ];
 
     private NodeGraph? _graph;
@@ -112,9 +112,9 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
         foreach (var definition in inputs)
         {
             if (!previousInputs.TryGetValue(definition.Name, out var input) ||
-                input.ValueType != definition.ValueType)
+                input.ValueType != definition.ValueType || input.VectorContext != definition.VectorContext)
             {
-                input = new InputPort(this, definition.ValueType);
+                input = new InputPort(this, definition.ValueType, definition.VectorContext);
                 var value = ConvertPortValue(definition.ValueType, definition.DefaultValue);
                 if (value != null) input.SetValue(value);
             }
@@ -127,8 +127,8 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
         foreach (var definition in outputs)
         {
             if (!previousOutputs.TryGetValue(definition.Name, out var output) ||
-                output.ValueType != definition.ValueType)
-                output = new OutputPort(this, definition.ValueType);
+                output.ValueType != definition.ValueType || output.VectorContext != definition.VectorContext)
+                output = new OutputPort(this, definition.ValueType, definition.VectorContext);
 
             Outputs[definition.Name] = output;
         }
@@ -196,6 +196,7 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
         if (type == typeof(MaskWrapper) || type == typeof(OutlineWrapper)) return nameof(Colors.MediumPurple);
         if (type == typeof(BrushWrapper)) return nameof(Colors.LawnGreen);
         if (type == typeof(Color)) return nameof(Colors.Gold);
+        if (VectorValueConversion.IsVectorType(type)) return nameof(Colors.MediumSlateBlue);
         if (type == typeof(bool)) return nameof(Colors.Green);
         return nameof(Colors.DarkOrange);
     }

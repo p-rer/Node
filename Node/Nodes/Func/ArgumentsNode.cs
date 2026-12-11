@@ -29,7 +29,7 @@ public class ArgumentsNode : NodeLogic, IPortDefinitionNode
 
         foreach (var portDef in argumentPorts)
         {
-            var port = new OutputPort(this, portDef.ValueType);
+            var port = new OutputPort(this, portDef.ValueType, portDef.VectorContext);
             Outputs.Add(portDef.Name, port);
 
             if (portDef.DefaultValue == null) continue;

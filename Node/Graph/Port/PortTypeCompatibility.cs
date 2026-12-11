@@ -1,3 +1,5 @@
+using Node.ValueTypes;
+
 namespace Node.Graph.Port;
 
 /// <summary>
@@ -27,7 +29,7 @@ public enum PortCompatibility
 }
 
 /// <summary>
-///     出力ポートと入力ポートの型の互換性を判定する。
+///     出力ポートと入力ポートの型・意味コンテキストの互換性を判定する。
 ///     接続を許可するかどうか（NodeGraph.Connect）と、接続済みの組が抱える問題の表示の双方が、
 ///     この判定を唯一の基準として共有する。
 /// </summary>
@@ -68,7 +70,18 @@ public static class PortTypeCompatibility
     /// </summary>
     /// <param name="outputType">接続元の出力ポートの値の型</param>
     /// <param name="inputType">接続先の入力ポートの値の型</param>
-    public static PortCompatibility Evaluate(Type outputType, Type inputType)
+    /// <param name="outputContext">接続元のベクトルの意味コンテキスト</param>
+    /// <param name="inputContext">接続先のベクトルの意味コンテキスト</param>
+    public static PortCompatibility Evaluate(
+        Type outputType,
+        Type inputType,
+        VectorContext? outputContext = null,
+        VectorContext? inputContext = null)
+    {
+        if (VectorValueConversion.IsVectorType(outputType) || VectorValueConversion.IsVectorType(inputType))
+            return VectorValueConversion.Evaluate(outputType, inputType, outputContext, inputContext);
+
+        if (outputType == inputType) return PortCompatibility.Compatible;
     {
         if (outputType == inputType) return PortCompatibility.Compatible;
         if (inputType.IsAssignableFrom(outputType)) return PortCompatibility.Compatible;

@@ -1,4 +1,5 @@
 using Node.Localize;
+using Node.ValueTypes;
 
 namespace Node.Graph.Port;
 
@@ -9,7 +10,8 @@ public record PortDefinition(
     string Description = "",
     object? DefaultValue = null,
     bool IsCustom = false,
-    string Settings = ""
+    string Settings = "",
+    VectorContext? VectorContext = null
 )
 {
     /// <summary>

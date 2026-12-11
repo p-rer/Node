@@ -1,3 +1,5 @@
+using Node.ValueTypes;
+
 namespace Node.Graph.Port;
 
 /// <summary>
@@ -10,7 +12,8 @@ public sealed class InputPort : Port
     private OutputPort? _outputPort;
     private object? _value;
 
-    public InputPort(NodeLogic owner, Type valueType) : base(owner, valueType)
+    public InputPort(NodeLogic owner, Type valueType, VectorContext? vectorContext = null)
+        : base(owner, valueType, vectorContext)
     {
     }
 
@@ -34,19 +37,23 @@ public sealed class InputPort : Port
 
     public void SetValue(object? value)
     {
-        _value = value;
+        _value = VectorValueConversion.ConvertLocalValue(value, ValueType, VectorContext);
         Owner.Invalidate();
     }
 
     public async Task<object?> GetValue()
     {
         if (_outputPort is null) return _value;
-        return await _outputPort.GetValue().ConfigureAwait(false);
+        var value = await _outputPort.GetValue().ConfigureAwait(false);
+        return VectorValueConversion.ConvertConnectedValue(
+            value, _outputPort.ValueType, _outputPort.VectorContext, ValueType, VectorContext);
     }
 
     public async Task<object?> GetValue(EvaluationContext? context)
     {
         if (_outputPort is null) return _value;
-        return await _outputPort.GetValue(context).ConfigureAwait(false);
+        var value = await _outputPort.GetValue(context).ConfigureAwait(false);
+        return VectorValueConversion.ConvertConnectedValue(
+            value, _outputPort.ValueType, _outputPort.VectorContext, ValueType, VectorContext);
     }
 }

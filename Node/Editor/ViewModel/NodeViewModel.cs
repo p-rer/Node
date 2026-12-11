@@ -499,7 +499,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 prop,
                 _graphViewModel.EditorInfo,
                 graph,
-                node.Id
+                node.Id,
+                port.VectorContext
             );
         }
     }
@@ -520,6 +521,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (type == typeof(MaskWrapper) || type == typeof(OutlineWrapper)) return nameof(Colors.MediumPurple);
         if (type == typeof(BrushWrapper)) return nameof(Colors.LawnGreen);
         if (type == typeof(Color)) return nameof(Colors.Gold);
+        if (VectorValueConversion.IsVectorType(type)) return nameof(Colors.MediumSlateBlue);
         if (type == typeof(bool)) return nameof(Colors.Green);
         return nameof(Colors.DarkOrange);
     }
@@ -567,7 +569,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 null,
                 null,
                 graph,
-                node.Id
+                node.Id,
+                port.VectorContext
             );
         }
     }

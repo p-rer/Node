@@ -5,6 +5,7 @@ using Node.Graph.Attributes;
 using Node.Graph.Events;
 using Node.Graph.Port;
 using Node.Utility;
+using Node.ValueTypes;
 
 namespace Node.Graph;
 
@@ -71,12 +72,18 @@ public abstract class NodeLogic : IDisposable
                 }
                 else if (!attr.IsDynamic)
                 {
-                    Inputs.Add(prop.Name, new InputPort(this, prop.PropertyType));
+                    var vectorContext = prop.GetCustomAttributes(typeof(VectorPortContextAttribute), true)
+                        .OfType<VectorPortContextAttribute>().FirstOrDefault()?.CreateContext();
+                    Inputs.Add(prop.Name, new InputPort(this, prop.PropertyType, vectorContext));
                 }
             }
 
             if (Attribute.IsDefined(prop, typeof(OutputPortAttribute)))
-                Outputs.Add(prop.Name, new OutputPort(this, prop.PropertyType));
+            {
+                var vectorContext = prop.GetCustomAttributes(typeof(VectorPortContextAttribute), true)
+                    .OfType<VectorPortContextAttribute>().FirstOrDefault()?.CreateContext();
+                Outputs.Add(prop.Name, new OutputPort(this, prop.PropertyType, vectorContext));
+            }
 
             if (Attribute.IsDefined(prop, typeof(SubGraphAttribute)) && prop.GetValue(this) is NodeGraph subGraph)
                 SubGraphs.Add(prop.Name, subGraph);
@@ -96,7 +103,11 @@ public abstract class NodeLogic : IDisposable
             if (!Attribute.IsDefined(subProp, typeof(InputPortAttribute))) continue;
             var key = $"{propName}.{subProp.Name}";
             if (!Inputs.ContainsKey(key))
-                Inputs[key] = new InputPort(this, subProp.PropertyType);
+            {
+                var vectorContext = subProp.GetCustomAttributes(typeof(VectorPortContextAttribute), true)
+                    .OfType<VectorPortContextAttribute>().FirstOrDefault()?.CreateContext();
+                Inputs[key] = new InputPort(this, subProp.PropertyType, vectorContext);
+            }
         }
 
         PropertyChangedEventHandler handler = (sender, args) =>

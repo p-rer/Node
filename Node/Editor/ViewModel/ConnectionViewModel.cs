@@ -5,6 +5,7 @@ using System.Windows.Media;
 using Node.Graph;
 using Node.Graph.Port;
 using Node.Localize;
+using Node.ValueTypes;
 
 namespace Node.Editor.ViewModel;
 
@@ -50,7 +51,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         }
 
         if (FromPort != null && ToPort != null)
-            ProblemMessage = CreateProblemMessage(FromPort.ValueType, ToPort.ValueType);
+            ProblemMessage = CreateProblemMessage(
+                FromPort.ValueType, ToPort.ValueType, FromPort.VectorContext, ToPort.VectorContext);
 
         _portPropertyChangedHandler = (_, e) =>
         {
@@ -144,9 +146,13 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    internal static string? CreateProblemMessage(Type outputType, Type inputType)
+    internal static string? CreateProblemMessage(
+        Type outputType,
+        Type inputType,
+        VectorContext? outputContext = null,
+        VectorContext? inputContext = null)
     {
-        var format = PortTypeCompatibility.Evaluate(outputType, inputType) switch
+        var format = PortTypeCompatibility.Evaluate(outputType, inputType, outputContext, inputContext) switch
         {
             PortCompatibility.Incompatible => TextUi.PortIncompatibleTypes,
             PortCompatibility.ValueMayChange => TextUi.PortValueMayChange,
