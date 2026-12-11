@@ -136,6 +136,10 @@ Check("semantic context changes require an explicit operation", () =>
     var converted = vector.WithContext(offset);
     SequenceEqual(vector.Components, converted.Components);
     Equal(false, converted.Context.HasSameMeaning(vector.Context));
+    Equal(true, VectorContextCompatibility.ArePortContextsCompatible(
+        typeof(VectorValue), typeof(VectorValue), position, position));
+    Equal(false, VectorContextCompatibility.ArePortContextsCompatible(
+        typeof(VectorValue), typeof(VectorValue), position, offset));
 });
 
 Check("VectorValue carries its own context through an unconstrained vector port", () =>
