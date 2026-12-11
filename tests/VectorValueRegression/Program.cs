@@ -18,6 +18,12 @@ void Equal<T>(T expected, T actual)
         throw new Exception($"Expected {expected}; actual {actual}");
 }
 
+void Near(double expected, double actual, double tolerance = 1e-9)
+{
+    if (Math.Abs(expected - actual) > tolerance)
+        throw new Exception($"Expected approximately {expected}; actual {actual}");
+}
+
 void SequenceEqual<T>(IEnumerable<T> expected, IEnumerable<T> actual)
 {
     if (!expected.SequenceEqual(actual))
@@ -177,6 +183,43 @@ Check("vector serialization preserves values, component names, and semantic cont
     SequenceEqual(vector.ComponentNames, restored.ComponentNames);
     Equal(true, vector.Context.HasSameMeaning(restored.Context));
     Equal(vector.Context.ComponentCount, restored.Context.ComponentCount);
+});
+
+Check("generalized vector math supports arbitrary dimensions", () =>
+{
+    var context = VectorContext.Generic.WithComponentCount(4);
+    var a = new VectorValue([1d, 2d, 3d, 4d], ["X", "Y", "Z", "W"], context);
+    var b = new VectorValue([4d, 3d, 2d, 1d], ["X", "Y", "Z", "W"], context);
+    SequenceEqual(new[] { 5d, 5d, 5d, 5d }, VectorValueMath.Add(a, b).Components);
+    SequenceEqual(new[] { -3d, -1d, 1d, 3d }, VectorValueMath.Subtract(a, b).Components);
+    Equal(20d, VectorValueMath.Dot(a, b));
+    Equal(Math.Sqrt(30d), VectorValueMath.Length(a));
+    SequenceEqual(new[] { 0.5d, 1d, 1.5d, 2d }, VectorValueMath.Scale(a, 0.5d).Components);
+    Equal(true, VectorValueMath.Normalize(a).Count == 4);
+});
+
+Check("vector geometric operations preserve dimensions and component metadata", () =>
+{
+    var context = VectorContext.Generic.WithComponentCount(3);
+    var a = new VectorValue([1d, 0d, 0d], ["X", "Y", "Z"], context);
+    var b = new VectorValue([0d, 1d, 0d], ["X", "Y", "Z"], context);
+    SequenceEqual(new[] { 0d, 0d, 1d }, VectorValueMath.Cross(a, b).Components);
+    SequenceEqual(new[] { 1d, 0d, 0d }, VectorValueMath.Reflect(a, b).Components);
+    SequenceEqual(new[] { 0d, 0d, 0d }, VectorValueMath.Project(a, b).Components);
+    var rotated = VectorValueMath.Rotate3D(a, b, 90d);
+    Near(0d, rotated[0]);
+    Near(0d, rotated[1]);
+    Near(-1d, rotated[2]);
+});
+
+Check("two-dimensional vector operations retain the declared context", () =>
+{
+    var context = VectorContext.Generic.WithComponentCount(2);
+    var value = new VectorValue([1d, 0d], ["X", "Y"], context);
+    var center = VectorValueMath.Zero(2);
+    var rotated = VectorValueMath.Rotate2D(value, center, 90d);
+    Equal(true, rotated.Context.HasSameMeaning(context));
+    Equal(2, rotated.Count);
 });
 
 Check("non-vector compatibility and value forwarding remain unchanged", () =>

@@ -11,6 +11,7 @@
     <Compile Include="../../Node/ValueTypes/VectorContext.cs" Link="Production/VectorContext.cs" />
     <Compile Include="../../Node/ValueTypes/VectorValue.cs" Link="Production/VectorValue.cs" />
     <Compile Include="../../Node/ValueTypes/VectorValueConversion.cs" Link="Production/VectorValueConversion.cs" />
+    <Compile Include="../../Node/ValueTypes/VectorValueMath.cs" Link="Production/VectorValueMath.cs" />
     <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildSDKsPath)/../Newtonsoft.Json.dll" />
   </ItemGroup>
 </Project>
