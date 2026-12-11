@@ -151,15 +151,7 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
             tab.GraphViewModel.PanX = tabState.PanX;
             tab.GraphViewModel.PanY = tabState.PanY;
 
-            var selectedNodes = tab.GraphViewModel.Nodes
-                .Where(node => tabState.SelectedNodeIds.Contains(node.Id))
-                .ToList();
-            if (selectedNodes.Count > 0)
-            {
-                tab.GraphViewModel.SelectSingle(selectedNodes[0]);
-                foreach (var node in selectedNodes.Skip(1))
-                    tab.GraphViewModel.AddToSelection(node);
-            }
+            tab.GraphViewModel.RestoreSelection(tabState.SelectedNodeIds);
 
             Tabs.Add(tab);
             if (tabState.GraphIndex == savedState.SelectedTabIndex)
