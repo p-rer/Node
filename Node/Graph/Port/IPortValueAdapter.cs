@@ -28,9 +28,27 @@ public sealed class PortValueAdapterAttribute(Type adapterType) : Attribute
 public static class PortValueAdapterRegistry
 {
     private static readonly Dictionary<Type, IPortValueAdapter> Adapters = new();
+    private static readonly Dictionary<string, IPortValueAdapter> ContextAdapters = new(StringComparer.Ordinal);
 
-    private static IPortValueAdapter? Resolve(Type sourceType, Type targetType)
+    public static void RegisterContextProvider(string provider, IPortValueAdapter adapter)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(provider);
+        ArgumentNullException.ThrowIfNull(adapter);
+        lock (ContextAdapters)
+            ContextAdapters[provider] = adapter;
+    }
+
+    private static IPortValueAdapter? Resolve(
+        Type sourceType, Type targetType, PortContext? sourceContext = null, PortContext? targetContext = null)
+    {
+        foreach (var context in new[] { sourceContext, targetContext })
+        {
+            if (context is null) continue;
+            lock (ContextAdapters)
+                if (ContextAdapters.TryGetValue(context.Provider, out var contextAdapter))
+                    return contextAdapter;
+        }
+
         foreach (var type in new[] { sourceType, targetType })
         {
             var attribute = type.GetCustomAttributes(typeof(PortValueAdapterAttribute), false)
@@ -58,13 +76,13 @@ public static class PortValueAdapterRegistry
     public static PortCompatibility? Evaluate(
         Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext)
     {
-        return Resolve(sourceType, targetType)?.Evaluate(sourceType, targetType, sourceContext, targetContext);
+        return Resolve(sourceType, targetType, sourceContext, targetContext)?.Evaluate(sourceType, targetType, sourceContext, targetContext);
     }
 
     public static object? ConvertConnectedValue(
         object? value, Type sourceType, PortContext? sourceContext, Type targetType, PortContext? targetContext)
     {
-        var adapter = Resolve(sourceType, targetType);
+        var adapter = Resolve(sourceType, targetType, sourceContext, targetContext);
         return adapter is null
             ? value
             : adapter.ConvertConnectedValue(value, sourceType, sourceContext, targetType, targetContext);
@@ -73,7 +91,7 @@ public static class PortValueAdapterRegistry
     public static object? ConvertLocalValue(object? value, Type targetType, PortContext? targetContext)
     {
         if (value is null) return null;
-        var adapter = Resolve(value.GetType(), targetType);
+        var adapter = Resolve(value.GetType(), targetType, null, targetContext);
         return adapter is null ? value : adapter.ConvertLocalValue(value, targetType, targetContext);
     }
 }
