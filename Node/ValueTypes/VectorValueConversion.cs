@@ -23,21 +23,23 @@ public static class VectorValueConversion
         if (!IsVectorType(sourceType) || !IsVectorType(targetType))
             return PortCompatibility.Incompatible;
 
+        if (!VectorContextCompatibility.ArePortContextsCompatible(
+                sourceType, targetType, sourceContext, targetContext))
+            return PortCompatibility.Incompatible;
+
+        return EvaluateRepresentation(sourceType, targetType, sourceContext, targetContext);
+    }
+
+    /// <summary>
+    /// Checks only whether the two value representations can be converted without
+    /// violating their declared component dimensions or fixed-type requirements.
+    /// Semantic meaning is checked independently by VectorContextCompatibility.
+    /// </summary>
+    private static PortCompatibility EvaluateRepresentation(
+        Type sourceType, Type targetType, VectorContext? sourceContext, VectorContext? targetContext)
+    {
         var source = GetEffectiveContext(sourceContext);
         var target = GetEffectiveContext(targetContext);
-        var sourceMeaning = sourceContext ?? (sourceType == typeof(VectorValue) ? null : VectorContext.Generic);
-        var targetMeaning = targetContext ?? (targetType == typeof(VectorValue) ? null : VectorContext.Generic);
-
-        // VectorValue は値自身がコンテキストを保持するため、ポート側で未指定のコンテキストは
-        // ワイルドカードとして扱う。実値の意味は ConvertConnectedValue で検証する。
-        if (sourceMeaning is not null && targetMeaning is not null &&
-            !sourceMeaning.HasSameMeaning(targetMeaning))
-            return PortCompatibility.Incompatible;
-
-        // 出力側 VectorValue の意味が未宣言なら、意味を要求する入力ポートには接続できない。
-        if (sourceType == typeof(VectorValue) && sourceContext is null && targetContext is not null)
-            return PortCompatibility.Incompatible;
-
         var sourceCount = GetComponentCount(sourceType, source);
         var targetCount = GetComponentCount(targetType, target);
 
@@ -46,14 +48,13 @@ public static class VectorValueConversion
         if (sourceCount.HasValue && targetCount.HasValue && sourceCount != targetCount)
             return PortCompatibility.Incompatible;
 
-        // 汎用ベクトルの次元が宣言時に分からない場合、固定次元型への接続は許可しない。
-        // 実行時まで接続可否が確定しない状態を作らないための制約。
+        // A dynamic-dimensional source cannot connect to a fixed-dimensional target
+        // unless the source port declares its dimension.
         if (sourceType == typeof(VectorValue) && targetType != typeof(VectorValue) &&
             !sourceCount.HasValue)
             return PortCompatibility.Incompatible;
 
-        // VectorValue は double 成分、Vector2/Vector3 は float 成分であるため、
-        // 逆変換では実行時の値によって精度が変化する可能性がある。
+        // VectorValue uses double components; legacy vector types use float.
         if (sourceType == typeof(VectorValue) && targetType != typeof(VectorValue))
             return PortCompatibility.ValueMayChange;
 
