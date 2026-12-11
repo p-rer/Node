@@ -234,4 +234,21 @@ Check("non-vector compatibility and value forwarding remain unchanged", () =>
         PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(string)));
 });
 
+Check("generic port infrastructure delegates vector behavior through the adapter registry", () =>
+{
+    var context = VectorContext.Position("world", "px", 2);
+    var portContext = VectorValuePortAdapter.Encode(context);
+    var restoredContext = JsonConvert.DeserializeObject<Node.Graph.Port.PortContext>(
+        JsonConvert.SerializeObject(portContext))!;
+    Equal(portContext, restoredContext);
+
+    var converted = (VectorValue)PortValueAdapterRegistry.ConvertConnectedValue(
+        new Vector2(7f, 9f), typeof(Vector2), null, typeof(VectorValue), portContext)!;
+    Equal(true, converted.Context.HasSameMeaning(context));
+    SequenceEqual(new[] { 7d, 9d }, converted.Components);
+
+    Equal("unchanged", (string)PortValueAdapterRegistry.ConvertLocalValue(
+        "unchanged", typeof(string), null)!);
+});
+
 Console.WriteLine($"{passed} vector regression checks passed.");
