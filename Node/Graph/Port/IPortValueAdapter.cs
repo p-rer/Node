@@ -1,0 +1,76 @@
+namespace Node.Graph.Port;
+
+/// <summary>
+/// Handles compatibility and value conversion for a family of port value types.
+/// Implementations own all type-specific interpretation of their contexts.
+/// </summary>
+public interface IPortValueAdapter
+{
+    PortCompatibility Evaluate(Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext);
+    object? ConvertConnectedValue(object? value, Type sourceType, PortContext? sourceContext,
+        Type targetType, PortContext? targetContext);
+    object? ConvertLocalValue(object? value, Type targetType, PortContext? targetContext);
+}
+
+/// <summary>
+/// Associates a value type with the adapter responsible for its specialized port semantics.
+/// </summary>
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
+public sealed class PortValueAdapterAttribute(Type adapterType) : Attribute
+{
+    public Type AdapterType { get; } = adapterType;
+}
+
+/// <summary>
+/// Resolves specialized port behavior from value-type declarations.
+/// The graph layer never names or branches on individual value types.
+/// </summary>
+public static class PortValueAdapterRegistry
+{
+    private static readonly Dictionary<Type, IPortValueAdapter> Adapters = new();
+
+    private static IPortValueAdapter? Resolve(Type sourceType, Type targetType)
+    {
+        foreach (var type in new[] { sourceType, targetType })
+        {
+            var attribute = type.GetCustomAttributes(typeof(PortValueAdapterAttribute), false)
+                .OfType<PortValueAdapterAttribute>().FirstOrDefault();
+            if (attribute is null) continue;
+
+            lock (Adapters)
+            {
+                if (Adapters.TryGetValue(attribute.AdapterType, out var cached))
+                    return cached;
+
+                if (!typeof(IPortValueAdapter).IsAssignableFrom(attribute.AdapterType))
+                    throw new InvalidOperationException($"{attribute.AdapterType} must implement {nameof(IPortValueAdapter)}.");
+
+                var adapter = (IPortValueAdapter?)Activator.CreateInstance(attribute.AdapterType)
+                    ?? throw new InvalidOperationException($"Could not create port adapter {attribute.AdapterType}.");
+                Adapters.Add(attribute.AdapterType, adapter);
+                return adapter;
+            }
+        }
+
+        return null;
+    }
+
+    public static PortCompatibility? Evaluate(
+        Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext)
+    {
+        return Resolve(sourceType, targetType)?.Evaluate(sourceType, targetType, sourceContext, targetContext);
+    }
+
+    public static object? ConvertConnectedValue(
+        object? value, Type sourceType, PortContext? sourceContext, Type targetType, PortContext? targetContext)
+    {
+        return Resolve(sourceType, targetType)?.ConvertConnectedValue(
+            value, sourceType, sourceContext, targetType, targetContext) ?? value;
+    }
+
+    public static object? ConvertLocalValue(object? value, Type targetType, PortContext? targetContext)
+    {
+        if (value is null) return null;
+        return Resolve(value.GetType(), targetType)?.ConvertLocalValue(value, targetType, targetContext) ?? value;
+    }
+}
