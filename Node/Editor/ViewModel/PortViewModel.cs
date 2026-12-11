@@ -32,8 +32,27 @@ public sealed class PortViewModel : INotifyPropertyChanged
         PropertyInfo? editorPropertyInfo,
         IEditorInfo? editorInfo,
         NodeGraph graph,
+        Guid nodeId)
+        : this(name, label, description, color, valueType, direction, controlAttribute, editorAttribute,
+            editorPropertyOwner, editorPropertyInfo, editorInfo, graph, nodeId, null)
+    {
+    }
+
+    public PortViewModel(
+        string name,
+        string label,
+        string description,
+        string color,
+        Type valueType,
+        PortDirection direction,
+        PropertyControlBaseAttribute? controlAttribute,
+        PropertyEditorAttribute2? editorAttribute,
+        object? editorPropertyOwner,
+        PropertyInfo? editorPropertyInfo,
+        IEditorInfo? editorInfo,
+        NodeGraph graph,
         Guid nodeId,
-        VectorContext? vectorContext = null)
+        VectorContext? vectorContext)
     {
         Name = name;
         Label = label;

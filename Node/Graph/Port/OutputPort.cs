@@ -8,14 +8,19 @@ public class OutputPort : Port
     private object? _cachedValue;
     private bool _isCached;
 
-    public OutputPort(NodeLogic owner, Type valueType, VectorContext? vectorContext = null)
+    public OutputPort(NodeLogic owner, Type valueType)
+        : this(owner, valueType, null)
+    {
+    }
+
+    public OutputPort(NodeLogic owner, Type valueType, VectorContext? vectorContext)
         : base(owner, valueType, vectorContext)
     {
     }
 
     public void SetValue(object? value)
     {
-        _cachedValue = value;
+        _cachedValue = VectorValueConversion.ConvertLocalValue(value, ValueType, VectorContext);
         _isCached = true;
     }
 

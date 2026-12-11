@@ -5,7 +5,12 @@ namespace Node.Graph.Port;
 
 public abstract class Port
 {
-    protected Port(NodeLogic owner, Type valueType, VectorContext? vectorContext = null)
+    protected Port(NodeLogic owner, Type valueType)
+        : this(owner, valueType, null)
+    {
+    }
+
+    protected Port(NodeLogic owner, Type valueType, VectorContext? vectorContext)
     {
         if (vectorContext is not null)
         {

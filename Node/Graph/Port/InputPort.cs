@@ -12,7 +12,12 @@ public sealed class InputPort : Port
     private OutputPort? _outputPort;
     private object? _value;
 
-    public InputPort(NodeLogic owner, Type valueType, VectorContext? vectorContext = null)
+    public InputPort(NodeLogic owner, Type valueType)
+        : this(owner, valueType, null)
+    {
+    }
+
+    public InputPort(NodeLogic owner, Type valueType, VectorContext? vectorContext)
         : base(owner, valueType, vectorContext)
     {
     }

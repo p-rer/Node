@@ -25,8 +25,13 @@ public static class VectorValueConversion
 
         var source = GetEffectiveContext(sourceContext);
         var target = GetEffectiveContext(targetContext);
+        var sourceMeaning = sourceContext ?? (sourceType == typeof(VectorValue) ? null : VectorContext.Generic);
+        var targetMeaning = targetContext ?? (targetType == typeof(VectorValue) ? null : VectorContext.Generic);
 
-        if (!source.HasSameMeaning(target))
+        // VectorValue は値自身がコンテキストを保持するため、ポート側で未指定のコンテキストは
+        // ワイルドカードとして扱う。実値の意味は ConvertConnectedValue で検証する。
+        if (sourceMeaning is not null && targetMeaning is not null &&
+            !sourceMeaning.HasSameMeaning(targetMeaning))
             return PortCompatibility.Incompatible;
 
         var sourceCount = GetComponentCount(sourceType, source);
@@ -40,10 +45,6 @@ public static class VectorValueConversion
         // 汎用ベクトルの次元が宣言時に分からない場合、固定次元型への接続は許可しない。
         // 実行時まで接続可否が確定しない状態を作らないための制約。
         if (sourceType == typeof(VectorValue) && targetType != typeof(VectorValue) &&
-            !sourceCount.HasValue)
-            return PortCompatibility.Incompatible;
-
-        if (sourceType == typeof(VectorValue) && targetCount.HasValue &&
             !sourceCount.HasValue)
             return PortCompatibility.Incompatible;
 
@@ -71,8 +72,28 @@ public static class VectorValueConversion
             throw new InvalidOperationException(
                 $"Vector contexts or dimensions are incompatible: {sourceType} -> {targetType}.");
 
-        var source = GetEffectiveContext(sourceContext);
-        var target = GetEffectiveContext(targetContext);
+        var source = value is VectorValue vectorValue
+            ? vectorValue.Context
+            : GetEffectiveContext(sourceContext);
+        var target = targetContext ?? source;
+
+        // 既存の Vector2 / Vector3 同士は変換不要。従来ノードの評価ごとの割り当てを避ける。
+        if (sourceType == targetType && value.GetType() == sourceType && sourceType != typeof(VectorValue))
+            return value;
+
+        if (value is VectorValue actualVector)
+        {
+            if (sourceContext is not null && !actualVector.Context.HasSameMeaning(sourceContext))
+                throw new InvalidOperationException("The vector value does not match its output port context.");
+            if (sourceContext?.ComponentCount is int sourceCount && actualVector.Count != sourceCount)
+                throw new InvalidOperationException("The vector value does not match its output port dimension.");
+            if (!actualVector.Context.HasSameMeaning(target))
+                throw new InvalidOperationException("The vector value does not match its input port context.");
+        }
+        else if (!source.HasSameMeaning(target))
+        {
+            throw new InvalidOperationException("Vector contexts are incompatible.");
+        }
 
         double[] components;
         string[] names;
@@ -83,6 +104,14 @@ public static class VectorValueConversion
                 throw new InvalidOperationException("The vector value does not match its output port context.");
             if (source.ComponentCount is int expectedCount && vector.Count != expectedCount)
                 throw new InvalidOperationException("The vector value does not match its output port dimension.");
+
+            var expectedTargetCount = GetComponentCount(targetType, target);
+            if (expectedTargetCount is -1 ||
+                expectedTargetCount is int targetCount && vector.Count != targetCount)
+                throw new InvalidOperationException("The vector value does not match its input port dimension.");
+
+            if (targetType == typeof(VectorValue))
+                return vector;
 
             components = vector.CopyComponents();
             names = vector.CopyComponentNames();
@@ -113,10 +142,7 @@ public static class VectorValueConversion
             if (value is VectorValue existing)
                 return existing;
 
-            var resultContext = targetContext ?? source;
-            if (!resultContext.ComponentCount.HasValue)
-                resultContext = resultContext.WithComponentCount(components.Length);
-            return new VectorValue(components, names, resultContext);
+            return new VectorValue(components, names, targetContext ?? source);
         }
 
         if (targetType == typeof(Vector2))
@@ -149,9 +175,10 @@ public static class VectorValueConversion
             throw new InvalidOperationException($"Cannot assign {sourceType} to vector port {targetType}.");
 
         var sourceContext = value is VectorValue vector
-            ? vector.Context.ComponentCount.HasValue
-                ? vector.Context
-                : vector.Context.WithComponentCount(vector.Count)
+            ? !vector.Context.ComponentCount.HasValue &&
+              (targetType != typeof(VectorValue) || targetContext?.ComponentCount.HasValue == true)
+                ? vector.Context.WithComponentCount(vector.Count)
+                : vector.Context
             : targetContext;
         return ConvertConnectedValue(value, sourceType, sourceContext, targetType, targetContext);
     }

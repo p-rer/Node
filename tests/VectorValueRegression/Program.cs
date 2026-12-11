@@ -97,6 +97,7 @@ Check("legacy Vector2 widens to a generic VectorValue without changing component
         new Vector2(1.25f, -2.5f), typeof(Vector2), null, typeof(VectorValue), null)!;
     SequenceEqual(new[] { (double)1.25f, (double)-2.5f }, converted.Components);
     SequenceEqual(new[] { "X", "Y" }, converted.ComponentNames);
+    Equal(3, converted.AddComponent(3d).Count);
 });
 
 Check("legacy Vector3 widens to a three-component VectorValue", () =>
@@ -117,6 +118,32 @@ Check("VectorValue narrows to Vector2 only when the dimension is declared", () =
     Equal(new Vector2(1.5f, 2.5f), converted);
     Equal(PortCompatibility.Incompatible,
         PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(Vector2)));
+});
+
+Check("semantic context changes require an explicit operation", () =>
+{
+    var position = VectorContext.Position("local", "px", 2);
+    var offset = VectorContext.Offset("local", "px", 2);
+    var vector = new VectorValue([4d, 8d], context: position);
+    var converted = vector.WithContext(offset);
+    SequenceEqual(vector.Components, converted.Components);
+    Equal(false, converted.Context.HasSameMeaning(vector.Context));
+});
+
+Check("VectorValue carries its own context through an unconstrained vector port", () =>
+{
+    var position = VectorContext.Position("world", "px", 2);
+    var value = new VectorValue([10d, 20d], context: position);
+    Equal(PortCompatibility.Compatible,
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue)));
+    var passed = (VectorValue)VectorValueConversion.ConvertConnectedValue(
+        value, typeof(VectorValue), null, typeof(VectorValue), null)!;
+    var local = (VectorValue)VectorValueConversion.ConvertLocalValue(
+        value, typeof(VectorValue), null)!;
+    Equal(true, ReferenceEquals(value, passed));
+    Equal(true, ReferenceEquals(value, local));
+    Equal(true, passed.Context.HasSameMeaning(position));
+    SequenceEqual(value.Components, passed.Components);
 });
 
 Check("semantic contexts prevent position and offset connections", () =>

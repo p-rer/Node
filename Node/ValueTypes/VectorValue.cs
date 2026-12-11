@@ -50,6 +50,15 @@ public sealed class VectorValue
 
     public string GetComponentName(int index) => _componentNames[index];
 
+    /// <summary>
+    /// 成分値を変更せず、意味コンテキストを明示的に付け替えたベクトルを返します。
+    /// </summary>
+    public VectorValue WithContext(VectorContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return new VectorValue(_components, _componentNames, context);
+    }
+
     public VectorValue WithComponent(int index, double value)
     {
         var components = (double[])_components.Clone();

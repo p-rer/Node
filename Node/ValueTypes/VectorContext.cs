@@ -40,7 +40,7 @@ public sealed record VectorContext
             throw new ArgumentOutOfRangeException(nameof(componentCount));
         if (kind == VectorContextKind.Angle && string.IsNullOrWhiteSpace(unit))
             throw new ArgumentException("An angle unit is required.", nameof(unit));
-        if (kind is VectorContextKind.Position or VectorContextKind.Offset &&
+        if ((kind is VectorContextKind.Position or VectorContextKind.Offset) &&
             (string.IsNullOrWhiteSpace(unit) || string.IsNullOrWhiteSpace(coordinateSystem)))
             throw new ArgumentException("A coordinate system and unit are required for positional vectors.");
 

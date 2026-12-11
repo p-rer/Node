@@ -10,10 +10,24 @@ public record PortDefinition(
     string Description = "",
     object? DefaultValue = null,
     bool IsCustom = false,
-    string Settings = "",
-    VectorContext? VectorContext = null
+    string Settings = ""
 )
 {
+    public VectorContext? VectorContext { get; init; }
+
+    public PortDefinition(
+        string name,
+        Type valueType,
+        string label,
+        string description,
+        object? defaultValue,
+        bool isCustom,
+        string settings,
+        VectorContext? vectorContext)
+        : this(name, valueType, label, description, defaultValue, isCustom, settings)
+    {
+        VectorContext = vectorContext;
+    }
     /// <summary>
     ///     Label が空の組み込みポート（既定グラフの引数・戻り値、文字列結合の初期ポート）について、
     ///     Name に対応するローカライズ済みの表示名を返すための対応表。

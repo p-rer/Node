@@ -72,17 +72,20 @@ public static class PortTypeCompatibility
     /// <param name="inputType">接続先の入力ポートの値の型</param>
     /// <param name="outputContext">接続元のベクトルの意味コンテキスト</param>
     /// <param name="inputContext">接続先のベクトルの意味コンテキスト</param>
+    public static PortCompatibility Evaluate(Type outputType, Type inputType)
+    {
+        return Evaluate(outputType, inputType, null, null);
+    }
+
     public static PortCompatibility Evaluate(
         Type outputType,
         Type inputType,
-        VectorContext? outputContext = null,
-        VectorContext? inputContext = null)
+        VectorContext? outputContext,
+        VectorContext? inputContext)
     {
         if (VectorValueConversion.IsVectorType(outputType) || VectorValueConversion.IsVectorType(inputType))
             return VectorValueConversion.Evaluate(outputType, inputType, outputContext, inputContext);
 
-        if (outputType == inputType) return PortCompatibility.Compatible;
-    {
         if (outputType == inputType) return PortCompatibility.Compatible;
         if (inputType.IsAssignableFrom(outputType)) return PortCompatibility.Compatible;
 

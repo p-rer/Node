@@ -398,21 +398,23 @@ public sealed class NodeGraph
         if (!TryGetPorts(from, outputName, to, inputName, out var output, out var input))
             return ConnectionRejection.PortNotFound;
 
-        if (!ArePortTypesCompatible(output.ValueType, input.ValueType))
+        if (!ArePortTypesCompatible(output, input))
             return ConnectionRejection.IncompatibleTypes;
 
         return ConnectionRejection.None;
     }
 
     /// <summary>
-    ///     出力ポートの型を入力ポートへ接続してよいかどうかを判定する。
+    ///     出力ポートを入力ポートへ接続してよいかどうかを判定する。
     /// </summary>
-    /// <param name="outputType">接続元の出力ポートの値の型</param>
-    /// <param name="inputType">接続先の入力ポートの値の型</param>
+    /// <param name="output">接続元の出力ポート</param>
+    /// <param name="input">接続先の入力ポート</param>
     /// <returns>接続を許可できる場合はtrue</returns>
-    private static bool ArePortTypesCompatible(Type outputType, Type inputType)
+    private static bool ArePortTypesCompatible(OutputPort output, InputPort input)
     {
-        return PortTypeCompatibility.Evaluate(outputType, inputType) != PortCompatibility.Incompatible;
+        return PortTypeCompatibility.Evaluate(
+            output.ValueType, input.ValueType, output.VectorContext, input.VectorContext) !=
+            PortCompatibility.Incompatible;
     }
 
     /// <summary>
