@@ -58,6 +58,8 @@ Check("component names are stable and unique", () =>
 {
     var vector = new VectorValue([1d, 2d, 3d, 4d, 5d]);
     SequenceEqual(new[] { "X", "Y", "Z", "W", "C5" }, vector.ComponentNames);
+    var expanded = new VectorValue([1d, 2d, 3d, 4d]).AddComponent(5d).AddComponent(6d);
+    SequenceEqual(new[] { "X", "Y", "Z", "W", "C5", "C6" }, expanded.ComponentNames);
     Throws<ArgumentException>(() => new VectorValue([1d, 2d], ["X", "X"]));
 });
 
