@@ -89,7 +89,7 @@ public sealed class VectorValue
 
         var names = new string[_componentNames.Length + 1];
         Array.Copy(_componentNames, names, _componentNames.Length);
-        names[^1] = name ?? CreateNextName(names);
+        names[^1] = name ?? CreateNextName(_componentNames);
         return new VectorValue(components, names, Context);
     }
 
