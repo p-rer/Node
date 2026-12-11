@@ -58,7 +58,7 @@ public sealed class InputPort : Port
     {
         if (_outputPort is null) return _value;
         var value = await _outputPort.GetValue(context).ConfigureAwait(false);
-        return VectorValueConversion.ConvertConnectedValue(
-            value, _outputPort.ValueType, _outputPort.VectorContext, ValueType, VectorContext);
+        return PortValueAdapterRegistry.ConvertConnectedValue(
+            value, _outputPort.ValueType, _outputPort.Context, ValueType, Context);
     }
 }
