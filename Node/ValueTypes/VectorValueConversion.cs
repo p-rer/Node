@@ -109,9 +109,9 @@ public static class VectorValueConversion
             if (source.ComponentCount is int expectedCount && vector.Count != expectedCount)
                 throw new InvalidOperationException("The vector value does not match its output port dimension.");
 
-            var expectedTargetCount = GetComponentCount(targetType, target);
-            if (expectedTargetCount is -1 ||
-                expectedTargetCount is int targetCount && vector.Count != targetCount)
+            var vectorTargetCount = GetComponentCount(targetType, target);
+            if (vectorTargetCount is -1 ||
+                vectorTargetCount is int requiredVectorCount && vector.Count != requiredVectorCount)
                 throw new InvalidOperationException("The vector value does not match its input port dimension.");
 
             if (targetType == typeof(VectorValue))
