@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Threading;
 using Node.Editor.ViewModel;
 using Node.Graph;
 using Node.Graph.Events;
@@ -21,7 +22,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     private EventHandler<CommittedEventArgs>? _committedHandler;
     private IEditorInfo? _editorInfo;
     private EventHandler? _graphUpdatedHandler;
-    private NodeEditorViewModel? _lastResolvedViewModel;
+    private object? _toolAreaViewModel;
     private NodeGraph? _subscribedGraph;
     private NodeEffect? _subscribedNodeEffect;
 
@@ -39,11 +40,10 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     {
         _editorInfo = info;
 
-        if (_lastResolvedViewModel == null) return;
         if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
         if (pluginItem.InternalGraph is not { } graph) return;
 
-        _lastResolvedViewModel.UpdateEditorInfo(graph, info);
+        ResolveViewModel()?.UpdateEditorInfo(graph, info);
     }
 
     public void ReleaseSubscriptions()
@@ -56,7 +56,19 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         _graphUpdatedHandler = null;
         _subscribedGraph = null;
         _subscribedNodeEffect = null;
-        _lastResolvedViewModel = null;
+        _toolAreaViewModel = null;
+    }
+
+    private NodeEditorViewModel? ResolveViewModel()
+    {
+        return _toolAreaViewModel?.GetType().GetProperty("ViewModel")?.GetValue(_toolAreaViewModel)
+            as NodeEditorViewModel;
+    }
+
+    private static void AddDynamicNodeTypes(NodeEditorViewModel viewModel)
+    {
+        viewModel.AddDynamicNodeTypes(EffectNodeFactory.Create());
+        viewModel.AddDynamicNodeTypes(DynamicBrushNodeFactory.Create());
     }
 
     private static void EnsureInternalGraph(NodeEffect pluginItem)
@@ -135,26 +147,32 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                 ?.Cast<object>()
                 .FirstOrDefault(x => (string)x.GetType().GetProperty("Title")?.GetValue(x)! == TextUi.Node);
 
+        _toolAreaViewModel = toolAreaViewModel;
         toolAreaViewModel?.GetType().GetProperty("IsVisible")?.SetValue(toolAreaViewModel, true);
         toolAreaViewModel?.GetType().GetProperty("IsSelected")?.SetValue(toolAreaViewModel, true);
         toolAreaViewModel?.GetType().GetProperty("IsActive")?.SetValue(toolAreaViewModel, true);
-        var vm =
-            toolAreaViewModel?.GetType().GetProperty("ViewModel")?.GetValue(toolAreaViewModel) as NodeEditorViewModel;
-
-        _lastResolvedViewModel = vm;
 
         EnsureInternalGraph(pluginItem);
         if (pluginItem.InternalGraph is null)
             throw new InvalidOperationException("グラフの解決に失敗しました。");
 
-        vm?.OpenGraph(pluginItem.InternalGraph!, editorInfo: _editorInfo);
-
+        var vm = ResolveViewModel();
         if (vm != null)
         {
-            var dynamicTypes = EffectNodeFactory.Create();
-            vm.AddDynamicNodeTypes(dynamicTypes);
-            var dynamicBrushTypes = DynamicBrushNodeFactory.Create();
-            vm.AddDynamicNodeTypes(dynamicBrushTypes);
+            vm.OpenGraph(pluginItem.InternalGraph, editorInfo: _editorInfo);
+            AddDynamicNodeTypes(vm);
+        }
+        else
+        {
+            // ツール領域の表示要求直後は ViewModel の生成が完了していない場合がある。
+            parentWindow.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+            {
+                var currentViewModel = ResolveViewModel();
+                if (currentViewModel == null) return;
+
+                currentViewModel.OpenGraph(pluginItem.InternalGraph!, editorInfo: _editorInfo);
+                AddDynamicNodeTypes(currentViewModel);
+            }));
         }
 
         if (_subscribedGraph != null && _committedHandler != null)
@@ -207,13 +225,13 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                     if (previousGraph != null)
                     {
                         if (_committedHandler != null) previousGraph.Committed -= _committedHandler;
-                        vm?.CloseGraphTab(previousGraph);
+                        ResolveViewModel()?.CloseGraphTab(previousGraph);
                     }
 
                     previousGraph = newGraph;
                 }
 
-                vm?.RefreshGraph(newGraph, _editorInfo);
+                ResolveViewModel()?.RefreshGraph(newGraph, _editorInfo);
             }
             catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
             {

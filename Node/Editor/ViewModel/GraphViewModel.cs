@@ -580,6 +580,19 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    internal void RestoreSelection(IEnumerable<Guid> selectedNodeIds)
+    {
+        var selectedIds = selectedNodeIds.ToHashSet();
+        SelectedNodes.Clear();
+
+        foreach (var node in Nodes)
+        {
+            node.IsSelected = selectedIds.Contains(node.Id);
+            if (node.IsSelected)
+                SelectedNodes.Add(node);
+        }
+    }
+
     public void ClearSelection()
     {
         foreach (var n in SelectedNodes)

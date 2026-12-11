@@ -19,6 +19,20 @@ namespace Node.Editor.ViewModel;
 
 public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
 {
+    private sealed record SavedState(
+        int SelectedTabIndex,
+        GraphControlMode CurrentMode,
+        List<SavedTabState> Tabs);
+
+    private sealed record SavedTabState(
+        int GraphIndex,
+        string Title,
+        double Zoom,
+        double PanX,
+        double PanY,
+        Guid[] SelectedNodeIds);
+
+    private sealed record ProjectState(NodeGraph[] Graphs, IEditorInfo?[] EditorInfos);
     private readonly Dictionary<string, List<NodeTypeInfo>> _nodeCategories;
     private AddNodePopup? _addNodePopup;
 
@@ -84,10 +98,68 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
 
     public bool CanSuspend => true;
 
-    public ToolState SaveState() => new();
+    public ToolState SaveState()
+    {
+        var tabs = Tabs.Select((tab, index) => new SavedTabState(
+            index,
+            tab.Title,
+            tab.GraphViewModel.Zoom,
+            tab.GraphViewModel.PanX,
+            tab.GraphViewModel.PanY,
+            tab.GraphViewModel.SelectedNodes.Select(node => node.Id).ToArray()
+        )).ToList();
+
+        var state = new ToolState
+        {
+            ProjectTemporaryState = new ProjectState(
+                Tabs.Select(tab => tab.Graph).ToArray(),
+                Tabs.Select(tab => tab.GraphViewModel.EditorInfo).ToArray())
+        };
+
+        return state.WithSavedState(new SavedState(
+            SelectedTab is null ? -1 : Tabs.IndexOf(SelectedTab),
+            CurrentMode,
+            tabs));
+    }
 
     public void LoadState(ToolState stateData)
     {
+        if (stateData.GetSavedState<SavedState>() is not { } savedState ||
+            stateData.ProjectTemporaryState is not ProjectState projectState)
+            return;
+
+        foreach (var tab in Tabs)
+            tab.Dispose();
+        Tabs.Clear();
+        SelectedTab = null;
+
+        TabViewModel? selectedTab = null;
+        foreach (var tabState in savedState.Tabs)
+        {
+            if (tabState.GraphIndex < 0 || tabState.GraphIndex >= projectState.Graphs.Length)
+                continue;
+
+            var graph = projectState.Graphs[tabState.GraphIndex];
+            if (graph is null)
+                continue;
+
+            var editorInfo = tabState.GraphIndex < projectState.EditorInfos.Length
+                ? projectState.EditorInfos[tabState.GraphIndex]
+                : null;
+            var tab = new TabViewModel(graph, tabState.Title, this, CloseTab, editorInfo);
+            tab.GraphViewModel.Zoom = tabState.Zoom;
+            tab.GraphViewModel.PanX = tabState.PanX;
+            tab.GraphViewModel.PanY = tabState.PanY;
+
+            tab.GraphViewModel.RestoreSelection(tabState.SelectedNodeIds);
+
+            Tabs.Add(tab);
+            if (tabState.GraphIndex == savedState.SelectedTabIndex)
+                selectedTab = tab;
+        }
+
+        CurrentMode = savedState.CurrentMode;
+        SelectedTab = selectedTab;
     }
 
     public event EventHandler? GraphUpdated;
