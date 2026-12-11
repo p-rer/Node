@@ -95,7 +95,9 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             var fig = new PathFigure { StartPoint = start };
             fig.Segments.Add(new BezierSegment(c1, c2, end, true));
 
-            return new PathGeometry([fig]);
+            var geometry = new PathGeometry([fig]);
+            geometry.Freeze();
+            return geometry;
         }
     }
 
@@ -123,6 +125,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             var toColor = ResolveColor(ToPort.Color);
             brush.GradientStops.Add(new GradientStop(fromColor, 0.4));
             brush.GradientStops.Add(new GradientStop(toColor, 0.6));
+            brush.Freeze();
             return brush;
         }
     }
