@@ -243,7 +243,7 @@ Check("generic port infrastructure delegates vector behavior through the adapter
     Equal(portContext, restoredContext);
 
     var converted = (VectorValue)PortValueAdapterRegistry.ConvertConnectedValue(
-        new Vector2(7f, 9f), typeof(Vector2), null, typeof(VectorValue), portContext)!;
+        new Vector2(7f, 9f), typeof(Vector2), portContext, typeof(VectorValue), portContext)!;
     Equal(true, converted.Context.HasSameMeaning(context));
     SequenceEqual(new[] { 7d, 9d }, converted.Components);
 
