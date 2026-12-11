@@ -29,8 +29,17 @@ public sealed class PortValueAdapterAttribute(Type adapterType) : Attribute
 public static class PortValueAdapterRegistry
 {
     private static readonly Dictionary<Type, IPortValueAdapter> Adapters = new();
+    private static readonly Dictionary<Type, IPortValueAdapter> ValueAdapters = new();
     private static readonly Dictionary<Type, Type?> AdapterTypes = new();
     private static readonly Dictionary<string, IPortValueAdapter> ContextAdapters = new(StringComparer.Ordinal);
+
+    public static void RegisterValueType(Type valueType, IPortValueAdapter adapter)
+    {
+        ArgumentNullException.ThrowIfNull(valueType);
+        ArgumentNullException.ThrowIfNull(adapter);
+        lock (ValueAdapters)
+            ValueAdapters[valueType] = adapter;
+    }
 
     public static void RegisterContextProvider(string provider, IPortValueAdapter adapter)
     {
@@ -56,6 +65,21 @@ public static class PortValueAdapterRegistry
                 if (ContextAdapters.TryGetValue(targetContext.Provider, out var targetAdapter))
                     return targetAdapter;
         }
+
+        IPortValueAdapter? sourceValueAdapter;
+        IPortValueAdapter? targetValueAdapter;
+        lock (ValueAdapters)
+        {
+            ValueAdapters.TryGetValue(sourceType, out sourceValueAdapter);
+            ValueAdapters.TryGetValue(targetType, out targetValueAdapter);
+        }
+
+        if (sourceValueAdapter is not null && targetValueAdapter is not null &&
+            sourceValueAdapter.GetType() != targetValueAdapter.GetType())
+            throw new InvalidOperationException("Port types require different value adapters.");
+
+        if (sourceValueAdapter is not null) return sourceValueAdapter;
+        if (targetValueAdapter is not null) return targetValueAdapter;
 
         var adapterType = GetAdapterType(sourceType) ?? GetAdapterType(targetType);
         if (adapterType is null) return null;
