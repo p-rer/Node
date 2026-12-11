@@ -12,10 +12,11 @@ using Node.Graph.Snapshot;
 using Node.Nodes.Effect.DynamicLoaded;
 using Node.Nodes.Func;
 using YukkuriMovieMaker.Commons;
+using YukkuriMovieMaker.Plugin;
 
 namespace Node.Editor.ViewModel;
 
-public sealed class NodeEditorViewModel : INotifyPropertyChanged
+public sealed class NodeEditorViewModel : INotifyPropertyChanged, IToolViewModel
 {
     private readonly Dictionary<string, List<NodeTypeInfo>> _nodeCategories;
     private AddNodePopup? _addNodePopup;
@@ -73,6 +74,18 @@ public sealed class NodeEditorViewModel : INotifyPropertyChanged
     } = GraphControlMode.RectSelection;
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    public event EventHandler<CreateNewToolViewRequestedEventArgs>? CreateNewToolViewRequested;
+
+    public string? Title => Node.Localize.TextUi.Node;
+
+    public bool CanSuspend => true;
+
+    public ToolState SaveState() => new();
+
+    public void LoadState(ToolState stateData)
+    {
+    }
 
     public event EventHandler? GraphUpdated;
 
