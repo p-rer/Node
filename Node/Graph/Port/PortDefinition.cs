@@ -12,6 +12,21 @@ public record PortDefinition(
     string Settings = ""
 )
 {
+    public PortContext? Context { get; init; }
+
+    public PortDefinition(
+        string name,
+        Type valueType,
+        string label,
+        string description,
+        object? defaultValue,
+        bool isCustom,
+        string settings,
+        PortContext? context)
+        : this(name, valueType, label, description, defaultValue, isCustom, settings)
+    {
+        Context = context;
+    }
     /// <summary>
     ///     Label が空の組み込みポート（既定グラフの引数・戻り値、文字列結合の初期ポート）について、
     ///     Name に対応するローカライズ済みの表示名を返すための対応表。

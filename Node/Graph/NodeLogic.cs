@@ -71,12 +71,18 @@ public abstract class NodeLogic : IDisposable
                 }
                 else if (!attr.IsDynamic)
                 {
-                    Inputs.Add(prop.Name, new InputPort(this, prop.PropertyType));
+                    var portContext = prop.GetCustomAttributes(true).OfType<IPortContextAttribute>()
+                        .FirstOrDefault()?.CreatePortContext();
+                    Inputs.Add(prop.Name, new InputPort(this, prop.PropertyType, portContext));
                 }
             }
 
             if (Attribute.IsDefined(prop, typeof(OutputPortAttribute)))
-                Outputs.Add(prop.Name, new OutputPort(this, prop.PropertyType));
+            {
+                var portContext = prop.GetCustomAttributes(true).OfType<IPortContextAttribute>()
+                    .FirstOrDefault()?.CreatePortContext();
+                Outputs.Add(prop.Name, new OutputPort(this, prop.PropertyType, portContext));
+            }
 
             if (Attribute.IsDefined(prop, typeof(SubGraphAttribute)) && prop.GetValue(this) is NodeGraph subGraph)
                 SubGraphs.Add(prop.Name, subGraph);
@@ -96,7 +102,11 @@ public abstract class NodeLogic : IDisposable
             if (!Attribute.IsDefined(subProp, typeof(InputPortAttribute))) continue;
             var key = $"{propName}.{subProp.Name}";
             if (!Inputs.ContainsKey(key))
-                Inputs[key] = new InputPort(this, subProp.PropertyType);
+            {
+                var portContext = subProp.GetCustomAttributes(true).OfType<IPortContextAttribute>()
+                    .FirstOrDefault()?.CreatePortContext();
+                Inputs[key] = new InputPort(this, subProp.PropertyType, portContext);
+            }
         }
 
         PropertyChangedEventHandler handler = (sender, args) =>

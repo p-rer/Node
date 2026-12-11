@@ -6,6 +6,7 @@ using System.Windows.Input;
 using Node.Editor.Attributes;
 using Node.Editor.Command;
 using Node.Graph;
+using Node.Graph.Port;
 using YukkuriMovieMaker.Commons;
 
 namespace Node.Editor.ViewModel;
@@ -32,12 +33,33 @@ public sealed class PortViewModel : INotifyPropertyChanged
         IEditorInfo? editorInfo,
         NodeGraph graph,
         Guid nodeId)
+        : this(name, label, description, color, valueType, direction, controlAttribute, editorAttribute,
+            editorPropertyOwner, editorPropertyInfo, editorInfo, graph, nodeId, null)
+    {
+    }
+
+    public PortViewModel(
+        string name,
+        string label,
+        string description,
+        string color,
+        Type valueType,
+        PortDirection direction,
+        PropertyControlBaseAttribute? controlAttribute,
+        PropertyEditorAttribute2? editorAttribute,
+        object? editorPropertyOwner,
+        PropertyInfo? editorPropertyInfo,
+        IEditorInfo? editorInfo,
+        NodeGraph graph,
+        Guid nodeId,
+        PortContext? portContext)
     {
         Name = name;
         Label = label;
         Description = description;
         Color = color;
         ValueType = valueType;
+        Context = portContext;
         Direction = direction;
         ControlAttribute = controlAttribute;
         EditorAttribute = controlAttribute == null ? editorAttribute : null;
@@ -69,6 +91,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
     public string Description { get; }
     public string Color { get; }
     public Type ValueType { get; }
+    public PortContext? Context { get; }
     public PortDirection Direction { get; }
 
     public object? CurrentValue

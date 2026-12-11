@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Node/Graph/Port/PortTypeCompatibility.cs" Link="Production/PortTypeCompatibility.cs" />
+    <Compile Include="../../Node/Graph/Port/PortContext.cs" Link="Production/PortContext.cs" />
+    <Compile Include="../../Node/Graph/Port/IPortValueAdapter.cs" Link="Production/IPortValueAdapter.cs" />
+    <Compile Include="../../Node/ValueTypes/VectorContext.cs" Link="Production/VectorContext.cs" />
+    <Compile Include="../../Node/ValueTypes/VectorContextCompatibility.cs" Link="Production/VectorContextCompatibility.cs" />
+    <Compile Include="../../Node/ValueTypes/VectorValue.cs" Link="Production/VectorValue.cs" />
+    <Compile Include="../../Node/ValueTypes/VectorValueConversion.cs" Link="Production/VectorValueConversion.cs" />
+    <Compile Include="../../Node/ValueTypes/VectorValuePortAdapter.cs" Link="Production/VectorValuePortAdapter.cs" />
+    <Compile Include="../../Node/ValueTypes/VectorValueMath.cs" Link="Production/VectorValueMath.cs" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildSDKsPath)/../Newtonsoft.Json.dll" />
+  </ItemGroup>
+</Project>

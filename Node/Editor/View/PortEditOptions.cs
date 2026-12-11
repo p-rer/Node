@@ -115,7 +115,8 @@ public sealed class PortEditOptions(
             [typeof(string)] = TextUi.ArgumentTypeText,
             [typeof(MaskWrapper)] = TextUi.ArgumentTypeMask,
             [typeof(OutlineWrapper)] = TextUi.ArgumentTypeOutline,
-            [typeof(BrushWrapper)] = TextUi.ArgumentTypeBrush
+            [typeof(BrushWrapper)] = TextUi.ArgumentTypeBrush,
+            [typeof(VectorValue)] = TextNode.VectorPortLabel
         };
 
         return NodeEffectNode.SupportedPortTypes

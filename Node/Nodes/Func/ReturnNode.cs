@@ -30,7 +30,7 @@ public class ReturnNode : NodeLogic, IPortDefinitionNode
 
         foreach (var portDef in returnPorts)
         {
-            var port = new InputPort(this, portDef.ValueType);
+            var port = new InputPort(this, portDef.ValueType, portDef.Context);
             Inputs.Add(portDef.Name, port);
             if (portDef.DefaultValue != null) port.SetValue(portDef.DefaultValue);
         }

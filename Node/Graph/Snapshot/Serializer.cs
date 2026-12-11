@@ -95,7 +95,8 @@ public static class Serializer
                     Description = portDef.Description,
                     DefaultValue = portDef.DefaultValue,
                     IsCustom = portDef.IsCustom,
-                    Settings = portDef.Settings
+                    Settings = portDef.Settings,
+                    Context = portDef.Context
                 };
         }
     }

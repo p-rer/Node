@@ -17,7 +17,6 @@ using Node.Localize;
 using Node.Nodes.Func;
 using Node.Nodes.Generator.Outline;
 using Node.Utility;
-using Node.ValueTypes;
 using YukkuriMovieMaker.Commons;
 using VisualStateChangedEventArgs = Node.Graph.Events.VisualStateChangedEventArgs;
 
@@ -267,10 +266,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         {
             var builder = new StringBuilder();
             foreach (var (name, port) in node.Inputs)
-                builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(';');
+                builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(':')
+                    .Append(port.Context?.Provider).Append(':').Append(port.Context?.Payload).Append(';');
             builder.Append('|');
             foreach (var (name, port) in node.Outputs)
-                builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(';');
+                builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(':')
+                    .Append(port.Context?.Provider).Append(':').Append(port.Context?.Payload).Append(';');
             builder.Append('|');
 
             var subGraphNode = node as ISubGraphPortNode;
@@ -299,7 +300,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     .Append(RuntimeHelpers.GetHashCode(definition.ValueType)).Append(':')
                     .Append(definition.GetDisplayLabel()).Append(':')
                     .Append(definition.IsCustom).Append(':')
-                    .Append(definition.Settings).Append(';');
+                    .Append(definition.Settings).Append(':')
+                    .Append(definition.Context?.Provider).Append(':')
+                    .Append(definition.Context?.Payload).Append(';');
         builder.Append(']');
     }
 
@@ -499,7 +502,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 prop,
                 _graphViewModel.EditorInfo,
                 graph,
-                node.Id
+                node.Id,
+                port.Context
             );
         }
     }
@@ -567,7 +571,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 null,
                 null,
                 graph,
-                node.Id
+                node.Id,
+                port.Context
             );
         }
     }

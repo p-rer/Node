@@ -1,5 +1,6 @@
 using Node.Graph.Port;
 using Node.Nodes.Func;
+using Node.Utility;
 
 namespace Node.Graph.Snapshot;
 
@@ -20,10 +21,14 @@ public sealed class PortDefinitionSnapshot
     ///     端子ごとの追加設定（品詞の選択やUnicode範囲など）。古いスナップショットには存在せず、その場合は空。
     /// </summary>
     public string Settings { get; init; } = "";
+    public PortContext? Context { get; init; }
 
     public PortDefinition ToDefinition()
     {
-        return new PortDefinition(Name, ResolveType(), Label, Description, DefaultValue, IsCustom, Settings ?? "");
+        var type = ResolveType();
+        var defaultValue = PropertyValueTypeConverter.ConvertRestoredValue(type, DefaultValue);
+        return new PortDefinition(Name, type, Label, Description, defaultValue, IsCustom, Settings ?? "",
+            Context);
     }
 
     private Type ResolveType()

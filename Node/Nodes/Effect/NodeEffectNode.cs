@@ -29,7 +29,7 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
     internal static readonly Type[] SupportedPortTypes =
     [
         typeof(ImageWrapper), typeof(float), typeof(int), typeof(bool), typeof(Color), typeof(string),
-        typeof(MaskWrapper), typeof(OutlineWrapper), typeof(BrushWrapper)
+        typeof(MaskWrapper), typeof(OutlineWrapper), typeof(BrushWrapper), typeof(VectorValue)
     ];
 
     private NodeGraph? _graph;
@@ -112,9 +112,9 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
         foreach (var definition in inputs)
         {
             if (!previousInputs.TryGetValue(definition.Name, out var input) ||
-                input.ValueType != definition.ValueType)
+                input.ValueType != definition.ValueType || input.Context != definition.Context)
             {
-                input = new InputPort(this, definition.ValueType);
+                input = new InputPort(this, definition.ValueType, definition.Context);
                 var value = ConvertPortValue(definition.ValueType, definition.DefaultValue);
                 if (value != null) input.SetValue(value);
             }
@@ -127,8 +127,8 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
         foreach (var definition in outputs)
         {
             if (!previousOutputs.TryGetValue(definition.Name, out var output) ||
-                output.ValueType != definition.ValueType)
-                output = new OutputPort(this, definition.ValueType);
+                output.ValueType != definition.ValueType || output.Context != definition.Context)
+                output = new OutputPort(this, definition.ValueType, definition.Context);
 
             Outputs[definition.Name] = output;
         }

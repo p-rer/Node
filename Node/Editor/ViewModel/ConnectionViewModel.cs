@@ -50,7 +50,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         }
 
         if (FromPort != null && ToPort != null)
-            ProblemMessage = CreateProblemMessage(FromPort.ValueType, ToPort.ValueType);
+            ProblemMessage = CreateProblemMessage(
+                FromPort.ValueType, ToPort.ValueType, FromPort.Context, ToPort.Context);
 
         _portPropertyChangedHandler = (_, e) =>
         {
@@ -144,9 +145,13 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    internal static string? CreateProblemMessage(Type outputType, Type inputType)
+    internal static string? CreateProblemMessage(
+        Type outputType,
+        Type inputType,
+        PortContext? outputContext = null,
+        PortContext? inputContext = null)
     {
-        var format = PortTypeCompatibility.Evaluate(outputType, inputType) switch
+        var format = PortTypeCompatibility.Evaluate(outputType, inputType, outputContext, inputContext) switch
         {
             PortCompatibility.Incompatible => TextUi.PortIncompatibleTypes,
             PortCompatibility.ValueMayChange => TextUi.PortValueMayChange,

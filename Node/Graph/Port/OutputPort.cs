@@ -1,3 +1,5 @@
+
+
 namespace Node.Graph.Port;
 
 public class OutputPort : Port
@@ -6,13 +8,19 @@ public class OutputPort : Port
     private object? _cachedValue;
     private bool _isCached;
 
-    public OutputPort(NodeLogic owner, Type valueType) : base(owner, valueType)
+    public OutputPort(NodeLogic owner, Type valueType)
+        : this(owner, valueType, null)
+    {
+    }
+
+    public OutputPort(NodeLogic owner, Type valueType, PortContext? portContext)
+        : base(owner, valueType, portContext)
     {
     }
 
     public void SetValue(object? value)
     {
-        _cachedValue = value;
+        _cachedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
         _isCached = true;
     }
 
