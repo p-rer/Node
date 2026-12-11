@@ -29,6 +29,7 @@ public sealed class PortValueAdapterAttribute(Type adapterType) : Attribute
 public static class PortValueAdapterRegistry
 {
     private static readonly Dictionary<Type, IPortValueAdapter> Adapters = new();
+    private static readonly Dictionary<Type, Type?> AdapterTypes = new();
     private static readonly Dictionary<string, IPortValueAdapter> ContextAdapters = new(StringComparer.Ordinal);
 
     public static void RegisterContextProvider(string provider, IPortValueAdapter adapter)
@@ -42,36 +43,51 @@ public static class PortValueAdapterRegistry
     private static IPortValueAdapter? Resolve(
         Type sourceType, Type targetType, PortContext? sourceContext = null, PortContext? targetContext = null)
     {
-        foreach (var context in new[] { sourceContext, targetContext })
+        if (sourceContext is not null)
         {
-            if (context is null) continue;
             lock (ContextAdapters)
-                if (ContextAdapters.TryGetValue(context.Provider, out var contextAdapter))
-                    return contextAdapter;
+                if (ContextAdapters.TryGetValue(sourceContext.Provider, out var sourceAdapter))
+                    return sourceAdapter;
         }
 
-        foreach (var type in new[] { sourceType, targetType })
+        if (targetContext is not null)
         {
-            var attribute = type.GetCustomAttributes(typeof(PortValueAdapterAttribute), false)
-                .OfType<PortValueAdapterAttribute>().FirstOrDefault();
-            if (attribute is null) continue;
-
-            lock (Adapters)
-            {
-                if (Adapters.TryGetValue(attribute.AdapterType, out var cached))
-                    return cached;
-
-                if (!typeof(IPortValueAdapter).IsAssignableFrom(attribute.AdapterType))
-                    throw new InvalidOperationException($"{attribute.AdapterType} must implement {nameof(IPortValueAdapter)}.");
-
-                var adapter = (IPortValueAdapter?)Activator.CreateInstance(attribute.AdapterType)
-                    ?? throw new InvalidOperationException($"Could not create port adapter {attribute.AdapterType}.");
-                Adapters.Add(attribute.AdapterType, adapter);
-                return adapter;
-            }
+            lock (ContextAdapters)
+                if (ContextAdapters.TryGetValue(targetContext.Provider, out var targetAdapter))
+                    return targetAdapter;
         }
 
-        return null;
+        var adapterType = GetAdapterType(sourceType) ?? GetAdapterType(targetType);
+        if (adapterType is null) return null;
+
+        lock (Adapters)
+        {
+            if (Adapters.TryGetValue(adapterType, out var cached))
+                return cached;
+
+            if (!typeof(IPortValueAdapter).IsAssignableFrom(adapterType))
+                throw new InvalidOperationException($"{adapterType} must implement {nameof(IPortValueAdapter)}.");
+
+            var adapter = (IPortValueAdapter?)Activator.CreateInstance(adapterType)
+                ?? throw new InvalidOperationException($"Could not create port adapter {adapterType}.");
+            Adapters.Add(adapterType, adapter);
+            return adapter;
+        }
+    }
+
+    private static Type? GetAdapterType(Type valueType)
+    {
+        lock (AdapterTypes)
+        {
+            if (AdapterTypes.TryGetValue(valueType, out var cached))
+                return cached;
+
+            var attribute = valueType.GetCustomAttributes(typeof(PortValueAdapterAttribute), false)
+                .OfType<PortValueAdapterAttribute>().FirstOrDefault();
+            var adapterType = attribute?.AdapterType;
+            AdapterTypes.Add(valueType, adapterType);
+            return adapterType;
+        }
     }
 
     public static void ValidatePort(Type valueType, PortContext? context)
