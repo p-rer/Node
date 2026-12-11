@@ -86,6 +86,10 @@ public static class PortValueAdapterRegistry
     public static PortCompatibility? Evaluate(
         Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext)
     {
+        if (sourceContext is not null && targetContext is not null &&
+            !string.Equals(sourceContext.Provider, targetContext.Provider, StringComparison.Ordinal))
+            return PortCompatibility.Incompatible;
+
         var adapter = Resolve(sourceType, targetType, sourceContext, targetContext);
         if (adapter is null)
             return sourceContext is null && targetContext is null
@@ -97,6 +101,10 @@ public static class PortValueAdapterRegistry
     public static object? ConvertConnectedValue(
         object? value, Type sourceType, PortContext? sourceContext, Type targetType, PortContext? targetContext)
     {
+        if (sourceContext is not null && targetContext is not null &&
+            !string.Equals(sourceContext.Provider, targetContext.Provider, StringComparison.Ordinal))
+            throw new InvalidOperationException("Port contexts from different providers cannot be converted.");
+
         var adapter = Resolve(sourceType, targetType, sourceContext, targetContext);
         if (adapter is null)
         {
