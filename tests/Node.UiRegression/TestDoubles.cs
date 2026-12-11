@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using Node.Editor.View;
 
 // Only graph/domain services are doubled. Views, capture, routing, dispatcher,
 // adorners, drawing retention, and control XAML run on the real WPF runtime.
