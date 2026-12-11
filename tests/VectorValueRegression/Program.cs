@@ -70,7 +70,7 @@ Check("component edits return new vectors without mutating the original", () =>
     SequenceEqual(new[] { 1d, 2d }, original.Components);
     SequenceEqual(new[] { 3d, 2d }, changed.Components);
     SequenceEqual(new[] { 2d, 4d }, reduced.Components);
-    SequenceEqual(new[] { "north", "depth" }, reduced.ComponentNames);
+    SequenceEqual(new[] { "up", "depth" }, reduced.ComponentNames);
 });
 
 Check("local vector values inherit the destination port context", () =>
