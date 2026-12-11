@@ -26,7 +26,8 @@ public sealed class PortDefinitionSnapshot
     public PortDefinition ToDefinition()
     {
         var type = ResolveType();
-        return new PortDefinition(Name, type, Label, Description, DefaultValue, IsCustom, Settings ?? "",
+        var defaultValue = PropertyValueTypeConverter.ConvertRestoredValue(type, DefaultValue);
+        return new PortDefinition(Name, type, Label, Description, defaultValue, IsCustom, Settings ?? "",
             Context);
     }
 
