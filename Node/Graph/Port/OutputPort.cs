@@ -1,4 +1,4 @@
-using Node.ValueTypes;
+
 
 namespace Node.Graph.Port;
 
@@ -13,14 +13,14 @@ public class OutputPort : Port
     {
     }
 
-    public OutputPort(NodeLogic owner, Type valueType, VectorContext? vectorContext)
-        : base(owner, valueType, vectorContext)
+    public OutputPort(NodeLogic owner, Type valueType, PortContext? portContext)
+        : base(owner, valueType, portContext)
     {
     }
 
     public void SetValue(object? value)
     {
-        _cachedValue = VectorValueConversion.ConvertLocalValue(value, ValueType, VectorContext);
+        _cachedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
         _isCached = true;
     }
 
