@@ -218,11 +218,15 @@ public partial class BezierPort
         catch
         {
             TextBoxBuffer = Value;
-            EndEditCommand?.Execute(null);
+            EndTextEditIfNeeded();
             return;
         }
 
-        BeginEditCommand?.Execute(null);
+        if (!_isTextEditing)
+        {
+            _isTextEditing = true;
+            BeginEditCommand?.Execute(null);
+        }
 
         _isWritingBackValue = true;
 
@@ -238,6 +242,15 @@ public partial class BezierPort
             _isWritingBackValue = false;
         }
 
+        EndTextEditIfNeeded();
+    }
+
+    private bool _isTextEditing;
+
+    private void EndTextEditIfNeeded()
+    {
+        if (!_isTextEditing) return;
+        _isTextEditing = false;
         EndEditCommand?.Execute(null);
     }
 
@@ -278,6 +291,8 @@ public partial class BezierPort
 
     internal void OnTextBoxGotFocus(object sender, RoutedEventArgs e)
     {
+        if (_isTextEditing) return;
+        _isTextEditing = true;
         BeginEditCommand?.Execute(null);
     }
 
