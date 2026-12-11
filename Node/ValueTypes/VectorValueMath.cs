@@ -173,7 +173,7 @@ public static class VectorValueMath
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
-        if (a.Count != b.Count || !a.Context.HasSameMeaning(b.Context))
+        if (a.Count != b.Count || !VectorContextCompatibility.HaveSameMeaning(a.Context, b.Context))
             throw new ArgumentException("Vector dimensions and semantic contexts must match.");
     }
 
