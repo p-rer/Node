@@ -243,8 +243,8 @@ public sealed class AddNodePopup : Popup
     {
         var matches = _nodeCategories
             .SelectMany(c => c.Value)
-            .Where(n => n.Label.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)
-                        || n.Description.Contains(keyword, StringComparison.CurrentCultureIgnoreCase))
+            .Where(n => (n.Label?.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) ?? false)
+                        || (n.Description?.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) ?? false))
             .OrderBy(n => n.Category)
             .ThenBy(n => n.Label);
 
