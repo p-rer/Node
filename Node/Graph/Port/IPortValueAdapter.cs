@@ -77,28 +77,48 @@ public static class PortValueAdapterRegistry
     public static void ValidatePort(Type valueType, PortContext? context)
     {
         if (context is null) return;
-        Resolve(valueType, valueType, null, context)?.ValidatePort(valueType, context);
+        var adapter = Resolve(valueType, valueType, null, context);
+        if (adapter is null)
+            throw new InvalidOperationException($"No value adapter is registered for port context provider '{context.Provider}'.");
+        adapter.ValidatePort(valueType, context);
     }
 
     public static PortCompatibility? Evaluate(
         Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext)
     {
-        return Resolve(sourceType, targetType, sourceContext, targetContext)?.Evaluate(sourceType, targetType, sourceContext, targetContext);
+        var adapter = Resolve(sourceType, targetType, sourceContext, targetContext);
+        if (adapter is null)
+            return sourceContext is null && targetContext is null
+                ? null
+                : PortCompatibility.Incompatible;
+        return adapter.Evaluate(sourceType, targetType, sourceContext, targetContext);
     }
 
     public static object? ConvertConnectedValue(
         object? value, Type sourceType, PortContext? sourceContext, Type targetType, PortContext? targetContext)
     {
         var adapter = Resolve(sourceType, targetType, sourceContext, targetContext);
-        return adapter is null
-            ? value
-            : adapter.ConvertConnectedValue(value, sourceType, sourceContext, targetType, targetContext);
+        if (adapter is null)
+        {
+            if (sourceContext is not null || targetContext is not null)
+                throw new InvalidOperationException("A port context was supplied without a registered value adapter.");
+            return value;
+        }
+
+        return adapter.ConvertConnectedValue(value, sourceType, sourceContext, targetType, targetContext);
     }
 
     public static object? ConvertLocalValue(object? value, Type targetType, PortContext? targetContext)
     {
         if (value is null) return null;
         var adapter = Resolve(value.GetType(), targetType, null, targetContext);
-        return adapter is null ? value : adapter.ConvertLocalValue(value, targetType, targetContext);
+        if (adapter is null)
+        {
+            if (targetContext is not null)
+                throw new InvalidOperationException("A port context was supplied without a registered value adapter.");
+            return value;
+        }
+
+        return adapter.ConvertLocalValue(value, targetType, targetContext);
     }
 }
