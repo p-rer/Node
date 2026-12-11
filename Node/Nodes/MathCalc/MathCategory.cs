@@ -20,3 +20,21 @@ public sealed class MathAdvancedCategory : INodeCategory
     public string Category => "NodeEffectKey_MathCategoryName/NodeEffectKey_AdvancedCategoryName";
     public string Color => nameof(Colors.DarkOrange);
 }
+
+public sealed class MathVectorCategory : INodeCategory
+{
+    public string Category => "NodeEffectKey_MathCategoryName/NodeEffectKey_VectorCategoryName";
+    public string Color => nameof(Colors.MediumSlateBlue);
+}
+
+public sealed class MathLogicCategory : INodeCategory
+{
+    public string Category => "NodeEffectKey_MathCategoryName/NodeEffectKey_LogicCategoryName";
+    public string Color => nameof(Colors.SeaGreen);
+}
+
+public sealed class MathNoiseCategory : INodeCategory
+{
+    public string Category => "NodeEffectKey_MathCategoryName/NodeEffectKey_NoiseCategoryName";
+    public string Color => nameof(Colors.Chocolate);
+}
