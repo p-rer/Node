@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Newtonsoft.Json;
 using Node.Graph.Port;
 
@@ -9,6 +10,12 @@ namespace Node.ValueTypes;
 public sealed class VectorValuePortAdapter : IPortValueAdapter
 {
     private const string Provider = "vector";
+
+    [ModuleInitializer]
+    internal static void RegisterContextProvider()
+    {
+        PortValueAdapterRegistry.RegisterContextProvider(Provider, new VectorValuePortAdapter());
+    }
 
     public PortCompatibility Evaluate(
         Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext)
