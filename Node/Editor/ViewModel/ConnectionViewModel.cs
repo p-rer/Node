@@ -51,7 +51,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 
         if (FromPort != null && ToPort != null)
             ProblemMessage = CreateProblemMessage(
-                FromPort.ValueType, ToPort.ValueType, FromPort.VectorContext, ToPort.VectorContext);
+                FromPort.ValueType, ToPort.ValueType, FromPort.Context, ToPort.Context);
 
         _portPropertyChangedHandler = (_, e) =>
         {
