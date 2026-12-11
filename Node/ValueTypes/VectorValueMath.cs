@@ -57,7 +57,7 @@ public static class VectorValueMath
     public static VectorValue Normalize(VectorValue value)
     {
         var length = Length(value);
-        return length > 1e-12 ? Scale(value, 1d / length) : ZeroLike(value);
+        return length > 1e-6 ? Scale(value, 1d / length) : ZeroLike(value);
     }
 
     public static VectorValue Reflect(VectorValue value, VectorValue normal)

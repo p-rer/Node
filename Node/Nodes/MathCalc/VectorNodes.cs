@@ -308,7 +308,7 @@ public class Vector2NormalizeNode : NodeLogic
     protected override Task Calculate()
     {
         Length = (float)VectorValueMath.Length(Vector);
-        Normalized = Length > 1e-6f ? VectorValueMath.Scale(Vector, 1d / Length) : VectorValueMath.Zero(2);
+        Normalized = VectorValueMath.Normalize(Vector);
         return Task.CompletedTask;
     }
 }
@@ -605,7 +605,7 @@ public class Vector3NormalizeNode : NodeLogic
     protected override Task Calculate()
     {
         Length = (float)VectorValueMath.Length(Vector);
-        Normalized = Length > 1e-6f ? VectorValueMath.Scale(Vector, 1d / Length) : VectorValueMath.Zero(3);
+        Normalized = VectorValueMath.Normalize(Vector);
         return Task.CompletedTask;
     }
 }

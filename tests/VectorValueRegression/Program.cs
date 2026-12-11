@@ -195,7 +195,9 @@ Check("generalized vector math supports arbitrary dimensions", () =>
     Equal(20d, VectorValueMath.Dot(a, b));
     Equal(Math.Sqrt(30d), VectorValueMath.Length(a));
     SequenceEqual(new[] { 0.5d, 1d, 1.5d, 2d }, VectorValueMath.Scale(a, 0.5d).Components);
-    Equal(true, VectorValueMath.Normalize(a).Count == 4);
+    var normalized = VectorValueMath.Normalize(a);
+    Equal(4, normalized.Count);
+    Near(1d, VectorValueMath.Length(normalized));
 });
 
 Check("vector geometric operations preserve dimensions and component metadata", () =>
