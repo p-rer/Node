@@ -34,6 +34,10 @@ public static class VectorValueConversion
             !sourceMeaning.HasSameMeaning(targetMeaning))
             return PortCompatibility.Incompatible;
 
+        // 出力側 VectorValue の意味が未宣言なら、意味を要求する入力ポートには接続できない。
+        if (sourceType == typeof(VectorValue) && sourceContext is null && targetContext is not null)
+            return PortCompatibility.Incompatible;
+
         var sourceCount = GetComponentCount(sourceType, source);
         var targetCount = GetComponentCount(targetType, target);
 

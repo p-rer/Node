@@ -81,7 +81,7 @@ public static class PortTypeCompatibility
         Type outputType,
         Type inputType,
         VectorContext? outputContext,
-        VectorContext? inputContext)
+        VectorContext? inputContext = null)
     {
         if (VectorValueConversion.IsVectorType(outputType) || VectorValueConversion.IsVectorType(inputType))
             return VectorValueConversion.Evaluate(outputType, inputType, outputContext, inputContext);

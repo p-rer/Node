@@ -136,6 +136,8 @@ Check("VectorValue carries its own context through an unconstrained vector port"
     var value = new VectorValue([10d, 20d], context: position);
     Equal(PortCompatibility.Compatible,
         PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue)));
+    Equal(PortCompatibility.Incompatible,
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(VectorValue), null, position));
     var passed = (VectorValue)VectorValueConversion.ConvertConnectedValue(
         value, typeof(VectorValue), null, typeof(VectorValue), null)!;
     var local = (VectorValue)VectorValueConversion.ConvertLocalValue(
