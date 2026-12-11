@@ -11,6 +11,7 @@ public abstract class Port
 
     protected Port(NodeLogic owner, Type valueType, PortContext? portContext)
     {
+        PortValueAdapterRegistry.ValidatePort(valueType, portContext);
         Owner = owner;
         ValueType = valueType;
         Context = portContext;
