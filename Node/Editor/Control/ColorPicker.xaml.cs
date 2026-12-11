@@ -244,7 +244,7 @@ public partial class ColorPicker
     private static object CoerceHue(DependencyObject d, object value)
     {
         var hue = (double)value;
-        if (hue < 0) return 0.0;
+        if (!double.IsFinite(hue) || hue < 0) return 0.0;
         if (hue >= 360) return 359.999;
         return hue;
     }
@@ -252,13 +252,13 @@ public partial class ColorPicker
     private static object CoerceSaturation(DependencyObject d, object value)
     {
         var sat = (double)value;
-        return Math.Clamp(sat, 0.0, 1.0);
+        return double.IsFinite(sat) ? Math.Clamp(sat, 0.0, 1.0) : 0.0;
     }
 
     private static object CoerceValue(DependencyObject d, object value)
     {
         var val = (double)value;
-        return Math.Clamp(val, 0.0, 1.0);
+        return double.IsFinite(val) ? Math.Clamp(val, 0.0, 1.0) : 0.0;
     }
 
     private void UpdateAllProperties()
@@ -403,6 +403,7 @@ public partial class ColorPicker
     {
         try
         {
+            if (!IsLoaded) return;
             // Compute the bounding box of the triangle
             var minX = Math.Min(_a.X, Math.Min(_b.X, _c.X));
             var minY = Math.Min(_a.Y, Math.Min(_b.Y, _c.Y));
@@ -410,12 +411,7 @@ public partial class ColorPicker
             var maxY = Math.Max(_a.Y, Math.Max(_b.Y, _c.Y));
             var bmpWidth = (int)Math.Ceiling(maxX - minX);
             var bmpHeight = (int)Math.Ceiling(maxY - minY);
-            if (bmpWidth <= 0 || bmpHeight <= 0)
-            {
-                await Dispatcher.BeginInvoke(new Action(UpdateTriangleGradient),
-                    DispatcherPriority.Render);
-                return;
-            }
+            if (bmpWidth <= 0 || bmpHeight <= 0) return;
 
             var a = _a;
             var b = _b;
@@ -485,6 +481,14 @@ public partial class ColorPicker
         out double wB, out double wC)
     {
         var det = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y);
+        if (Math.Abs(det) < 1e-12)
+        {
+            wA = 1;
+            wB = 0;
+            wC = 0;
+            return;
+        }
+
         wA = ((b.Y - c.Y) * (p.X - c.X) + (c.X - b.X) * (p.Y - c.Y)) / det;
         wB = ((c.Y - a.Y) * (p.X - c.X) + (a.X - c.X) * (p.Y - c.Y)) / det;
         wC = 1 - wA - wB;
@@ -655,7 +659,9 @@ public partial class ColorPicker
     private static Point ClosestPointOnLineSegment(Point a, Point b, Point p)
     {
         var ab = b - a;
-        var t = Vector.Multiply(p - a, ab) / ab.LengthSquared;
+        var lenSq = ab.LengthSquared;
+        if (lenSq <= 1e-12) return a;
+        var t = Vector.Multiply(p - a, ab) / lenSq;
         t = Math.Clamp(t, 0, 1);
         return a + ab * t;
     }
