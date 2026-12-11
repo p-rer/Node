@@ -104,7 +104,7 @@ public sealed class VectorValue
 
         var components = new double[_components.Length - 1];
         var names = new string[_componentNames.Length - 1];
-        for (var source = 0, target = 0; source < _components.Length; source++)
+        for (int source = 0, target = 0; source < _components.Length; source++)
         {
             if (source == index) continue;
             components[target] = _components[source];
