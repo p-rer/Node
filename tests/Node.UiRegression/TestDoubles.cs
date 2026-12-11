@@ -36,6 +36,7 @@ namespace Node.Editor.ViewModel
         public bool IsSelected { get; set; }
         public bool CanEditPorts { get; set; }
         public bool IsTextPortsOnly { get; set; }
+        internal PortEditOptions? GetPortEditOptions() => null;
         public bool CanEditSubGraphPorts { get; set; }
         public Node.Graph.Port.PortDefinition[] GetSubGraphPortDefinitions(bool outputs) => [];
         public void ApplySubGraphPorts(bool outputs, Node.Graph.Port.PortDefinition[] definitions) { }
@@ -49,6 +50,8 @@ namespace Node.Editor.ViewModel
         public event PropertyChangedEventHandler? PropertyChanged;
         private void Notify([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
         public PortViewModel? DraggingFromPort { get; set { field = value; Notify(); } }
+        public PortViewModel? HoveringPort { get; set { field = value; Notify(); } }
+        public string? ConnectionRejectionMessage { get; set { field = value; Notify(); } }
         public Point? TemporaryEndPoint { get; set { field = value; Notify(); } }
         public double Zoom { get; set { field = value; Notify(); } } = 1;
         public double PanX { get; set { field = value; Notify(); } }
