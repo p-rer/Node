@@ -20,12 +20,12 @@ public class ContainerFactory
     private static readonly Dictionary<string, Type> TypeCache = new();
     private static readonly Dictionary<string, PortDefinition[]> PortDefsRegistry = new();
 
-    // ModuleBuilder を内部保持して、EffectNodeCalculator から ModuleBuilder なしで呼べるようにする
-    private static ModuleBuilder? _moduleBuilder;
+    private static volatile ModuleBuilder? _moduleBuilder;
 
     public static PortDefinition[] GetPortDefs(string name)
     {
-        return PortDefsRegistry.TryGetValue(name, out var d) ? d : [];
+        lock (Lock)
+            return PortDefsRegistry.TryGetValue(name, out var d) ? d : [];
     }
 
     /// <summary>
@@ -202,7 +202,8 @@ public class ContainerFactory
                 DefaultValue = inst is Color c ? c : Colors.White
             };
 
-        if (prop.PropertyType == typeof(BrushWrapper))
+        if (prop.PropertyType == typeof(YukkuriMovieMaker.Plugin.Brush.Brush) ||
+            prop.PropertyType == typeof(BrushWrapper))
             return new PortDefinition
             {
                 PropName = portName,
