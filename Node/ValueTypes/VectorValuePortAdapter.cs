@@ -14,6 +14,8 @@ public sealed class VectorValuePortAdapter : IPortValueAdapter
 
     static VectorValuePortAdapter()
     {
+        PortValueAdapterRegistry.RegisterValueType(typeof(Vector2), Shared);
+        PortValueAdapterRegistry.RegisterValueType(typeof(Vector3), Shared);
         PortValueAdapterRegistry.RegisterContextProvider(Provider, Shared);
     }
 
