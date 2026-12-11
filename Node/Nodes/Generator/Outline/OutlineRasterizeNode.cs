@@ -111,7 +111,7 @@ public class OutlineRasterizeNode : NodeLogic
             return Task.FromException(new NullReferenceException(nameof(FillBrush)));
 
         var deviceContext = EvaluationContext.Devices.DeviceContext;
-        var factory = deviceContext.Factory;
+        using var factory = deviceContext.Factory;
 
         using var pathGeometry = factory.CreatePathGeometry();
         using (var sink = pathGeometry.Open())
@@ -122,30 +122,45 @@ public class OutlineRasterizeNode : NodeLogic
         }
 
         var commandList = deviceContext.CreateCommandList();
-        var previousTarget = deviceContext.Target;
-        var previousTransform = deviceContext.Transform;
-        deviceContext.Target = commandList;
-        deviceContext.BeginDraw();
         try
         {
-            if (hasFill)
+            using var previousTarget = deviceContext.Target;
+            var previousTransform = deviceContext.Transform;
+            try
             {
-                deviceContext.Transform = Matrix3x2.Identity;
-                deviceContext.FillGeometry(pathGeometry, FillBrush!.Brush!);
+                deviceContext.Target = commandList;
+                deviceContext.BeginDraw();
+                try
+                {
+                    if (hasFill)
+                    {
+                        deviceContext.Transform = Matrix3x2.Identity;
+                        deviceContext.FillGeometry(pathGeometry, FillBrush!.Brush!);
+                    }
+
+                    if (hasStroke)
+                    {
+                        deviceContext.Transform = Matrix3x2.CreateTranslation(StrokeOffsetX, StrokeOffsetY);
+                        deviceContext.DrawGeometry(pathGeometry, StrokeBrush!.Brush!, StrokeWidth);
+                    }
+                }
+                finally
+                {
+                    deviceContext.EndDraw();
+                }
+            }
+            finally
+            {
+                deviceContext.Transform = previousTransform;
+                deviceContext.Target = previousTarget;
             }
 
-            if (hasStroke)
-            {
-                deviceContext.Transform = Matrix3x2.CreateTranslation(StrokeOffsetX, StrokeOffsetY);
-                deviceContext.DrawGeometry(pathGeometry, StrokeBrush!.Brush!, StrokeWidth);
-            }
-        }
-        finally
-        {
-            deviceContext.EndDraw();
-            deviceContext.Transform = previousTransform;
-            deviceContext.Target = previousTarget;
             commandList.Close();
+        }
+        catch
+        {
+            commandList.Dispose();
+            throw;
         }
 
         _commandList?.Dispose();
@@ -171,9 +186,21 @@ public class OutlineRasterizeNode : NodeLogic
                     figureOpen = true;
                     break;
                 case SKPathVerb.Line:
+                    if (!figureOpen)
+                    {
+                        sink.BeginFigure(new Vector2(points[0].X, points[0].Y), FigureBegin.Filled);
+                        figureOpen = true;
+                    }
+
                     sink.AddLine(new Vector2(points[1].X, points[1].Y));
                     break;
                 case SKPathVerb.Quad:
+                    if (!figureOpen)
+                    {
+                        sink.BeginFigure(new Vector2(points[0].X, points[0].Y), FigureBegin.Filled);
+                        figureOpen = true;
+                    }
+
                     sink.AddQuadraticBezier(new QuadraticBezierSegment
                     {
                         Point1 = new Vector2(points[1].X, points[1].Y),
@@ -181,9 +208,21 @@ public class OutlineRasterizeNode : NodeLogic
                     });
                     break;
                 case SKPathVerb.Conic:
+                    if (!figureOpen)
+                    {
+                        sink.BeginFigure(new Vector2(points[0].X, points[0].Y), FigureBegin.Filled);
+                        figureOpen = true;
+                    }
+
                     AddConicAsLines(sink, points[0], points[1], points[2], iterator.ConicWeight());
                     break;
                 case SKPathVerb.Cubic:
+                    if (!figureOpen)
+                    {
+                        sink.BeginFigure(new Vector2(points[0].X, points[0].Y), FigureBegin.Filled);
+                        figureOpen = true;
+                    }
+
                     sink.AddBezier(new BezierSegment
                     {
                         Point1 = new Vector2(points[1].X, points[1].Y),
@@ -192,8 +231,12 @@ public class OutlineRasterizeNode : NodeLogic
                     });
                     break;
                 case SKPathVerb.Close:
-                    sink.EndFigure(FigureEnd.Closed);
-                    figureOpen = false;
+                    if (figureOpen)
+                    {
+                        sink.EndFigure(FigureEnd.Closed);
+                        figureOpen = false;
+                    }
+
                     break;
             }
 
@@ -209,6 +252,7 @@ public class OutlineRasterizeNode : NodeLogic
             var oneMinusT = 1f - t;
             // 有理2次ベジェ（円錐曲線）の重み付き評価。分母の重みが分子側にも掛かる点が通常の2次ベジェと異なる。
             var wb = oneMinusT * oneMinusT + 2f * t * oneMinusT * w + t * t;
+            if (MathF.Abs(wb) < 1e-6f) continue;
             var x = (oneMinusT * oneMinusT * p0.X + 2f * t * oneMinusT * w * p1.X + t * t * p2.X) / wb;
             var y = (oneMinusT * oneMinusT * p0.Y + 2f * t * oneMinusT * w * p1.Y + t * t * p2.Y) / wb;
             sink.AddLine(new Vector2(x, y));
