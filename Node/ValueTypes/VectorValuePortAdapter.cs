@@ -1,3 +1,4 @@
+using System.Numerics;
 using Newtonsoft.Json;
 using Node.Graph.Port;
 
@@ -14,6 +15,22 @@ public sealed class VectorValuePortAdapter : IPortValueAdapter
     static VectorValuePortAdapter()
     {
         PortValueAdapterRegistry.RegisterContextProvider(Provider, Shared);
+    }
+
+    public void ValidatePort(Type valueType, PortContext context)
+    {
+        var vectorContext = Decode(context)
+            ?? throw new InvalidOperationException("A vector port context is required.");
+
+        if (!VectorValueConversion.IsVectorType(valueType))
+            throw new ArgumentException("A vector context can only be assigned to a vector port.", nameof(valueType));
+
+        var fixedCount = valueType == typeof(Vector2) ? 2 :
+            valueType == typeof(Vector3) ? 3 : (int?)null;
+        if (fixedCount.HasValue && vectorContext.ComponentCount.HasValue &&
+            vectorContext.ComponentCount != fixedCount)
+            throw new ArgumentException("The vector context component count does not match the port type.",
+                nameof(context));
     }
 
     public PortCompatibility Evaluate(
