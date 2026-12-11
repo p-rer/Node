@@ -543,7 +543,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             ConnectionRejection.Cycle => TextUi.ConnectionRejectedCycle,
             ConnectionRejection.IncompatibleTypes =>
                 ConnectionViewModel.CreateProblemMessage(
-                    from.ValueType, to.ValueType, from.VectorContext, to.VectorContext)
+                    from.ValueType, to.ValueType, from.Context, to.Context)
                 ?? TextUi.ConnectionRejectedUnknown,
             ConnectionRejection.PortNotFound => TextUi.ConnectionRejectedUnknown,
             _ => null
