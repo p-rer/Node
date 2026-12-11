@@ -5,7 +5,6 @@ using Node.Graph.Attributes;
 using Node.Graph.Events;
 using Node.Graph.Port;
 using Node.Utility;
-using Node.ValueTypes;
 
 namespace Node.Graph;
 
@@ -72,17 +71,17 @@ public abstract class NodeLogic : IDisposable
                 }
                 else if (!attr.IsDynamic)
                 {
-                    var vectorContext = prop.GetCustomAttributes(typeof(VectorPortContextAttribute), true)
-                        .OfType<VectorPortContextAttribute>().FirstOrDefault()?.CreateContext();
-                    Inputs.Add(prop.Name, new InputPort(this, prop.PropertyType, vectorContext));
+                    var portContext = prop.GetCustomAttributes(true).OfType<IPortContextAttribute>()
+                        .FirstOrDefault()?.CreatePortContext();
+                    Inputs.Add(prop.Name, new InputPort(this, prop.PropertyType, portContext));
                 }
             }
 
             if (Attribute.IsDefined(prop, typeof(OutputPortAttribute)))
             {
-                var vectorContext = prop.GetCustomAttributes(typeof(VectorPortContextAttribute), true)
-                    .OfType<VectorPortContextAttribute>().FirstOrDefault()?.CreateContext();
-                Outputs.Add(prop.Name, new OutputPort(this, prop.PropertyType, vectorContext));
+                var portContext = prop.GetCustomAttributes(true).OfType<IPortContextAttribute>()
+                    .FirstOrDefault()?.CreatePortContext();
+                Outputs.Add(prop.Name, new OutputPort(this, prop.PropertyType, portContext));
             }
 
             if (Attribute.IsDefined(prop, typeof(SubGraphAttribute)) && prop.GetValue(this) is NodeGraph subGraph)
@@ -104,9 +103,9 @@ public abstract class NodeLogic : IDisposable
             var key = $"{propName}.{subProp.Name}";
             if (!Inputs.ContainsKey(key))
             {
-                var vectorContext = subProp.GetCustomAttributes(typeof(VectorPortContextAttribute), true)
-                    .OfType<VectorPortContextAttribute>().FirstOrDefault()?.CreateContext();
-                Inputs[key] = new InputPort(this, subProp.PropertyType, vectorContext);
+                var portContext = subProp.GetCustomAttributes(true).OfType<IPortContextAttribute>()
+                    .FirstOrDefault()?.CreatePortContext();
+                Inputs[key] = new InputPort(this, subProp.PropertyType, portContext);
             }
         }
 
