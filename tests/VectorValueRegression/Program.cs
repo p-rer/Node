@@ -261,6 +261,13 @@ Check("generic port infrastructure delegates vector behavior through the adapter
 
     Equal("unchanged", (string)PortValueAdapterRegistry.ConvertLocalValue(
         "unchanged", typeof(string), null)!);
+
+    var unknownContext = new PortContext("unregistered-provider", "{}");
+    Equal(PortCompatibility.Incompatible, PortTypeCompatibility.Evaluate(
+        typeof(double), typeof(double), unknownContext, unknownContext));
+    Throws<InvalidOperationException>(() => PortValueAdapterRegistry.ValidatePort(typeof(double), unknownContext));
+    Throws<InvalidOperationException>(() => PortValueAdapterRegistry.ConvertLocalValue(
+        1d, typeof(double), unknownContext));
 });
 
 Console.WriteLine($"{passed} vector regression checks passed.");
