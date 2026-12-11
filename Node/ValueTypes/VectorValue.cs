@@ -1,5 +1,6 @@
 using System.Numerics;
 using Newtonsoft.Json;
+using Node.Graph.Port;
 
 namespace Node.ValueTypes;
 
@@ -7,6 +8,7 @@ namespace Node.ValueTypes;
 /// 任意次元の数値ベクトル。成分値・成分名と意味コンテキストを分離して保持する。
 /// インスタンスは不変であり、編集操作は新しいインスタンスを返す。
 /// </summary>
+[PortValueAdapter(typeof(VectorValuePortAdapter))]
 public sealed class VectorValue
 {
     private readonly double[] _components;
