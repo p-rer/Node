@@ -6,6 +6,7 @@ namespace Node.Graph.Port;
 /// </summary>
 public interface IPortValueAdapter
 {
+    void ValidatePort(Type valueType, PortContext context);
     PortCompatibility Evaluate(Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext);
     object? ConvertConnectedValue(object? value, Type sourceType, PortContext? sourceContext,
         Type targetType, PortContext? targetContext);
@@ -71,6 +72,12 @@ public static class PortValueAdapterRegistry
         }
 
         return null;
+    }
+
+    public static void ValidatePort(Type valueType, PortContext? context)
+    {
+        if (context is null) return;
+        Resolve(valueType, valueType, null, context)?.ValidatePort(valueType, context);
     }
 
     public static PortCompatibility? Evaluate(
