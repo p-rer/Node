@@ -5,7 +5,6 @@ using System.Windows.Media;
 using Node.Graph;
 using Node.Graph.Port;
 using Node.Localize;
-using Node.ValueTypes;
 
 namespace Node.Editor.ViewModel;
 
@@ -149,8 +148,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     internal static string? CreateProblemMessage(
         Type outputType,
         Type inputType,
-        VectorContext? outputContext = null,
-        VectorContext? inputContext = null)
+        PortContext? outputContext = null,
+        PortContext? inputContext = null)
     {
         var format = PortTypeCompatibility.Evaluate(outputType, inputType, outputContext, inputContext) switch
         {
