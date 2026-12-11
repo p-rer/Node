@@ -32,7 +32,7 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
         double PanY,
         Guid[] SelectedNodeIds);
 
-    private sealed record ProjectState(NodeGraph[] Graphs);
+    private sealed record ProjectState(NodeGraph[] Graphs, IEditorInfo?[] EditorInfos);
     private readonly Dictionary<string, List<NodeTypeInfo>> _nodeCategories;
     private AddNodePopup? _addNodePopup;
 
@@ -111,11 +111,13 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
 
         var state = new ToolState
         {
-            ProjectTemporaryState = new ProjectState(Tabs.Select(tab => tab.Graph).ToArray())
+            ProjectTemporaryState = new ProjectState(
+                Tabs.Select(tab => tab.Graph).ToArray(),
+                Tabs.Select(tab => tab.GraphViewModel.EditorInfo).ToArray())
         };
 
         return state.WithSavedState(new SavedState(
-            SelectedTabIndex: SelectedTab is null ? -1 : Tabs.IndexOf(SelectedTab),
+            SelectedTab is null ? -1 : Tabs.IndexOf(SelectedTab),
             CurrentMode,
             tabs));
     }
@@ -131,6 +133,7 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
         Tabs.Clear();
         SelectedTab = null;
 
+        TabViewModel? selectedTab = null;
         foreach (var tabState in savedState.Tabs)
         {
             if (tabState.GraphIndex < 0 || tabState.GraphIndex >= projectState.Graphs.Length)
@@ -140,7 +143,10 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
             if (graph is null)
                 continue;
 
-            var tab = new TabViewModel(graph, tabState.Title, this, CloseTab);
+            var editorInfo = tabState.GraphIndex < projectState.EditorInfos.Length
+                ? projectState.EditorInfos[tabState.GraphIndex]
+                : null;
+            var tab = new TabViewModel(graph, tabState.Title, this, CloseTab, editorInfo);
             tab.GraphViewModel.Zoom = tabState.Zoom;
             tab.GraphViewModel.PanX = tabState.PanX;
             tab.GraphViewModel.PanY = tabState.PanY;
@@ -156,14 +162,12 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
             }
 
             Tabs.Add(tab);
+            if (tabState.GraphIndex == savedState.SelectedTabIndex)
+                selectedTab = tab;
         }
 
         CurrentMode = savedState.CurrentMode;
-        if (Tabs.Count > 0)
-        {
-            var selectedIndex = Math.Clamp(savedState.SelectedTabIndex, 0, Tabs.Count - 1);
-            SelectedTab = Tabs[selectedIndex];
-        }
+        SelectedTab = selectedTab;
     }
 
     public event EventHandler? GraphUpdated;
