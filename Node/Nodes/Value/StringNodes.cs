@@ -326,8 +326,8 @@ public class NumberToStringNode : NodeLogic
 
     protected override Task Calculate()
     {
-        var minIntegerDigits = Math.Max(1, MinIntegerDigits);
-        var fractionDigits = Math.Max(0, FractionDigits);
+        var minIntegerDigits = Math.Clamp(MinIntegerDigits, 1, 100);
+        var fractionDigits = Math.Clamp(FractionDigits, 0, 100);
 
         var integerFormat = IntegerPadding switch
         {

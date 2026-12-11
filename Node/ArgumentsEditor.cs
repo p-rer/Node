@@ -69,6 +69,12 @@ public sealed class ArgumentsEditor : UserControl, IPropertyEditorControl2
 
     private void OnArgumentDefinitionsChanged(object? sender, EventArgs e)
     {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(Rebuild);
+            return;
+        }
+
         Rebuild();
     }
 

@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.Diagnostics;
 using Node.ValueTypes;
 using Vortice.Direct2D1;
 using YukkuriMovieMaker.Commons;
@@ -40,14 +39,12 @@ internal sealed class NodeBrushParameter : IBrushParameter
     public IBrushSource CreateBrush(
         IGraphicsDevicesAndContext devices)
     {
-        Debug.WriteLine(
-            $@"  NodeBrushParameter.CreateBrush called, _brush={_brush.NativePointer:x8}");
         return new NodeBrushSource(_brush);
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
-    public event PropertyChangingEventHandler? PropertyChanging;
-    public event EventHandler<UndoRedoEventArgs>? UndoRedoCommandCreated;
+    public event PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+    public event PropertyChangingEventHandler? PropertyChanging { add { } remove { } }
+    public event EventHandler<UndoRedoEventArgs>? UndoRedoCommandCreated { add { } remove { } }
 
     public void BeginEdit()
     {

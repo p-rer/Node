@@ -79,10 +79,15 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         IsError = nodeLogic.HasError;
         _errorStateChangedHandler = (sender, _) =>
         {
+            if (_isDisposed) return;
             var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher != null && !dispatcher.CheckAccess())
             {
-                dispatcher.BeginInvoke(() => IsError = ((NodeLogic)sender!).HasError);
+                dispatcher.BeginInvoke(() =>
+                {
+                    if (!_isDisposed)
+                        IsError = ((NodeLogic)sender!).HasError;
+                });
                 return;
             }
 
@@ -300,7 +305,10 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     private void HandleNeedToReinitializeInputPorts(object? sender, NeedToReinitializeInputPortsEvent @event)
     {
-        var logic = (NodeLogic)sender!;
+        lock (_graph.GraphLock)
+        {
+            if (_isDisposed) return;
+            var logic = (NodeLogic)sender!;
 
         if (logic is IPortDefinitionNode { DynamicPortKind: not DynamicPortKind.Default })
         {
@@ -380,6 +388,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
         _portSignature = CreatePortSignature(logic);
         _graph.OnGraphChanged(new ConnectionChangedEventArgs(null, null, Id, null));
+        }
     }
 
     internal PortDefinition[] GetArgumentPortDefinitions()

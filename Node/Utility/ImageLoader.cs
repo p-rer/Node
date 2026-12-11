@@ -12,20 +12,39 @@ public static class ImageLoader
     {
         var device = context.CreateContext();
         var dc = device.DeviceContext;
-        var source = ImageFileSourceFactory.Create(device, filePath) ??
-                     new ImageFileSource(dc.CreateEmptyBitmap());
+        using var source = ImageFileSourceFactory.Create(device, filePath) ??
+                           new ImageFileSource(dc.CreateEmptyBitmap());
         var commandList = dc.CreateCommandList();
+        try
+        {
+            using var previousTarget = dc.Target;
+            try
+            {
+                dc.Target = commandList;
+                dc.BeginDraw();
+                try
+                {
+                    var size = source.Output.Size;
+                    dc.DrawImage(source.Output, new Vector2((int)((0f - size.Width) / 2f), (int)((0f - size.Height) / 2f)));
+                }
+                finally
+                {
+                    dc.EndDraw();
+                }
+            }
+            finally
+            {
+                dc.Target = previousTarget;
+            }
 
-        var previousTarget = dc.Target;
-        dc.Target = commandList;
-        dc.BeginDraw();
-        var size = source.Output.Size;
-        dc.DrawImage(source.Output, new Vector2((int)((0f - size.Width) / 2f), (int)((0f - size.Height) / 2f)));
-        dc.EndDraw();
-        dc.Target = previousTarget;
-        commandList.Close();
-        source.Dispose();
-        return commandList;
+            commandList.Close();
+            return commandList;
+        }
+        catch
+        {
+            commandList.Dispose();
+            throw;
+        }
     }
 
     public static VideoLoader? CreateVideoLoader(IGraphicsDevicesAndContext context, string filePath)
@@ -33,9 +52,12 @@ public static class ImageLoader
         var device = context.CreateContext();
 
         var source = VideoFileSourceFactory.Create(device, filePath);
-        var length = source?.Duration ?? new TimeSpan(0, 0, 0, 0, 0);
-        var fps = (source?.GetFrameIndex(length) ?? 0.0) / length.TotalSeconds;
-        return source == null ? null : new VideoLoader(source, source.GetFrameIndex(length), fps);
+        if (source == null) return null;
+
+        var length = source.Duration;
+        var frameCount = source.GetFrameIndex(length);
+        var fps = length.TotalSeconds > 0 ? frameCount / length.TotalSeconds : 0.0;
+        return new VideoLoader(source, frameCount, fps);
     }
 
     public class VideoLoader(IVideoFileSource source, int length, double fps) : IDisposable
@@ -50,7 +72,8 @@ public static class ImageLoader
 
         public ID2D1Image LoadImage(int frame)
         {
-            var time = TimeSpan.FromSeconds(frame / fps);
+            var seconds = fps > 0 && double.IsFinite(fps) ? frame / fps : 0.0;
+            var time = TimeSpan.FromSeconds(Math.Max(0.0, seconds));
             source.Update(time);
             return source.Output;
         }

@@ -9,7 +9,7 @@ namespace Node.Updater;
 
 internal sealed class UpdateNotificationWindow : Window
 {
-    private readonly CancellationTokenSource _cts = new();
+    private CancellationTokenSource? _cts;
     private readonly string _pluginDirectory;
     private readonly UpdateCheckResult _update;
     private bool _applyScheduled;
@@ -151,11 +151,15 @@ internal sealed class UpdateNotificationWindow : Window
         _progressBar.Visibility = Visibility.Visible;
         _statusText.Text = "ダウンロード中...";
 
+        _cts?.Dispose();
+        _cts = new CancellationTokenSource();
+        var token = _cts.Token;
+
         string stagingDir;
         try
         {
             stagingDir = await PluginUpdateChecker
-                .DownloadAndStageUpdateAsync(_update, _cts.Token)
+                .DownloadAndStageUpdateAsync(_update, token)
                 .ConfigureAwait(true);
         }
         catch (OperationCanceledException)
@@ -208,20 +212,21 @@ internal sealed class UpdateNotificationWindow : Window
     private void CancelDownload()
     {
         if (_applyScheduled) return;
-        _cts.Cancel();
+        _cts?.Cancel();
     }
 
     private void Postpone()
     {
-        if (!_applyScheduled)
-            PluginUpdateChecker.PostponeCheck(_pluginDirectory);
         Close();
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         if (_isBusy && !_applyScheduled)
-            _cts.Cancel();
+            _cts?.Cancel();
+
+        _cts?.Dispose();
+        _cts = null;
 
         if (!_applyScheduled)
             PluginUpdateChecker.PostponeCheck(_pluginDirectory);

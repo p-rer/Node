@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Media;
 using Newtonsoft.Json.Linq;
 
@@ -10,17 +11,24 @@ public static class PropertyValueTypeConverter
         if (value == null)
             return null;
 
-        if (targetType.IsInstanceOfType(value))
+        var effectiveType = Nullable.GetUnderlyingType(targetType) ?? targetType;
+
+        if (effectiveType.IsInstanceOfType(value))
             return value;
 
-        if (targetType.IsEnum)
-            return Enum.ToObject(targetType, value);
+        if (effectiveType.IsEnum)
+        {
+            if (value is string enumName)
+                return Enum.Parse(effectiveType, enumName, ignoreCase: true);
 
-        if (targetType == typeof(Color) &&
+            return Enum.ToObject(effectiveType, Convert.ToInt64(value, CultureInfo.InvariantCulture));
+        }
+
+        if (effectiveType == typeof(Color) &&
             value is string colorString)
             return ColorConverter.ConvertFromString(colorString);
 
-        return Convert.ChangeType(value, targetType);
+        return Convert.ChangeType(value, effectiveType, CultureInfo.InvariantCulture);
     }
 
     public static object? ConvertRestoredValue(Type targetType, object? rawValue)

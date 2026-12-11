@@ -46,7 +46,12 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     // ツールが一度も表示されていなくてもライブラリを使えるよう、未生成ならここで生成する。
     public static GraphLibraryViewModel? Current
     {
-        get => s_current ?? new GraphLibraryViewModel();
+        get
+        {
+            if (s_current != null) return s_current;
+            lock (_lock)
+                return s_current ?? new GraphLibraryViewModel();
+        }
         private set => s_current = value;
     }
 
@@ -55,13 +60,16 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     public string? Title => "ノードグラフライブラリ";
 
     public event PropertyChangedEventHandler? PropertyChanged;
-    public event EventHandler<CreateNewToolViewRequestedEventArgs>? CreateNewToolViewRequested;
+    public event EventHandler<CreateNewToolViewRequestedEventArgs>? CreateNewToolViewRequested { add { } remove { } }
 
     public ToolState SaveState()
     {
         // NodeSnapshot.InputsValues などが object 型を含むため、プロジェクトの保存と同じ設定
         // （TypeNameHandling.Auto 等）で直列化する。既定設定では型情報が失われる。
-        var json = YukkuriMovieMaker.Json.Json.GetJsonText(Entries.ToList());
+        List<NamedGraphSnapshot> snapshot;
+        lock (_lock)
+            snapshot = Entries.ToList();
+        var json = YukkuriMovieMaker.Json.Json.GetJsonText(snapshot);
         return new ToolState { SavedState = json };
     }
 
@@ -101,8 +109,11 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     public bool TryGetEntry(Guid id, out NamedGraphSnapshot entry)
     {
-        entry = Entries.FirstOrDefault(e => e.Id == id)!;
-        return entry != null!;
+        lock (_lock)
+        {
+            entry = Entries.FirstOrDefault(e => e.Id == id)!;
+            return entry != null!;
+        }
     }
 
     public bool TryGetSnapshot(Guid id, out GraphSnapshot snapshot)

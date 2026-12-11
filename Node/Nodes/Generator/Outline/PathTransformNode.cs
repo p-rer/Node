@@ -129,28 +129,28 @@ public class PathTransformNode : NodeLogic
 
         // 拡大縮小
         matrix = SKMatrix.Concat(
-            matrix,
-            SKMatrix.CreateScale(ScaleX, ScaleY));
+            SKMatrix.CreateScale(ScaleX, ScaleY),
+            matrix);
 
         // せん断
         matrix = SKMatrix.Concat(
-            matrix,
-            SKMatrix.CreateSkew(SkewX, SkewY));
+            SKMatrix.CreateSkew(SkewX, SkewY),
+            matrix);
 
         // 回転
         matrix = SKMatrix.Concat(
-            matrix,
-            SKMatrix.CreateRotationDegrees(Rotation));
+            SKMatrix.CreateRotationDegrees(Rotation),
+            matrix);
 
         // 基準点を元の位置へ戻す
         matrix = SKMatrix.Concat(
-            matrix,
-            SKMatrix.CreateTranslation(OriginX, OriginY));
+            SKMatrix.CreateTranslation(OriginX, OriginY),
+            matrix);
 
         // 平行移動
         matrix = SKMatrix.Concat(
-            matrix,
-            SKMatrix.CreateTranslation(TranslateX, TranslateY));
+            SKMatrix.CreateTranslation(TranslateX, TranslateY),
+            matrix);
 
         path.Transform(matrix);
 
