@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using Newtonsoft.Json;
 using Node.Graph.Port;
 
@@ -12,7 +13,8 @@ public sealed class VectorValuePortAdapter : IPortValueAdapter
     private const string Provider = "vector";
     private static readonly VectorValuePortAdapter Shared = new();
 
-    static VectorValuePortAdapter()
+    [ModuleInitializer]
+    internal static void RegisterContextProvider()
     {
         PortValueAdapterRegistry.RegisterContextProvider(Provider, Shared);
     }
