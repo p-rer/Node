@@ -1,5 +1,4 @@
 using Node.Localize;
-using Node.ValueTypes;
 
 namespace Node.Graph.Port;
 
@@ -13,7 +12,7 @@ public record PortDefinition(
     string Settings = ""
 )
 {
-    public VectorContext? VectorContext { get; init; }
+    public PortContext? Context { get; init; }
 
     public PortDefinition(
         string name,
@@ -23,10 +22,10 @@ public record PortDefinition(
         object? defaultValue,
         bool isCustom,
         string settings,
-        VectorContext? vectorContext)
+        PortContext? context)
         : this(name, valueType, label, description, defaultValue, isCustom, settings)
     {
-        VectorContext = vectorContext;
+        Context = context;
     }
     /// <summary>
     ///     Label が空の組み込みポート（既定グラフの引数・戻り値、文字列結合の初期ポート）について、
