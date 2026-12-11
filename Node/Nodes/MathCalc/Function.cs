@@ -55,7 +55,7 @@ public class SignNode : NodeLogic
 
     protected override Task Calculate()
     {
-        Result = MathF.Sign(Value);
+        Result = float.IsNaN(Value) ? 0f : MathF.Sign(Value);
         return Task.CompletedTask;
     }
 }
