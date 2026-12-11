@@ -14,11 +14,23 @@ public partial class PortView
     public PortView()
     {
         InitializeComponent();
-        Loaded += UpdatePosition;
-        LayoutUpdated += UpdatePosition;
+        Loaded += OnLoaded;
         LostMouseCapture += OnLostMouseCapture;
-        Unloaded += (_, _) => CancelConnection();
+        Unloaded += OnUnloaded;
         DataContextChanged += (_, _) => CancelConnection();
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        LayoutUpdated -= UpdatePosition;
+        LayoutUpdated += UpdatePosition;
+        UpdatePosition(sender, e);
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        LayoutUpdated -= UpdatePosition;
+        CancelConnection();
     }
 
     private void UpdatePosition(object? sender, EventArgs e)
@@ -36,7 +48,7 @@ public partial class PortView
                 return;
 
             var root = graphView.FindName("RootGrid") as UIElement;
-            if (root == null)
+            if (root == null || !root.IsAncestorOf(this))
                 return;
 
             if (ActualWidth == 0 || ActualHeight == 0)
