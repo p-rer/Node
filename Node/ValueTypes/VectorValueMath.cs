@@ -16,7 +16,61 @@ public static class VectorValueMath
     public static VectorValue Create(double[] components, VectorValue basis)
     {
         ArgumentNullException.ThrowIfNull(basis);
-        return new VectorValue(components, basis.ComponentNames, basis.Context);
+        var names = basis.ComponentNames.Take(components.Length).ToList();
+        while (names.Count < components.Length)
+        {
+            var index = names.Count;
+            var name = index switch
+            {
+                0 => "X",
+                1 => "Y",
+                2 => "Z",
+                3 => "W",
+                _ => $"C{index + 1}"
+            };
+            while (names.Contains(name, StringComparer.Ordinal))
+                name = $"C{index + 1}_{names.Count}";
+            names.Add(name);
+        }
+
+        var context = basis.Context.ComponentCount == components.Length
+            ? basis.Context
+            : basis.Context.WithComponentCount(null);
+        return new VectorValue(components, names.ToArray(), context);
+    }
+
+    public static VectorValue Resize(VectorValue value, int componentCount, double fillValue)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        if (componentCount is < 1 or > 64)
+            throw new ArgumentOutOfRangeException(nameof(componentCount));
+
+        var components = Enumerable.Repeat(fillValue, componentCount).ToArray();
+        var names = new string[componentCount];
+        var sourceComponents = value.Components;
+        var sourceNames = value.ComponentNames;
+        var copyCount = Math.Min(value.Count, componentCount);
+        Array.Copy(sourceComponents, components, copyCount);
+        Array.Copy(sourceNames, names, copyCount);
+
+        for (var i = copyCount; i < componentCount; i++)
+        {
+            var name = i switch
+            {
+                0 => "X",
+                1 => "Y",
+                2 => "Z",
+                3 => "W",
+                _ => $"C{i + 1}"
+            };
+            var suffix = 1;
+            var candidate = name;
+            while (names.Take(i).Contains(candidate, StringComparer.Ordinal))
+                candidate = $"{name}_{suffix++}";
+            names[i] = candidate;
+        }
+
+        return new VectorValue(components, names, value.Context.WithComponentCount(null));
     }
 
     public static VectorValue Add(VectorValue a, VectorValue b) => Zip(a, b, (x, y) => x + y);
@@ -40,8 +94,8 @@ public static class VectorValueMath
     {
         EnsureCompatible(a, b);
         var result = 0d;
-        for (var i = 0; i < a.Count; i++)
-            result += a[i] * b[i];
+        for (var i = 0; i < Math.Max(a.Count, b.Count); i++)
+            result += GetComponent(a, i) * GetComponent(b, i);
         return result;
     }
 
@@ -62,33 +116,41 @@ public static class VectorValueMath
 
     public static VectorValue Reflect(VectorValue value, VectorValue normal)
     {
-        EnsureCompatible(value, normal);
-        var lengthSquared = LengthSquared(normal);
+        var (alignedValue, alignedNormal) = Align(value, normal);
+        var lengthSquared = LengthSquared(alignedNormal);
         if (lengthSquared < 1e-8)
-            return value;
-        var scale = 2d * Dot(value, normal) / lengthSquared;
-        return Subtract(value, Scale(normal, scale));
+            return alignedValue;
+        var scale = 2d * Dot(alignedValue, alignedNormal) / lengthSquared;
+        return Subtract(alignedValue, Scale(alignedNormal, scale));
     }
 
     public static VectorValue Project(VectorValue value, VectorValue onto)
     {
-        EnsureCompatible(value, onto);
-        var lengthSquared = LengthSquared(onto);
+        var (alignedValue, alignedOnto) = Align(value, onto);
+        var lengthSquared = LengthSquared(alignedOnto);
         return lengthSquared < 1e-8
-            ? ZeroLike(value)
-            : Scale(onto, Dot(value, onto) / lengthSquared);
+            ? ZeroLike(alignedValue)
+            : Scale(alignedOnto, Dot(alignedValue, alignedOnto) / lengthSquared);
     }
 
     public static VectorValue Cross(VectorValue a, VectorValue b)
     {
-        EnsureCompatible(a, b);
-        if (a.Count != 3)
+        var (left, right) = Align(a, b);
+        if (left.Count != 3)
             throw new ArgumentException("The cross product requires three-component vectors.");
         return Create([
-            a[1] * b[2] - a[2] * b[1],
-            a[2] * b[0] - a[0] * b[2],
-            a[0] * b[1] - a[1] * b[0]
-        ], a);
+            left[1] * right[2] - left[2] * right[1],
+            left[2] * right[0] - left[0] * right[2],
+            left[0] * right[1] - left[1] * right[0]
+        ], left);
+    }
+
+    public static double Cross2D(VectorValue a, VectorValue b)
+    {
+        var (left, right) = Align(a, b);
+        if (left.Count < 2)
+            throw new ArgumentException("The two-dimensional cross product requires at least two components.");
+        return left[0] * right[1] - left[1] * right[0];
     }
 
     public static VectorValue Lerp(VectorValue a, VectorValue b, double amount) =>
@@ -96,62 +158,78 @@ public static class VectorValueMath
 
     public static VectorValue Rotate2D(VectorValue value, VectorValue center, double degrees)
     {
-        EnsureDimension(value, 2);
-        EnsureCompatible(value, center);
+        var (alignedValue, alignedCenter) = Align(value, center);
+        if (alignedValue.Count < 2)
+            throw new ArgumentException("Two-dimensional rotation requires at least two components.");
+        var components = alignedValue.Components;
         var radians = degrees * (Math.PI / 180d);
         var cosine = Math.Cos(radians);
         var sine = Math.Sin(radians);
-        var x = value[0] - center[0];
-        var y = value[1] - center[1];
-        return Create([
-            x * cosine - y * sine + center[0],
-            x * sine + y * cosine + center[1]
-        ], value);
+        var x = components[0] - alignedCenter[0];
+        var y = components[1] - alignedCenter[1];
+        components[0] = x * cosine - y * sine + alignedCenter[0];
+        components[1] = x * sine + y * cosine + alignedCenter[1];
+        return Create(components, alignedValue);
     }
 
     public static VectorValue Rotate3D(VectorValue value, VectorValue axis, double degrees)
     {
-        EnsureDimension(value, 3);
-        EnsureCompatible(value, axis);
-        var axisLength = Length(axis);
+        var (alignedValue, alignedAxis) = Align(value, axis);
+        if (alignedValue.Count < 3)
+            throw new ArgumentException("Three-dimensional rotation requires at least three components.");
+        var axisLength = Length(alignedAxis);
         if (axisLength * axisLength < 1e-8)
-            axis = Create([0d, 0d, 1d], value);
+            alignedAxis = Create([0d, 0d, 1d], alignedValue);
         else
-            axis = Scale(axis, 1d / axisLength);
+            alignedAxis = Scale(alignedAxis, 1d / axisLength);
 
         var radians = degrees * (Math.PI / 180d);
         var cosine = Math.Cos(radians);
         var sine = Math.Sin(radians);
-        var dot = Dot(axis, value);
-        var crossX = axis[1] * value[2] - axis[2] * value[1];
-        var crossY = axis[2] * value[0] - axis[0] * value[2];
-        var crossZ = axis[0] * value[1] - axis[1] * value[0];
+        var dot = alignedAxis[0] * alignedValue[0] +
+                  alignedAxis[1] * alignedValue[1] +
+                  alignedAxis[2] * alignedValue[2];
+        var crossX = alignedAxis[1] * alignedValue[2] - alignedAxis[2] * alignedValue[1];
+        var crossY = alignedAxis[2] * alignedValue[0] - alignedAxis[0] * alignedValue[2];
+        var crossZ = alignedAxis[0] * alignedValue[1] - alignedAxis[1] * alignedValue[0];
         var oneMinusCosine = 1d - cosine;
-
-        return Create([
-            value[0] * cosine + crossX * sine + axis[0] * dot * oneMinusCosine,
-            value[1] * cosine + crossY * sine + axis[1] * dot * oneMinusCosine,
-            value[2] * cosine + crossZ * sine + axis[2] * dot * oneMinusCosine
-        ], value);
+        var components = alignedValue.Components;
+        components[0] = alignedValue[0] * cosine + crossX * sine + alignedAxis[0] * dot * oneMinusCosine;
+        components[1] = alignedValue[1] * cosine + crossY * sine + alignedAxis[1] * dot * oneMinusCosine;
+        components[2] = alignedValue[2] * cosine + crossZ * sine + alignedAxis[2] * dot * oneMinusCosine;
+        return Create(components, alignedValue);
     }
 
     public static VectorValue Clamp2D(VectorValue value, double minX, double minY, double maxX, double maxY)
     {
-        EnsureDimension(value, 2);
-        return Create([
-            Math.Clamp(value[0], minX, maxX),
-            Math.Clamp(value[1], minY, maxY)
-        ], value);
+        if (value.Count < 2)
+            throw new ArgumentException("Two-dimensional clamping requires at least two components.");
+        var components = value.Components;
+        components[0] = Math.Clamp(components[0], minX, maxX);
+        components[1] = Math.Clamp(components[1], minY, maxY);
+        return Create(components, value);
     }
 
     private static VectorValue Zip(VectorValue a, VectorValue b, Func<double, double, double> operation)
     {
-        EnsureCompatible(a, b);
-        var components = new double[a.Count];
+        var (left, right) = Align(a, b);
+        var components = new double[left.Count];
         for (var i = 0; i < components.Length; i++)
-            components[i] = operation(a[i], b[i]);
-        return Create(components, a);
+            components[i] = operation(left[i], right[i]);
+        return Create(components, left);
     }
+
+    private static (VectorValue left, VectorValue right) Align(VectorValue a, VectorValue b)
+    {
+        EnsureCompatible(a, b);
+        var count = Math.Max(a.Count, b.Count);
+        var basis = a.Count >= b.Count ? a : b;
+        return (Resize(a, count, 0d).WithContext(basis.Context.WithComponentCount(null)),
+            Resize(b, count, 0d).WithContext(basis.Context.WithComponentCount(null)));
+    }
+
+    private static double GetComponent(VectorValue value, int index) =>
+        index < value.Count ? value[index] : 0d;
 
     private static VectorValue Map(VectorValue value, Func<double, double> operation)
     {
@@ -173,8 +251,8 @@ public static class VectorValueMath
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
-        if (a.Count != b.Count || !VectorContextCompatibility.HaveSameMeaning(a.Context, b.Context))
-            throw new ArgumentException("Vector dimensions and semantic contexts must match.");
+        if (!VectorContextCompatibility.HaveSameMeaning(a.Context, b.Context))
+            throw new ArgumentException("Vector semantic contexts must match.");
     }
 
     private static void EnsureDimension(VectorValue value, int dimension)
