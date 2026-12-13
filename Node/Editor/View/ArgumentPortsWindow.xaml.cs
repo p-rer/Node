@@ -51,7 +51,7 @@ public partial class ArgumentPortsWindow
             : null;
 
         EditButton.IsEnabled = isCustom;
-        DeleteButton.IsEnabled = isCustom;
+        DeleteButton.IsEnabled = isCustom && _items.Count > _options.MinCount;
         UpButton.IsEnabled = isCustom && index > 0 && _items[index - 1].Definition.IsCustom;
         DownButton.IsEnabled = isCustom && index < _items.Count - 1;
     }
