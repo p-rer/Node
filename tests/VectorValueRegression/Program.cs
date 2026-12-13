@@ -1,6 +1,7 @@
 using System.Numerics;
 using Newtonsoft.Json;
 using Node.Graph.Port;
+using Node.Nodes.MathCalc;
 using Node.ValueTypes;
 
 var passed = 0;
@@ -258,6 +259,26 @@ Check("two-dimensional cross product zero-pads unequal vector dimensions", () =>
     Equal(-2d, VectorValueMath.Cross2D(
         new VectorValue([1d]),
         new VectorValue([0d, -2d, 5d])));
+});
+
+Check("vector separation exposes editable numeric output ports for arbitrary dimensions", () =>
+{
+    var node = new VectorSeparateNode();
+    Equal(true, node.DynamicPortsAreOutputs);
+    Equal(3, node.GetPortDefinitions().Length);
+
+    node.Initialize([
+        new PortDefinition("Component_East", typeof(float), "East"),
+        new PortDefinition("Component_North", typeof(float), "North"),
+        new PortDefinition("Component_Height", typeof(float), "Height"),
+        new PortDefinition("Component_Depth", typeof(float), "Depth")
+    ]);
+    node.Vector = new VectorValue([1d, 2d, 3d, 4d]);
+    node.EvaluateInternal().GetAwaiter().GetResult();
+
+    Equal(4, node.Outputs.Count);
+    Near(1d, Convert.ToDouble(node.Outputs["Component_East"].GetValue().GetAwaiter().GetResult()));
+    Near(4d, Convert.ToDouble(node.Outputs["Component_Depth"].GetValue().GetAwaiter().GetResult()));
 });
 
 Check("non-vector compatibility and value forwarding remain unchanged", () =>
