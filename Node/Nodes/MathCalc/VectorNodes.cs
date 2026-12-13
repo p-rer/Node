@@ -1004,19 +1004,16 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         get
         {
             var value = GetInput<int>();
-            var kind = Enum.IsDefined(typeof(VectorContextKind), value)
-                ? (VectorContextKind)value
-                : VectorContextKind.Generic;
-            UpdateVectorContext(kind);
-            return (int)kind;
+            return Enum.IsDefined(typeof(VectorContextKind), value)
+                ? value
+                : (int)VectorContextKind.Generic;
         }
         set
         {
             var kind = Enum.IsDefined(typeof(VectorContextKind), value)
-                ? (VectorContextKind)value
-                : VectorContextKind.Generic;
-            SetInput((int)kind);
-            ApplyContext(kind);
+                ? value
+                : (int)VectorContextKind.Generic;
+            SetInput(kind);
         }
     }
 
@@ -1106,7 +1103,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         var definitions = CreateDefaultComponents(kind);
         if (OwnerGraph is { } graph)
         {
-            if (!graph.ReplaceArgumentPorts(Id, definitions))
+            if (!graph.ReplaceDynamicPorts(Id, definitions))
                 throw new InvalidOperationException("The vector component preset could not be applied.");
         }
         else
