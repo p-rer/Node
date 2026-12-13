@@ -119,7 +119,7 @@ public class CombineVector2Node : NodeLogic
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -139,7 +139,7 @@ public class SeparateVector2Node : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -203,7 +203,7 @@ public class CombineVector3Node : NodeLogic
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -223,7 +223,7 @@ public class SeparateVector3Node : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -278,7 +278,7 @@ public class Vector2MathNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue A
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -287,7 +287,7 @@ public class Vector2MathNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue B
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -305,7 +305,7 @@ public class Vector2MathNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Result
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -344,7 +344,7 @@ public class Vector2LengthNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue A
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -353,7 +353,7 @@ public class Vector2LengthNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue B
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -399,7 +399,7 @@ public class Vector2NormalizeNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -408,7 +408,7 @@ public class Vector2NormalizeNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Normalized
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -437,7 +437,7 @@ public class Vector2DotCrossNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue A
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -446,7 +446,7 @@ public class Vector2DotCrossNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue B
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -480,7 +480,7 @@ public class Vector2DotCrossNode : NodeLogic
     protected override Task Calculate()
     {
         Dot = (float)VectorValueMath.Dot(A, B);
-        Cross = (float)(A[0] * B[1] - A[1] * B[0]);
+        Cross = (float)VectorValueMath.Cross2D(A, B);
         AngleDegrees = (float)(Math.Atan2(Cross, Dot) * (180d / Math.PI));
         return Task.CompletedTask;
     }
@@ -492,7 +492,7 @@ public class Vector2RotateNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -501,7 +501,7 @@ public class Vector2RotateNode : NodeLogic
 
     [InputPort(nameof(TextNode.CenterVectorLabel), nameof(TextNode.CenterVectorDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Center
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -519,7 +519,7 @@ public class Vector2RotateNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Result
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -539,7 +539,7 @@ public class Vector2LerpNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue A
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -548,7 +548,7 @@ public class Vector2LerpNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue B
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -566,7 +566,7 @@ public class Vector2LerpNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Result
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -604,7 +604,7 @@ public class Vector2PolarNode : NodeLogic
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -626,7 +626,7 @@ public class Vector2ToPolarNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -651,7 +651,7 @@ public class Vector2ToPolarNode : NodeLogic
 
     protected override Task Calculate()
     {
-        Radius = (float)VectorValueMath.Length(Vector);
+        Radius = (float)Math.Sqrt(Vector[0] * Vector[0] + Vector[1] * Vector[1]);
         Angle = (float)(Math.Atan2(Vector[1], Vector[0]) * (180d / Math.PI));
         return Task.CompletedTask;
     }
@@ -663,7 +663,7 @@ public class Vector2ClampNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -708,7 +708,7 @@ public class Vector2ClampNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Result
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
@@ -741,7 +741,7 @@ public class Vector3MathNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue A
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -750,7 +750,7 @@ public class Vector3MathNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue B
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -768,7 +768,7 @@ public class Vector3MathNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Result
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -803,7 +803,7 @@ public class Vector3DotLengthNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue A
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -812,7 +812,7 @@ public class Vector3DotLengthNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue B
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -858,7 +858,7 @@ public class Vector3NormalizeNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -867,7 +867,7 @@ public class Vector3NormalizeNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Normalized
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -896,7 +896,7 @@ public class Vector3RotateNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -905,7 +905,7 @@ public class Vector3RotateNode : NodeLogic
 
     [InputPort(nameof(TextNode.AxisLabel), nameof(TextNode.AxisDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Axis
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -923,7 +923,7 @@ public class Vector3RotateNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Result
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -943,7 +943,7 @@ public class Vector3LerpNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue A
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -952,7 +952,7 @@ public class Vector3LerpNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue B
     {
         get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -970,7 +970,7 @@ public class Vector3LerpNode : NodeLogic
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Result
     {
         get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
@@ -981,6 +981,138 @@ public class Vector3LerpNode : NodeLogic
     {
         Result = VectorValueMath.Lerp(A, B, T);
         return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(MathVectorCategory), nameof(TextNode.VectorResizeNode), nameof(TextNode.VectorResizeNodeDescription),
+    typeof(TextNode))]
+public class VectorResizeNode : NodeLogic
+{
+    [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.MediumSlateBlue))]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
+
+    [InputPort(nameof(TextNode.VectorComponentCountLabel), nameof(TextNode.VectorComponentCountDescription),
+        typeof(TextNode))]
+    [NumberPortControl(Min = 1, Max = VectorComposeNode.MaxComponentCount, Default = 3)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public int ComponentCount
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
+
+    [InputPort(nameof(TextNode.VectorFillValueLabel), nameof(TextNode.VectorFillValueDescription), typeof(TextNode))]
+    [NumberPortControl(Min = -100000, Max = 100000, Default = 0f)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public float FillValue
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
+
+    [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.MediumSlateBlue))]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetOutput(value);
+    }
+
+    protected override Task Calculate()
+    {
+        Result = VectorValueMath.Resize(Vector, Math.Clamp(ComponentCount, 1, VectorComposeNode.MaxComponentCount),
+            FillValue);
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(MathVectorCategory), nameof(TextNode.VectorSeparateNode), nameof(TextNode.VectorSeparateNodeDescription),
+    typeof(TextNode))]
+public class VectorSeparateNode : NodeLogic, IPortDefinitionNode
+{
+    private PortDefinition[] _componentPorts = CreateDefaultComponents();
+
+    public VectorSeparateNode()
+    {
+        Initialize(_componentPorts);
+    }
+
+    [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.MediumSlateBlue))]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
+
+    public bool DynamicPortsAreOutputs => true;
+
+    public DynamicPortKind DynamicPortKind => DynamicPortKind.VectorComponents;
+
+    public PortDefinition[] GetPortDefinitions() => _componentPorts;
+
+    public bool IsValidPortSet(PortDefinition[] definitions)
+    {
+        return definitions.Length is >= 1 and <= VectorComposeNode.MaxComponentCount &&
+               definitions.All(definition =>
+                   definition.ValueType == typeof(float) &&
+                   !string.IsNullOrWhiteSpace(definition.Name) &&
+                   definition.Name.StartsWith("Component_", StringComparison.Ordinal) &&
+                   !definition.Name.Contains('.') &&
+                   !string.IsNullOrWhiteSpace(definition.Label)) &&
+               definitions.Select(definition => definition.Name).Distinct(StringComparer.Ordinal).Count() ==
+               definitions.Length &&
+               definitions.Select(definition => definition.Label).Distinct(StringComparer.Ordinal).Count() ==
+               definitions.Length;
+    }
+
+    public void Initialize(PortDefinition[] definitions)
+    {
+        if (!IsValidPortSet(definitions))
+            throw new ArgumentException("The vector must contain between one and 64 uniquely named components.",
+                nameof(definitions));
+
+        foreach (var definition in _componentPorts)
+            Outputs.Remove(definition.Name);
+
+        _componentPorts = definitions.ToArray();
+        foreach (var definition in _componentPorts)
+            Outputs.Add(definition.Name, new OutputPort(this, typeof(float)));
+    }
+
+    public void NotifyPortDefinitionsChanged()
+    {
+    }
+
+    protected override Task Calculate()
+    {
+        var vector = Vector;
+        for (var i = 0; i < _componentPorts.Length; i++)
+            Outputs[_componentPorts[i].Name].SetValue(i < vector.Count ? (float)vector[i] : 0f);
+        return Task.CompletedTask;
+    }
+
+    private static PortDefinition[] CreateDefaultComponents()
+    {
+        return
+        [
+            CreateComponent("Component_X", "X"),
+            CreateComponent("Component_Y", "Y"),
+            CreateComponent("Component_Z", "Z")
+        ];
+    }
+
+    private static PortDefinition CreateComponent(string name, string label)
+    {
+        return new PortDefinition(name, typeof(float), label, "", 0f, true);
     }
 }
 
