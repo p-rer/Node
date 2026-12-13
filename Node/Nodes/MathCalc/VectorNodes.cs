@@ -479,8 +479,10 @@ public class Vector2DotCrossNode : NodeLogic
 
     protected override Task Calculate()
     {
-        Dot = (float)VectorValueMath.Dot(A, B);
-        Cross = (float)VectorValueMath.Cross2D(A, B);
+        var a = VectorValueMath.Resize(A, 2, 0d);
+        var b = VectorValueMath.Resize(B, 2, 0d);
+        Dot = (float)(a[0] * b[0] + a[1] * b[1]);
+        Cross = (float)VectorValueMath.Cross2D(a, b);
         AngleDegrees = (float)(Math.Atan2(Cross, Dot) * (180d / Math.PI));
         return Task.CompletedTask;
     }
