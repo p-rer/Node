@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Numerics;
 using System.Windows.Media;
 using Node.Editor.Attributes;
 using Node.Graph;
