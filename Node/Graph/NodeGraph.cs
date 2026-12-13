@@ -170,8 +170,18 @@ public sealed class NodeGraph
         if (!_nodes.TryGetValue(nodeId, out var node)) return;
         if (!node.Inputs.TryGetValue(inputName, out var input)) return;
 
+        var dynamicNode = node as IPortDefinitionNode;
+        var previousDefinitions = dynamicNode?.GetPortDefinitions().ToArray();
+
         input.SetValue(value);
         node.OnInputValueChanged(inputName, value);
+
+        if (dynamicNode != null && previousDefinitions != null)
+        {
+            var definitions = dynamicNode.GetPortDefinitions();
+            if (!previousDefinitions.SequenceEqual(definitions))
+                ReplaceDynamicPorts(dynamicNode, previousDefinitions, definitions);
+        }
 
         PreviewNotifier.Notify();
         OnGraphChanged(new ValueChangedEventArgs(nodeId, inputName, value));
@@ -248,7 +258,7 @@ public sealed class NodeGraph
         }
 
         if (target is IPortDefinitionNode dynamicNode)
-            return ReplaceDynamicPorts(dynamicNode, portDefinitions);
+            return ReplaceDynamicPorts(dynamicNode, dynamicNode.GetPortDefinitions(), portDefinitions);
 
         return false;
     }
@@ -287,7 +297,10 @@ public sealed class NodeGraph
         OnGraphChanged(new ConnectionChangedEventArgs(null, null, nodeId, null));
     }
 
-    private bool ReplaceDynamicPorts(IPortDefinitionNode node, PortDefinition[] portDefinitions)
+    private bool ReplaceDynamicPorts(
+        IPortDefinitionNode node,
+        PortDefinition[] previousDefinitions,
+        PortDefinition[] portDefinitions)
     {
         if (!node.IsValidPortSet(portDefinitions))
             return false;
@@ -297,15 +310,15 @@ public sealed class NodeGraph
 
         var connections = node.DynamicPortsAreOutputs
             ? Connections.Where(c => c.FromId == nodeLogic.Id &&
-                                     node.GetPortDefinitions().Any(d => d.Name == c.FromPort))
+                                     previousDefinitions.Any(d => d.Name == c.FromPort))
                 .ToList()
             : Connections.Where(c => c.ToId == nodeLogic.Id &&
-                                     node.GetPortDefinitions().Any(d => d.Name == c.ToPort))
+                                     previousDefinitions.Any(d => d.Name == c.ToPort))
                 .ToList();
 
         var oldValues = node.DynamicPortsAreOutputs
             ? new Dictionary<string, object?>()
-            : node.GetPortDefinitions()
+            : previousDefinitions
                 .Where(d => nodeLogic.Inputs.ContainsKey(d.Name))
                 .ToDictionary(d => d.Name, d => nodeLogic.Inputs[d.Name].LocalValue);
 
