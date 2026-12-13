@@ -671,7 +671,6 @@ public class Vector3LerpNode : NodeLogic
     }
 }
 
-
 [Node(typeof(MathVectorCategory), nameof(TextVector.VectorComposeNode), nameof(TextVector.VectorComposeNodeDescription), typeof(TextVector))]
 public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 {
@@ -715,6 +714,10 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 
     public void Initialize(PortDefinition[] definitions)
     {
+        if (!IsValidPortSet(definitions))
+            throw new ArgumentException("The vector must contain between one and 64 uniquely named numeric components.",
+                nameof(definitions));
+
         _componentPorts = definitions;
         Inputs.Clear();
 
