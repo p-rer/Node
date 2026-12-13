@@ -239,15 +239,18 @@ public class SwitchVector2Node : NodeLogic
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 FalseValue { get => GetInput<Vector2>(); set => SetInput(value); }
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue FalseValue { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
 
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 TrueValue { get => GetInput<Vector2>(); set => SetInput(value); }
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue TrueValue { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 Result { get => GetOutput<Vector2>(); set => SetOutput(value); }
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
 
     protected override Task Calculate()
     {
