@@ -1026,7 +1026,11 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
     public InputsContainer Components
     {
         get => _components;
-        set => SetDynamicContainer(value);
+        set
+        {
+            _components = value;
+            SetDynamicContainer(value);
+        }
     }
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
