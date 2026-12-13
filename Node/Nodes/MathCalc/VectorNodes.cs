@@ -1070,8 +1070,12 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         var names = _componentPorts
             .Select(definition => definition.Label)
             .ToArray();
+        var kind = Enum.IsDefined(typeof(VectorContextKind), ContextKind)
+            ? (VectorContextKind)ContextKind
+            : VectorContextKind.Generic;
 
-        Vector = new VectorValue(components, names, CreateContext((VectorContextKind)ContextKind));
+        UpdateVectorContext(kind);
+        Vector = new VectorValue(components, names, CreateContext(kind));
         return Task.CompletedTask;
     }
 
