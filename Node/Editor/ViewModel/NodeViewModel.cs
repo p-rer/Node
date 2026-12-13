@@ -232,6 +232,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             {
                 DynamicPortKind.UnicodeRange => PortEditOptions.UnicodeRanges,
                 DynamicPortKind.PartOfSpeech => PortEditOptions.PartsOfSpeech,
+                DynamicPortKind.VectorComponents when NodeLogic is IPortDefinitionNode
+                    { DynamicPortsAreOutputs: true } => PortEditOptions.VectorComponentOutputs,
                 DynamicPortKind.VectorComponents => PortEditOptions.VectorComponents,
                 _ => null
             }
