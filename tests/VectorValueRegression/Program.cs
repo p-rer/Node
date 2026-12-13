@@ -230,6 +230,36 @@ Check("two-dimensional vector operations retain the declared context", () =>
     Equal(2, rotated.Count);
 });
 
+Check("binary vector operations zero-pad to the larger component count", () =>
+{
+    var two = new VectorValue([1d, 2d]);
+    var four = new VectorValue([10d, 20d, 30d, 40d]);
+    SequenceEqual(new[] { 11d, 22d, 30d, 40d }, VectorValueMath.Add(two, four).Components);
+    SequenceEqual(new[] { -9d, -18d, -30d, -40d }, VectorValueMath.Subtract(two, four).Components);
+    Equal(50d, VectorValueMath.Dot(two, four));
+    Equal(4, VectorValueMath.Lerp(two, four, 0.5d).Count);
+    Equal(4, VectorValueMath.Reflect(two, four).Count);
+    Equal(4, VectorValueMath.Project(two, four).Count);
+});
+
+Check("vector resizing uses the requested fill value and retains existing component names", () =>
+{
+    var source = new VectorValue([1d, 2d], ["east", "north"]);
+    var expanded = VectorValueMath.Resize(source, 4, 7.5d);
+    SequenceEqual(new[] { 1d, 2d, 7.5d, 7.5d }, expanded.Components);
+    SequenceEqual(new[] { "east", "north", "Z", "W" }, expanded.ComponentNames);
+    var reduced = VectorValueMath.Resize(expanded, 1, 0d);
+    SequenceEqual(new[] { 1d }, reduced.Components);
+    SequenceEqual(new[] { "east" }, reduced.ComponentNames);
+});
+
+Check("two-dimensional cross product zero-pads unequal vector dimensions", () =>
+{
+    Equal(-2d, VectorValueMath.Cross2D(
+        new VectorValue([1d]),
+        new VectorValue([0d, -2d, 5d])));
+});
+
 Check("non-vector compatibility and value forwarding remain unchanged", () =>
 {
     Equal(PortCompatibility.Compatible,
