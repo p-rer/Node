@@ -1052,6 +1052,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         return definitions.Length is >= 1 and <= MaxComponentCount &&
                definitions.All(definition =>
                    definition.ValueType == typeof(float) &&
+                   !string.IsNullOrWhiteSpace(definition.Name) &&
                    definition.Name.StartsWith(nameof(Components) + ".", StringComparison.Ordinal) &&
                    !string.IsNullOrWhiteSpace(definition.Name[(nameof(Components).Length + 1)..]) &&
                    !definition.Name[(nameof(Components).Length + 1)..].Contains('.') &&
