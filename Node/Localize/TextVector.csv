@@ -1,7 +1,5 @@
 ﻿Key,Comment,ja-jp,en-us,zh-cn,zh-tw,ko-kr,es-es,ar-sa,id-id
 VectorCategoryName,ベクトルカテゴリ名,ベクトル,Vector,向量,向量,벡터,Vector,المتجه,Vector
-ZValue,Z入力,Z,Z,Z,Z,Z,Z,Z,Z
-ZValueDescription,Z入力説明,Z座標またはZ成分です。,Z coordinate or component.,Z 坐标或分量。,Z 座標或分量。,Z 좌표 또는 성분입니다.,Coordenada o componente Z.,إحداثي أو مركبة Z.,Koordinat atau komponen Z.
 Vector2ToVector3Node,2次元から3次元変換ノード名,2次元から3次元へ,2D to 3D,二维转三维,二維轉三維,2D에서 3D로,De 2D a 3D,من ثنائي إلى ثلاثي الأبعاد,Dari 2D ke 3D
 Vector2ToVector3NodeDescription,2次元から3次元変換ノード説明,2次元ベクトルにZ成分を追加して3次元ベクトルに変換します。,Add a Z component to a 2D vector to create a 3D vector.,为二维向量添加 Z 分量以创建三维向量。,為二維向量加入 Z 分量以建立三維向量。,2차원 벡터에 Z 성분을 추가하여 3차원 벡터로 변환합니다.,Añade una componente Z a un vector 2D para crear uno 3D.,إضافة مركبة Z إلى متجه ثنائي الأبعاد لإنشاء متجه ثلاثي الأبعاد.,Menambahkan komponen Z ke vektor 2D untuk membuat vektor 3D.
 Vector3ToVector2Node,3次元から2次元変換ノード名,3次元から2次元へ,3D to 2D,三维转二维,三維轉二維,3D에서 2D로,De 3D a 2D,من ثلاثي إلى ثنائي الأبعاد,Dari 3D ke 2D
