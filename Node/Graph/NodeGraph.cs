@@ -297,14 +297,18 @@ public sealed class NodeGraph
             if (!_nodes.TryGetValue(nodeId, out var target) || target is not IPortDefinitionNode node)
                 return false;
 
-            BeginEdit();
+            var ownsTransaction = !IsInTransaction;
+            if (ownsTransaction)
+                BeginEdit();
+
             try
             {
                 return ReplaceDynamicPorts(node, portDefinitions);
             }
             finally
             {
-                EndEdit();
+                if (ownsTransaction)
+                    EndEdit();
             }
         }
     }
