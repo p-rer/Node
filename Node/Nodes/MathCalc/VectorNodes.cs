@@ -1001,7 +1001,15 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public int ContextKind
     {
-        get => GetInput<int>();
+        get
+        {
+            var value = GetInput<int>();
+            var kind = Enum.IsDefined(typeof(VectorContextKind), value)
+                ? (VectorContextKind)value
+                : VectorContextKind.Generic;
+            UpdateVectorContext(kind);
+            return (int)kind;
+        }
         set
         {
             var kind = Enum.IsDefined(typeof(VectorContextKind), value)
@@ -1073,11 +1081,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         var names = _componentPorts
             .Select(definition => definition.Label)
             .ToArray();
-        var kind = Enum.IsDefined(typeof(VectorContextKind), ContextKind)
-            ? (VectorContextKind)ContextKind
-            : VectorContextKind.Generic;
-
-        UpdateVectorContext(kind);
+        var kind = (VectorContextKind)ContextKind;
         Vector = new VectorValue(components, names, CreateContext(kind));
         return Task.CompletedTask;
     }
