@@ -224,8 +224,10 @@ public static class VectorValueMath
         EnsureCompatible(a, b);
         var count = Math.Max(a.Count, b.Count);
         var basis = a.Count >= b.Count ? a : b;
-        return (Resize(a, count, 0d).WithContext(basis.Context.WithComponentCount(null)),
-            Resize(b, count, 0d).WithContext(basis.Context.WithComponentCount(null)));
+        var names = Resize(basis, count, 0d).ComponentNames;
+        var context = basis.Context.WithComponentCount(null);
+        return (new VectorValue(Resize(a, count, 0d).Components, names, context),
+            new VectorValue(Resize(b, count, 0d).Components, names, context));
     }
 
     private static double GetComponent(VectorValue value, int index) =>
