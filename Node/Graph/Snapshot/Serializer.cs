@@ -4,6 +4,7 @@ using Node.Graph.Attributes;
 using Node.Nodes.Effect.DynamicLoaded;
 using Node.Nodes.Func;
 using Node.Nodes.Generator.Brush;
+using Node.Nodes.MathCalc;
 using Node.Utility;
 using PortDefinition = Node.Graph.Port.PortDefinition;
 
@@ -213,14 +214,17 @@ public static class Serializer
 
                 foreach (var input in nodeSnap.InputsValues)
                 {
-                    if (!node.Inputs.TryGetValue(input.Key, out var port))
+                    var inputName = node is VectorComposeNode
+                        ? VectorComposeNode.NormalizePortName(input.Key)
+                        : input.Key;
+                    if (!node.Inputs.TryGetValue(inputName, out var port))
                     {
-                        node.QueuePendingDynamicValue(input.Key, input.Value);
+                        node.QueuePendingDynamicValue(inputName, input.Value);
                         continue;
                     }
 
                     var restoredValue = RestoreInputValue(port.ValueType, input.Value);
-                    graph.SetInputValue(node.Id, input.Key, restoredValue);
+                    graph.SetInputValue(node.Id, inputName, restoredValue);
                 }
             }
             catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
@@ -235,9 +239,13 @@ public static class Serializer
         {
             if (nodeMap.ContainsKey(conn.FromId) && nodeMap.ContainsKey(conn.ToId))
             {
-                graph.Connect(
-                    conn.FromId, conn.FromPort,
-                    conn.ToId, conn.ToPort);
+                var fromPort = nodeMap[conn.FromId] is VectorComposeNode
+                    ? VectorComposeNode.NormalizePortName(conn.FromPort)
+                    : conn.FromPort;
+                var toPort = nodeMap[conn.ToId] is VectorComposeNode
+                    ? VectorComposeNode.NormalizePortName(conn.ToPort)
+                    : conn.ToPort;
+                graph.Connect(conn.FromId, fromPort, conn.ToId, toPort);
                 continue;
             }
 
