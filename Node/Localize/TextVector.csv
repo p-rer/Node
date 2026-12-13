@@ -4,3 +4,4 @@ VectorComposeNodeDescription,任意次元ベクトル生成ノード説明,編�
 AddVectorComponentPortButton,ベクトル成分追加ボタン,成分を追加,Add component,添加分量,新增分量,성분 추가,Agregar componente,إضافة مكون,Tambahkan komponen
 VectorComponentsTitle,ベクトル成分一覧タイトル,ベクトル成分,Vector components,向量分量,向量分量,벡터 성분,Componentes del vector,مكونات المتجه,Komponen vektor
 VectorComponentTitle,ベクトル成分編集タイトル,ベクトル成分,Vector component,向量分量,向量分量,벡터 성분,Componente del vector,مكون المتجه,Komponen vektor
+VectorComponentDescription,ベクトル成分入力説明,ベクトルの各成分の数値です。,Numeric value of this vector component.,此向量分量的数值。,此向量分量的數值。,이 벡터 성분의 숫자 값입니다.,Valor numérico de este componente del vector.,القيمة الرقمية لهذا المكون من المتجه.,Nilai numerik komponen vektor ini.
