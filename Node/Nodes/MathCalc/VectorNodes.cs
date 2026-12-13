@@ -1065,13 +1065,26 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 
     public void Initialize(PortDefinition[] definitions)
     {
-        if (!IsValidPortSet(definitions))
+        var normalizedDefinitions = definitions
+            .Select(definition => definition with { Name = NormalizePortName(definition.Name) })
+            .ToArray();
+        if (!IsValidPortSet(normalizedDefinitions))
             throw new ArgumentException("The vector must contain between one and 64 uniquely named numeric components.",
                 nameof(definitions));
 
-        _componentPorts = definitions;
-        _components = VectorComponentContainerFactory.Create(definitions);
+        _componentPorts = normalizedDefinitions;
+        _components = VectorComponentContainerFactory.Create(normalizedDefinitions);
         SwapDynamicContainer(nameof(Components), _components);
+    }
+
+    internal static string NormalizePortName(string name)
+    {
+        const string prefix = nameof(Components) + ".";
+        return !string.IsNullOrWhiteSpace(name) &&
+               !name.StartsWith(prefix, StringComparison.Ordinal) &&
+               name.StartsWith("Component_", StringComparison.Ordinal)
+            ? prefix + name
+            : name;
     }
 
     public void NotifyPortDefinitionsChanged()
