@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Windows.Media;
 using Node.Editor.Attributes;
 using Node.Graph;
@@ -988,11 +990,12 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 {
     public const int MaxComponentCount = 64;
 
-    private PortDefinition[] _componentPorts = [];
+    private PortDefinition[] _componentPorts = CreateDefaultComponents(VectorContextKind.Generic);
+    private InputsContainer _components = VectorComponentContainerFactory.Create(
+        CreateDefaultComponents(VectorContextKind.Generic));
 
     public VectorComposeNode()
     {
-        Initialize(CreateDefaultComponents(VectorContextKind.Generic));
         UpdateVectorContext(VectorContextKind.Generic);
     }
 
@@ -1017,6 +1020,15 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         }
     }
 
+    [InputPort(nameof(TextNode.VectorComponentsTitle), nameof(TextNode.VectorComponentDescription), typeof(TextNode),
+        true)]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public InputsContainer Components
+    {
+        get => _components;
+        set => SetDynamicContainer(value);
+    }
+
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     public VectorValue Vector
@@ -1036,9 +1048,9 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         return definitions.Length is >= 1 and <= MaxComponentCount &&
                definitions.All(definition =>
                    definition.ValueType == typeof(float) &&
-                   !string.IsNullOrWhiteSpace(definition.Name) &&
-                   definition.Name != nameof(ContextKind) &&
-                   !definition.Name.Contains('.') &&
+                   definition.Name.StartsWith(nameof(Components) + ".", StringComparison.Ordinal) &&
+                   !string.IsNullOrWhiteSpace(definition.Name[(nameof(Components).Length + 1)..]) &&
+                   !definition.Name[(nameof(Components).Length + 1)..].Contains('.') &&
                    !string.IsNullOrWhiteSpace(definition.Label)) &&
                definitions.Select(definition => definition.Name).Distinct(StringComparer.Ordinal).Count() ==
                definitions.Length &&
@@ -1052,18 +1064,9 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
             throw new ArgumentException("The vector must contain between one and 64 uniquely named numeric components.",
                 nameof(definitions));
 
-        foreach (var definition in _componentPorts)
-            Inputs.Remove(definition.Name);
-
         _componentPorts = definitions;
-
-        foreach (var definition in definitions)
-        {
-            var port = new InputPort(this, typeof(float));
-            if (definition.DefaultValue != null)
-                port.SetValue(definition.DefaultValue);
-            Inputs.Add(definition.Name, port);
-        }
+        _components = VectorComponentContainerFactory.Create(definitions);
+        SwapDynamicContainer(nameof(Components), _components);
     }
 
     public void NotifyPortDefinitionsChanged()
@@ -1101,15 +1104,9 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         if (kind == VectorContextKind.Custom || HasDefaultComponents(kind)) return;
 
         var definitions = CreateDefaultComponents(kind);
-        if (OwnerGraph is { } graph)
-        {
-            if (!graph.ReplaceDynamicPorts(Id, definitions))
-                throw new InvalidOperationException("The vector component preset could not be applied.");
-        }
-        else
-        {
-            Initialize(definitions);
-        }
+        _componentPorts = definitions;
+        _components = VectorComponentContainerFactory.Create(definitions);
+        SetDynamicContainer(_components, nameof(Components));
     }
 
     private VectorContextKind GetContextKind()
@@ -1160,24 +1157,24 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         {
             VectorContextKind.Angle =>
             [
-                CreateComponent("Component_Angle", "Angle")
+                CreateComponent(nameof(Components) + ".Component_Angle", "Angle")
             ],
             VectorContextKind.Color =>
             [
-                CreateComponent("Component_R", "R"),
-                CreateComponent("Component_G", "G"),
-                CreateComponent("Component_B", "B")
+                CreateComponent(nameof(Components) + ".Component_R", "R"),
+                CreateComponent(nameof(Components) + ".Component_G", "G"),
+                CreateComponent(nameof(Components) + ".Component_B", "B")
             ],
             VectorContextKind.Position or VectorContextKind.Offset =>
             [
-                CreateComponent("Component_X", "X"),
-                CreateComponent("Component_Y", "Y")
+                CreateComponent(nameof(Components) + ".Component_X", "X"),
+                CreateComponent(nameof(Components) + ".Component_Y", "Y")
             ],
             _ =>
             [
-                CreateComponent("Component_X", "X"),
-                CreateComponent("Component_Y", "Y"),
-                CreateComponent("Component_Z", "Z")
+                CreateComponent(nameof(Components) + ".Component_X", "X"),
+                CreateComponent(nameof(Components) + ".Component_Y", "Y"),
+                CreateComponent(nameof(Components) + ".Component_Z", "Z")
             ]
         };
     }
@@ -1186,4 +1183,101 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
     {
         return new PortDefinition(name, typeof(float), label, "", 0f, true);
     }
+
+    private static class VectorComponentContainerFactory
+    {
+        private static readonly Lock Sync = new();
+        private static readonly Dictionary<string, Type> Types = new();
+        private static readonly ModuleBuilder Module = AssemblyBuilder
+            .DefineDynamicAssembly(new AssemblyName("Node.VectorComponentContainers"), AssemblyBuilderAccess.Run)
+            .DefineDynamicModule("Node.VectorComponentContainers");
+
+        public static InputsContainer Create(PortDefinition[] definitions)
+        {
+            var names = definitions.Select(definition =>
+            {
+                const string prefix = nameof(Components) + ".";
+                if (!definition.Name.StartsWith(prefix, StringComparison.Ordinal))
+                    throw new ArgumentException("A vector component name must include its container prefix.",
+                        nameof(definitions));
+                return definition.Name[prefix.Length..];
+            }).ToArray();
+
+            var key = string.Join("\0", names);
+            Type type;
+            lock (Sync)
+            {
+                if (!Types.TryGetValue(key, out type!))
+                {
+                    type = CreateType(names);
+                    Types.Add(key, type);
+                }
+            }
+
+            var container = (InputsContainer)Activator.CreateInstance(type)!;
+            foreach (var definition in definitions)
+                if (definition.DefaultValue != null)
+                    type.GetProperty(definition.Name[(nameof(Components).Length + 1)..])!
+                        .SetValue(container, Convert.ToSingle(definition.DefaultValue));
+            return container;
+        }
+
+        private static Type CreateType(string[] names)
+        {
+            var builder = Module.DefineType(
+                $"VectorComponents_{Types.Count}",
+                TypeAttributes.Public | TypeAttributes.Sealed,
+                typeof(InputsContainer));
+
+            var inputAttributeConstructor = typeof(InputPortAttribute).GetConstructor(
+                [typeof(string), typeof(string), typeof(Type), typeof(bool)])!;
+            var setMethod = typeof(InputsContainer)
+                .GetMethod(nameof(InputsContainer.Set), BindingFlags.NonPublic | BindingFlags.Instance)!
+                .MakeGenericMethod(typeof(float));
+
+            for (var i = 0; i < names.Length; i++)
+            {
+                var field = builder.DefineField($"_component{i}", typeof(float), FieldAttributes.Private);
+                var getter = builder.DefineMethod($"get_Component{i}",
+                    MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.HideBySig,
+                    typeof(float), Type.EmptyTypes);
+                var getterIl = getter.GetILGenerator();
+                getterIl.Emit(OpCodes.Ldarg_0);
+                getterIl.Emit(OpCodes.Ldfld, field);
+                getterIl.Emit(OpCodes.Ret);
+
+                var setter = builder.DefineMethod($"set_Component{i}",
+                    MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.HideBySig,
+                    typeof(void), [typeof(float)]);
+                var setterIl = setter.GetILGenerator();
+                setterIl.Emit(OpCodes.Ldarg_0);
+                setterIl.Emit(OpCodes.Ldarg_0);
+                setterIl.Emit(OpCodes.Ldflda, field);
+                setterIl.Emit(OpCodes.Ldarg_1);
+                setterIl.Emit(OpCodes.Ldstr, names[i]);
+                setterIl.Emit(OpCodes.Call, setMethod);
+                setterIl.Emit(OpCodes.Ret);
+
+                var property = builder.DefineProperty(names[i], PropertyAttributes.None, typeof(float), null);
+                property.SetGetMethod(getter);
+                property.SetSetMethod(setter);
+                property.SetCustomAttribute(new CustomAttributeBuilder(
+                    inputAttributeConstructor, ["", "", null!, false]));
+            }
+
+            var baseConstructor = typeof(InputsContainer).GetConstructor(
+                BindingFlags.NonPublic | BindingFlags.Instance, null, Type.EmptyTypes, null)!;
+            var constructor = builder.DefineConstructor(
+                MethodAttributes.Public | MethodAttributes.HideBySig |
+                MethodAttributes.SpecialName | MethodAttributes.RTSpecialName,
+                CallingConventions.Standard, Type.EmptyTypes);
+            var il = constructor.GetILGenerator();
+            il.Emit(OpCodes.Ldarg_0);
+            il.Emit(OpCodes.Call, baseConstructor);
+            il.Emit(OpCodes.Ret);
+
+            return builder.CreateType()!;
+        }
+    }
+
 }
