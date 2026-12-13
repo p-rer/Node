@@ -1092,7 +1092,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         var kind = GetContextKind();
         if (kind == VectorContextKind.Custom || HasDefaultComponents(kind)) return;
 
-        SetInput((int)VectorContextKind.Custom);
+        SetInput((int)VectorContextKind.Custom, nameof(ContextKind));
         UpdateVectorContext(VectorContextKind.Custom);
     }
 
