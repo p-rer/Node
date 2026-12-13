@@ -18,6 +18,14 @@ public class OutputPort : Port
     {
     }
 
+    internal void SetContext(PortContext? context)
+    {
+        PortValueAdapterRegistry.ValidatePort(ValueType, context);
+        if (Context == context) return;
+        Context = context;
+        Invalidate();
+    }
+
     public void SetValue(object? value)
     {
         _cachedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
