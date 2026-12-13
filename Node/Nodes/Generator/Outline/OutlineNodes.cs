@@ -109,7 +109,7 @@ public class PolygonInputs : ShapeCommonInputs
     private float _sides;
 
     [InputPort(nameof(TextNode.VertexCountLabel), nameof(TextNode.PolygonSidesDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 3, Max = 64, Digits = 0, Default = 5)]
+    [NumberPortControl(Min = 3, Digits = 0, Default = 5)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float Sides
     {
@@ -124,7 +124,7 @@ public class StarInputs : ShapeCommonInputs
     private float _sides;
 
     [InputPort(nameof(TextNode.VertexCountLabel), nameof(TextNode.StarSidesDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 3, Max = 64, Digits = 0, Default = 5)]
+    [NumberPortControl(Min = 3, Digits = 0, Default = 5)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float Sides
     {
