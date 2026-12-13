@@ -651,8 +651,9 @@ public class Vector2ToPolarNode : NodeLogic
 
     protected override Task Calculate()
     {
-        Radius = (float)Math.Sqrt(Vector[0] * Vector[0] + Vector[1] * Vector[1]);
-        Angle = (float)(Math.Atan2(Vector[1], Vector[0]) * (180d / Math.PI));
+        var vector = VectorValueMath.Resize(Vector, Math.Max(2, Vector.Count), 0d);
+        Radius = (float)Math.Sqrt(vector[0] * vector[0] + vector[1] * vector[1]);
+        Angle = (float)(Math.Atan2(vector[1], vector[0]) * (180d / Math.PI));
         return Task.CompletedTask;
     }
 }
