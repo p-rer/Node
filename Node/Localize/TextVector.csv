@@ -10,7 +10,7 @@ Scalar,スカラー入力,スカラー,Scalar,标量,純量,스칼라,Escalar,ق
 ScalarDescription,スカラー入力説明,ベクトルに適用するスカラー値です。,Scalar applied to the vector.,应用于向量的标量值。,套用至向量的純量值。,벡터에 적용할 스칼라 값입니다.,Escalar aplicado al vector.,القيمة القياسية المطبقة على المتجه.,Skalar yang diterapkan pada vektor.
 ScalarResult,スカラー結果,スカラー結果,Scalar result,标量结果,純量結果,스칼라 결과,Resultado escalar,نتيجة قياسية,Hasil skalar
 ScalarResultDescription,スカラー結果説明,演算で得られたスカラー値です。,Scalar result of the operation.,运算得到的标量值。,運算得到的純量值。,연산 결과 스칼라 값입니다.,Resultado escalar de la operación.,الناتج القياسي للعملية.,Hasil skalar operasi.
-ZValue,Z入力,Z,Z, Z, Z,Z,Z,Z,Z
+ZValue,Z入力,Z,Z,Z,Z,Z,Z,Z,Z
 ZValueDescription,Z入力説明,Z座標またはZ成分です。,Z coordinate or component.,Z 坐标或分量。,Z 座標或分量。,Z 좌표 또는 성분입니다.,Coordenada o componente Z.,إحداثي أو مركبة Z.,Koordinat atau komponen Z.
 InterpolationFactor,補間係数入力,補間係数,Interpolation factor,插值因子,插值因子,보간 계수,Factor de interpolación,معامل الاستيفاء,Faktor interpolasi
 InterpolationFactorDescription,補間係数説明,線形補間の係数です。0でA、1でBになります。,Linear interpolation factor: 0 gives A and 1 gives B.,线性插值系数：0 对应 A，1 对应 B。,線性插值係數：0 對應 A，1 對應 B。,선형 보간 계수입니다. 0은 A이고 1은 B입니다.,Factor de interpolación lineal: 0 corresponde a A y 1 a B.,معامل الاستيفاء الخطي: 0 يعطي A و1 يعطي B.,Faktor interpolasi linear: 0 menghasilkan A dan 1 menghasilkan B.
