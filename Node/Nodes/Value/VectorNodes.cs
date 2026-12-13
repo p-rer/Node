@@ -322,6 +322,13 @@ public sealed class Vector2DotNode : Vector2PairMeasureNode
     protected override float Apply(Vector2 a, Vector2 b) => a.X * b.X + a.Y * b.Y;
 }
 
+
+[Node(typeof(VectorCategory), nameof(TextVector.Vector2CrossNode), nameof(TextVector.Vector2CrossNodeDescription), typeof(TextVector))]
+public sealed class Vector2CrossNode : Vector2PairMeasureNode
+{
+    protected override float Apply(Vector2 a, Vector2 b) => a.X * b.Y - a.Y * b.X;
+}
+
 [Node(typeof(VectorCategory), nameof(TextVector.Vector2LengthNode), nameof(TextVector.Vector2LengthNodeDescription), typeof(TextVector))]
 public sealed class Vector2LengthNode : Vector2MeasureNode
 {
