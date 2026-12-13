@@ -1032,6 +1032,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
                definitions.All(definition =>
                    definition.ValueType == typeof(float) &&
                    !string.IsNullOrWhiteSpace(definition.Name) &&
+                   definition.Name != nameof(ContextKind) &&
                    !definition.Name.Contains('.') &&
                    !string.IsNullOrWhiteSpace(definition.Label)) &&
                definitions.Select(definition => definition.Name).Distinct(StringComparer.Ordinal).Count() ==
@@ -1046,8 +1047,10 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
             throw new ArgumentException("The vector must contain between one and 64 uniquely named numeric components.",
                 nameof(definitions));
 
+        foreach (var definition in _componentPorts)
+            Inputs.Remove(definition.Name);
+
         _componentPorts = definitions;
-        Inputs.Clear();
 
         foreach (var definition in definitions)
         {
