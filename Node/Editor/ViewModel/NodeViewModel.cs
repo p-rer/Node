@@ -480,6 +480,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 dynamicNode?.DynamicPortKind == DynamicPortKind.PartOfSpeech && definition != null;
             var isUnicodeRangePort =
                 dynamicNode?.DynamicPortKind == DynamicPortKind.UnicodeRange && definition != null;
+            var isVectorComponentPort =
+                dynamicNode?.DynamicPortKind == DynamicPortKind.VectorComponents && definition != null;
 
             if (prop?.GetCustomAttribute<LegacyInputPortAttribute>() != null)
                 continue;
@@ -490,6 +492,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                               ?? (isUnicodeRangePort ? new UnicodeRangeStylePortControlAttribute() : null)
                               ?? (isPartOfSpeechPort ? new OptionalTextStylePortControlAttribute() : null)
                               ?? (isTextPort ? new TextPortControlAttribute() : null)
+                              ?? (isVectorComponentPort
+                                  ? new NumberPortControlAttribute { Min = -100000, Max = 100000, Default = 0f }
+                                  : null)
                               ?? (subGraphNode != null
                                   ? CreateSubGraphControlAttribute(port.ValueType)
                                   : null);
@@ -500,8 +505,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 portAttr?.GetLabel() ?? definition?.GetDisplayLabel() ?? name,
                 portAttr?.GetDescription() ?? (isTextPort ? TextNode.TextDescription :
                     isPartOfSpeechPort ? PartOfSpeechPortSettings.Describe(definition!) :
-                    isUnicodeRangePort ? UnicodeRangePortSettings.Describe(definition!) : ""),
-                portColorAttr?.Color ?? (isTextPort || isPartOfSpeechPort ? nameof(Colors.DarkOrange) :
+                    isUnicodeRangePort ? UnicodeRangePortSettings.Describe(definition!) :
+                    isVectorComponentPort ? TextVector.VectorComponentDescription : ""),
+                portColorAttr?.Color ?? (isTextPort || isPartOfSpeechPort || isVectorComponentPort ? nameof(Colors.DarkOrange) :
                     subGraphNode != null ? GetSubGraphPortColor(port.ValueType) :
                     nameof(Colors.SlateGray)),
                 port.ValueType,
