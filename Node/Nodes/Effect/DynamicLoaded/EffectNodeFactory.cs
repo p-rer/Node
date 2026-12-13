@@ -1021,7 +1021,7 @@ public static class EffectNodeCalculator
 
                 var prefix = propName + ".";
 
-                List<(string Key, InputPort Port)> inputSnapshot;
+                List<(string Key, object? Value)> inputSnapshot;
                 lock (self.DynamicContainerLock)
                 {
                     var currentLeaves = new List<DynamicPropertyFlattener.Leaf>();
@@ -1071,19 +1071,18 @@ public static class EffectNodeCalculator
 
                     inputSnapshot = self.Inputs
                         .Where(kv => kv.Key.StartsWith(prefix))
-                        .Select(kv => (kv.Key, kv.Value))
+                        .Select(kv => (kv.Key, kv.Value.GetValue(ctx).GetAwaiter().GetResult()))
                         .ToList();
                 }
 
                 lock (loader)
                 {
-                    foreach (var (key, port) in inputSnapshot)
+                    foreach (var (key, value) in inputSnapshot)
                     {
                         var subPropName = key.Substring(prefix.Length);
                         var resolved = DynamicPropertyFlattener.ResolveLeaf(subObject, subPropName);
                         if (resolved == null) continue;
-                        var raw = port.GetValue(ctx).GetAwaiter().GetResult();
-                        SetSubPropertyDirect(resolved.Value.Owner, resolved.Value.Property, raw);
+                        SetSubPropertyDirect(resolved.Value.Owner, resolved.Value.Property, value);
                     }
                 }
             }
