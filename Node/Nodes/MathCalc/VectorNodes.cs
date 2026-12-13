@@ -992,7 +992,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 
     public VectorComposeNode()
     {
-        Initialize(CreateDefaultComponents());
+        Initialize(CreateDefaultComponents(VectorContextKind.Generic));
         UpdateVectorContext(VectorContextKind.Generic);
     }
 
@@ -1015,8 +1015,8 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
             var kind = Enum.IsDefined(typeof(VectorContextKind), value)
                 ? (VectorContextKind)value
                 : VectorContextKind.Generic;
-            UpdateVectorContext(kind);
             SetInput((int)kind);
+            ApplyContext(kind);
         }
     }
 
@@ -1071,6 +1071,18 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 
     public void NotifyPortDefinitionsChanged()
     {
+        var kind = GetContextKind();
+        if (kind == VectorContextKind.Custom || HasDefaultComponents(kind)) return;
+
+        SetInput((int)VectorContextKind.Custom);
+        UpdateVectorContext(VectorContextKind.Custom);
+    }
+
+    protected internal override void OnInputValueChanged(string portName, object? value)
+    {
+        base.OnInputValueChanged(portName, value);
+        if (portName == nameof(ContextKind))
+            ApplyContext(GetContextKind(value));
     }
 
     protected override Task Calculate()
@@ -1084,6 +1096,45 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         var kind = (VectorContextKind)ContextKind;
         Vector = new VectorValue(components, names, CreateContext(kind));
         return Task.CompletedTask;
+    }
+
+    private void ApplyContext(VectorContextKind kind)
+    {
+        UpdateVectorContext(kind);
+        if (kind == VectorContextKind.Custom || HasDefaultComponents(kind)) return;
+
+        var definitions = CreateDefaultComponents(kind);
+        if (OwnerGraph is { } graph)
+        {
+            if (!graph.ReplaceArgumentPorts(Id, definitions))
+                throw new InvalidOperationException("The vector component preset could not be applied.");
+        }
+        else
+        {
+            Initialize(definitions);
+        }
+    }
+
+    private VectorContextKind GetContextKind()
+    {
+        return GetContextKind(GetInput<int>());
+    }
+
+    private static VectorContextKind GetContextKind(object? value)
+    {
+        var kind = value is int integer && Enum.IsDefined(typeof(VectorContextKind), integer)
+            ? (VectorContextKind)integer
+            : VectorContextKind.Generic;
+        return kind;
+    }
+
+    private bool HasDefaultComponents(VectorContextKind kind)
+    {
+        if (kind == VectorContextKind.Custom) return false;
+        var defaults = CreateDefaultComponents(kind);
+        return _componentPorts.Length == defaults.Length &&
+               _componentPorts.Zip(defaults).All(pair =>
+                   pair.First.Name == pair.Second.Name && pair.First.Label == pair.Second.Label);
     }
 
     private void UpdateVectorContext(VectorContextKind kind)
@@ -1106,13 +1157,32 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         };
     }
 
-    private static PortDefinition[] CreateDefaultComponents()
+    private static PortDefinition[] CreateDefaultComponents(VectorContextKind kind)
     {
-        return
-        [
-            CreateComponent("Component_X", "X"),
-            CreateComponent("Component_Y", "Y")
-        ];
+        return kind switch
+        {
+            VectorContextKind.Angle =>
+            [
+                CreateComponent("Component_Angle", "Angle")
+            ],
+            VectorContextKind.Color =>
+            [
+                CreateComponent("Component_R", "R"),
+                CreateComponent("Component_G", "G"),
+                CreateComponent("Component_B", "B")
+            ],
+            VectorContextKind.Position or VectorContextKind.Offset =>
+            [
+                CreateComponent("Component_X", "X"),
+                CreateComponent("Component_Y", "Y")
+            ],
+            _ =>
+            [
+                CreateComponent("Component_X", "X"),
+                CreateComponent("Component_Y", "Y"),
+                CreateComponent("Component_Z", "Z")
+            ]
+        };
     }
 
     private static PortDefinition CreateComponent(string name, string label)
