@@ -323,7 +323,10 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             if (_isDisposed) return;
             var logic = (NodeLogic)sender!;
 
-            if (logic is IPortDefinitionNode { DynamicPortKind: not DynamicPortKind.Default })
+            var dynamicProperty = logic.GetType().GetProperty(@event.PropName);
+            var usesDynamicContainer = dynamicProperty?.GetCustomAttribute<InputPortAttribute>()?.IsDynamic == true;
+            if (logic is IPortDefinitionNode { DynamicPortKind: not DynamicPortKind.Default } &&
+                !usesDynamicContainer)
             {
                 // 先に新しい端子を作り切ってから差し替える。途中で例外が出ても InputPorts が空のまま残らない。
                 var newPorts = CreateInputPorts(logic, _graph).ToList();
@@ -502,7 +505,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
             yield return new PortViewModel(
                 name,
-                portAttr?.GetLabel() ?? definition?.GetDisplayLabel() ?? name,
+                isVectorComponentPort ? definition!.GetDisplayLabel() :
+                    portAttr?.GetLabel() ?? definition?.GetDisplayLabel() ?? name,
                 portAttr?.GetDescription() ?? (isTextPort ? TextNode.TextDescription :
                     isPartOfSpeechPort ? PartOfSpeechPortSettings.Describe(definition!) :
                     isUnicodeRangePort ? UnicodeRangePortSettings.Describe(definition!) :
