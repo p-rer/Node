@@ -1002,7 +1002,7 @@ public class VectorResizeNode : NodeLogic
 
     [InputPort(nameof(TextNode.VectorComponentCountLabel), nameof(TextNode.VectorComponentCountDescription),
         typeof(TextNode))]
-    [NumberPortControl(Min = 1, Max = VectorComposeNode.MaxComponentCount, Default = 3)]
+    [NumberPortControl(Min = 1, Max = VectorComposeNode.MaxComponentCount, Digits = 0, Default = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public int ComponentCount
     {
