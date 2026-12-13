@@ -135,7 +135,7 @@ public static class VectorValueMath
 
     public static VectorValue Cross(VectorValue a, VectorValue b)
     {
-        var (left, right) = Align(a, b);
+        var (left, right) = Align(a, b, 3);
         if (left.Count != 3)
             throw new ArgumentException("The cross product requires three-component vectors.");
         return Create([
@@ -147,9 +147,7 @@ public static class VectorValueMath
 
     public static double Cross2D(VectorValue a, VectorValue b)
     {
-        var (left, right) = Align(a, b);
-        if (left.Count < 2)
-            throw new ArgumentException("The two-dimensional cross product requires at least two components.");
+        var (left, right) = Align(a, b, 2);
         return left[0] * right[1] - left[1] * right[0];
     }
 
@@ -158,9 +156,7 @@ public static class VectorValueMath
 
     public static VectorValue Rotate2D(VectorValue value, VectorValue center, double degrees)
     {
-        var (alignedValue, alignedCenter) = Align(value, center);
-        if (alignedValue.Count < 2)
-            throw new ArgumentException("Two-dimensional rotation requires at least two components.");
+        var (alignedValue, alignedCenter) = Align(value, center, 2);
         var components = alignedValue.Components;
         var radians = degrees * (Math.PI / 180d);
         var cosine = Math.Cos(radians);
@@ -174,14 +170,25 @@ public static class VectorValueMath
 
     public static VectorValue Rotate3D(VectorValue value, VectorValue axis, double degrees)
     {
-        var (alignedValue, alignedAxis) = Align(value, axis);
-        if (alignedValue.Count < 3)
-            throw new ArgumentException("Three-dimensional rotation requires at least three components.");
-        var axisLength = Length(alignedAxis);
+        var (alignedValue, alignedAxis) = Align(value, axis, 3);
+        var axisLength = Math.Sqrt(
+            alignedAxis[0] * alignedAxis[0] +
+            alignedAxis[1] * alignedAxis[1] +
+            alignedAxis[2] * alignedAxis[2]);
+        var axisComponents = alignedAxis.Components;
         if (axisLength * axisLength < 1e-8)
-            alignedAxis = Create([0d, 0d, 1d], alignedValue);
+        {
+            axisComponents[0] = 0d;
+            axisComponents[1] = 0d;
+            axisComponents[2] = 1d;
+        }
         else
-            alignedAxis = Scale(alignedAxis, 1d / axisLength);
+        {
+            axisComponents[0] /= axisLength;
+            axisComponents[1] /= axisLength;
+            axisComponents[2] /= axisLength;
+        }
+        alignedAxis = Create(axisComponents, alignedAxis);
 
         var radians = degrees * (Math.PI / 180d);
         var cosine = Math.Cos(radians);
@@ -202,8 +209,7 @@ public static class VectorValueMath
 
     public static VectorValue Clamp2D(VectorValue value, double minX, double minY, double maxX, double maxY)
     {
-        if (value.Count < 2)
-            throw new ArgumentException("Two-dimensional clamping requires at least two components.");
+        value = Resize(value, Math.Max(2, value.Count), 0d);
         var components = value.Components;
         components[0] = Math.Clamp(components[0], minX, maxX);
         components[1] = Math.Clamp(components[1], minY, maxY);
@@ -219,10 +225,10 @@ public static class VectorValueMath
         return Create(components, left);
     }
 
-    private static (VectorValue left, VectorValue right) Align(VectorValue a, VectorValue b)
+    private static (VectorValue left, VectorValue right) Align(VectorValue a, VectorValue b, int minimumCount = 0)
     {
         EnsureCompatible(a, b);
-        var count = Math.Max(a.Count, b.Count);
+        var count = Math.Max(Math.Max(a.Count, b.Count), minimumCount);
         var basis = a.Count >= b.Count ? a : b;
         var names = Resize(basis, count, 0d).ComponentNames;
         var context = basis.Context.WithComponentCount(null);
