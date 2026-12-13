@@ -73,7 +73,7 @@ public sealed class PortEditOptions(
                 new PortTypeOption(typeof(float), TextUi.ArgumentTypeNumber, () => 0f)
             ],
             TextNode.VectorComponentsTitle, TextNode.VectorComponentTitle, true,
-            "Component_", minCount: 1);
+            "Components.Component_", minCount: 1);
 
     /// <summary>Unicode 範囲スタイルノードの追加端子。1つの端子に複数の範囲を指定できる。</summary>
     public static PortEditOptions UnicodeRanges =>
