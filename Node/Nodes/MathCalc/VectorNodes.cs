@@ -993,6 +993,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
     public VectorComposeNode()
     {
         Initialize(CreateDefaultComponents());
+        UpdateVectorContext(VectorContextKind.Generic);
     }
 
     [InputPort(nameof(TextNode.VectorContextLabel), nameof(TextNode.VectorContextDescription), typeof(TextNode))]
@@ -1001,7 +1002,14 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
     public int ContextKind
     {
         get => GetInput<int>();
-        set => SetInput(value);
+        set
+        {
+            var kind = Enum.IsDefined(typeof(VectorContextKind), value)
+                ? (VectorContextKind)value
+                : VectorContextKind.Generic;
+            UpdateVectorContext(kind);
+            SetInput((int)kind);
+        }
     }
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
@@ -1065,6 +1073,11 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 
         Vector = new VectorValue(components, names, CreateContext((VectorContextKind)ContextKind));
         return Task.CompletedTask;
+    }
+
+    private void UpdateVectorContext(VectorContextKind kind)
+    {
+        Outputs[nameof(Vector)].SetContext(VectorValuePortAdapter.Encode(CreateContext(kind)));
     }
 
     private static VectorContext CreateContext(VectorContextKind kind)
