@@ -1,4 +1,6 @@
-using System.ComponentModel.DataAnnotations;\nusing Newtonsoft.Json;\nusing Node.Localize;
+using System.ComponentModel.DataAnnotations;
+using Newtonsoft.Json;
+using Node.Localize;
 
 namespace Node.ValueTypes;
 
