@@ -568,8 +568,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private IEnumerable<PortViewModel> CreateOutputPorts(NodeLogic node, NodeGraph graph)
     {
         var subGraphNode = node as ISubGraphPortNode;
-        var argumentDefinitions = (node as ArgumentsNode)?.GetPortDefinitions() ??
-                                  subGraphNode?.InnerReturn?.GetPortDefinitions();
+        var argumentDefinitions = node is IPortDefinitionNode { DynamicPortsAreOutputs: true } dynamicNode
+            ? dynamicNode.GetPortDefinitions()
+            : (node as ArgumentsNode)?.GetPortDefinitions() ?? subGraphNode?.InnerReturn?.GetPortDefinitions();
 
         foreach (var (name, port) in node.Outputs)
         {
