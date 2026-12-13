@@ -287,32 +287,6 @@ public sealed class NodeGraph
         OnGraphChanged(new ConnectionChangedEventArgs(null, null, nodeId, null));
     }
 
-    /// <summary>
-    ///     動的端子ノードのポート定義を差し替えます。グラフの編集トランザクションとロックをこのメソッド内で管理します。
-    /// </summary>
-    public bool ReplaceDynamicPorts(Guid nodeId, PortDefinition[] portDefinitions)
-    {
-        lock (GraphLock)
-        {
-            if (!_nodes.TryGetValue(nodeId, out var target) || target is not IPortDefinitionNode node)
-                return false;
-
-            var ownsTransaction = !IsInTransaction;
-            if (ownsTransaction)
-                BeginEdit();
-
-            try
-            {
-                return ReplaceDynamicPorts(node, portDefinitions);
-            }
-            finally
-            {
-                if (ownsTransaction)
-                    EndEdit();
-            }
-        }
-    }
-
     private bool ReplaceDynamicPorts(IPortDefinitionNode node, PortDefinition[] portDefinitions)
     {
         if (!node.IsValidPortSet(portDefinitions))
