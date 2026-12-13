@@ -19,5 +19,5 @@ public abstract class Port
 
     public NodeLogic Owner { get; }
     public Type ValueType { get; }
-    public PortContext? Context { get; }
+    public PortContext? Context { get; internal set; }
 }
