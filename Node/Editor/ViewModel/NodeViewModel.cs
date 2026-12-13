@@ -578,14 +578,22 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             var portAttr = prop?.GetCustomAttribute<OutputPortAttribute>();
             var portColorAttr = prop?.GetCustomAttribute<PortColorSettingAttribute>();
             var definition = argumentDefinitions?.FirstOrDefault(d => d.Name == name);
+            var isVectorComponentPort =
+                node is IPortDefinitionNode
+                {
+                    DynamicPortKind: DynamicPortKind.VectorComponents,
+                    DynamicPortsAreOutputs: true
+                } && definition != null;
 
             yield return new PortViewModel(
                 name,
                 portAttr?.GetLabel() ?? definition?.GetDisplayLabel() ?? name,
-                portAttr?.GetDescription() ?? "",
-                portColorAttr?.Color ?? (subGraphNode != null
-                    ? GetSubGraphPortColor(port.ValueType)
-                    : nameof(Colors.SlateGray)),
+                portAttr?.GetDescription() ?? (isVectorComponentPort ? TextNode.VectorComponentDescription : ""),
+                portColorAttr?.Color ?? (isVectorComponentPort
+                    ? nameof(Colors.DarkOrange)
+                    : subGraphNode != null
+                        ? GetSubGraphPortColor(port.ValueType)
+                        : nameof(Colors.SlateGray)),
                 port.ValueType,
                 PortDirection.Output,
                 null,
