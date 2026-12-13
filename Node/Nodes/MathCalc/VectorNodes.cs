@@ -1129,7 +1129,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 
     private VectorContextKind GetContextKind()
     {
-        return GetContextKind(GetInput<int>());
+        return GetContextKind(GetInput<int>(nameof(ContextKind)));
     }
 
     private static VectorContextKind GetContextKind(object? value)
