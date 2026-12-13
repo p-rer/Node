@@ -15,6 +15,7 @@ public static class VectorValueMath
 
     public static VectorValue Create(double[] components, VectorValue basis)
     {
+        ArgumentNullException.ThrowIfNull(components);
         ArgumentNullException.ThrowIfNull(basis);
         var names = basis.ComponentNames.Take(components.Length).ToList();
         while (names.Count < components.Length)
@@ -28,8 +29,9 @@ public static class VectorValueMath
                 3 => "W",
                 _ => $"C{index + 1}"
             };
+            var suffix = 1;
             while (names.Contains(name, StringComparer.Ordinal))
-                name = $"C{index + 1}_{names.Count}";
+                name = $"C{index + 1}_{suffix++}";
             names.Add(name);
         }
 
@@ -42,7 +44,7 @@ public static class VectorValueMath
     public static VectorValue Resize(VectorValue value, int componentCount, double fillValue)
     {
         ArgumentNullException.ThrowIfNull(value);
-        if (componentCount is < 1 or > 64)
+        if (componentCount < 1)
             throw new ArgumentOutOfRangeException(nameof(componentCount));
 
         var components = Enumerable.Repeat(fillValue, componentCount).ToArray();
@@ -263,10 +265,4 @@ public static class VectorValueMath
             throw new ArgumentException("Vector semantic contexts must match.");
     }
 
-    private static void EnsureDimension(VectorValue value, int dimension)
-    {
-        ArgumentNullException.ThrowIfNull(value);
-        if (value.Count != dimension)
-            throw new ArgumentException($"This operation requires exactly {dimension} components.");
-    }
 }
