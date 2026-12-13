@@ -19,7 +19,7 @@ public sealed class Vector2ToVector3Node : NodeLogic
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public Vector2 Vector { get => GetInput<Vector2>(); set => SetInput(value); }
 
-    [InputPort(nameof(TextVector.ZValue), nameof(TextVector.ZValueDescription), typeof(TextVector))]
+    [InputPort(nameof(TextNode.ZValue), nameof(TextNode.ZValueDescription), typeof(TextVector))]
     [NumberPortControl(Min = -1000000, Max = 1000000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float Z { get => GetInput<float>(); set => SetInput(value); }
