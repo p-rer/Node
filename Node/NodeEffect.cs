@@ -180,7 +180,13 @@ public sealed class NodeEffect : VideoEffectBase
 
     private IEnumerable<PortDefinitionSnapshot> EnumerateCustomArgumentSnapshots()
     {
+        var argumentsTypeName = typeof(ArgumentsNode).FullName;
         return _graph.Nodes
+            .Where(node =>
+            {
+                var typeName = node.TypeName.Split(',', 2)[0].Trim();
+                return typeName == argumentsTypeName;
+            })
             .SelectMany(node => node.PortDefinitions.Values)
             .Where(definition => definition.IsCustom)
             .DistinctBy(definition => definition.Name);
