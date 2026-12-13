@@ -1066,8 +1066,9 @@ public class VectorSeparateNode : NodeLogic, IPortDefinitionNode
                definitions.All(definition =>
                    definition.ValueType == typeof(float) &&
                    !string.IsNullOrWhiteSpace(definition.Name) &&
-                   definition.Name.StartsWith("Component_", StringComparison.Ordinal) &&
-                   !definition.Name.Contains('.') &&
+                   (definition.Name.StartsWith("Component_", StringComparison.Ordinal) ||
+                    definition.Name.StartsWith("Components.Component_", StringComparison.Ordinal)) &&
+                   !string.IsNullOrWhiteSpace(definition.Name) &&
                    !string.IsNullOrWhiteSpace(definition.Label)) &&
                definitions.Select(definition => definition.Name).Distinct(StringComparer.Ordinal).Count() ==
                definitions.Length &&
