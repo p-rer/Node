@@ -995,9 +995,17 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
         Initialize(CreateDefaultComponents());
     }
 
+    [InputPort(nameof(TextNode.VectorContextLabel), nameof(TextNode.VectorContextDescription), typeof(TextNode))]
+    [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(VectorContextKind))]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public int ContextKind
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
+
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    [VectorPortContext(VectorContextKind.Generic, "generic")]
     public VectorValue Vector
     {
         get => GetOutput<VectorValue>() ?? new VectorValue([0d]);
@@ -1055,8 +1063,23 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
             .Select(definition => definition.Label)
             .ToArray();
 
-        Vector = new VectorValue(components, names, VectorContext.Generic);
+        Vector = new VectorValue(components, names, CreateContext((VectorContextKind)ContextKind));
         return Task.CompletedTask;
+    }
+
+    private static VectorContext CreateContext(VectorContextKind kind)
+    {
+        return kind switch
+        {
+            VectorContextKind.Angle => new VectorContext(VectorContextKind.Angle, "plane-angle", unit: "rad"),
+            VectorContextKind.Color => VectorContext.ColorSpace("sRGB", encoding: "sRGB", whitePoint: "D65"),
+            VectorContextKind.Position => new VectorContext(VectorContextKind.Position, "position",
+                unit: "px", coordinateSystem: "plane"),
+            VectorContextKind.Offset => new VectorContext(VectorContextKind.Offset, "offset",
+                unit: "px", coordinateSystem: "plane"),
+            VectorContextKind.Custom => VectorContext.Custom("custom"),
+            _ => VectorContext.Generic
+        };
     }
 
     private static PortDefinition[] CreateDefaultComponents()
