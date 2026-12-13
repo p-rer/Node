@@ -507,10 +507,10 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 name,
                 isVectorComponentPort ? definition!.GetDisplayLabel() :
                     portAttr?.GetLabel() ?? definition?.GetDisplayLabel() ?? name,
-                portAttr?.GetDescription() ?? (isTextPort ? TextNode.TextDescription :
-                    isPartOfSpeechPort ? PartOfSpeechPortSettings.Describe(definition!) :
-                    isUnicodeRangePort ? UnicodeRangePortSettings.Describe(definition!) :
-                    isVectorComponentPort ? TextNode.VectorComponentDescription : ""),
+                isVectorComponentPort ? TextNode.VectorComponentDescription :
+                    portAttr?.GetDescription() ?? (isTextPort ? TextNode.TextDescription :
+                        isPartOfSpeechPort ? PartOfSpeechPortSettings.Describe(definition!) :
+                        isUnicodeRangePort ? UnicodeRangePortSettings.Describe(definition!) : ""),
                 portColorAttr?.Color ?? (isTextPort || isPartOfSpeechPort || isVectorComponentPort
                     ? nameof(Colors.DarkOrange)
                     : subGraphNode != null
