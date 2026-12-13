@@ -1385,4 +1385,10 @@
   <data name="Rec2020GreenDescription" xml:space="preserve"><value>Kanal hijau Rec. 2020 (0–1).</value></data>
   <data name="Rec2020Blue" xml:space="preserve"><value>biru Rec. 2020</value></data>
   <data name="Rec2020BlueDescription" xml:space="preserve"><value>Kanal biru Rec. 2020 (0–1).</value></data>
+  <data name="VectorComposeNode" xml:space="preserve"><value>Buat vektor</value></data>
+  <data name="VectorComposeNodeDescription" xml:space="preserve"><value>Membuat VectorValue berdimensi bebas dari komponen numerik yang dapat diedit. Label port menjadi nama komponen; gunakan editor port untuk menambah atau menghapus komponen dan mengubah urutannya.</value></data>
+  <data name="AddVectorComponentPortButton" xml:space="preserve"><value>Tambahkan komponen</value></data>
+  <data name="VectorComponentsTitle" xml:space="preserve"><value>Komponen vektor</value></data>
+  <data name="VectorComponentTitle" xml:space="preserve"><value>Komponen vektor</value></data>
+  <data name="VectorComponentDescription" xml:space="preserve"><value>Nilai numerik komponen vektor ini.</value></data>
 </root>

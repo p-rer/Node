@@ -15,8 +15,8 @@ using Node.Graph.Events;
 using Node.Graph.Port;
 using Node.Localize;
 using Node.Nodes.Func;
-using Node.Nodes.MathCalc;
 using Node.Nodes.Generator.Outline;
+using Node.Nodes.MathCalc;
 using Node.Utility;
 using Node.ValueTypes;
 using YukkuriMovieMaker.Commons;
@@ -148,7 +148,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     public bool CanEditSubGraphPorts => NodeLogic is ISubGraphPortNode;
 
     public string AddPortButtonLabel =>
-        IsVectorComponentPorts ? TextVector.AddVectorComponentPortButton :
+        IsVectorComponentPorts ? TextNode.AddVectorComponentPortButton :
         IsTextPortsOnly ? TextUi.AddStringPortButton :
         IsPartOfSpeechPorts ? TextUi.AddPartOfSpeechPortButton :
         IsUnicodeStylePorts ? TextUi.AddUnicodeRangePortButton :
@@ -506,10 +506,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 portAttr?.GetDescription() ?? (isTextPort ? TextNode.TextDescription :
                     isPartOfSpeechPort ? PartOfSpeechPortSettings.Describe(definition!) :
                     isUnicodeRangePort ? UnicodeRangePortSettings.Describe(definition!) :
-                    isVectorComponentPort ? TextVector.VectorComponentDescription : ""),
-                portColorAttr?.Color ?? (isTextPort || isPartOfSpeechPort || isVectorComponentPort ? nameof(Colors.DarkOrange) :
-                    subGraphNode != null ? GetSubGraphPortColor(port.ValueType) :
-                    nameof(Colors.SlateGray)),
+                    isVectorComponentPort ? TextNode.VectorComponentDescription : ""),
+                portColorAttr?.Color ?? (isTextPort || isPartOfSpeechPort || isVectorComponentPort
+                    ? nameof(Colors.DarkOrange)
+                    : subGraphNode != null
+                        ? GetSubGraphPortColor(port.ValueType)
+                        : nameof(Colors.SlateGray)),
                 port.ValueType,
                 PortDirection.Input,
                 controlAttr,

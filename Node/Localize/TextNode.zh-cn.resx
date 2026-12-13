@@ -1446,4 +1446,10 @@
   <data name="Rec2020GreenDescription" xml:space="preserve"><value>Rec. 2020 绿色 分量（0–1）。</value></data>
   <data name="Rec2020Blue" xml:space="preserve"><value>Rec. 2020 蓝色</value></data>
   <data name="Rec2020BlueDescription" xml:space="preserve"><value>Rec. 2020 蓝色 分量（0–1）。</value></data>
+  <data name="VectorComposeNode" xml:space="preserve"><value>创建向量</value></data>
+  <data name="VectorComposeNodeDescription" xml:space="preserve"><value>根据可编辑的数值分量创建任意维度的 VectorValue。端口标签将成为分量名称，可通过添加、删除或重新排列端口来调整维度。</value></data>
+  <data name="AddVectorComponentPortButton" xml:space="preserve"><value>添加分量</value></data>
+  <data name="VectorComponentsTitle" xml:space="preserve"><value>向量分量</value></data>
+  <data name="VectorComponentTitle" xml:space="preserve"><value>向量分量</value></data>
+  <data name="VectorComponentDescription" xml:space="preserve"><value>此向量分量的数值。</value></data>
 </root>
