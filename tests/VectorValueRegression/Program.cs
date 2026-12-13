@@ -220,6 +220,31 @@ Check("vector geometric operations preserve dimensions and component metadata", 
     Near(-1d, rotated[2]);
 });
 
+Check("geometric vector operations zero-pad missing required components", () =>
+{
+    var rotated2D = VectorValueMath.Rotate2D(
+        new VectorValue([1d]),
+        VectorValueMath.Zero(2),
+        90d);
+    Near(0d, rotated2D[0]);
+    Near(1d, rotated2D[1]);
+
+    var rotated3D = VectorValueMath.Rotate3D(
+        new VectorValue([1d, 0d]),
+        new VectorValue([0d, 0d, 1d]),
+        90d);
+    Near(0d, rotated3D[0]);
+    Near(1d, rotated3D[1]);
+    Near(0d, rotated3D[2]);
+
+    SequenceEqual(new[] { 0d, 0d, 1d }, VectorValueMath.Cross(
+        new VectorValue([1d, 0d]),
+        new VectorValue([0d, 1d])).Components);
+
+    SequenceEqual(new[] { 2d, 1d }, VectorValueMath.Clamp2D(
+        new VectorValue([3d]), 0d, 1d, 2d, 4d).Components);
+});
+
 Check("two-dimensional vector operations retain the declared context", () =>
 {
     var context = VectorContext.Generic.WithComponentCount(2);
