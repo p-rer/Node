@@ -3,6 +3,7 @@ using System.Windows.Media;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
+using Node.Graph.Port;
 using Node.Localize;
 using Node.ValueTypes;
 
@@ -92,23 +93,36 @@ public enum Vector3MathOp
     Project
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.CombineVector2Node), nameof(TextNode.CombineVector2NodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.CombineVector2Node), nameof(TextNode.CombineVector2NodeDescription),
+    typeof(TextNode))]
 public class CombineVector2Node : NodeLogic
 {
     [InputPort(nameof(TextNode.XValue), nameof(TextNode.XValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float X { get => GetInput<float>(); set => SetInput(value); }
+    public float X
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.YValue), nameof(TextNode.YValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Y { get => GetInput<float>(); set => SetInput(value); }
+    public float Y
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Vector { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Vector
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -117,21 +131,34 @@ public class CombineVector2Node : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.SeparateVector2Node), nameof(TextNode.SeparateVector2NodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.SeparateVector2Node), nameof(TextNode.SeparateVector2NodeDescription),
+    typeof(TextNode))]
 public class SeparateVector2Node : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Vector { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.XValue), nameof(TextNode.XValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float X { get => GetOutput<float>(); set => SetOutput(value); }
+    public float X
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.YValue), nameof(TextNode.YValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Y { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Y
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -141,28 +168,45 @@ public class SeparateVector2Node : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.CombineVector3Node), nameof(TextNode.CombineVector3NodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.CombineVector3Node), nameof(TextNode.CombineVector3NodeDescription),
+    typeof(TextNode))]
 public class CombineVector3Node : NodeLogic
 {
     [InputPort(nameof(TextNode.XValue), nameof(TextNode.XValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float X { get => GetInput<float>(); set => SetInput(value); }
+    public float X
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.YValue), nameof(TextNode.YValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Y { get => GetInput<float>(); set => SetInput(value); }
+    public float Y
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ZValue), nameof(TextNode.ZValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Z { get => GetInput<float>(); set => SetInput(value); }
+    public float Z
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Vector { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetOutput(value); }
+    public VectorValue Vector
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -171,25 +215,42 @@ public class CombineVector3Node : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.SeparateVector3Node), nameof(TextNode.SeparateVector3NodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.SeparateVector3Node), nameof(TextNode.SeparateVector3NodeDescription),
+    typeof(TextNode))]
 public class SeparateVector3Node : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Vector { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.XValue), nameof(TextNode.XValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float X { get => GetOutput<float>(); set => SetOutput(value); }
+    public float X
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.YValue), nameof(TextNode.YValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Y { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Y
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.ZValue), nameof(TextNode.ZValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Z { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Z
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -200,35 +261,56 @@ public class SeparateVector3Node : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2MathNode), nameof(TextNode.Vector2MathNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2MathNode), nameof(TextNode.Vector2MathNodeDescription),
+    typeof(TextNode))]
 public class Vector2MathNode : NodeLogic
 {
     [InputPort(nameof(TextNode.OperationLabel), nameof(TextNode.OperationDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(Vector2MathOp))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Operation { get => GetInput<int>(); set => SetInput(value); }
+    public int Operation
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue A { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue A
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue B { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue B
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ScaleLabel), nameof(TextNode.ScaleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Scale { get => GetInput<float>(); set => SetInput(value); }
+    public float Scale
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
-            
+
     protected override Task Calculate()
     {
         Result = (Vector2MathOp)Operation switch
@@ -254,30 +336,51 @@ public class Vector2MathNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2LengthNode), nameof(TextNode.Vector2LengthNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2LengthNode), nameof(TextNode.Vector2LengthNodeDescription),
+    typeof(TextNode))]
 public class Vector2LengthNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue A { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue A
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue B { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue B
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Length { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Length
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.DistanceLabel), nameof(TextNode.DistanceDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Distance { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Distance
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.DistanceSqLabel), nameof(TextNode.DistanceSqDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float DistanceSquared { get => GetOutput<float>(); set => SetOutput(value); }
+    public float DistanceSquared
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -288,22 +391,35 @@ public class Vector2LengthNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2NormalizeNode), nameof(TextNode.Vector2NormalizeNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2NormalizeNode),
+    nameof(TextNode.Vector2NormalizeNodeDescription), typeof(TextNode))]
 public class Vector2NormalizeNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Vector { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Normalized { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Normalized
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Length { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Length
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -313,30 +429,51 @@ public class Vector2NormalizeNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2DotCrossNode), nameof(TextNode.Vector2DotCrossNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2DotCrossNode), nameof(TextNode.Vector2DotCrossNodeDescription),
+    typeof(TextNode))]
 public class Vector2DotCrossNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue A { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue A
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue B { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue B
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.DotLabel), nameof(TextNode.DotDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Dot { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Dot
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.CrossLabel), nameof(TextNode.CrossDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Cross { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Cross
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float AngleDegrees { get => GetOutput<float>(); set => SetOutput(value); }
+    public float AngleDegrees
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -347,28 +484,45 @@ public class Vector2DotCrossNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2RotateNode), nameof(TextNode.Vector2RotateNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2RotateNode), nameof(TextNode.Vector2RotateNodeDescription),
+    typeof(TextNode))]
 public class Vector2RotateNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Vector { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.CenterVectorLabel), nameof(TextNode.CenterVectorDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Center { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue Center
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -36000, Max = 36000, Default = 0f, Unit = "°")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Angle { get => GetInput<float>(); set => SetInput(value); }
+    public float Angle
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -377,28 +531,45 @@ public class Vector2RotateNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2LerpNode), nameof(TextNode.Vector2LerpNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2LerpNode), nameof(TextNode.Vector2LerpNodeDescription),
+    typeof(TextNode))]
 public class Vector2LerpNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue A { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue A
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue B { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue B
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.InterpolationFactor), nameof(TextNode.InterpolationFactorDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10, Max = 10, Default = 0.5f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float T { get => GetInput<float>(); set => SetInput(value); }
+    public float T
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -407,47 +578,74 @@ public class Vector2LerpNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2PolarNode), nameof(TextNode.Vector2PolarNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2PolarNode), nameof(TextNode.Vector2PolarNodeDescription),
+    typeof(TextNode))]
 public class Vector2PolarNode : NodeLogic
 {
     [InputPort(nameof(TextNode.RadiusLabel), nameof(TextNode.RadiusDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 100f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Radius { get => GetInput<float>(); set => SetInput(value); }
+    public float Radius
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -36000, Max = 36000, Default = 0f, Unit = "°")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Angle { get => GetInput<float>(); set => SetInput(value); }
+    public float Angle
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Vector { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Vector
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
         var rad = Angle * (Math.PI / 180d);
-        Vector = new VectorValue([Radius * Math.Cos(rad), Radius * Math.Sin(rad)], ["X", "Y"], VectorContext.Generic.WithComponentCount(2));
+        Vector = new VectorValue([Radius * Math.Cos(rad), Radius * Math.Sin(rad)], ["X", "Y"],
+            VectorContext.Generic.WithComponentCount(2));
         return Task.CompletedTask;
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2ToPolarNode), nameof(TextNode.Vector2ToPolarNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2ToPolarNode), nameof(TextNode.Vector2ToPolarNodeDescription),
+    typeof(TextNode))]
 public class Vector2ToPolarNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Vector { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.RadiusLabel), nameof(TextNode.RadiusDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Radius { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Radius
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Angle { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Angle
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -457,38 +655,63 @@ public class Vector2ToPolarNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2ClampNode), nameof(TextNode.Vector2ClampNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector2ClampNode), nameof(TextNode.Vector2ClampNodeDescription),
+    typeof(TextNode))]
 public class Vector2ClampNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Vector { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MinXLabel), nameof(TextNode.MinimumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float MinX { get => GetInput<float>(); set => SetInput(value); }
+    public float MinX
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MinYLabel), nameof(TextNode.MinimumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float MinY { get => GetInput<float>(); set => SetInput(value); }
+    public float MinY
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MaxXLabel), nameof(TextNode.MaximumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float MaxX { get => GetInput<float>(); set => SetInput(value); }
+    public float MaxX
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MaxYLabel), nameof(TextNode.MaximumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float MaxY { get => GetInput<float>(); set => SetInput(value); }
+    public float MaxY
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 2)]
-    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -501,35 +724,56 @@ public class Vector2ClampNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3MathNode), nameof(TextNode.Vector3MathNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3MathNode), nameof(TextNode.Vector3MathNodeDescription),
+    typeof(TextNode))]
 public class Vector3MathNode : NodeLogic
 {
     [InputPort(nameof(TextNode.OperationLabel), nameof(TextNode.OperationDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(Vector3MathOp))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Operation { get => GetInput<int>(); set => SetInput(value); }
+    public int Operation
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue A { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue A
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue B { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue B
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ScaleLabel), nameof(TextNode.ScaleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Scale { get => GetInput<float>(); set => SetInput(value); }
+    public float Scale
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetOutput(value); }
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetOutput(value);
+    }
 
-    
+
     protected override Task Calculate()
     {
         Result = (Vector3MathOp)Operation switch
@@ -551,30 +795,51 @@ public class Vector3MathNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3DotLengthNode), nameof(TextNode.Vector3DotLengthNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3DotLengthNode),
+    nameof(TextNode.Vector3DotLengthNodeDescription), typeof(TextNode))]
 public class Vector3DotLengthNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue A { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue A
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue B { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue B
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.DotLabel), nameof(TextNode.DotDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Dot { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Dot
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Length { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Length
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.DistanceLabel), nameof(TextNode.DistanceDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Distance { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Distance
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -585,22 +850,35 @@ public class Vector3DotLengthNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3NormalizeNode), nameof(TextNode.Vector3NormalizeNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3NormalizeNode),
+    nameof(TextNode.Vector3NormalizeNodeDescription), typeof(TextNode))]
 public class Vector3NormalizeNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Vector { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Normalized { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetOutput(value); }
+    public VectorValue Normalized
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Length { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Length
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -610,28 +888,45 @@ public class Vector3NormalizeNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3RotateNode), nameof(TextNode.Vector3RotateNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3RotateNode), nameof(TextNode.Vector3RotateNodeDescription),
+    typeof(TextNode))]
 public class Vector3RotateNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Vector { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue Vector
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.AxisLabel), nameof(TextNode.AxisDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Axis { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue Axis
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -36000, Max = 36000, Default = 0f, Unit = "°")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Angle { get => GetInput<float>(); set => SetInput(value); }
+    public float Angle
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetOutput(value); }
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -640,32 +935,188 @@ public class Vector3RotateNode : NodeLogic
     }
 }
 
-[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3LerpNode), nameof(TextNode.Vector3LerpNodeDescription), typeof(TextNode))]
+[Node(typeof(MathVectorCategory), nameof(TextNode.Vector3LerpNode), nameof(TextNode.Vector3LerpNodeDescription),
+    typeof(TextNode))]
 public class Vector3LerpNode : NodeLogic
 {
     [InputPort(nameof(TextNode.VectorAPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue A { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue A
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VectorBPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue B { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetInput(value); }
+    public VectorValue B
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.InterpolationFactor), nameof(TextNode.InterpolationFactorDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10, Max = 10, Default = 0.5f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float T { get => GetInput<float>(); set => SetInput(value); }
+    public float T
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic", ComponentCount = 3)]
-    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3); set => SetOutput(value); }
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(3);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
         Result = VectorValueMath.Lerp(A, B, T);
         return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(MathVectorCategory), nameof(TextNode.VectorComposeNode), nameof(TextNode.VectorComposeNodeDescription),
+    typeof(TextNode))]
+public class VectorComposeNode : NodeLogic, IPortDefinitionNode
+{
+    public const int MaxComponentCount = 64;
+
+    private PortDefinition[] _componentPorts = [];
+
+    public VectorComposeNode()
+    {
+        Initialize(CreateDefaultComponents());
+        UpdateVectorContext(VectorContextKind.Generic);
+    }
+
+    [InputPort(nameof(TextNode.VectorContextLabel), nameof(TextNode.VectorContextDescription), typeof(TextNode))]
+    [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(VectorContextKind))]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public int ContextKind
+    {
+        get
+        {
+            var value = GetInput<int>();
+            var kind = Enum.IsDefined(typeof(VectorContextKind), value)
+                ? (VectorContextKind)value
+                : VectorContextKind.Generic;
+            UpdateVectorContext(kind);
+            return (int)kind;
+        }
+        set
+        {
+            var kind = Enum.IsDefined(typeof(VectorContextKind), value)
+                ? (VectorContextKind)value
+                : VectorContextKind.Generic;
+            UpdateVectorContext(kind);
+            SetInput((int)kind);
+        }
+    }
+
+    [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.MediumSlateBlue))]
+    public VectorValue Vector
+    {
+        get => GetOutput<VectorValue>() ?? new VectorValue([0d]);
+        set => SetOutput(value);
+    }
+
+    public bool DynamicPortsAreOutputs => false;
+
+    public DynamicPortKind DynamicPortKind => DynamicPortKind.VectorComponents;
+
+    public PortDefinition[] GetPortDefinitions() => _componentPorts;
+
+    public bool IsValidPortSet(PortDefinition[] definitions)
+    {
+        return definitions.Length is >= 1 and <= MaxComponentCount &&
+               definitions.All(definition =>
+                   definition.ValueType == typeof(float) &&
+                   !string.IsNullOrWhiteSpace(definition.Name) &&
+                   definition.Name != nameof(ContextKind) &&
+                   !definition.Name.Contains('.') &&
+                   !string.IsNullOrWhiteSpace(definition.Label)) &&
+               definitions.Select(definition => definition.Name).Distinct(StringComparer.Ordinal).Count() ==
+               definitions.Length &&
+               definitions.Select(definition => definition.Label).Distinct(StringComparer.Ordinal).Count() ==
+               definitions.Length;
+    }
+
+    public void Initialize(PortDefinition[] definitions)
+    {
+        if (!IsValidPortSet(definitions))
+            throw new ArgumentException("The vector must contain between one and 64 uniquely named numeric components.",
+                nameof(definitions));
+
+        foreach (var definition in _componentPorts)
+            Inputs.Remove(definition.Name);
+
+        _componentPorts = definitions;
+
+        foreach (var definition in definitions)
+        {
+            var port = new InputPort(this, typeof(float));
+            if (definition.DefaultValue != null)
+                port.SetValue(definition.DefaultValue);
+            Inputs.Add(definition.Name, port);
+        }
+    }
+
+    public void NotifyPortDefinitionsChanged()
+    {
+    }
+
+    protected override Task Calculate()
+    {
+        var components = _componentPorts
+            .Select(definition => (double)GetInput<float>(definition.Name))
+            .ToArray();
+        var names = _componentPorts
+            .Select(definition => definition.Label)
+            .ToArray();
+        var kind = (VectorContextKind)ContextKind;
+        Vector = new VectorValue(components, names, CreateContext(kind));
+        return Task.CompletedTask;
+    }
+
+    private void UpdateVectorContext(VectorContextKind kind)
+    {
+        Outputs[nameof(Vector)].SetContext(VectorValuePortAdapter.Encode(CreateContext(kind)));
+    }
+
+    private static VectorContext CreateContext(VectorContextKind kind)
+    {
+        return kind switch
+        {
+            VectorContextKind.Angle => new VectorContext(VectorContextKind.Angle, "plane-angle", unit: "rad"),
+            VectorContextKind.Color => VectorContext.ColorSpace("sRGB", encoding: "sRGB", whitePoint: "D65"),
+            VectorContextKind.Position => new VectorContext(VectorContextKind.Position, "position",
+                unit: "px", coordinateSystem: "plane"),
+            VectorContextKind.Offset => new VectorContext(VectorContextKind.Offset, "offset",
+                unit: "px", coordinateSystem: "plane"),
+            VectorContextKind.Custom => VectorContext.Custom("custom"),
+            _ => VectorContext.Generic
+        };
+    }
+
+    private static PortDefinition[] CreateDefaultComponents()
+    {
+        return
+        [
+            CreateComponent("Component_X", "X"),
+            CreateComponent("Component_Y", "Y")
+        ];
+    }
+
+    private static PortDefinition CreateComponent(string name, string label)
+    {
+        return new PortDefinition(name, typeof(float), label, "", 0f, true);
     }
 }

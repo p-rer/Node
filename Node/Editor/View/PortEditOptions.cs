@@ -24,7 +24,8 @@ public sealed class PortEditOptions(
     string namePrefix = "Arg_",
     string? kindLabel = null,
     Func<IPortKindEditor>? kindEditorFactory = null,
-    Func<PortDefinition, string>? describeKind = null)
+    Func<PortDefinition, string>? describeKind = null,
+    int minCount = 0)
 {
     public IReadOnlyList<PortTypeOption> Types { get; } = types;
     public string ListTitle { get; } = listTitle;
@@ -54,6 +55,9 @@ public sealed class PortEditOptions(
     /// </summary>
     public bool HasLimit { get; } = hasLimit;
 
+    /// <summary>端子一覧に残す必要がある最小数。</summary>
+    public int MinCount { get; } = minCount;
+
     /// <summary>引数ノードの引数（数値・真偽値・色・文字列。上限あり）。</summary>
     public static PortEditOptions Arguments =>
         new(ArgumentPortKinds.All.Select(FromKind).ToList(), TextUi.EditArgumentPortsTitle,
@@ -62,6 +66,14 @@ public sealed class PortEditOptions(
     /// <summary>文字列結合ノードの文字列端子（文字列のみ）。</summary>
     public static PortEditOptions Text =>
         new([FromKind(ArgumentPortKind.Text)], TextUi.EditStringPortsTitle, TextUi.StringPortDialogTitle, false);
+
+    /// <summary>任意次元ベクトルの数値成分端子。</summary>
+    public static PortEditOptions VectorComponents =>
+        new([
+                new PortTypeOption(typeof(float), TextUi.ArgumentTypeNumber, () => 0f)
+            ],
+            TextNode.VectorComponentsTitle, TextNode.VectorComponentTitle, true,
+            "Component_", minCount: 1);
 
     /// <summary>Unicode 範囲スタイルノードの追加端子。1つの端子に複数の範囲を指定できる。</summary>
     public static PortEditOptions UnicodeRanges =>

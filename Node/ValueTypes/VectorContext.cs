@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using Newtonsoft.Json;
+using Node.Localize;
 
 namespace Node.ValueTypes;
 
@@ -7,11 +9,22 @@ namespace Node.ValueTypes;
 /// </summary>
 public enum VectorContextKind
 {
+    [Display(Name = nameof(TextNode.VectorContextGeneric), ResourceType = typeof(TextNode))]
     Generic,
+
+    [Display(Name = nameof(TextNode.VectorContextAngle), ResourceType = typeof(TextNode))]
     Angle,
+
+    [Display(Name = nameof(TextNode.VectorContextColor), ResourceType = typeof(TextNode))]
     Color,
+
+    [Display(Name = nameof(TextNode.VectorContextPosition), ResourceType = typeof(TextNode))]
     Position,
+
+    [Display(Name = nameof(TextNode.VectorContextOffset), ResourceType = typeof(TextNode))]
     Offset,
+
+    [Display(Name = nameof(TextNode.VectorContextCustom), ResourceType = typeof(TextNode))]
     Custom
 }
 

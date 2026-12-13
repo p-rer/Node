@@ -1446,4 +1446,10 @@
   <data name="Rec2020GreenDescription" xml:space="preserve"><value>Rec2020 Green成分(0〜1)。</value></data>
   <data name="Rec2020Blue" xml:space="preserve"><value>Rec2020 青</value></data>
   <data name="Rec2020BlueDescription" xml:space="preserve"><value>Rec2020 Blue成分(0〜1)。</value></data>
+  <data name="VectorComposeNode" xml:space="preserve"><value>ベクトル生成</value></data>
+  <data name="VectorComposeNodeDescription" xml:space="preserve"><value>編集可能な数値成分から任意次元のVectorValueを生成します。端子名が成分名になり、端子の追加・削除・並べ替えで次元を編集できます。</value></data>
+  <data name="AddVectorComponentPortButton" xml:space="preserve"><value>成分を追加</value></data>
+  <data name="VectorComponentsTitle" xml:space="preserve"><value>ベクトル成分</value></data>
+  <data name="VectorComponentTitle" xml:space="preserve"><value>ベクトル成分</value></data>
+  <data name="VectorComponentDescription" xml:space="preserve"><value>ベクトルの各成分の数値です。</value></data>
 </root>

@@ -10,7 +10,8 @@ public enum DynamicPortKind
     Default,
     Text,
     UnicodeRange,
-    PartOfSpeech
+    PartOfSpeech,
+    VectorComponents
 }
 
 public interface IPortDefinitionNode
