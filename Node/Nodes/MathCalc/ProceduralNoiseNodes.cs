@@ -230,7 +230,8 @@ public class VoronoiNoise2DNode : NodeLogic
 
     [OutputPort(nameof(TextNode.CellPositionLabel), nameof(TextNode.CellPositionDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 CellPosition { get => GetOutput<Vector2>(); set => SetOutput(value); }
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue CellPosition { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
 
     [OutputPort(nameof(TextNode.CellIdLabel), nameof(TextNode.CellIdDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
@@ -269,7 +270,7 @@ public class VoronoiNoise2DNode : NodeLogic
         }
 
         Distance = minDist;
-        CellPosition = bestPos;
+        CellPosition = VectorValue.From(bestPos);
         CellId = bestId;
         return Task.CompletedTask;
     }
@@ -440,13 +441,14 @@ public class RandomVector2Node : NodeLogic
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 Vector { get => GetOutput<Vector2>(); set => SetOutput(value); }
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue Vector { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
 
     protected override Task Calculate()
     {
         var rx = NoiseUtility.Random01(Seed, Index * 2);
         var ry = NoiseUtility.Random01(Seed + 104729, Index * 2 + 1);
-        Vector = new Vector2(MinX + (MaxX - MinX) * rx, MinY + (MaxY - MinY) * ry);
+        Vector = VectorValue.From(new Vector2(MinX + (MaxX - MinX) * rx, MinY + (MaxY - MinY) * ry));
         return Task.CompletedTask;
     }
 }
