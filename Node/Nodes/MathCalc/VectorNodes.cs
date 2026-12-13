@@ -3,6 +3,7 @@ using System.Windows.Media;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
+using Node.Graph.Port;
 using Node.Localize;
 using Node.ValueTypes;
 
@@ -667,5 +668,93 @@ public class Vector3LerpNode : NodeLogic
     {
         Result = VectorValueMath.Lerp(A, B, T);
         return Task.CompletedTask;
+    }
+}
+
+
+[Node(typeof(MathVectorCategory), nameof(TextVector.VectorComposeNode), nameof(TextVector.VectorComposeNodeDescription), typeof(TextVector))]
+public class VectorComposeNode : NodeLogic, IPortDefinitionNode
+{
+    public const int MaxComponentCount = 64;
+
+    private PortDefinition[] _componentPorts = [];
+
+    public VectorComposeNode()
+    {
+        Initialize(CreateDefaultComponents());
+    }
+
+    [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.MediumSlateBlue))]
+    [VectorPortContext(VectorContextKind.Generic, "generic")]
+    public VectorValue Vector
+    {
+        get => GetOutput<VectorValue>() ?? new VectorValue([0d]);
+        set => SetOutput(value);
+    }
+
+    public bool DynamicPortsAreOutputs => false;
+
+    public DynamicPortKind DynamicPortKind => DynamicPortKind.VectorComponents;
+
+    public PortDefinition[] GetPortDefinitions() => _componentPorts;
+
+    public bool IsValidPortSet(PortDefinition[] definitions)
+    {
+        return definitions.Length is >= 1 and <= MaxComponentCount &&
+               definitions.All(definition =>
+                   definition.ValueType == typeof(float) &&
+                   !string.IsNullOrWhiteSpace(definition.Name) &&
+                   !definition.Name.Contains('.') &&
+                   !string.IsNullOrWhiteSpace(definition.Label)) &&
+               definitions.Select(definition => definition.Name).Distinct(StringComparer.Ordinal).Count() ==
+               definitions.Length &&
+               definitions.Select(definition => definition.Label).Distinct(StringComparer.Ordinal).Count() ==
+               definitions.Length;
+    }
+
+    public void Initialize(PortDefinition[] definitions)
+    {
+        _componentPorts = definitions;
+        Inputs.Clear();
+
+        foreach (var definition in definitions)
+        {
+            var port = new InputPort(this, typeof(float));
+            if (definition.DefaultValue != null)
+                port.SetValue(definition.DefaultValue);
+            Inputs.Add(definition.Name, port);
+        }
+    }
+
+    public void NotifyPortDefinitionsChanged()
+    {
+    }
+
+    protected override Task Calculate()
+    {
+        var components = _componentPorts
+            .Select(definition => (double)GetInput<float>(definition.Name))
+            .ToArray();
+        var names = _componentPorts
+            .Select(definition => definition.Label)
+            .ToArray();
+
+        Vector = new VectorValue(components, names, VectorContext.Generic);
+        return Task.CompletedTask;
+    }
+
+    private static PortDefinition[] CreateDefaultComponents()
+    {
+        return
+        [
+            CreateComponent("Component_X", "X"),
+            CreateComponent("Component_Y", "Y")
+        ];
+    }
+
+    private static PortDefinition CreateComponent(string name, string label)
+    {
+        return new PortDefinition(name, typeof(float), label, "", 0f, true);
     }
 }
