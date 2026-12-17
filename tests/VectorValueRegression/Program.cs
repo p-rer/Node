@@ -478,6 +478,19 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(Expression.Pow(Expression.Apply("Cos", x), Expression.Constant(2)) -
         Expression.Pow(Expression.Apply("Sin", x), Expression.Constant(2)),
         Expression.Apply("Cos", Expression.Constant(2) * x));
+    var y = Expression.Variable("y");
+    Equal(Expression.Apply("Sin", x) * Expression.Apply("Cos", y) +
+        Expression.Apply("Cos", x) * Expression.Apply("Sin", y),
+        Expression.Apply("Sin", x + y));
+    Equal(Expression.Apply("Sin", x) * Expression.Apply("Cos", y) -
+        Expression.Apply("Cos", x) * Expression.Apply("Sin", y),
+        Expression.Apply("Sin", x - y));
+    Equal(Expression.Apply("Cos", x) * Expression.Apply("Cos", y) -
+        Expression.Apply("Sin", x) * Expression.Apply("Sin", y),
+        Expression.Apply("Cos", x + y));
+    Equal(Expression.Apply("Cos", x) * Expression.Apply("Cos", y) +
+        Expression.Apply("Sin", x) * Expression.Apply("Sin", y),
+        Expression.Apply("Cos", x - y));
     Equal(Expression.Pow(x, Expression.Constant(2)),
         Expression.Apply("Abs", Expression.Pow(x, Expression.Constant(2))));
     Equal(Expression.Apply("Hyperbolic", x, Expression.Constant(1)),
