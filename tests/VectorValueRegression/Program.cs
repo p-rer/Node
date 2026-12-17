@@ -472,6 +472,12 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(Expression.Apply("Cbrt", x), Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(3))));
     Equal(x, Expression.Apply("Tan", Expression.Apply("Atan", x)));
     Equal(x, Expression.Apply("Log2", Expression.Pow(Expression.Constant(2), x)));
+    Equal(x, Expression.Apply("Log10", Expression.Pow(Expression.Constant(10), x)));
+    Equal(Expression.Constant(2) * Expression.Apply("Sin", x) * Expression.Apply("Cos", x),
+        Expression.Apply("Sin", Expression.Constant(2) * x));
+    Equal(Expression.Pow(Expression.Apply("Cos", x), Expression.Constant(2)) -
+        Expression.Pow(Expression.Apply("Sin", x), Expression.Constant(2)),
+        Expression.Apply("Cos", Expression.Constant(2) * x));
     Equal(Expression.Pow(x, Expression.Constant(2)),
         Expression.Apply("Abs", Expression.Pow(x, Expression.Constant(2))));
     Equal(Expression.Apply("Hyperbolic", x, Expression.Constant(1)),
