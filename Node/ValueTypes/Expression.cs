@@ -408,8 +408,14 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
     public override Expression? ReadJson(JsonReader reader, Type objectType, Expression? existingValue,
         bool hasExistingValue, JsonSerializer serializer)
     {
+        if (reader.TokenType == JsonToken.Null)
+            return null;
+
         if (reader.TokenType is JsonToken.Integer or JsonToken.Float)
             return Expression.Constant(Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture));
+
+        if (reader.TokenType != JsonToken.StartObject)
+            throw new JsonSerializationException($"Unexpected token {reader.TokenType} when reading an expression.");
 
         var json = Newtonsoft.Json.Linq.JObject.Load(reader);
         var kind = json["Kind"]?.ToObject<ExpressionKind>(serializer)

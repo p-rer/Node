@@ -394,6 +394,7 @@ Check("symbolic expressions serialize structurally and restore legacy numeric in
     Equal(0.75d, restoredBound.Evaluate());
     var legacy = JsonConvert.DeserializeObject<Expression>("12.5")!;
     Equal(12.5d, legacy.Evaluate());
+    Equal<Expression?>(null, JsonConvert.DeserializeObject<Expression>("null"));
 });
 
 Check("symbolic scalar functions remain in the expression tree", () =>
