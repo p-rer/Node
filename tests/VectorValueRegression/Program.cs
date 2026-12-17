@@ -343,4 +343,84 @@ Check("generic port infrastructure delegates vector behavior through the adapter
         1d, typeof(double), unknownContext));
 });
 
+
+Check("symbolic expressions preserve the expression tree and evaluate on demand", () =>
+{
+    var x = Expression.Variable("x");
+    var expression = Expression.Constant(1) + Expression.Pow(Expression.Cos(x), Expression.Constant(2));
+    Equal(ExpressionKind.Add, expression.Kind);
+    Equal(2d, expression.Evaluate(new Dictionary<string, double> { ["x"] = 0d }));
+    Near(1d, expression.Evaluate(new Dictionary<string, double> { ["x"] = Math.PI / 2 }));
+    Equal("x", x.ToString());
+});
+
+Check("symbolic expressions simplify constants and trigonometric identities exactly", () =>
+{
+    var x = Expression.Variable("x");
+    var sinSquared = Expression.Pow(Expression.Sin(x), Expression.Constant(2));
+    var cosSquared = Expression.Pow(Expression.Cos(x), Expression.Constant(2));
+    var identity = sinSquared + cosSquared;
+    Equal(true, identity.IsConstant);
+    Equal(1d, identity.Evaluate());
+    Equal(x, x + Expression.Constant(0));
+    Equal(Expression.Constant(0), x * Expression.Constant(0));
+    Equal(Expression.Constant(1), Expression.Pow(x, Expression.Constant(0)));
+});
+
+Check("symbolic expressions support numeric casts and port conversion", () =>
+{
+    Expression constant = 2.5f;
+    Equal(2.5f, (float)constant);
+    Equal(2.5d, (double)constant);
+    var adapter = new ExpressionPortAdapter();
+    Equal(PortCompatibility.Compatible, adapter.Evaluate(typeof(float), typeof(Expression), null, null));
+    Equal(PortCompatibility.ValueMayChange, adapter.Evaluate(typeof(Expression), typeof(int), null, null));
+    Equal(2.5d, ((Expression)adapter.ConvertLocalValue(2.5d, typeof(Expression), null)!).Evaluate());
+    Equal(3, adapter.ConvertConnectedValue(Expression.Constant(3.8), typeof(Expression), null, typeof(int), null));
+    Equal(PortCompatibility.ValueMayChange, PortTypeCompatibility.Evaluate(typeof(Expression), typeof(int)));
+    Equal(1.5f, (float)Expression.Variable("x", 1.5));
+    Throws<InvalidOperationException>(() => { _ = (float)Expression.Variable("missing"); });
+});
+
+Check("symbolic expressions serialize structurally and restore legacy numeric inputs", () =>
+{
+    var original = Expression.Constant(1) + Expression.Pow(Expression.Sin(Expression.Variable("theta")), Expression.Constant(2));
+    var json = JsonConvert.SerializeObject(original);
+    var restored = JsonConvert.DeserializeObject<Expression>(json)!;
+    Equal(original, restored);
+    var bound = Expression.Variable("theta", 0.75);
+    var restoredBound = JsonConvert.DeserializeObject<Expression>(JsonConvert.SerializeObject(bound))!;
+    Equal(bound, restoredBound);
+    Equal(0.75d, restoredBound.Evaluate());
+    var legacy = JsonConvert.DeserializeObject<Expression>("12.5")!;
+    Equal(12.5d, legacy.Evaluate());
+});
+
+Check("symbolic scalar functions remain in the expression tree", () =>
+{
+    var x = Expression.Variable("x", 0.5);
+    var smooth = Expression.Apply("SmoothStep", Expression.Constant(0), Expression.Constant(1), x);
+    Equal(ExpressionKind.Function, smooth.Kind);
+    Near(0.5, smooth.Evaluate());
+    Near(0.5, Expression.Apply("Sqrt", Expression.Variable("y", 0.25)).Evaluate());
+    Equal(3d, Expression.Apply("Wrap", Expression.Variable("v", 1), Expression.Constant(3), Expression.Constant(2)).Evaluate());
+    Near(Math.PI / 2, Expression.Apply("DegreesToRadians", Expression.Constant(90)).Evaluate());
+    var restored = JsonConvert.DeserializeObject<Expression>(JsonConvert.SerializeObject(smooth))!;
+    Equal(smooth, restored);
+});
+
+Check("symbolic geometry functions preserve runtime parameters", () =>
+{
+    var x = Expression.Variable("x", 0.5);
+    Near(5, Expression.Apply("MapRange", x, Expression.Constant(0), Expression.Constant(1),
+        Expression.Constant(0), Expression.Constant(10), Expression.Constant(4),
+        Expression.Constant(0), Expression.Constant(1)).Evaluate());
+    Near(0.5, Expression.Apply("FloatCurve", x, Expression.Constant(1), Expression.Constant(0.5),
+        Expression.Constant(0.5), Expression.Constant(0)).Evaluate());
+    Equal(2d, Expression.Apply("Snap", Expression.Constant(2.7), Expression.Constant(1)).Evaluate());
+    Equal(5d, Expression.Apply("Hypot", Expression.Constant(3), Expression.Constant(4)).Evaluate());
+    Near(-90, Expression.Apply("RemapAngleSigned", Expression.Constant(270)).Evaluate());
+    Near(Math.Tanh(1), Expression.Apply("Hyperbolic", Expression.Constant(1), Expression.Constant(2)).Evaluate());
+});
+
 Console.WriteLine($"{passed} vector regression checks passed.");

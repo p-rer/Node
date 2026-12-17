@@ -3,6 +3,7 @@ using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
 using Vortice.Mathematics;
+using Node.ValueTypes;
 
 namespace Node.Nodes.MathCalc;
 
@@ -12,26 +13,26 @@ public class AddNode : NodeLogic
     [InputPort(nameof(TextNode.LeftOperand), nameof(TextNode.LeftOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Left
+    public Expression Left
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.RightOperand), nameof(TextNode.RightOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Right
+    public Expression Right
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.AddResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
@@ -49,26 +50,26 @@ public class SubtractNode : NodeLogic
     [InputPort(nameof(TextNode.LeftOperand), nameof(TextNode.LeftOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Left
+    public Expression Left
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.RightOperand), nameof(TextNode.RightOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Right
+    public Expression Right
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.SubtractResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
@@ -86,26 +87,26 @@ public class MultiplyNode : NodeLogic
     [InputPort(nameof(TextNode.LeftOperand), nameof(TextNode.LeftOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Left
+    public Expression Left
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.RightOperand), nameof(TextNode.RightOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Right
+    public Expression Right
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.MultiplyResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
@@ -122,37 +123,31 @@ public class DivideNode : NodeLogic
     [InputPort(nameof(TextNode.LeftOperand), nameof(TextNode.LeftOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Left
+    public Expression Left
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.RightOperand), nameof(TextNode.RightOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Right
+    public Expression Right
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.DivideResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        if (MathF.Abs(Right) < 0.0001f)
-        {
-            Result = 0;
-            return Task.CompletedTask;
-        }
-
         Result = Left / Right;
         return Task.CompletedTask;
     }
