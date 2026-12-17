@@ -414,11 +414,11 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         var json = Newtonsoft.Json.Linq.JObject.Load(reader);
         var kind = json["Kind"]?.ToObject<ExpressionKind>(serializer)
                    ?? throw new JsonSerializationException("Expression kind is missing.");
-        var constant = json["ConstantValue"]?.Value<double>() ?? 0d;
-        var variable = json["VariableName"]?.Value<string>();
-        var variableValue = json["VariableValue"]?.Value<double>() ?? 0d;
-        var hasVariableValue = json["HasVariableValue"]?.Value<bool>() ?? false;
-        var functionName = json["FunctionName"]?.Value<string>();
+        var constant = json["ConstantValue"]?.ToObject<double>() ?? 0d;
+        var variable = json["VariableName"]?.ToObject<string>();
+        var variableValue = json["VariableValue"]?.ToObject<double>() ?? 0d;
+        var hasVariableValue = json["HasVariableValue"]?.ToObject<bool>() ?? false;
+        var functionName = json["FunctionName"]?.ToObject<string>();
         var arguments = json["Arguments"]?.ToObject<Expression[]>(serializer);
         var left = json["Left"]?.ToObject<Expression>(serializer);
         var right = json["Right"]?.ToObject<Expression>(serializer);
