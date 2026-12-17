@@ -473,6 +473,7 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(x, Expression.Apply("Tan", Expression.Apply("Atan", x)));
     Equal(x, Expression.Apply("Log2", Expression.Pow(Expression.Constant(2), x)));
     Equal(x, Expression.Apply("Log10", Expression.Pow(Expression.Constant(10), x)));
+    Equal(Expression.Apply("Exp", x) * Expression.Apply("Exp", y), Expression.Apply("Exp", x + y));
     Equal(Expression.Constant(2) * Expression.Apply("Sin", x) * Expression.Apply("Cos", x),
         Expression.Apply("Sin", Expression.Constant(2) * x));
     Equal(Expression.Pow(Expression.Apply("Cos", x), Expression.Constant(2)) -
