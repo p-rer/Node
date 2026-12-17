@@ -671,10 +671,21 @@ public sealed class Expression : IEquatable<Expression>
                 value.Right.ConstantValue == Math.Truncate(value.Right.ConstantValue) &&
                 value.Right.ConstantValue % 3 == 0)
                 return Pow(value.Left!, Constant(value.Right.ConstantValue / 3));
+            if (name is "Sin" or "Cos" && TryGetDoubleArgument(value, out var doubleArgument))
+            {
+                var sin = Apply("Sin", doubleArgument);
+                var cos = Apply("Cos", doubleArgument);
+                return name == "Sin"
+                    ? Constant(2) * sin * cos
+                    : Pow(cos, Constant(2)) - Pow(sin, Constant(2));
+            }
             if (name == "Tan" && value.Kind == ExpressionKind.Function && value.FunctionName == "Atan")
                 return value.Arguments![0];
             if (name == "Log" && value.Kind == ExpressionKind.Function && value.FunctionName == "Exp")
                 return value.Arguments![0];
+            if (name == "Log10" && value.Kind == ExpressionKind.Power &&
+                value.Left!.IsConstant && value.Left.ConstantValue == 10)
+                return value.Right!;
             if (name == "Log2" && value.Kind == ExpressionKind.Power &&
                 value.Left!.IsConstant && value.Left.ConstantValue == 2)
                 return value.Right!;
@@ -725,6 +736,23 @@ public sealed class Expression : IEquatable<Expression>
             return (int)arguments[1].ConstantValue == 1 ? positive : -positive;
         }
         return new Expression(ExpressionKind.Function, functionName: name, arguments: arguments);
+    }
+
+    private static bool TryGetDoubleArgument(Expression value, out Expression argument)
+    {
+        argument = null!;
+        if (value.Kind != ExpressionKind.Multiply) return false;
+        if (value.Left!.IsConstant && value.Left.ConstantValue == 2)
+        {
+            argument = value.Right!;
+            return true;
+        }
+        if (value.Right!.IsConstant && value.Right.ConstantValue == 2)
+        {
+            argument = value.Left!;
+            return true;
+        }
+        return false;
     }
 
     private static int CompareExpressions(Expression left, Expression right)
