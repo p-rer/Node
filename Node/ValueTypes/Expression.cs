@@ -671,6 +671,16 @@ public sealed class Expression : IEquatable<Expression>
                 value.Right.ConstantValue == Math.Truncate(value.Right.ConstantValue) &&
                 value.Right.ConstantValue % 3 == 0)
                 return Pow(value.Left!, Constant(value.Right.ConstantValue / 3));
+            if (name is "Sin" or "Cos" && TryGetSumArguments(value, out var sumLeft, out var sumRight, out var sumSign))
+            {
+                var sinLeft = Apply("Sin", sumLeft);
+                var cosLeft = Apply("Cos", sumLeft);
+                var sinRight = Apply("Sin", sumRight);
+                var cosRight = Apply("Cos", sumRight);
+                return name == "Sin"
+                    ? sinLeft * cosRight + sumSign * (cosLeft * sinRight)
+                    : cosLeft * cosRight - sumSign * (sinLeft * sinRight);
+            }
             if (name is "Sin" or "Cos" && TryGetDoubleArgument(value, out var doubleArgument))
             {
                 var sin = Apply("Sin", doubleArgument);
@@ -736,6 +746,25 @@ public sealed class Expression : IEquatable<Expression>
             return (int)arguments[1].ConstantValue == 1 ? positive : -positive;
         }
         return new Expression(ExpressionKind.Function, functionName: name, arguments: arguments);
+    }
+
+    private static bool TryGetSumArguments(Expression value, out Expression left, out Expression right, out int rightSign)
+    {
+        left = null!;
+        right = null!;
+        rightSign = 1;
+        if (value.Kind != ExpressionKind.Add) return false;
+        left = value.Left!;
+        if (value.Right!.Kind == ExpressionKind.Negate)
+        {
+            right = value.Right.Left!;
+            rightSign = -1;
+        }
+        else
+        {
+            right = value.Right;
+        }
+        return true;
     }
 
     private static bool TryGetDoubleArgument(Expression value, out Expression argument)
