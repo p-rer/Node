@@ -352,6 +352,11 @@ Check("symbolic expressions preserve the expression tree and evaluate on demand"
     Equal(2d, expression.Evaluate(new Dictionary<string, double> { ["x"] = 0d }));
     Near(1d, expression.Evaluate(new Dictionary<string, double> { ["x"] = Math.PI / 2 }));
     Equal("x", x.ToString());
+    var bound = Expression.Variable("bound", 2);
+    var symbolicDouble = bound + bound;
+    Equal(ExpressionKind.Multiply, symbolicDouble.Kind);
+    Near(4, symbolicDouble.Evaluate());
+    Near(6, symbolicDouble.Evaluate(new Dictionary<string, double> { ["bound"] = 3 }));
 });
 
 Check("symbolic expressions simplify constants and trigonometric identities exactly", () =>
@@ -367,6 +372,142 @@ Check("symbolic expressions simplify constants and trigonometric identities exac
     Equal(Expression.Constant(1), Expression.Pow(x, Expression.Constant(0)));
 });
 
+Check("symbolic algebra combines like terms and canonicalizes commutative products", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    Equal(Expression.Constant(2) * x, x + x);
+    Equal(Expression.Constant(0), x - x);
+    Equal(Expression.Pow(x, Expression.Constant(2)), x * x);
+    Equal(x * y, y * x);
+    Equal(Expression.Constant(5) * x, Expression.Constant(2) * x + Expression.Constant(3) * x);
+    Equal(x, Expression.Constant(1e16) * x + x - Expression.Constant(1e16) * x);
+    Equal(Expression.Constant(0), Expression.Constant(2) * x + -(Expression.Constant(2) * x));
+    Equal(Expression.Pow(x, Expression.Constant(5)),
+        Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(x, Expression.Constant(3)));
+    Equal(Expression.Pow(x, Expression.Constant(6)),
+        Expression.Pow(Expression.Pow(x, Expression.Constant(2)), Expression.Constant(3)));
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Pow(-x, Expression.Constant(2)));
+    Equal(-Expression.Pow(x, Expression.Constant(3)),
+        Expression.Pow(-x, Expression.Constant(3)));
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Pow(Expression.Apply("Abs", x), Expression.Constant(2)));
+    Equal(Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(y, Expression.Constant(2)),
+        Expression.Pow(x * y, Expression.Constant(2)));
+    Equal(ExpressionKind.Power, Expression.Pow(x + y, Expression.Constant(9)).Kind);
+    Equal(Expression.Constant(2) * x + y, x + y + x);
+    Equal(Expression.Constant(14), (Expression.Constant(2) * x + Expression.Constant(3) * x + y)
+        .Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 4 }));
+    Equal(Expression.Variable("x") / Expression.Variable("y"),
+        (Expression.Variable("x") / Expression.Variable("y")).Simplify());
+});
+
+Check("symbolic normalization expands polynomials and produces a deterministic normal form", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    var z = Expression.Variable("z");
+
+    Equal(x + y + z, z + (y + x));
+    Equal(x * y * z, z * (y * x));
+    Equal(x * y + x * z, x * (y + z));
+    Equal(x * x + Expression.Constant(2) * x * y + y * y,
+        Expression.Pow(x + y, Expression.Constant(2)));
+
+    var expanded = Expression.Pow(x + y, Expression.Constant(2));
+    Near(25, expanded.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3 }));
+    Equal(expanded, expanded.Simplify());
+    Equal(Expression.Constant(0), (x + y) - (y + x));
+});
+
+Check("symbolic polynomial normalization distributes signed products and scales identities", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    Equal(Expression.Pow(x, Expression.Constant(2)) - Expression.Pow(y, Expression.Constant(2)),
+        (x + y) * (x - y));
+
+    var sinSquared = Expression.Pow(Expression.Sin(x), Expression.Constant(2));
+    var cosSquared = Expression.Pow(Expression.Cos(x), Expression.Constant(2));
+    Equal(Expression.Constant(2), Expression.Constant(2) * sinSquared + Expression.Constant(2) * cosSquared);
+
+    var appliedSinSquared = Expression.Pow(Expression.Apply("Sin", x), Expression.Constant(2));
+    var appliedCosSquared = Expression.Pow(Expression.Apply("Cos", x), Expression.Constant(2));
+    Equal(Expression.Constant(1), appliedSinSquared + appliedCosSquared);
+    Equal(appliedSinSquared, Expression.Constant(1) - appliedCosSquared);
+    Equal(appliedCosSquared, Expression.Constant(1) - appliedSinSquared);
+    Equal(Expression.Constant(3) * appliedSinSquared,
+        Expression.Constant(2) + Expression.Constant(1) - Expression.Constant(3) * appliedCosSquared);
+    Equal(Expression.Constant(-1), -appliedSinSquared - appliedCosSquared);
+
+    var inversePowerProduct = Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(x, Expression.Constant(-2));
+    Equal(ExpressionKind.Multiply, inversePowerProduct.Kind);
+    Equal(ExpressionKind.Divide, (x / x).Simplify().Kind);
+});
+
+Check("symbolic scalar functions normalize into canonical algebraic forms", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    var z = Expression.Variable("z");
+    Equal(Expression.Apply("Min", x, y), Expression.Apply("Min", y, x));
+    Equal(Expression.Apply("Max", x, y), Expression.Apply("Max", y, x));
+    Equal(Expression.Apply("Min", x, Expression.Apply("Min", y, z)),
+        Expression.Apply("Min", z, Expression.Apply("Min", x, y)));
+    Equal(x, Expression.Apply("Min", x, Expression.Apply("Max", x, y)));
+    Equal(x, Expression.Apply("Max", x, Expression.Apply("Min", x, y)));
+    var threeArgumentMinimum = Expression.Apply("Min", x, z, Expression.Apply("Max", x, y));
+    Equal(ExpressionKind.Function, threeArgumentMinimum.Kind);
+    Equal(1d, threeArgumentMinimum.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3, ["z"] = 1 }));
+    Equal(Expression.Apply("Abs", x), Expression.Apply("Hypot", x, Expression.Constant(0)));
+    Equal(Expression.Constant(1) - x, Expression.Apply("OneMinus", x));
+    Equal(Expression.Constant(1) / x, Expression.Apply("Reciprocal", x));
+    Equal(Expression.Pow(Expression.Constant(2), x), Expression.Apply("Exp2", x));
+    Equal(x * Expression.Constant(Math.PI / 180), Expression.Apply("DegreesToRadians", x));
+    Equal(y, Expression.Apply("Clamp", x, y, y));
+    Equal(Expression.Apply("SmoothMin", x, y, Expression.Constant(0.5)),
+        Expression.Apply("SmoothMin", y, x, Expression.Constant(0.5)));
+    Equal(-Expression.Apply("Floor", x), Expression.Apply("Ceiling", -x));
+    Equal(Expression.Apply("Cbrt", x), Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(3))));
+    Equal(x, Expression.Apply("Tan", Expression.Apply("Atan", x)));
+    Equal(x, Expression.Apply("Log2", Expression.Pow(Expression.Constant(2), x)));
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Apply("Abs", Expression.Pow(x, Expression.Constant(2))));
+    Equal(Expression.Apply("Hyperbolic", x, Expression.Constant(1)),
+        Expression.Apply("Hyperbolic", -x, Expression.Constant(1)));
+    Equal(-Expression.Apply("Hyperbolic", x, Expression.Constant(2)),
+        Expression.Apply("Hyperbolic", -x, Expression.Constant(2)));
+});
+
+Check("symbolic quotient normalization handles constants and signs without canceling unknown factors", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    Equal(Expression.Constant(0.5) * x, x / Expression.Constant(2));
+    Equal(-(x / y), (-x) / y);
+    Equal(-(x / y), x / (-y));
+    Equal(-(Expression.Constant(0.5) * x), x / Expression.Constant(-2));
+    Equal(ExpressionKind.Divide, (x / x).Simplify().Kind);
+});
+
+Check("symbolic function normalization applies parity and domain-safe identities", () =>
+{
+    var x = Expression.Variable("x");
+    Equal(-Expression.Apply("Sin", x), Expression.Apply("Sin", -x).Simplify());
+    Equal(Expression.Apply("Cos", x), Expression.Apply("Cos", -x).Simplify());
+    Equal(Expression.Apply("Abs", x), Expression.Apply("Sqrt", Expression.Pow(x, Expression.Constant(2))).Simplify());
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Apply("Sqrt", Expression.Pow(x, Expression.Constant(4))));
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(6))));
+    Equal(x, Expression.Apply("Log", Expression.Apply("Exp", x)).Simplify());
+
+    var expLog = Expression.Apply("Exp", Expression.Apply("Log", x)).Simplify();
+    Equal(ExpressionKind.Function, expLog.Kind);
+    Equal("Exp", expLog.FunctionName);
+});
+
 Check("symbolic expressions support numeric casts and port conversion", () =>
 {
     Expression constant = 2.5f;
@@ -380,6 +521,30 @@ Check("symbolic expressions support numeric casts and port conversion", () =>
     Equal(PortCompatibility.ValueMayChange, PortTypeCompatibility.Evaluate(typeof(Expression), typeof(int)));
     Equal(1.5f, (float)Expression.Variable("x", 1.5));
     Throws<InvalidOperationException>(() => { _ = (float)Expression.Variable("missing"); });
+});
+
+Check("symbolic variable equality, hashing, and ordering use the same identity fields", () =>
+{
+    var first = Expression.Restore(ExpressionKind.Variable, 0, "x", null, null, 1, false, null, null);
+    var second = Expression.Restore(ExpressionKind.Variable, 0, "x", null, null, 99, false, null, null);
+    Equal(first, second);
+    Equal(first.GetHashCode(), second.GetHashCode());
+    Equal(first + Expression.Variable("y"), second + Expression.Variable("y"));
+});
+
+Check("legacy trigonometric expression nodes normalize to canonical function nodes", () =>
+{
+    var x = Expression.Variable("x");
+    var legacySin = Expression.Restore(ExpressionKind.Sin, 0, null, x, null, 0, false, null, null);
+    var legacyCos = Expression.Restore(ExpressionKind.Cos, 0, null, x, null, 0, false, null, null);
+    Equal(Expression.Apply("Sin", x), legacySin.Simplify());
+    Equal(Expression.Apply("Cos", x), legacyCos.Simplify());
+    Equal(Expression.Apply("Sin", x), Expression.Sin(x));
+    Equal(Expression.Apply("Cos", x), Expression.Cos(x));
+    Near(Math.Sin(0.5), Expression.Apply("Sin", Expression.Variable("angle", 0.5)).Evaluate());
+    Near(Math.Cos(0.5), Expression.Apply("Cos", Expression.Variable("angle", 0.5)).Evaluate());
+    Near(Math.Sin(1), Expression.Apply("Sin", Expression.Constant(1)).Evaluate());
+    Near(Math.Cos(1), Expression.Apply("Cos", Expression.Constant(1)).Evaluate());
 });
 
 Check("symbolic expressions serialize structurally and restore legacy numeric inputs", () =>
