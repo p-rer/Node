@@ -7,6 +7,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Node/ValueTypes/ExactRational.cs" Link="Production/ExactRational.cs" />
     <Compile Include="../../Node/ValueTypes/Expression.cs" Link="Production/Expression.cs" />
     <Compile Include="../../Node/ValueTypes/ExpressionPortAdapter.cs" Link="Production/ExpressionPortAdapter.cs" />
     <Compile Include="../../Node/Graph/Port/PortTypeCompatibility.cs" Link="Production/PortTypeCompatibility.cs" />

@@ -1,3 +1,4 @@
+using System.Numerics;
 using Node.Graph.Port;
 
 namespace Node.ValueTypes;
@@ -23,12 +24,8 @@ public sealed class ExpressionPortAdapter : IPortValueAdapter
         var targetSupported = targetType == typeof(Expression) || NumericTypes.Contains(targetType);
         if (!sourceSupported || !targetSupported) return PortCompatibility.Incompatible;
         if (sourceType == targetType) return PortCompatibility.Compatible;
-        if (sourceType == typeof(Expression))
-            return targetType == typeof(double) ? PortCompatibility.Compatible : PortCompatibility.ValueMayChange;
-        if (targetType == typeof(Expression))
-            return sourceType == typeof(long) || sourceType == typeof(ulong) || sourceType == typeof(decimal)
-                ? PortCompatibility.ValueMayChange
-                : PortCompatibility.Compatible;
+        if (sourceType == typeof(Expression)) return PortCompatibility.ValueMayChange;
+        if (targetType == typeof(Expression)) return PortCompatibility.Compatible;
         return PortCompatibility.Compatible;
     }
 
@@ -42,9 +39,22 @@ public sealed class ExpressionPortAdapter : IPortValueAdapter
     {
         if (value is null) return null;
         if (targetType == typeof(Expression))
-            return value is Expression expression
-                ? expression
-                : Expression.Constant(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture));
+            return value switch
+            {
+                Expression expression => expression,
+                byte byteValue => Expression.Rational(byteValue),
+                sbyte signedByteValue => Expression.Rational(signedByteValue),
+                short shortValue => Expression.Rational(shortValue),
+                ushort unsignedShortValue => Expression.Rational(unsignedShortValue),
+                int intValue => Expression.Rational(intValue),
+                uint unsignedIntValue => Expression.Rational(unsignedIntValue),
+                long longValue => Expression.Rational(longValue),
+                ulong unsignedLongValue => Expression.Rational(new BigInteger(unsignedLongValue)),
+                decimal decimalValue => Expression.Rational(decimalValue),
+                float floatValue => Expression.Constant(floatValue),
+                double doubleValue => Expression.Constant(doubleValue),
+                _ => Expression.Constant(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture))
+            };
         if (value is Expression symbolic)
             return ConvertEvaluated(symbolic.Evaluate(), targetType);
         return Convert.ChangeType(value, targetType, System.Globalization.CultureInfo.InvariantCulture);

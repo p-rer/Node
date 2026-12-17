@@ -608,4 +608,171 @@ Check("symbolic geometry functions preserve runtime parameters", () =>
     Near(Math.Tanh(1), Expression.Apply("Hyperbolic", Expression.Constant(1), Expression.Constant(2)).Evaluate());
 });
 
+
+Check("exact rational expressions combine coefficients without floating-point loss", () =>
+{
+    var oneThird = Expression.Rational(1, 3);
+    var oneSixth = Expression.Rational(1, 6);
+    Equal(Expression.Rational(1, 2), oneThird + oneSixth);
+    Equal(Expression.Rational(5, 6), oneThird + Expression.Rational(1, 2));
+    var x = Expression.Variable("rational-x");
+    Equal(Expression.Rational(5, 6) * x, x / Expression.Rational(2) + x / Expression.Rational(3));
+    Equal(Expression.Rational(1, 6) * x, oneThird * x / Expression.Rational(2));
+    Equal(Expression.Rational(2), Expression.Apply("Sqrt", Expression.Rational(4)));
+    var irrational = Expression.Apply("Sqrt", Expression.Rational(2));
+    Equal(ExpressionKind.Function, irrational.Kind);
+    Near(Math.Sqrt(2), irrational.Evaluate());
+    var restored = JsonConvert.DeserializeObject<Expression>(JsonConvert.SerializeObject(oneThird))!;
+    Equal(oneThird, restored);
+    Equal("1/3", restored.ToString());
+    Equal(Expression.Rational(1, 2),
+        Expression.Rational(1, 3) / Expression.Rational(2, 3));
+    var radicalExpression = Expression.Rational(1, 3) * irrational + Expression.Rational(2, 5);
+    var radicalRoundTrip = JsonConvert.DeserializeObject<Expression>(JsonConvert.SerializeObject(radicalExpression))!;
+    Equal(radicalExpression, radicalRoundTrip);
+    Equal(radicalExpression.GetHashCode(), radicalRoundTrip.GetHashCode());
+});
+
+
+Check("exact rational powers and real algebraic radicals remain exact", () =>
+{
+    Equal(Expression.Rational(1, 9), Expression.Pow(Expression.Rational(1, 3), Expression.Rational(2)));
+    Equal(Expression.Rational(2),
+        Expression.Pow(Expression.Rational(32), Expression.Rational(1, 5)));
+    Equal(Expression.Rational(-2),
+        Expression.Pow(Expression.Rational(-32), Expression.Rational(1, 5)));
+    Equal(Expression.Rational(9, 4),
+        Expression.Pow(Expression.Rational(2, 3), Expression.Rational(-2)));
+    Equal(Expression.Rational(3, 2), Expression.Pow(Expression.Rational(9, 4), Expression.Rational(1, 2)));
+    Equal(Expression.Rational(-2), Expression.Apply("Cbrt", Expression.Rational(-8)));
+    Equal(Expression.Rational(2), Expression.Apply("Cbrt", Expression.Rational(8)));
+    var sqrtTwo = Expression.Apply("Sqrt", Expression.Rational(2));
+    Equal(Expression.Rational(2), sqrtTwo * sqrtTwo);
+    Equal(Expression.Rational(2), Expression.Pow(sqrtTwo, Expression.Rational(2)));
+    var cubeRootTwo = Expression.Apply("Cbrt", Expression.Rational(2));
+    Equal(Expression.Rational(2), cubeRootTwo * cubeRootTwo * cubeRootTwo);
+    Equal(Expression.Apply("Cbrt", Expression.Rational(4)), Expression.Pow(cubeRootTwo, Expression.Rational(2)));
+    Equal(Expression.Rational(2) * cubeRootTwo, Expression.Pow(cubeRootTwo, Expression.Rational(4)));
+    Near(Math.Pow(Math.Cbrt(2), 5), Expression.Pow(cubeRootTwo, Expression.Rational(5)).Evaluate());
+    var cubeRootOfEight = Expression.Pow(Expression.Rational(8), Expression.Rational(1, 3));
+    Equal(Expression.Rational(2), cubeRootOfEight);
+    Equal(Expression.Rational(1, 8), Expression.Rational(0.125m));
+    Equal(Expression.Rational(1, 3), Expression.Rational("1/3"));
+    Near(Math.Sqrt(2), sqrtTwo.Evaluate());
+});
+
+
+Check("rational square roots extract exact square factors and multiply canonically", () =>
+{
+    Equal(Expression.Rational(2) * Expression.Apply("Sqrt", Expression.Rational(2)),
+        Expression.Apply("Sqrt", Expression.Rational(8)));
+    Equal(Expression.Rational(1, 3) * Expression.Apply("Sqrt", Expression.Rational(2)),
+        Expression.Apply("Sqrt", Expression.Rational(2, 9)));
+    Equal(Expression.Apply("Sqrt", Expression.Rational(6)),
+        Expression.Apply("Sqrt", Expression.Rational(2)) * Expression.Apply("Sqrt", Expression.Rational(3)));
+    Equal(Expression.Rational(2) * Expression.Apply("Sqrt", Expression.Rational(3)),
+        Expression.Apply("Sqrt", Expression.Rational(12)));
+});
+
+
+Check("exact rational conversion remains stable for very large numerator and denominator", () =>
+{
+    var large = System.Numerics.BigInteger.Pow(10, 1000);
+    Equal(1d, new ExactRational(large, large).ToDouble());
+    Expression integer = 42;
+    Equal(Expression.Rational(42), integer);
+    Expression decimalValue = 0.125m;
+    Equal(Expression.Rational(1, 8), decimalValue);
+});
+
+
+Check("real algebraic radicals retain exact fractional powers and cube-root factors", () =>
+{
+    var sqrtTwo = Expression.Apply("Sqrt", Expression.Rational(2));
+    var cubeRootTwo = Expression.Apply("Cbrt", Expression.Rational(2));
+    Equal(Expression.Rational(16) * sqrtTwo,
+        Expression.Pow(Expression.Rational(8), Expression.Rational(3, 2)));
+    Equal(Expression.Rational(2) * sqrtTwo,
+        Expression.Pow(Expression.Rational(2), Expression.Rational(3, 2)));
+    Equal(Expression.Rational(2) * cubeRootTwo,
+        Expression.Apply("Cbrt", Expression.Rational(16)));
+    Equal(Expression.Rational(-2) * cubeRootTwo,
+        Expression.Apply("Cbrt", Expression.Rational(-16)));
+    Equal(Expression.Rational(8),
+        Expression.Pow(Expression.Rational(4), Expression.Rational(3, 2)));
+});
+
+
+Check("expression port conversion preserves exact integral and decimal inputs", () =>
+{
+    var adapter = new ExpressionPortAdapter();
+    var largeInteger = (Expression)adapter.ConvertLocalValue(9007199254740993L, typeof(Expression), null)!;
+    Equal(Expression.Rational(System.Numerics.BigInteger.Parse("9007199254740993")), largeInteger);
+    var exactDecimal = (Expression)adapter.ConvertLocalValue(0.1m, typeof(Expression), null)!;
+    Equal(Expression.Rational(1, 10), exactDecimal);
+    Equal(PortCompatibility.ValueMayChange,
+        adapter.Evaluate(typeof(Expression), typeof(double), null, null));
+    Equal(PortCompatibility.Compatible,
+        adapter.Evaluate(typeof(decimal), typeof(Expression), null, null));
+});
+
+Check("exact rational scalar functions remain in the rational domain", () =>
+{
+    Equal(Expression.Rational(2, 3), Expression.Apply("OneMinus", Expression.Rational(1, 3)));
+    Equal(Expression.Rational(1, 3), Expression.Apply("Reciprocal", Expression.Rational(3)));
+    Equal(Expression.Rational(1, 3), Expression.Apply("Min", Expression.Rational(1, 3), Expression.Rational(1, 2)));
+    Equal(Expression.Rational(3, 4), Expression.Apply("Clamp", Expression.Rational(2), Expression.Rational(1, 4), Expression.Rational(3, 4)));
+    Equal(Expression.Rational(-2), Expression.Apply("Floor", Expression.Rational(-3, 2)));
+    Equal(Expression.Rational(-1), Expression.Apply("Ceiling", Expression.Rational(-3, 2)));
+    Equal(Expression.Rational(1, 2), Expression.Apply("Fraction", Expression.Rational(-3, 2)));
+    Equal(Expression.Rational(0), Expression.Apply("Round", Expression.Rational(1, 2)));
+    Equal(Expression.Rational(-2), Expression.Apply("Round", Expression.Rational(-3, 2)));
+    Equal(Expression.Rational(1, 6), Expression.Apply("Modulo", Expression.Rational(7, 6), Expression.Rational(1)));
+    Equal(Expression.Rational(5), Expression.Apply("Hypot", Expression.Rational(3), Expression.Rational(4)));
+});
+
+Check("real algebraic radicals combine cube roots and exact rational radicands", () =>
+{
+    var cbrtTwo = Expression.Apply("Cbrt", Expression.Rational(2));
+    var cbrtThree = Expression.Apply("Cbrt", Expression.Rational(3));
+    Equal(Expression.Apply("Cbrt", Expression.Rational(6)), cbrtTwo * cbrtThree);
+    Equal(Expression.Rational(2), cbrtTwo * Expression.Apply("Cbrt", Expression.Rational(4)));
+    Equal(Expression.Rational(1, 3) * Expression.Apply("Cbrt", Expression.Rational(6)),
+        Expression.Apply("Cbrt", Expression.Rational(2, 9)));
+    Equal(Expression.Rational(2, 3) * Expression.Apply("Cbrt", Expression.Rational(6)),
+        Expression.Apply("Cbrt", Expression.Rational(16, 9)));
+});
+
+Check("exact zero denominators remain structurally undefined instead of collapsing to zero", () =>
+{
+    var x = Expression.Variable("zero-denominator-x");
+    Equal(ExpressionKind.Divide, (x / Expression.Rational(0)).Kind);
+    Equal(ExpressionKind.Divide,
+        (Expression.Rational(0) / Expression.Variable("zero-denominator-y")).Kind);
+    Equal(ExpressionKind.Power,
+        Expression.Pow(Expression.Rational(-2), Expression.Rational(1, 2)).Kind);
+    Near(-Math.Pow(2, 0.2), Expression.Pow(Expression.Rational(-2), Expression.Rational(1, 5)).Evaluate());
+    Near(Math.Pow(2, 0.4), Expression.Pow(Expression.Rational(-2), Expression.Rational(2, 5)).Evaluate());
+    Equal(ExpressionKind.Divide,
+        (Expression.Rational(0) / Expression.Rational(0)).Kind);
+    Equal(ExpressionKind.Function,
+        Expression.Apply("Reciprocal", Expression.Rational(0)).Kind);
+    Equal(ExpressionKind.Function,
+        Expression.Apply("Modulo", Expression.Rational(1), Expression.Rational(0)).Kind);
+});
+
+Check("quadratic surds expand and rationalize without decimal approximation", () =>
+{
+    var sqrtTwo = Expression.Apply("Sqrt", Expression.Rational(2));
+    var sqrtThree = Expression.Apply("Sqrt", Expression.Rational(3));
+    Equal(Expression.Rational(5) + Expression.Rational(2) * Expression.Apply("Sqrt", Expression.Rational(6)),
+        Expression.Pow(sqrtTwo + sqrtThree, Expression.Rational(2)));
+    Equal(Expression.Rational(1, 2) * sqrtTwo,
+        Expression.Rational(1) / sqrtTwo);
+    Equal(Expression.Rational(1, 4) * sqrtTwo,
+        Expression.Rational(1) / (Expression.Rational(2) * sqrtTwo));
+    Equal(Expression.Rational(3, 2) * sqrtTwo,
+        Expression.Rational(1) / Expression.Apply("Sqrt", Expression.Rational(2, 9)));
+});
+
 Console.WriteLine($"{passed} vector regression checks passed.");

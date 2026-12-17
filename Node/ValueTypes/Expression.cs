@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Numerics;
 using Node.Graph.Port;
 using Newtonsoft.Json;
 
@@ -25,6 +26,8 @@ public sealed class Expression : IEquatable<Expression>
 {
     public ExpressionKind Kind { get; private set; }
     public double ConstantValue { get; private set; }
+    public ExactRational? ExactRationalValue { get; private set; }
+    public bool IsExactRational => Kind == ExpressionKind.Constant && ExactRationalValue.HasValue;
     public string? VariableName { get; private set; }
     public double VariableValue { get; private set; }
     public bool HasVariableValue { get; private set; }
@@ -39,10 +42,11 @@ public sealed class Expression : IEquatable<Expression>
 
     private Expression(ExpressionKind kind, double constantValue = 0, string? variableName = null,
         Expression? left = null, Expression? right = null, double variableValue = 0, bool hasVariableValue = false,
-        string? functionName = null, Expression[]? arguments = null)
+        string? functionName = null, Expression[]? arguments = null, ExactRational? exactRationalValue = null)
     {
         Kind = kind;
         ConstantValue = constantValue;
+        ExactRationalValue = exactRationalValue;
         VariableName = variableName;
         VariableValue = variableValue;
         HasVariableValue = hasVariableValue;
@@ -54,14 +58,34 @@ public sealed class Expression : IEquatable<Expression>
 
     public bool IsConstant => Kind == ExpressionKind.Constant;
 
+    /// <summary>Creates an exact rational constant from an arbitrary-precision numerator and denominator.</summary>
+    public static Expression Rational(BigInteger numerator, BigInteger denominator)
+    {
+        var value = new ExactRational(numerator, denominator);
+        return new Expression(ExpressionKind.Constant, value.ToDouble(), exactRationalValue: value);
+    }
+
+    public static Expression Rational(BigInteger integer) => Rational(integer, BigInteger.One);
+    public static Expression Rational(decimal value)
+    {
+        var rational = ExactRational.FromDecimal(value);
+        return Rational(rational.Numerator, rational.Denominator);
+    }
+    public static Expression Rational(string value)
+    {
+        var rational = ExactRational.Parse(value);
+        return Rational(rational.Numerator, rational.Denominator);
+    }
+
     /// <summary>
     /// Returns an algebraically normalized expression without evaluating variables.
     /// </summary>
     public Expression Simplify() => SimplifyCore(this);
 
+    /// <summary>Creates an approximate IEEE-754 constant. Use Rational for exact numeric values.</summary>
     public static Expression Constant(double value) => new(ExpressionKind.Constant, value);
-    internal static Expression Restore(ExpressionKind kind, double constantValue, string? variableName, Expression? left, Expression? right, double variableValue, bool hasVariableValue, string? functionName, Expression[]? arguments)
-        => new(kind, constantValue, variableName, left, right, variableValue, hasVariableValue, functionName, arguments);
+    internal static Expression Restore(ExpressionKind kind, double constantValue, string? variableName, Expression? left, Expression? right, double variableValue, bool hasVariableValue, string? functionName, Expression[]? arguments, ExactRational? exactRationalValue = null)
+        => new(kind, constantValue, variableName, left, right, variableValue, hasVariableValue, functionName, arguments, exactRationalValue);
     public static Expression Variable(string name, double? value = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -74,7 +98,35 @@ public sealed class Expression : IEquatable<Expression>
         ArgumentNullException.ThrowIfNull(arguments);
         if (arguments.Length == 0) throw new ArgumentException("At least one argument is required.", nameof(arguments));
         if (arguments.All(argument => argument.IsConstant))
+        {
+            var reciprocalOfZero = functionName == "Reciprocal" && arguments.Length == 1 &&
+                arguments[0].ExactRationalValue is { } reciprocalArgument && reciprocalArgument.IsZero;
+            var moduloByZero = functionName == "Modulo" && arguments.Length == 2 &&
+                arguments[1].ExactRationalValue is { } moduloArgument && moduloArgument.IsZero;
+            if (reciprocalOfZero || moduloByZero)
+                return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
+            if ((functionName is "Sqrt" or "Cbrt") && arguments.Length == 1 &&
+                arguments[0].ExactRationalValue is { } radicand)
+            {
+                var degree = functionName == "Sqrt" ? 2 : 3;
+                if (radicand.TryGetExactRoot(degree, out var root)) return Rational(root.Numerator, root.Denominator);
+                if (radicand.TryExtractPowerFactor(degree, out var coefficient, out var radicalPart))
+                {
+                    if (radicalPart.IsOne) return Rational(coefficient.Numerator, coefficient.Denominator);
+                    var radical = new Expression(ExpressionKind.Function, functionName: functionName,
+                        arguments: [Rational(radicalPart)]);
+                    return IsNumericOne(Rational(coefficient.Numerator, coefficient.Denominator))
+                        ? radical
+                        : SimplifyMultiply(Rational(coefficient.Numerator, coefficient.Denominator), radical);
+                }
+                return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
+            }
+            if (arguments.All(argument => argument.ExactRationalValue.HasValue) &&
+                TryEvaluateExactRationalFunction(functionName,
+                    arguments.Select(argument => argument.ExactRationalValue!.Value).ToArray(), out var exactResult))
+                return exactResult;
             return Constant(EvaluateFunction(functionName, arguments.Select(argument => argument.ConstantValue).ToArray()));
+        }
         return SimplifyFunction(functionName, arguments);
     }
 
@@ -85,14 +137,68 @@ public sealed class Expression : IEquatable<Expression>
     {
         if (exponent.IsConstant)
         {
-            if (exponent.ConstantValue == 0) return Constant(1);
+            if (exponent.ConstantValue == 0) return exponent.ExactRationalValue.HasValue ? Rational(1) : Constant(1);
             if (exponent.ConstantValue == 1) return value;
         }
         if (value.IsConstant && exponent.IsConstant)
+        {
+            if (value.ExactRationalValue is { } rationalBase && exponent.ExactRationalValue is { } rationalExponent)
+            {
+                if (rationalExponent.IsInteger &&
+                    rationalExponent.Numerator > int.MinValue && rationalExponent.Numerator <= int.MaxValue)
+                {
+                    var integerExponent = (int)rationalExponent.Numerator;
+                    if (integerExponent >= 0 || !rationalBase.IsZero)
+                    {
+                        var exactPower = rationalBase.Pow(integerExponent);
+                        return Rational(exactPower.Numerator, exactPower.Denominator);
+                    }
+                    return new Expression(ExpressionKind.Power, left: value, right: exponent);
+                }
+                if (rationalExponent.Denominator <= 1024 &&
+                    rationalExponent.Numerator >= int.MinValue && rationalExponent.Numerator <= int.MaxValue)
+                {
+                    var degree = (int)rationalExponent.Denominator;
+                    if (rationalBase.TryGetExactRoot(degree, out var exactRoot))
+                    {
+                        var exactPower = exactRoot.Pow((int)rationalExponent.Numerator);
+                        return Rational(exactPower.Numerator, exactPower.Denominator);
+                    }
+                    if (degree == 2)
+                        return Pow(Apply("Sqrt", value), Rational(rationalExponent.Numerator));
+                    if (degree == 3)
+                        return Pow(Apply("Cbrt", value), Rational(rationalExponent.Numerator));
+                }
+                return new Expression(ExpressionKind.Power, left: value, right: exponent);
+            }
             return Constant(Math.Pow(value.ConstantValue, exponent.ConstantValue));
+        }
         if (exponent.IsConstant && exponent.ConstantValue >= 0 &&
             exponent.ConstantValue == Math.Truncate(exponent.ConstantValue))
         {
+            if (value.Kind == ExpressionKind.Function && value.FunctionName == "Sqrt")
+            {
+                var integerExponent = (int)exponent.ConstantValue;
+                if (integerExponent >= 0 && integerExponent == exponent.ConstantValue)
+                    return integerExponent % 2 == 0
+                        ? Pow(value.Arguments![0], Rational(integerExponent / 2))
+                        : SimplifyMultiply(Pow(value.Arguments![0], Rational((integerExponent - 1) / 2)), value);
+            }
+            if (value.Kind == ExpressionKind.Function && value.FunctionName == "Cbrt")
+            {
+                var integerExponent = (int)exponent.ConstantValue;
+                if (integerExponent >= 0 && integerExponent == exponent.ConstantValue)
+                {
+                    var rationalPower = Pow(value.Arguments![0], Rational(integerExponent / 3));
+                    var residualPower = (integerExponent % 3) switch
+                    {
+                        0 => Rational(1),
+                        1 => value,
+                        _ => Apply("Cbrt", Pow(value.Arguments![0], Rational(2)))
+                    };
+                    return SimplifyMultiply(rationalPower, residualPower);
+                }
+            }
             if (value.Kind == ExpressionKind.Negate)
             {
                 var positivePower = Pow(value.Left!, exponent);
@@ -139,13 +245,27 @@ public sealed class Expression : IEquatable<Expression>
             ExpressionKind.Divide => Math.Abs(Right!.Evaluate(variables)) < 0.0001
                 ? 0
                 : Left!.Evaluate(variables) / Right.Evaluate(variables),
-            ExpressionKind.Power => Math.Pow(Left!.Evaluate(variables), Right!.Evaluate(variables)),
+            ExpressionKind.Power => EvaluatePower(Left!, Right!, variables),
             ExpressionKind.Sin => Math.Sin(Left!.Evaluate(variables)),
             ExpressionKind.Cos => Math.Cos(Left!.Evaluate(variables)),
             ExpressionKind.Negate => -Left!.Evaluate(variables),
             ExpressionKind.Function => EvaluateFunction(FunctionName!, Arguments!.Select(argument => argument.Evaluate(variables)).ToArray()),
             _ => throw new ArgumentOutOfRangeException()
         };
+    }
+
+    private static double EvaluatePower(Expression value, Expression exponent,
+        IReadOnlyDictionary<string, double>? variables)
+    {
+        var baseValue = value.Evaluate(variables);
+        var exponentValue = exponent.Evaluate(variables);
+        if (baseValue < 0 && exponent.ExactRationalValue is { } exactExponent &&
+            !exactExponent.Denominator.IsEven)
+        {
+            var magnitude = Math.Pow(-baseValue, exponentValue);
+            return exactExponent.Numerator.IsEven ? magnitude : -magnitude;
+        }
+        return Math.Pow(baseValue, exponentValue);
     }
 
     public static Expression operator +(Expression left, Expression right) => SimplifyAdd(left, right);
@@ -158,10 +278,12 @@ public sealed class Expression : IEquatable<Expression>
 
     public static Expression operator -(Expression value)
     {
-        if (value.IsConstant) return Constant(-value.ConstantValue);
+        if (value.IsConstant) return value.ExactRationalValue is { } rational
+            ? Rational(-rational.Numerator, rational.Denominator)
+            : Constant(-value.ConstantValue);
         if (value.Kind == ExpressionKind.Negate) return value.Left!;
         if (value.Kind == ExpressionKind.Multiply)
-            return SimplifyMultiply(Constant(-1), value);
+            return SimplifyMultiply(Rational(-1), value);
         if (value.Kind == ExpressionKind.Add)
             return SimplifyAdd(-value.Left!, -value.Right!);
         if (value.Kind == ExpressionKind.Subtract)
@@ -169,17 +291,18 @@ public sealed class Expression : IEquatable<Expression>
         return new Expression(ExpressionKind.Negate, left: value);
     }
 
-    public static implicit operator Expression(byte value) => Constant(value);
-    public static implicit operator Expression(sbyte value) => Constant(value);
-    public static implicit operator Expression(short value) => Constant(value);
-    public static implicit operator Expression(ushort value) => Constant(value);
-    public static implicit operator Expression(int value) => Constant(value);
-    public static implicit operator Expression(uint value) => Constant(value);
-    public static implicit operator Expression(long value) => Constant(value);
-    public static implicit operator Expression(ulong value) => Constant(value);
+    public static implicit operator Expression(byte value) => Rational(value);
+    public static implicit operator Expression(sbyte value) => Rational(value);
+    public static implicit operator Expression(short value) => Rational(value);
+    public static implicit operator Expression(ushort value) => Rational(value);
+    public static implicit operator Expression(int value) => Rational(value);
+    public static implicit operator Expression(uint value) => Rational(value);
+    public static implicit operator Expression(long value) => Rational(value);
+    public static implicit operator Expression(ulong value) => Rational(value);
     public static implicit operator Expression(float value) => Constant(value);
     public static implicit operator Expression(double value) => Constant(value);
-    public static implicit operator Expression(decimal value) => Constant((double)value);
+    public static implicit operator Expression(decimal value) => Rational(value);
+    public static implicit operator Expression(BigInteger value) => Rational(value);
 
     public static explicit operator float(Expression value) => (float)value.Evaluate();
     public static explicit operator double(Expression value) => value.Evaluate();
@@ -199,7 +322,9 @@ public sealed class Expression : IEquatable<Expression>
         if (other is null || Kind != other.Kind) return false;
         return Kind switch
         {
-            ExpressionKind.Constant => ConstantValue.Equals(other.ConstantValue),
+            ExpressionKind.Constant => ExactRationalValue.HasValue || other.ExactRationalValue.HasValue
+                ? ExactRationalValue.HasValue && other.ExactRationalValue.HasValue && ExactRationalValue.Value.Equals(other.ExactRationalValue.Value)
+                : ConstantValue.Equals(other.ConstantValue),
             ExpressionKind.Variable => string.Equals(VariableName, other.VariableName, StringComparison.Ordinal) &&
                 HasVariableValue == other.HasVariableValue && (!HasVariableValue || VariableValue.Equals(other.VariableValue)),
             ExpressionKind.Function => string.Equals(FunctionName, other.FunctionName, StringComparison.Ordinal) &&
@@ -212,7 +337,9 @@ public sealed class Expression : IEquatable<Expression>
     public override int GetHashCode()
     {
         if (Kind == ExpressionKind.Constant)
-            return HashCode.Combine(Kind, ConstantValue);
+            return ExactRationalValue.HasValue
+                ? HashCode.Combine(Kind, ExactRationalValue.Value)
+                : HashCode.Combine(Kind, ConstantValue);
         if (Kind == ExpressionKind.Variable)
             return HashCode.Combine(Kind, VariableName, HasVariableValue, HasVariableValue ? VariableValue : 0d);
         if (Kind == ExpressionKind.Function)
@@ -230,7 +357,7 @@ public sealed class Expression : IEquatable<Expression>
     {
         return Kind switch
         {
-            ExpressionKind.Constant => ConstantValue.ToString("G", CultureInfo.InvariantCulture),
+            ExpressionKind.Constant => ExactRationalValue?.ToString() ?? ConstantValue.ToString("G", CultureInfo.InvariantCulture),
             ExpressionKind.Variable => VariableName!,
             ExpressionKind.Add => $"({Left}+{Right})",
             ExpressionKind.Subtract => $"({Left}-{Right})",
@@ -415,14 +542,43 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SimplifyDivide(Expression numerator, Expression denominator)
     {
+        if (TryGetExactRationalRadical(denominator, out var radical, out var rootName) &&
+            rootName == "Sqrt" && radical.Numerator.Sign > 0)
+        {
+            var reciprocalRadical = SimplifyMultiply(
+                Rational(radical.Denominator, radical.Numerator), denominator);
+            return SimplifyMultiply(numerator, reciprocalRadical);
+        }
+        if (denominator.Kind == ExpressionKind.Multiply && denominator.Left!.ExactRationalValue is { } scale &&
+            !scale.IsZero && TryGetExactRationalRadical(denominator.Right!, out radical, out rootName) &&
+            rootName == "Sqrt" && radical.Numerator.Sign > 0)
+        {
+            var reciprocalScale = Rational(scale.Denominator, scale.Numerator);
+            var reciprocalRadical = SimplifyMultiply(
+                Rational(radical.Denominator, radical.Numerator), denominator.Right!);
+            return SimplifyMultiply(numerator, SimplifyMultiply(reciprocalScale, reciprocalRadical));
+        }
         if (denominator.IsConstant)
         {
+            if (denominator.ExactRationalValue is { } exactDenominator)
+            {
+                if (exactDenominator.IsZero)
+                    return new Expression(ExpressionKind.Divide, left: numerator, right: denominator);
+                if (numerator.ExactRationalValue is { } exactNumerator)
+                {
+                    var quotient = exactNumerator / exactDenominator;
+                    return Rational(quotient.Numerator, quotient.Denominator);
+                }
+                if (exactDenominator == ExactRational.One) return numerator;
+                return SimplifyMultiply(numerator, Rational(exactDenominator.Denominator, exactDenominator.Numerator));
+            }
             if (Math.Abs(denominator.ConstantValue) < 0.0001) return Constant(0);
             if (numerator.IsConstant) return Constant(numerator.ConstantValue / denominator.ConstantValue);
             if (denominator.ConstantValue == 1) return numerator;
             return SimplifyMultiply(numerator, Constant(1 / denominator.ConstantValue));
         }
-        if (numerator.IsConstant && numerator.ConstantValue == 0) return Constant(0);
+        if (numerator.IsConstant && numerator.ConstantValue == 0)
+            return new Expression(ExpressionKind.Divide, left: numerator, right: denominator);
         if (numerator.Kind == ExpressionKind.Negate)
             return -SimplifyDivide(numerator.Left!, denominator);
         if (denominator.Kind == ExpressionKind.Negate)
@@ -449,14 +605,14 @@ public sealed class Expression : IEquatable<Expression>
         CollectAddends(right, terms);
         terms.Sort(CompareExpressions);
 
-        var constant = 0d;
+        var constant = Rational(0);
         for (var i = terms.Count - 1; i >= 0; i--)
         {
             if (!terms[i].IsConstant) continue;
-            constant += terms[i].ConstantValue;
+            constant = AddNumericConstants(constant, terms[i]);
             terms.RemoveAt(i);
         }
-        if (constant != 0) terms.Add(Constant(constant));
+        if (!IsNumericZero(constant)) terms.Add(constant);
 
         for (var i = 0; i < terms.Count; i++)
         {
@@ -481,43 +637,46 @@ public sealed class Expression : IEquatable<Expression>
         }
 
         terms.Sort(CompareExpressions);
-        var coefficients = new Dictionary<Expression, double>();
+        var coefficients = new Dictionary<Expression, Expression>();
         foreach (var term in terms)
         {
             if (term.IsConstant)
             {
-                constant += term.ConstantValue;
+                constant = AddNumericConstants(constant, term);
                 continue;
             }
 
-            var coefficient = 1d;
+            var coefficient = Rational(1);
             var core = term;
             if (term.Kind == ExpressionKind.Negate)
             {
-                coefficient = -1d;
+                coefficient = Rational(-1);
                 core = term.Left!;
                 if (core.Kind == ExpressionKind.Multiply && core.Left!.IsConstant)
                 {
-                    coefficient *= core.Left.ConstantValue;
+                    coefficient = MultiplyNumericConstants(coefficient, core.Left);
                     core = core.Right!;
                 }
             }
             else if (term.Kind == ExpressionKind.Multiply && term.Left!.IsConstant)
             {
-                coefficient = term.Left.ConstantValue;
+                coefficient = term.Left;
                 core = term.Right!;
             }
 
-            coefficients[core] = coefficients.GetValueOrDefault(core) + coefficient;
+            coefficients[core] = coefficients.TryGetValue(core, out var existingCoefficient)
+                ? AddNumericConstants(existingCoefficient, coefficient)
+                : coefficient;
         }
 
         var result = new List<Expression>();
-        foreach (var pair in coefficients.Where(pair => pair.Value != 0))
+        foreach (var pair in coefficients.Where(pair => !IsNumericZero(pair.Value)))
         {
-            var term = pair.Value == 1 ? pair.Key : pair.Value == -1 ? -pair.Key : SimplifyMultiply(Constant(pair.Value), pair.Key);
+            var term = IsNumericOne(pair.Value) ? pair.Key : IsNumericMinusOne(pair.Value)
+                ? -pair.Key : SimplifyMultiply(pair.Value, pair.Key);
             result.Add(term);
         }
-        if (constant != 0 || result.Count == 0) result.Add(Constant(constant));
+        if (!IsNumericZero(constant) || result.Count == 0) result.Add(constant);
         result.Sort(CompareExpressions);
 
         var combined = result[0];
@@ -541,6 +700,14 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SimplifyMultiply(Expression left, Expression right)
     {
+        if (TryGetExactRationalRadical(left, out var leftRadicand, out var leftRoot) &&
+            TryGetExactRationalRadical(right, out var rightRadicand, out var rightRoot) &&
+            leftRoot == rightRoot &&
+            (leftRoot == "Cbrt" || leftRadicand.Numerator.Sign >= 0 && rightRadicand.Numerator.Sign >= 0))
+        {
+            var product = leftRadicand * rightRadicand;
+            return Apply(leftRoot, Rational(product.Numerator, product.Denominator));
+        }
         if ((left.Kind == ExpressionKind.Add || right.Kind == ExpressionKind.Add) &&
             (long)GetExpansionTermCount(left, 256) * GetExpansionTermCount(right, 256) <= 256)
         {
@@ -554,13 +721,13 @@ public sealed class Expression : IEquatable<Expression>
         CollectFactors(right, factors);
         factors.Sort(CompareExpressions);
 
-        var coefficient = 1d;
+        var coefficient = Rational(1);
         var powers = new Dictionary<Expression, double>();
         foreach (var factor in factors)
         {
             if (factor.IsConstant)
             {
-                coefficient *= factor.ConstantValue;
+                coefficient = MultiplyNumericConstants(coefficient, factor);
                 continue;
             }
 
@@ -575,14 +742,14 @@ public sealed class Expression : IEquatable<Expression>
             powers[basis] = powers.GetValueOrDefault(basis) + exponent;
         }
 
-        if (coefficient == 0) return Constant(0);
+        if (IsNumericZero(coefficient)) return coefficient.ExactRationalValue.HasValue ? Rational(0) : Constant(0);
         var result = new List<Expression>();
         foreach (var pair in powers.Where(pair => pair.Value != 0))
             result.Add(pair.Value == 1 ? pair.Key : Pow(pair.Key, Constant(pair.Value)));
         result.Sort(CompareExpressions);
 
-        if (coefficient != 1 || result.Count == 0)
-            result.Insert(0, Constant(coefficient));
+        if (!IsNumericOne(coefficient) || result.Count == 0)
+            result.Insert(0, coefficient);
 
         var combined = result[0];
         for (var i = 1; i < result.Count; i++)
@@ -601,6 +768,145 @@ public sealed class Expression : IEquatable<Expression>
         return 1;
     }
 
+    private static bool TryGetExactRationalRadical(Expression expression, out ExactRational radicand, out string rootName)
+    {
+        if (expression.Kind == ExpressionKind.Function &&
+            (expression.FunctionName is "Sqrt" or "Cbrt") &&
+            expression.Arguments is { Count: 1 } &&
+            expression.Arguments[0].ExactRationalValue is { } exact)
+        {
+            radicand = exact;
+            rootName = expression.FunctionName!;
+            return true;
+        }
+        radicand = default;
+        rootName = string.Empty;
+        return false;
+    }
+
+    private static bool TryEvaluateExactRationalFunction(string name, ExactRational[] values, out Expression result)
+    {
+        ExactRational value;
+        switch (name)
+        {
+            case "Abs" when values.Length == 1:
+                value = new ExactRational(BigInteger.Abs(values[0].Numerator), values[0].Denominator);
+                break;
+            case "Sign" when values.Length == 1:
+                value = new ExactRational(values[0].Numerator.Sign);
+                break;
+            case "Min" when values.Length > 0:
+                value = values.Min();
+                break;
+            case "Max" when values.Length > 0:
+                value = values.Max();
+                break;
+            case "Clamp" when values.Length == 3:
+            {
+                var lower = values[1] <= values[2] ? values[1] : values[2];
+                var upper = values[1] <= values[2] ? values[2] : values[1];
+                value = values[0] < lower ? lower : values[0] > upper ? upper : values[0];
+                break;
+            }
+            case "OneMinus" when values.Length == 1:
+                value = ExactRational.One - values[0];
+                break;
+            case "Reciprocal" when values.Length == 1 && !values[0].IsZero:
+                value = ExactRational.One / values[0];
+                break;
+            case "Floor" when values.Length == 1:
+                value = new ExactRational(FloorRational(values[0]));
+                break;
+            case "Ceiling" when values.Length == 1:
+                value = new ExactRational(CeilingRational(values[0]));
+                break;
+            case "Truncate" when values.Length == 1:
+                value = new ExactRational(values[0].Numerator / values[0].Denominator);
+                break;
+            case "Fraction" when values.Length == 1:
+                value = values[0] - new ExactRational(FloorRational(values[0]));
+                break;
+            case "Round" when values.Length == 1:
+                value = new ExactRational(RoundRational(values[0]));
+                break;
+            case "Modulo" when values.Length == 2 && !values[1].IsZero:
+            {
+                var quotient = values[0] / values[1];
+                var truncated = quotient.Numerator / quotient.Denominator;
+                value = values[0] - values[1] * new ExactRational(truncated);
+                break;
+            }
+            case "Saturate" when values.Length == 1:
+                value = values[0] < ExactRational.Zero ? ExactRational.Zero :
+                    values[0] > ExactRational.One ? ExactRational.One : values[0];
+                break;
+            case "Step" when values.Length == 2:
+                value = values[1] < values[0] ? ExactRational.Zero : ExactRational.One;
+                break;
+            case "Hypot" when values.Length == 2:
+            {
+                var squared = values[0].Pow(2) + values[1].Pow(2);
+                result = Apply("Sqrt", Rational(squared.Numerator, squared.Denominator));
+                return true;
+            }
+            default:
+                result = null!;
+                return false;
+        }
+        result = Rational(value.Numerator, value.Denominator);
+        return true;
+    }
+
+    private static BigInteger FloorRational(ExactRational value)
+    {
+        var quotient = BigInteger.DivRem(value.Numerator, value.Denominator, out var remainder);
+        return value.Numerator.Sign < 0 && !remainder.IsZero ? quotient - BigInteger.One : quotient;
+    }
+
+    private static BigInteger CeilingRational(ExactRational value)
+    {
+        var quotient = BigInteger.DivRem(value.Numerator, value.Denominator, out var remainder);
+        return value.Numerator.Sign > 0 && !remainder.IsZero ? quotient + BigInteger.One : quotient;
+    }
+
+    private static BigInteger RoundRational(ExactRational value)
+    {
+        var absolute = BigInteger.Abs(value.Numerator);
+        var quotient = BigInteger.DivRem(absolute, value.Denominator, out var remainder);
+        var comparison = (remainder * 2).CompareTo(value.Denominator);
+        if (comparison > 0 || comparison == 0 && !quotient.IsEven) quotient++;
+        return value.Numerator.Sign < 0 ? BigInteger.Negate(quotient) : quotient;
+    }
+
+    private static Expression AddNumericConstants(Expression left, Expression right)
+    {
+        if (left.ExactRationalValue is { } a && right.ExactRationalValue is { } b)
+        {
+            var sum = a + b;
+            return Rational(sum.Numerator, sum.Denominator);
+        }
+        return Constant(left.ConstantValue + right.ConstantValue);
+    }
+
+    private static Expression MultiplyNumericConstants(Expression left, Expression right)
+    {
+        if (left.ExactRationalValue is { } a && right.ExactRationalValue is { } b)
+        {
+            var product = a * b;
+            return Rational(product.Numerator, product.Denominator);
+        }
+        return Constant(left.ConstantValue * right.ConstantValue);
+    }
+
+    private static bool IsNumericZero(Expression value)
+        => value.ExactRationalValue is { } rational ? rational.IsZero : value.ConstantValue == 0;
+
+    private static bool IsNumericOne(Expression value)
+        => value.ExactRationalValue is { } rational ? rational == ExactRational.One : value.ConstantValue == 1;
+
+    private static bool IsNumericMinusOne(Expression value)
+        => value.ExactRationalValue is { } rational ? rational == new ExactRational(-1) : value.ConstantValue == -1;
+
     private static void CollectFactors(Expression expression, List<Expression> factors)
     {
         if (expression.Kind == ExpressionKind.Multiply)
@@ -610,7 +916,7 @@ public sealed class Expression : IEquatable<Expression>
         }
         else if (expression.Kind == ExpressionKind.Negate)
         {
-            factors.Add(Constant(-1));
+            factors.Add(Rational(-1));
             CollectFactors(expression.Left!, factors);
         }
         else
@@ -794,6 +1100,25 @@ public sealed class Expression : IEquatable<Expression>
         switch (left.Kind)
         {
             case ExpressionKind.Constant:
+                if (left.ExactRationalValue is { } leftRational && right.ExactRationalValue is { } rightRational)
+                    return leftRational.CompareTo(rightRational);
+                if (left.ExactRationalValue.HasValue != right.ExactRationalValue.HasValue)
+                {
+                    var exactIsLeft = left.ExactRationalValue.HasValue;
+                    var exact = exactIsLeft ? left.ExactRationalValue!.Value : right.ExactRationalValue!.Value;
+                    var approximate = exactIsLeft ? right.ConstantValue : left.ConstantValue;
+                    if (double.IsFinite(approximate))
+                    {
+                        var comparison = exact.CompareTo(ExactRational.FromDoubleExact(approximate));
+                        if (comparison != 0) return exactIsLeft ? comparison : -comparison;
+                    }
+                    else
+                    {
+                        var comparison = left.ConstantValue.CompareTo(right.ConstantValue);
+                        if (comparison != 0) return comparison;
+                    }
+                    return exactIsLeft ? -1 : 1;
+                }
                 return left.ConstantValue.CompareTo(right.ConstantValue);
             case ExpressionKind.Variable:
                 var name = StringComparer.Ordinal.Compare(left.VariableName, right.VariableName);
@@ -915,6 +1240,26 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         var kind = json["Kind"]?.ToObject<ExpressionKind>(serializer)
                    ?? throw new JsonSerializationException("Expression kind is missing.");
         var constant = json["ConstantValue"]?.ToObject<double>() ?? 0d;
+        ExactRational? exactRational = null;
+        var exactNumerator = json["ExactNumerator"]?.ToObject<string>();
+        var exactDenominator = json["ExactDenominator"]?.ToObject<string>();
+        if (exactNumerator is not null || exactDenominator is not null)
+        {
+            if (kind != ExpressionKind.Constant)
+                throw new JsonSerializationException("Exact rational values can only be attached to constant expressions.");
+            if (exactNumerator is null || exactDenominator is null)
+                throw new JsonSerializationException("Both exact rational numerator and denominator are required.");
+            try
+            {
+                exactRational = new ExactRational(BigInteger.Parse(exactNumerator, CultureInfo.InvariantCulture),
+                    BigInteger.Parse(exactDenominator, CultureInfo.InvariantCulture));
+            }
+            catch (Exception exception) when (exception is FormatException or DivideByZeroException)
+            {
+                throw new JsonSerializationException("The exact rational value is invalid.", exception);
+            }
+            constant = exactRational.Value.ToDouble();
+        }
         var variable = json["VariableName"]?.ToObject<string>();
         var variableValue = json["VariableValue"]?.ToObject<double>() ?? 0d;
         var hasVariableValue = json["HasVariableValue"]?.ToObject<bool>() ?? false;
@@ -922,7 +1267,7 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         var arguments = json["Arguments"]?.ToObject<Expression[]>(serializer);
         var left = json["Left"]?.ToObject<Expression>(serializer);
         var right = json["Right"]?.ToObject<Expression>(serializer);
-        return Expression.Restore(kind, constant, variable, left, right, variableValue, hasVariableValue, functionName, arguments);
+        return Expression.Restore(kind, constant, variable, left, right, variableValue, hasVariableValue, functionName, arguments, exactRational);
     }
 
     public override void WriteJson(JsonWriter writer, Expression? value, JsonSerializer serializer)
@@ -938,6 +1283,10 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         serializer.Serialize(writer, value.Kind);
         writer.WritePropertyName("ConstantValue");
         writer.WriteValue(value.ConstantValue);
+        writer.WritePropertyName("ExactNumerator");
+        serializer.Serialize(writer, value.ExactRationalValue?.Numerator.ToString(CultureInfo.InvariantCulture));
+        writer.WritePropertyName("ExactDenominator");
+        serializer.Serialize(writer, value.ExactRationalValue?.Denominator.ToString(CultureInfo.InvariantCulture));
         writer.WritePropertyName("VariableName");
         serializer.Serialize(writer, value.VariableName);
         writer.WritePropertyName("VariableValue");
