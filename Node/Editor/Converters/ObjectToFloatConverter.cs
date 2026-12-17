@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows.Data;
+using Node.ValueTypes;
 
 namespace Node.Editor.Converters;
 
@@ -10,6 +11,7 @@ public class ObjectToFloatConverter : IValueConverter
         if (value is null) return 0f;
         try
         {
+            if (value is Expression expression) return (float)expression;
             return System.Convert.ToSingle(value);
         }
         catch
