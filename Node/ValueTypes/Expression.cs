@@ -627,6 +627,9 @@ public sealed class Expression : IEquatable<Expression>
             return Constant(1) / arguments[0];
         if (name == "Exp2" && arguments.Length == 1)
             return Pow(Constant(2), arguments[0]);
+        if (name == "Exp" && arguments.Length == 1 &&
+            TryGetSumArguments(arguments[0], out var expLeft, out var expRight, out _))
+            return Apply("Exp", expLeft) * Apply("Exp", expRight);
         if (name == "DegreesToRadians" && arguments.Length == 1)
             return arguments[0] * Constant(Math.PI / 180);
         if (name == "RadiansToDegrees" && arguments.Length == 1)
