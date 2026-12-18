@@ -99,6 +99,9 @@ Check("cancellation and zero identities retain nested real-domain restrictions",
 
     var zeroPowerOfLogarithm = Expression.Pow(logarithm, Expression.Rational(0)).Simplify();
     Equal(ExpressionKind.Power, zeroPowerOfLogarithm.Kind);
+    Equal(ExpressionKind.Power, Expression.Pow(logarithm, Expression.Rational(2)).Kind);
+    var squareRoot = Expression.Apply("Sqrt", x);
+    Equal(ExpressionKind.Power, Expression.Pow(squareRoot, Expression.Rational(2)).Kind);
 });
 
 Check("real rational powers preserve absolute-value branches for even symbolic powers", () =>
