@@ -1011,7 +1011,7 @@ public sealed class Expression : IEquatable<Expression>
         return Constant(left.ConstantValue * right.ConstantValue);
     }
 
-    private static bool ContainsPotentialDomainRestriction(Expression expression)
+    internal static bool ContainsPotentialDomainRestriction(Expression expression)
     {
         switch (expression.Kind)
         {
