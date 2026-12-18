@@ -644,7 +644,8 @@ public sealed class Expression : IEquatable<Expression>
                 if (exactDenominator == ExactRational.One) return numerator;
                 return SimplifyMultiply(numerator, Rational(exactDenominator.Denominator, exactDenominator.Numerator));
             }
-            if (Math.Abs(denominator.ConstantValue) < 0.0001) return Constant(0);
+            if (denominator.ConstantValue == 0)
+                return new Expression(ExpressionKind.Divide, left: numerator, right: denominator);
             if (numerator.IsConstant) return Constant(numerator.ConstantValue / denominator.ConstantValue);
             if (denominator.ConstantValue == 1) return numerator;
             return SimplifyMultiply(numerator, Constant(1 / denominator.ConstantValue));
