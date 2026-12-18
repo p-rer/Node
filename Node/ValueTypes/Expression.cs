@@ -1030,7 +1030,12 @@ public sealed class Expression : IEquatable<Expression>
             case ExpressionKind.Power:
             {
                 if (expression.Right!.ExactRationalValue is not { } exponent)
-                    return true;
+                {
+                    // An approximate nonnegative integer exponent is still defined for every real base.
+                    if (!TryGetNonnegativeIntegerConstant(expression.Right, out _))
+                        return true;
+                    break;
+                }
                 var basis = expression.Left!.ExactRationalValue;
                 if (exponent.Numerator.Sign < 0 && (basis is null || basis.Value.IsZero))
                     return true;
