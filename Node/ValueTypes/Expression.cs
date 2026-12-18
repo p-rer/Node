@@ -155,6 +155,11 @@ public sealed class Expression : IEquatable<Expression>
         {
             if (value.ExactRationalValue is { } rationalBase && exponent.ExactRationalValue is { } rationalExponent)
             {
+                // A negative base with an even reduced denominator has no real value; retain the
+                // rational Power node instead of rewriting it to Sqrt(negative).
+                if (rationalBase.IsZero && rationalExponent.Numerator.Sign < 0 ||
+                    rationalBase.Numerator.Sign < 0 && rationalExponent.Denominator.IsEven)
+                    return new Expression(ExpressionKind.Power, left: value, right: exponent);
                 if (rationalExponent.IsInteger &&
                     rationalExponent.Numerator > int.MinValue && rationalExponent.Numerator <= int.MaxValue)
                 {
