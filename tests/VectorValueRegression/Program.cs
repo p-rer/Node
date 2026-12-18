@@ -714,7 +714,9 @@ Check("rational square roots extract exact square factors and multiply canonical
 Check("exact rational conversion remains stable for very large numerator and denominator", () =>
 {
     var large = System.Numerics.BigInteger.Pow(10, 1000);
-    Equal(1d, new ExactRational(large, large).ToDouble());
+    var largeNumerator = 3 * large + 1;
+    var largeDenominator = 9 * large + 4;
+    Near(1d / 3, new ExactRational(largeNumerator, largeDenominator).ToDouble(), 1e-15);
     Expression integer = 42;
     Equal(Expression.Rational(42), integer);
     Expression decimalValue = 0.125m;
