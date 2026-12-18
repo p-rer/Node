@@ -469,6 +469,13 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     var z = Expression.Variable("z");
     Equal(Expression.Apply("Min", x, y), Expression.Apply("Min", y, x));
     Equal(Expression.Apply("Max", x, y), Expression.Apply("Max", y, x));
+    var exactTwo = Expression.Rational(2);
+    var approximateTwo = Expression.Constant(1) + Expression.Constant(1);
+    Equal(false, exactTwo.Equals(approximateTwo));
+    Equal(Expression.Apply("Min", x, exactTwo, approximateTwo),
+        Expression.Apply("Min", approximateTwo, exactTwo, x));
+    Equal(Expression.Apply("Max", x, exactTwo, approximateTwo),
+        Expression.Apply("Max", approximateTwo, exactTwo, x));
     Equal(Expression.Apply("Min", x, Expression.Apply("Min", y, z)),
         Expression.Apply("Min", z, Expression.Apply("Min", x, y)));
     Equal(x, Expression.Apply("Min", x, Expression.Apply("Max", x, y)));
