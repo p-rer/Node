@@ -160,6 +160,19 @@ Check("JSON preserves exact and approximate provenance and restores legacy objec
     Near(12.5, legacyObject.Evaluate());
 });
 
+Check("integer powers of exact square roots reduce without recursion", () =>
+{
+    var sqrtTwo = Expression.Apply("Sqrt", Expression.Rational(2));
+    var sqrtEight = Expression.Apply("Sqrt", Expression.Rational(8));
+
+    Equal(Expression.Rational(2) * sqrtTwo, Expression.Pow(sqrtTwo, Expression.Rational(3)));
+    Equal(Expression.Rational(4) * sqrtTwo, Expression.Pow(sqrtTwo, Expression.Rational(5)));
+    Equal(Expression.Rational(16) * sqrtTwo, Expression.Pow(sqrtEight, Expression.Rational(3)));
+
+    Near(Math.Pow(Math.Sqrt(2), 3), Expression.Pow(sqrtTwo, Expression.Rational(3)).Evaluate());
+    Near(Math.Pow(Math.Sqrt(8), 3), Expression.Pow(sqrtEight, Expression.Rational(3)).Evaluate());
+});
+
 Check("cube-root powers use the integer quotient and remainder identities", () =>
 {
     var x = Expression.Variable("cube-root-power-x");
