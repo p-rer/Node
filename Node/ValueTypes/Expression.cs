@@ -345,7 +345,8 @@ public sealed class Expression : IEquatable<Expression>
         return Kind switch
         {
             ExpressionKind.Constant => ExactRationalValue.HasValue || other.ExactRationalValue.HasValue
-                ? ExactRationalValue.HasValue && other.ExactRationalValue.HasValue && ExactRationalValue.Value.Equals(other.ExactRationalValue.Value)
+                ? ExactRationalValue.HasValue && other.ExactRationalValue.HasValue &&
+                  IsApproximate == other.IsApproximate && ExactRationalValue.Value.Equals(other.ExactRationalValue.Value)
                 : ConstantValue.Equals(other.ConstantValue),
             ExpressionKind.Variable => string.Equals(VariableName, other.VariableName, StringComparison.Ordinal) &&
                 HasVariableValue == other.HasVariableValue && (!HasVariableValue || VariableValue.Equals(other.VariableValue)),
@@ -360,7 +361,7 @@ public sealed class Expression : IEquatable<Expression>
     {
         if (Kind == ExpressionKind.Constant)
             return ExactRationalValue.HasValue
-                ? HashCode.Combine(Kind, ExactRationalValue.Value)
+                ? HashCode.Combine(Kind, ExactRationalValue.Value, IsApproximate)
                 : HashCode.Combine(Kind, ConstantValue);
         if (Kind == ExpressionKind.Variable)
             return HashCode.Combine(Kind, VariableName, HasVariableValue, HasVariableValue ? VariableValue : 0d);
@@ -379,7 +380,9 @@ public sealed class Expression : IEquatable<Expression>
     {
         return Kind switch
         {
-            ExpressionKind.Constant => ExactRationalValue?.ToString() ?? ConstantValue.ToString("G", CultureInfo.InvariantCulture),
+            ExpressionKind.Constant => IsApproximate
+                ? ConstantValue.ToString("G", CultureInfo.InvariantCulture)
+                : ExactRationalValue?.ToString() ?? ConstantValue.ToString("G", CultureInfo.InvariantCulture),
             ExpressionKind.Variable => VariableName!,
             ExpressionKind.Add => $"({Left}+{Right})",
             ExpressionKind.Subtract => $"({Left}-{Right})",
