@@ -180,10 +180,10 @@ public sealed class Expression : IEquatable<Expression>
                 if (rationalExponent.IsInteger &&
                     rationalExponent.Numerator > int.MinValue && rationalExponent.Numerator <= int.MaxValue)
                 {
-                    var integerExponent = (int)rationalExponent.Numerator;
-                    if (integerExponent >= 0 || !rationalBase.IsZero)
+                    var exactIntegerExponent = (int)rationalExponent.Numerator;
+                    if (exactIntegerExponent >= 0 || !rationalBase.IsZero)
                     {
-                        var exactPower = rationalBase.Pow(integerExponent);
+                        var exactPower = rationalBase.Pow(exactIntegerExponent);
                         return Rational(exactPower.Numerator, exactPower.Denominator);
                     }
                     return new Expression(ExpressionKind.Power, left: value, right: exponent);
