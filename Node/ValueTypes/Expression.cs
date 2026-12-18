@@ -1133,6 +1133,7 @@ public sealed class Expression : IEquatable<Expression>
     {
         var factors = new List<Expression>();
         CollectFactors(term, factors);
+        factors.Sort(CompareExpressions);
 
         coefficient = Rational((BigInteger)1);
         var coreFactors = new List<Expression>();
