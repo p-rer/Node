@@ -465,6 +465,12 @@ Check("symbolic polynomial normalization distributes signed products and scales 
     var inversePowerProduct = Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(x, Expression.Constant(-2));
     Equal(ExpressionKind.Multiply, inversePowerProduct.Kind);
     Equal(ExpressionKind.Divide, (x / x).Simplify().Kind);
+    var nearZero = Expression.Constant(1e-5);
+    Near(100_000, (Expression.Variable("near-zero-dividend", 1) / nearZero).Evaluate());
+    Near(100_000, Expression.Apply("Reciprocal",
+        Expression.Variable("near-zero-reciprocal", 1e-5)).Evaluate());
+    Equal(ExpressionKind.Divide,
+        (Expression.Variable("zero-divisor-x") / Expression.Constant(0)).Kind);
 });
 
 Check("symbolic scalar functions normalize into canonical algebraic forms", () =>
