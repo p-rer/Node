@@ -469,6 +469,17 @@ Check("symbolic polynomial normalization distributes signed products and scales 
     Near(100_000, (Expression.Variable("near-zero-dividend", 1) / nearZero).Evaluate());
     Near(100_000, Expression.Apply("Reciprocal",
         Expression.Variable("near-zero-reciprocal", 1e-5)).Evaluate());
+
+    const double mixedApproximation = 1.23456789012345d;
+    var exactThird = new ExactRational(1, 3);
+    var exactBinaryApproximation = ExactRational.FromDoubleExact(mixedApproximation);
+    var expectedProduct = (exactThird * exactBinaryApproximation).ToDouble();
+    var expectedQuotient = (exactThird / exactBinaryApproximation).ToDouble();
+    Equal(expectedProduct,
+        (Expression.Rational(1, 3) * Expression.Constant(mixedApproximation)).Evaluate());
+    Equal(expectedQuotient,
+        (Expression.Rational(1, 3) / Expression.Constant(mixedApproximation)).Evaluate());
+
     Equal(ExpressionKind.Divide,
         (Expression.Variable("zero-divisor-x") / Expression.Constant(0)).Kind);
 });
