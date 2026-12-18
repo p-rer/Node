@@ -555,33 +555,44 @@ public sealed class Expression : IEquatable<Expression>
     }
 
     private static Expression SimplifyCore(Expression expression)
+        => SimplifyCore(expression, allowDelegation: true);
+
+    private static Expression SimplifyCore(Expression expression, bool allowDelegation)
     {
-        // Full pattern-based CAS simplification is opt-in through Expression.Simplify().
-        if (AngouriMathAdapter.TrySimplify(expression, out var delegated))
-            return delegated;
+        // Delegate pattern discovery, then pass the result through the local normalizer so the
+        // returned tree also obeys the plugin's deterministic structural ordering.
+        if (allowDelegation && AngouriMathAdapter.TrySimplify(expression, out var delegated))
+            return SimplifyCore(delegated, allowDelegation: false);
+
         switch (expression.Kind)
         {
             case ExpressionKind.Constant:
             case ExpressionKind.Variable:
                 return expression;
             case ExpressionKind.Sin:
-                return Apply("Sin", SimplifyCore(expression.Left!));
+                return Apply("Sin", SimplifyCore(expression.Left!, allowDelegation));
             case ExpressionKind.Cos:
-                return Apply("Cos", SimplifyCore(expression.Left!));
+                return Apply("Cos", SimplifyCore(expression.Left!, allowDelegation));
             case ExpressionKind.Negate:
-                return -SimplifyCore(expression.Left!);
+                return -SimplifyCore(expression.Left!, allowDelegation);
             case ExpressionKind.Power:
-                return Pow(SimplifyCore(expression.Left!), SimplifyCore(expression.Right!));
+                return Pow(SimplifyCore(expression.Left!, allowDelegation),
+                    SimplifyCore(expression.Right!, allowDelegation));
             case ExpressionKind.Subtract:
-                return SimplifyAdd(SimplifyCore(expression.Left!), -SimplifyCore(expression.Right!));
+                return SimplifyAdd(SimplifyCore(expression.Left!, allowDelegation),
+                    -SimplifyCore(expression.Right!, allowDelegation));
             case ExpressionKind.Add:
-                return SimplifyAdd(SimplifyCore(expression.Left!), SimplifyCore(expression.Right!));
+                return SimplifyAdd(SimplifyCore(expression.Left!, allowDelegation),
+                    SimplifyCore(expression.Right!, allowDelegation));
             case ExpressionKind.Multiply:
-                return SimplifyMultiply(SimplifyCore(expression.Left!), SimplifyCore(expression.Right!));
+                return SimplifyMultiply(SimplifyCore(expression.Left!, allowDelegation),
+                    SimplifyCore(expression.Right!, allowDelegation));
             case ExpressionKind.Divide:
-                return SimplifyDivide(SimplifyCore(expression.Left!), SimplifyCore(expression.Right!));
+                return SimplifyDivide(SimplifyCore(expression.Left!, allowDelegation),
+                    SimplifyCore(expression.Right!, allowDelegation));
             case ExpressionKind.Function:
-                return SimplifyFunction(expression.FunctionName!, expression.Arguments!.Select(SimplifyCore).ToArray());
+                return SimplifyFunction(expression.FunctionName!,
+                    expression.Arguments!.Select(argument => SimplifyCore(argument, allowDelegation)).ToArray());
             default:
                 throw new ArgumentOutOfRangeException();
         }
