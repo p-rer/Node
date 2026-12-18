@@ -37,7 +37,8 @@ internal static class AngouriMathAdapter
         {
             if (ContainsUndefinedExactOperation(expression) ||
                 aggressive && (ContainsApproximateConstant(expression) ||
-                               ContainsAmbiguousSquareRoot(expression)))
+                               ContainsAmbiguousSquareRoot(expression) ||
+                               Expression.ContainsPotentialDomainRestriction(expression)))
                 return false;
 
             var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
