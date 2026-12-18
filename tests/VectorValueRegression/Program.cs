@@ -443,7 +443,7 @@ Check("symbolic polynomial normalization distributes signed products and scales 
 {
     var x = Expression.Variable("x");
     var y = Expression.Variable("y");
-    Equal(Expression.Pow(x, Expression.Constant(2)) - Expression.Pow(y, Expression.Constant(2)),
+    Equal(Expression.Pow(x, Expression.Rational(2)) - Expression.Pow(y, Expression.Rational(2)),
         (x + y) * (x - y));
 
     var sinSquared = Expression.Pow(Expression.Sin(x), Expression.Constant(2));
