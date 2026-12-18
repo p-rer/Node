@@ -662,6 +662,8 @@ Check("exact rational expressions combine coefficients without floating-point lo
 
 Check("exact rational powers and real algebraic radicals remain exact", () =>
 {
+    var x = Expression.Variable("tiny-exponent-x");
+    var y = Expression.Variable("tiny-exponent-y");
     Equal(Expression.Rational(1, 9), Expression.Pow(Expression.Rational(1, 3), Expression.Rational(2)));
     Equal(Expression.Rational(2),
         Expression.Pow(Expression.Rational(32), Expression.Rational(1, 5)));
