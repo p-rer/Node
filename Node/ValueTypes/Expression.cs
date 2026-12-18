@@ -211,9 +211,15 @@ public sealed class Expression : IEquatable<Expression>
         {
             if (value.Kind == ExpressionKind.Function && value.FunctionName == "Sqrt")
             {
-                var halfExponent = DivideNumericConstant(exponent, 2);
-                var halfPower = Pow(value.Arguments![0], halfExponent);
-                return IsEvenIntegerConstant(halfExponent) ? halfPower : Apply("Abs", halfPower);
+                var quotientExponent = integerExponent / 2;
+                var quotient = exponent.IsApproximate
+                    ? ApproximateRational(new ExactRational(quotientExponent))
+                    : Rational(quotientExponent);
+                var rationalPower = Pow(value.Arguments![0], quotient);
+                var residualPower = integerExponent.IsEven
+                    ? exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1)
+                    : value;
+                return SimplifyMultiply(rationalPower, residualPower);
             }
             if (value.Kind == ExpressionKind.Function && value.FunctionName == "Cbrt")
             {
