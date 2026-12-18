@@ -1002,9 +1002,16 @@ public sealed class Expression : IEquatable<Expression>
 
     private static bool NumericEquals(Expression left, Expression right)
     {
-        if (left.ExactRationalValue is { } leftRational &&
-            right.ExactRationalValue is { } rightRational)
-            return leftRational.Equals(rightRational);
+        if (left.ExactRationalValue is { } leftRational)
+        {
+            if (right.ExactRationalValue is { } rightRational)
+                return leftRational.Equals(rightRational);
+            return double.IsFinite(right.ConstantValue) &&
+                   leftRational.Equals(ExactRational.FromDoubleExact(right.ConstantValue));
+        }
+        if (right.ExactRationalValue is { } exactRight)
+            return double.IsFinite(left.ConstantValue) &&
+                   exactRight.Equals(ExactRational.FromDoubleExact(left.ConstantValue));
         return left.ConstantValue.Equals(right.ConstantValue);
     }
 
