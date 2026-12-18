@@ -41,14 +41,62 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
     public double ToDouble()
     {
         if (Numerator.IsZero) return 0;
+
+        var negative = Numerator.Sign < 0;
+        var signBit = negative ? 1UL << 63 : 0UL;
         var numerator = BigInteger.Abs(Numerator);
-        var numeratorShift = Math.Max(0, checked((int)numerator.GetBitLength()) - 53);
-        var denominatorShift = Math.Max(0, checked((int)Denominator.GetBitLength()) - 53);
-        var numeratorMantissa = (double)(numerator >> numeratorShift);
-        var denominatorMantissa = (double)(Denominator >> denominatorShift);
-        var exponent = numeratorShift - denominatorShift;
-        var magnitude = Math.ScaleB(numeratorMantissa / denominatorMantissa, exponent);
-        return Numerator.Sign < 0 ? -magnitude : magnitude;
+        var denominator = Denominator;
+        var exponent = checked((int)(numerator.GetBitLength() - denominator.GetBitLength()));
+
+        if (exponent >= 0)
+        {
+            if (numerator < (denominator << exponent)) exponent--;
+        }
+        else if ((numerator << -exponent) < denominator)
+        {
+            exponent--;
+        }
+
+        if (exponent > 1023)
+            return BitConverter.Int64BitsToDouble(unchecked((long)(signBit | (0x7FFUL << 52))));
+        if (exponent < -1075)
+            return BitConverter.Int64BitsToDouble(unchecked((long)signBit));
+
+        if (exponent < -1022)
+        {
+            var subnormalSignificand = DivideRoundToEven(numerator << 1074, denominator);
+            var subnormalBits = subnormalSignificand.IsZero
+                ? signBit
+                : subnormalSignificand >= (BigInteger.One << 52)
+                    ? signBit | (1UL << 52)
+                    : signBit | (ulong)subnormalSignificand;
+            return BitConverter.Int64BitsToDouble(unchecked((long)subnormalBits));
+        }
+
+        var shift = 52 - exponent;
+        var scaledNumerator = shift >= 0 ? numerator << shift : numerator;
+        var scaledDenominator = shift >= 0 ? denominator : denominator << -shift;
+        var significand = DivideRoundToEven(scaledNumerator, scaledDenominator);
+        if (significand == (BigInteger.One << 53))
+        {
+            significand >>= 1;
+            exponent++;
+        }
+
+        var bits = exponent > 1023
+            ? signBit | (0x7FFUL << 52)
+            : signBit | ((ulong)(exponent + 1023) << 52) |
+              ((ulong)significand - (1UL << 52));
+        return BitConverter.Int64BitsToDouble(unchecked((long)bits));
+    }
+
+    private static BigInteger DivideRoundToEven(BigInteger numerator, BigInteger denominator)
+    {
+        var quotient = BigInteger.DivRem(numerator, denominator, out var remainder);
+        var comparison = (remainder << 1).CompareTo(denominator);
+        if (comparison > 0 || comparison == 0 && !quotient.IsEven)
+            quotient++;
+        return quotient;
     }
 
     public static ExactRational Parse(string value)
