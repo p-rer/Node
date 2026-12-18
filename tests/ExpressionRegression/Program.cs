@@ -91,11 +91,19 @@ Check("cancellation does not discard a denominator domain restriction", () =>
     Equal(ExpressionKind.Divide, quotient.Kind);
 });
 
-Check("real square-root simplification preserves the absolute-value branch", () =>
+Check("real rational powers preserve absolute-value branches for even symbolic powers", () =>
 {
     var x = Expression.Variable("x");
-    var result = Expression.Apply("Sqrt", Expression.Pow(x, Expression.Rational(2))).Simplify();
-    Near(2, result.Evaluate(new Dictionary<string, double> { ["x"] = -2 }));
+    var negativeValue = new Dictionary<string, double> { ["x"] = -2 };
+    var squareRoot = Expression.Apply("Sqrt", Expression.Pow(x, Expression.Rational(2))).Simplify();
+    var threeHalvesPower = Expression.Pow(
+        Expression.Pow(x, Expression.Rational(2)), Expression.Rational(3, 2)).Simplify();
+    var fourthRootPower = Expression.Pow(
+        Expression.Pow(x, Expression.Rational(2)), Expression.Rational(1, 4)).Simplify();
+
+    Near(2, squareRoot.Evaluate(negativeValue));
+    Near(8, threeHalvesPower.Evaluate(negativeValue));
+    Near(Math.Sqrt(2), fourthRootPower.Evaluate(negativeValue));
 });
 
 Check("variable values do not become symbolic simplification assumptions", () =>
