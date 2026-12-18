@@ -1000,6 +1000,14 @@ public sealed class Expression : IEquatable<Expression>
         return expression.Arguments?.Any(ContainsPotentialDomainRestriction) == true;
     }
 
+    private static bool NumericEquals(Expression left, Expression right)
+    {
+        if (left.ExactRationalValue is { } leftRational &&
+            right.ExactRationalValue is { } rightRational)
+            return leftRational.Equals(rightRational);
+        return left.ConstantValue.Equals(right.ConstantValue);
+    }
+
     private static bool IsNumericZero(Expression value)
         => value.ExactRationalValue is { } rational ? rational.IsZero : value.ConstantValue == 0;
 
@@ -1253,7 +1261,7 @@ public sealed class Expression : IEquatable<Expression>
         replacement = null!;
         if (!constantTerm.IsConstant) return false;
         GetScalarMultiple(other, out var coefficient, out var core);
-        if (!coefficient.IsConstant || coefficient.ConstantValue != -constantTerm.ConstantValue)
+        if (!coefficient.IsConstant || !NumericEquals(coefficient, -constantTerm))
             return false;
 
         if (IsTrigSquare(core, "Sin", out var sinArgument))
