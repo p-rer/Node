@@ -759,8 +759,15 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyMultiply(Expression left, Expression right)
     {
         var candidate = Restore(ExpressionKind.Multiply, 0, null, left, right, 0, false, null, null);
+        var debugPowerPair = left.Kind == ExpressionKind.Power && right.Kind == ExpressionKind.Power;
+        if (debugPowerPair)
+            Console.WriteLine($"DBG power multiply input: {left.Kind}({left.Left?.Kind},{left.Right?.Kind},{left.Right?.ConstantValue:R}) * {right.Kind}({right.Left?.Kind},{right.Right?.Kind},{right.Right?.ConstantValue:R})");
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
+        {
+            if (debugPowerPair) Console.WriteLine($"DBG fast path returned: {delegated.Kind} {delegated}");
             return delegated;
+        }
+        if (debugPowerPair) Console.WriteLine("DBG fast path declined.");
         if (IsNumericZero(left) && ContainsPotentialDomainRestriction(right) ||
             IsNumericZero(right) && ContainsPotentialDomainRestriction(left))
             return candidate;
@@ -784,6 +791,8 @@ public sealed class Expression : IEquatable<Expression>
         CollectFactors(left, factors);
         CollectFactors(right, factors);
         factors.Sort(CompareExpressions);
+        if (debugPowerPair)
+            Console.WriteLine("DBG factors: " + string.Join(" | ", factors.Select(factor => $"{factor.Kind}:{factor}")));
 
         var coefficient = Rational((BigInteger)1);
         var powers = new Dictionary<Expression, double>();
@@ -806,6 +815,8 @@ public sealed class Expression : IEquatable<Expression>
             powers[basis] = powers.GetValueOrDefault(basis) + exponent;
         }
 
+        if (debugPowerPair)
+            Console.WriteLine("DBG grouped powers: " + string.Join(" | ", powers.Select(pair => $"{pair.Key.Kind}:{pair.Key}^{pair.Value:R}")));
         if (IsNumericZero(coefficient)) return coefficient.ExactRationalValue.HasValue ? Rational((BigInteger)0) : Constant(0);
         var result = new List<Expression>();
         foreach (var pair in powers.Where(pair => pair.Value != 0))
