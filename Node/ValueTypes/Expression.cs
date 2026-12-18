@@ -154,12 +154,17 @@ public sealed class Expression : IEquatable<Expression>
             if (exponent.ExactRationalValue is { } exactExponent)
             {
                 if (exactExponent.IsZero)
-                    return exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1);
+                    return ContainsPotentialDomainRestriction(value)
+                        ? new Expression(ExpressionKind.Power, left: value, right: exponent)
+                        : exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1);
                 if (exactExponent == ExactRational.One) return value;
             }
             else
             {
-                if (exponent.ConstantValue == 0) return Constant(1);
+                if (exponent.ConstantValue == 0)
+                    return ContainsPotentialDomainRestriction(value)
+                        ? new Expression(ExpressionKind.Power, left: value, right: exponent)
+                        : Constant(1);
                 if (exponent.ConstantValue == 1) return value;
             }
         }
@@ -670,6 +675,8 @@ public sealed class Expression : IEquatable<Expression>
         var candidate = Restore(ExpressionKind.Add, 0, null, left, right, 0, false, null, null);
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
             return delegated;
+        if (ContainsPotentialDomainRestriction(left) || ContainsPotentialDomainRestriction(right))
+            return candidate;
         var terms = new List<Expression>();
         CollectAddends(left, terms);
         CollectAddends(right, terms);
