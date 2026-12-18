@@ -632,20 +632,27 @@ public sealed class Expression : IEquatable<Expression>
         }
         if (denominator.IsConstant)
         {
-            if (denominator.IsExactRational && denominator.ExactRationalValue is { } exactDenominator)
+            if (TryGetFiniteRationalValue(denominator, out var rationalDenominator))
             {
-                if (exactDenominator.IsZero)
+                if (rationalDenominator.IsZero)
                     return new Expression(ExpressionKind.Divide, left: numerator, right: denominator);
-                if (numerator.IsExactRational && numerator.ExactRationalValue is { } exactNumerator)
+
+                if (numerator.IsConstant && TryGetFiniteRationalValue(numerator, out var rationalNumerator))
                 {
-                    var quotient = exactNumerator / exactDenominator;
-                    return Rational(quotient.Numerator, quotient.Denominator);
+                    var quotient = rationalNumerator / rationalDenominator;
+                    return numerator.IsApproximate || denominator.IsApproximate
+                        ? ApproximateRational(quotient)
+                        : Rational(quotient.Numerator, quotient.Denominator);
                 }
-                if (exactDenominator == ExactRational.One) return numerator;
-                return SimplifyMultiply(numerator, Rational(exactDenominator.Denominator, exactDenominator.Numerator));
+
+                if (rationalDenominator == ExactRational.One) return numerator;
+                var reciprocal = ExactRational.One / rationalDenominator;
+                var reciprocalExpression = denominator.IsApproximate
+                    ? ApproximateRational(reciprocal)
+                    : Rational(reciprocal.Numerator, reciprocal.Denominator);
+                return SimplifyMultiply(numerator, reciprocalExpression);
             }
-            if (denominator.ConstantValue == 0)
-                return new Expression(ExpressionKind.Divide, left: numerator, right: denominator);
+
             if (numerator.IsConstant) return Constant(numerator.ConstantValue / denominator.ConstantValue);
             if (denominator.ConstantValue == 1) return numerator;
             return SimplifyMultiply(numerator, Constant(1 / denominator.ConstantValue));
@@ -1009,7 +1016,8 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression MultiplyNumericConstants(Expression left, Expression right)
     {
-        if (left.ExactRationalValue is { } a && right.ExactRationalValue is { } b)
+        if (TryGetFiniteRationalValue(left, out var a) &&
+            TryGetFiniteRationalValue(right, out var b))
         {
             var product = a * b;
             return left.IsApproximate || right.IsApproximate
@@ -1017,6 +1025,24 @@ public sealed class Expression : IEquatable<Expression>
                 : Rational(product.Numerator, product.Denominator);
         }
         return Constant(left.ConstantValue * right.ConstantValue);
+    }
+
+    private static bool TryGetFiniteRationalValue(Expression value, out ExactRational rational)
+    {
+        if (value.ExactRationalValue is { } exact)
+        {
+            rational = exact;
+            return true;
+        }
+
+        if (value.IsConstant && double.IsFinite(value.ConstantValue))
+        {
+            rational = ExactRational.FromDoubleExact(value.ConstantValue);
+            return true;
+        }
+
+        rational = ExactRational.Zero;
+        return false;
     }
 
     internal static bool ContainsPotentialDomainRestriction(Expression expression)
