@@ -713,12 +713,29 @@ Check("rational square roots extract exact square factors and multiply canonical
 });
 
 
-Check("exact rational conversion remains stable for very large numerator and denominator", () =>
+Check("exact rational conversion rounds large ratios and IEEE-754 boundaries correctly", () =>
 {
     var large = System.Numerics.BigInteger.Pow(10, 1000);
     var largeNumerator = 3 * large + 1;
     var largeDenominator = 9 * large + 4;
-    Near(1d / 3, new ExactRational(largeNumerator, largeDenominator).ToDouble(), 1e-15);
+    Equal(1d / 3, new ExactRational(largeNumerator, largeDenominator).ToDouble());
+    Equal(0.1d + 0.2d,
+        (Expression.Constant(0.1) + Expression.Constant(0.2)).Evaluate());
+
+    var subnormalDenominator = System.Numerics.BigInteger.One << 1074;
+    Equal(double.Epsilon, new ExactRational(1, subnormalDenominator).ToDouble());
+    Equal(0d, new ExactRational(1, subnormalDenominator << 1).ToDouble());
+    Equal(Math.BitIncrement(double.Epsilon),
+        new ExactRational(3, subnormalDenominator << 1).ToDouble());
+    Equal(-double.Epsilon, new ExactRational(-1, subnormalDenominator).ToDouble());
+
+    var largestFinite = (System.Numerics.BigInteger.One << 1024) -
+                        (System.Numerics.BigInteger.One << 971);
+    var overflowMidpoint = (System.Numerics.BigInteger.One << 1024) -
+                           (System.Numerics.BigInteger.One << 970);
+    Equal(double.MaxValue, new ExactRational(largestFinite, 1).ToDouble());
+    Equal(double.PositiveInfinity, new ExactRational(overflowMidpoint, 1).ToDouble());
+
     Expression integer = 42;
     Equal(Expression.Rational(42), integer);
     Expression decimalValue = 0.125m;
