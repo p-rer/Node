@@ -490,9 +490,8 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(1d, threeArgumentMinimum.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3, ["z"] = 1 }));
     Equal(Expression.Apply("Abs", x), Expression.Apply("Hypot", x, Expression.Constant(0)));
     Equal(Expression.Rational(1) - x, Expression.Apply("OneMinus", x));
-    Equal(Expression.Pow(Expression.Rational(2), x), Expression.Apply("Exp2", x));
-    Equal(Expression.Rational(1) - x, Expression.Apply("OneMinus", x));
     Equal(Expression.Rational(1) / x, Expression.Apply("Reciprocal", x));
+    Equal(Expression.Pow(Expression.Rational(2), x), Expression.Apply("Exp2", x));
     Equal(Expression.Apply("Sqrt",
         Expression.Pow(x, Expression.Rational(2)) + Expression.Pow(y, Expression.Rational(2))),
         Expression.Apply("Hypot", x, y));
