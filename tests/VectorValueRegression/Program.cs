@@ -388,8 +388,19 @@ Check("symbolic algebra combines like terms and canonicalizes commutative produc
     Equal(2, new HashSet<Expression> { Expression.Constant(5), Expression.Rational(5) }.Count);
     Equal(x, Expression.Constant(1e16) * x + x - Expression.Constant(1e16) * x);
     Equal(Expression.Rational(0), Expression.Constant(2) * x + -(Expression.Constant(2) * x));
-    Equal(Expression.Pow(x, Expression.Constant(5)),
-        Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(x, Expression.Constant(3)));
+    var xSquared = Expression.Pow(x, Expression.Constant(2));
+    var xCubed = Expression.Pow(x, Expression.Constant(3));
+    Equal(ExpressionKind.Power, xSquared.Kind);
+    Equal(ExpressionKind.Power, xCubed.Kind);
+    Equal(ExpressionKind.Variable, xSquared.Left!.Kind);
+    Equal(true, xSquared.Left!.Equals(xCubed.Left));
+    Equal(xSquared.Left.GetHashCode(), xCubed.Left!.GetHashCode());
+    Equal(true, xSquared.Right!.IsConstant);
+    Equal(2d, xSquared.Right.ConstantValue);
+    Equal(3d, xCubed.Right!.ConstantValue);
+    Equal(Expression.Pow(x, Expression.Constant(5)), xSquared * xCubed);
+    Equal(Expression.Pow(x, Expression.Rational(5)),
+        Expression.Pow(x, Expression.Rational(2)) * Expression.Pow(x, Expression.Rational(3)));
     Equal(Expression.Pow(x, Expression.Constant(6)),
         Expression.Pow(Expression.Pow(x, Expression.Constant(2)), Expression.Constant(3)));
     Equal(Expression.Pow(x, Expression.Constant(2)),
