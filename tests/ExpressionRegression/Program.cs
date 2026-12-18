@@ -51,6 +51,12 @@ Check("Pythagorean matching compares large exact coefficients without double rou
     var incorrectlyMatched = Expression.Rational(large) *
         Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2));
     Equal(false, expression.Equals(incorrectlyMatched));
+
+    var mixedExpression = Expression.Rational(1, 10) +
+        Expression.Constant(-0.1) * Expression.Pow(Expression.Apply("Sin", x), Expression.Rational(2));
+    var mixedIncorrectlyMatched = Expression.Rational(1, 10) *
+        Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2));
+    Equal(false, mixedExpression.Equals(mixedIncorrectlyMatched));
 });
 
 Check("rational powers are simplified into exact algebraic radicals", () =>
