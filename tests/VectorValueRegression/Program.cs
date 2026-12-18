@@ -751,6 +751,8 @@ Check("exact zero denominators remain structurally undefined instead of collapsi
         (Expression.Rational(0) / Expression.Variable("zero-denominator-y")).Kind);
     Equal(ExpressionKind.Power,
         Expression.Pow(Expression.Rational(-2), Expression.Rational(1, 2)).Kind);
+    Equal(ExpressionKind.Power,
+        Expression.Pow(Expression.Rational(0), Expression.Rational(-1, 2)).Kind);
     Near(-Math.Pow(2, 0.2), Expression.Pow(Expression.Rational(-2), Expression.Rational(1, 5)).Evaluate());
     Near(Math.Pow(2, 0.4), Expression.Pow(Expression.Rational(-2), Expression.Rational(2, 5)).Evaluate());
     Equal(ExpressionKind.Divide,
