@@ -140,6 +140,9 @@ public sealed class Expression : IEquatable<Expression>
             if (exponent.ConstantValue == 0) return exponent.ExactRationalValue.HasValue ? Rational(1) : Constant(1);
             if (exponent.ConstantValue == 1) return value;
         }
+        var candidate = Restore(ExpressionKind.Power, 0, null, value, exponent, 0, false, null, null);
+        if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
+            return delegated;
         if (value.IsConstant && exponent.IsConstant)
         {
             if (value.ExactRationalValue is { } rationalBase && exponent.ExactRationalValue is { } rationalExponent)
@@ -512,6 +515,9 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SimplifyCore(Expression expression)
     {
+        // Full pattern-based CAS simplification is opt-in through Expression.Simplify().
+        if (AngouriMathAdapter.TrySimplify(expression, out var delegated))
+            return delegated;
         switch (expression.Kind)
         {
             case ExpressionKind.Constant:
@@ -542,6 +548,9 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SimplifyDivide(Expression numerator, Expression denominator)
     {
+        var candidate = Restore(ExpressionKind.Divide, 0, null, numerator, denominator, 0, false, null, null);
+        if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
+            return delegated;
         if (TryGetExactRationalRadical(denominator, out var radical, out var rootName) &&
             rootName == "Sqrt" && radical.Numerator.Sign > 0)
         {
@@ -600,6 +609,9 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SimplifyAdd(Expression left, Expression right)
     {
+        var candidate = Restore(ExpressionKind.Add, 0, null, left, right, 0, false, null, null);
+        if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
+            return delegated;
         var terms = new List<Expression>();
         CollectAddends(left, terms);
         CollectAddends(right, terms);
@@ -700,6 +712,12 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SimplifyMultiply(Expression left, Expression right)
     {
+        var candidate = Restore(ExpressionKind.Multiply, 0, null, left, right, 0, false, null, null);
+        if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
+            return delegated;
+        if (IsNumericZero(left) && ContainsPotentialDomainRestriction(right) ||
+            IsNumericZero(right) && ContainsPotentialDomainRestriction(left))
+            return candidate;
         if (TryGetExactRationalRadical(left, out var leftRadicand, out var leftRoot) &&
             TryGetExactRationalRadical(right, out var rightRadicand, out var rightRoot) &&
             leftRoot == rightRoot &&
@@ -896,6 +914,67 @@ public sealed class Expression : IEquatable<Expression>
             return Rational(product.Numerator, product.Denominator);
         }
         return Constant(left.ConstantValue * right.ConstantValue);
+    }
+
+    private static bool ContainsPotentialDomainRestriction(Expression expression)
+    {
+        switch (expression.Kind)
+        {
+            case ExpressionKind.Divide:
+                if (expression.Right!.ExactRationalValue is not { } denominator || denominator.IsZero)
+                    return true;
+                break;
+            case ExpressionKind.Power:
+            {
+                if (expression.Right!.ExactRationalValue is not { } exponent)
+                    return true;
+                var basis = expression.Left!.ExactRationalValue;
+                if (exponent.Numerator.Sign < 0 && (basis is null || basis.Value.IsZero))
+                    return true;
+                if (exponent.Denominator % 2 == BigInteger.Zero &&
+                    (basis is null || basis.Value.Numerator.Sign < 0))
+                    return true;
+                break;
+            }
+            case ExpressionKind.Function:
+            {
+                var arguments = expression.Arguments!;
+                var name = expression.FunctionName;
+                if (name == "Sqrt" && (arguments.Count != 1 ||
+                    arguments[0].ExactRationalValue is not { } radicand || radicand.Numerator.Sign < 0))
+                    return true;
+                if (name is "Log" or "Log2" or "Log10" && (arguments.Count != 1 ||
+                    arguments[0].ExactRationalValue is not { } logarithmArgument ||
+                    logarithmArgument.Numerator.Sign <= 0))
+                    return true;
+                if (name is "Asin" or "Acos" && (arguments.Count != 1 ||
+                    arguments[0].ExactRationalValue is not { } inverseArgument ||
+                    inverseArgument.Numerator < -inverseArgument.Denominator ||
+                    inverseArgument.Numerator > inverseArgument.Denominator))
+                    return true;
+                if (name == "Tan" && (arguments.Count != 1 ||
+                    !arguments[0].ExactRationalValue.HasValue))
+                    return true;
+                if (name == "Reciprocal" && (arguments.Count != 1 ||
+                    arguments[0].ExactRationalValue is not { IsZero: false }))
+                    return true;
+                if (name == "Modulo" && (arguments.Count != 2 ||
+                    arguments[1].ExactRationalValue is not { IsZero: false }))
+                    return true;
+                if (name is not ("Abs" or "Sin" or "Cos" or "Tan" or "Asin" or "Acos" or "Atan" or
+                    "Exp" or "Exp2" or "Log" or "Log2" or "Log10" or "Floor" or "Ceiling" or "Round" or
+                    "Min" or "Max" or "Hypot" or "OneMinus" or "Reciprocal" or "Modulo" or "Sqrt" or
+                    "Cbrt" or "Clamp" or "DegreesToRadians" or "RadiansToDegrees" or "Hyperbolic"))
+                    return true;
+                break;
+            }
+        }
+
+        if (expression.Left is not null && ContainsPotentialDomainRestriction(expression.Left))
+            return true;
+        if (expression.Right is not null && ContainsPotentialDomainRestriction(expression.Right))
+            return true;
+        return expression.Arguments?.Any(ContainsPotentialDomainRestriction) == true;
     }
 
     private static bool IsNumericZero(Expression value)

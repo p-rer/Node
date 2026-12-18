@@ -1,0 +1,119 @@
+using Node.ValueTypes;
+
+var passed = 0;
+
+void Check(string name, Action action)
+{
+    action();
+    Console.WriteLine($"PASS {name}");
+    passed++;
+}
+
+void Equal<T>(T expected, T actual)
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+        throw new Exception($"Expected {expected}; actual {actual}");
+}
+
+void Near(double expected, double actual, double tolerance = 1e-9)
+{
+    if (!double.IsFinite(actual) || Math.Abs(expected - actual) > tolerance)
+        throw new Exception($"Expected approximately {expected}; actual {actual}");
+}
+
+Check("exact rational addition is delegated without binary floating-point rounding", () =>
+{
+    var result = (Expression.Rational("1/3") + Expression.Rational("1/6")).Simplify();
+    Equal(true, result.IsExactRational);
+    Equal("1/2", result.ExactRationalValue!.Value.ToString());
+});
+
+Check("rational powers are simplified into exact algebraic radicals", () =>
+{
+    var result = Expression.Pow(Expression.Rational(8), Expression.Rational(1, 2)).Simplify();
+    Near(2 * Math.Sqrt(2), result.Evaluate());
+    Equal(true, result.ToString().Contains("Sqrt", StringComparison.Ordinal));
+});
+
+Check("products of radicals are normalized by the symbolic engine", () =>
+{
+    var result = (Expression.Apply("Sqrt", Expression.Rational(2)) *
+                  Expression.Apply("Sqrt", Expression.Rational(3))).Simplify();
+    Near(Math.Sqrt(6), result.Evaluate());
+    Equal(true, result.ToString().Contains("Sqrt", StringComparison.Ordinal));
+});
+
+Check("a squared sum of radicals is simplified exactly", () =>
+{
+    var sum = Expression.Apply("Sqrt", Expression.Rational(2)) +
+              Expression.Apply("Sqrt", Expression.Rational(3));
+    var result = Expression.Pow(sum, Expression.Rational(2)).Simplify();
+    Near(5 + 2 * Math.Sqrt(6), result.Evaluate());
+});
+
+Check("cancellation does not discard a denominator domain restriction", () =>
+{
+    var x = Expression.Variable("x");
+    var quotient = (x / Expression.Variable("x")).Simplify();
+    Equal(ExpressionKind.Divide, quotient.Kind);
+});
+
+Check("real square-root simplification preserves the absolute-value branch", () =>
+{
+    var x = Expression.Variable("x");
+    var result = Expression.Apply("Sqrt", Expression.Pow(x, Expression.Rational(2))).Simplify();
+    Near(2, result.Evaluate(new Dictionary<string, double> { ["x"] = -2 }));
+});
+
+Check("variable values do not become symbolic simplification assumptions", () =>
+{
+    var left = Expression.Variable("x", 2);
+    var right = Expression.Variable("x", 3);
+    var result = (left + right).Simplify();
+    Equal(ExpressionKind.Add, result.Kind);
+});
+
+Check("approximate constants remain approximate across delegated arithmetic", () =>
+{
+    var result = (Expression.Constant(0.1) + Expression.Rational(1)).Simplify();
+    Equal(false, result.IsExactRational);
+    Near(1.1, result.Evaluate());
+});
+
+Check("division by exact zero remains structurally undefined", () =>
+{
+    var result = (Expression.Rational(1) / Expression.Rational(0)).Simplify();
+    Equal(ExpressionKind.Divide, result.Kind);
+});
+
+Check("zero divided by a symbolic denominator retains its excluded point", () =>
+{
+    var x = Expression.Variable("x");
+    var result = (Expression.Rational(0) / x).Simplify();
+    Equal(ExpressionKind.Divide, result.Kind);
+});
+
+Check("zero multiplication does not erase a symbolic denominator restriction", () =>
+{
+    var x = Expression.Variable("x");
+    var result = (Expression.Rational(0) * (Expression.Rational(1) / x)).Simplify();
+    Equal(ExpressionKind.Multiply, result.Kind);
+});
+
+Check("the existing exponential addition identity remains active", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    var result = Expression.Apply("Exp", x + y).Simplify();
+    Near(Math.Exp(5), result.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3 }));
+});
+
+Check("the logarithm of a matching exponential base reduces to its exponent", () =>
+{
+    var x = Expression.Variable("x");
+    var result = Expression.Apply("Log2", Expression.Pow(Expression.Rational(2), x)).Simplify();
+    Equal(ExpressionKind.Variable, result.Kind);
+    Equal("x", result.VariableName);
+});
+
+Console.WriteLine($"Completed {passed} expression regression checks.");
