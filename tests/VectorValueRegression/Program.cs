@@ -20,7 +20,7 @@ void Equal<T>(T expected, T actual)
 
 void Near(double expected, double actual, double tolerance = 1e-9)
 {
-    if (Math.Abs(expected - actual) > tolerance)
+    if (!double.IsFinite(actual) || Math.Abs(expected - actual) > tolerance)
         throw new Exception($"Expected approximately {expected}; actual {actual}");
 }
 
@@ -474,7 +474,8 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(Expression.Apply("SmoothMin", x, y, Expression.Constant(0.5)),
         Expression.Apply("SmoothMin", y, x, Expression.Constant(0.5)));
     Equal(-Expression.Apply("Floor", x), Expression.Apply("Ceiling", -x));
-    Equal(Expression.Apply("Cbrt", x), Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(3))));
+    Equal(x, Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(3))));
+    Near(-2, Expression.Apply("Cbrt", Expression.Constant(-8)).Evaluate());
     Equal(x, Expression.Apply("Tan", Expression.Apply("Atan", x)));
     Equal(x, Expression.Apply("Log2", Expression.Pow(Expression.Constant(2), x)));
     Equal(x, Expression.Apply("Log10", Expression.Pow(Expression.Constant(10), x)));
