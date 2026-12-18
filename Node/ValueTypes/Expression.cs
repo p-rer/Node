@@ -222,11 +222,14 @@ public sealed class Expression : IEquatable<Expression>
                     ? ApproximateRational(new ExactRational(quotientExponent))
                     : Rational(quotientExponent);
                 var rationalPower = Pow(value.Arguments![0], quotient);
+                var squareExponent = exponent.IsApproximate
+                    ? ApproximateRational(new ExactRational(2))
+                    : Rational((BigInteger)2);
                 var residualPower = (int)(integerExponent % 3) switch
                 {
                     0 => exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1),
                     1 => value,
-                    _ => Apply("Cbrt", Pow(value.Arguments![0], Rational((BigInteger)2)))
+                    _ => Apply("Cbrt", Pow(value.Arguments![0], squareExponent))
                 };
                 return SimplifyMultiply(rationalPower, residualPower);
             }
