@@ -133,6 +133,25 @@ Check("a constant consumed by a Pythagorean identity is not retained", () =>
     Near(Math.Pow(Math.Cos(0.4), 2), result.Evaluate(new Dictionary<string, double> { ["x"] = 0.4 }));
 });
 
+Check("JSON preserves exact and approximate provenance and restores legacy object constants", () =>
+{
+    var approximateFold = Expression.Constant(1) + Expression.Constant(1);
+    var approximateJson = Newtonsoft.Json.JsonConvert.SerializeObject(approximateFold);
+    var approximateRestored =
+        Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(approximateJson)!;
+    Equal(true, approximateFold.IsApproximate);
+    Equal(false, approximateFold.IsExactRational);
+    Equal(approximateFold, approximateRestored);
+    Equal(approximateFold.GetHashCode(), approximateRestored.GetHashCode());
+    Equal(false, Expression.Rational(2).Equals(approximateRestored));
+
+    var legacyObject = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(
+        "{\"Kind\":0,\"ConstantValue\":12.5}")!;
+    Equal(true, legacyObject.IsApproximate);
+    Equal(false, legacyObject.IsExactRational);
+    Near(12.5, legacyObject.Evaluate());
+});
+
 Check("cube-root powers use the integer quotient and remainder identities", () =>
 {
     var x = Expression.Variable("cube-root-power-x");
