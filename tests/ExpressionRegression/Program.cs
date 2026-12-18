@@ -84,11 +84,21 @@ Check("a squared sum of radicals is simplified exactly", () =>
     Near(5 + 2 * Math.Sqrt(6), result.Evaluate());
 });
 
-Check("cancellation does not discard a denominator domain restriction", () =>
+Check("cancellation and zero identities retain nested real-domain restrictions", () =>
 {
     var x = Expression.Variable("x");
     var quotient = (x / Expression.Variable("x")).Simplify();
     Equal(ExpressionKind.Divide, quotient.Kind);
+
+    var logarithm = Expression.Apply("Log", x);
+    var cancelledLogarithm = (logarithm - logarithm).Simplify();
+    Equal(ExpressionKind.Add, cancelledLogarithm.Kind);
+
+    var zeroTimesLogarithm = (Expression.Rational(0) * logarithm).Simplify();
+    Equal(ExpressionKind.Multiply, zeroTimesLogarithm.Kind);
+
+    var zeroPowerOfLogarithm = Expression.Pow(logarithm, Expression.Rational(0)).Simplify();
+    Equal(ExpressionKind.Power, zeroPowerOfLogarithm.Kind);
 });
 
 Check("real rational powers preserve absolute-value branches for even symbolic powers", () =>
