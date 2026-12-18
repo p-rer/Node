@@ -133,6 +133,28 @@ Check("a constant consumed by a Pythagorean identity is not retained", () =>
     Near(Math.Pow(Math.Cos(0.4), 2), result.Evaluate(new Dictionary<string, double> { ["x"] = 0.4 }));
 });
 
+Check("cube-root powers use the integer quotient and remainder identities", () =>
+{
+    var x = Expression.Variable("cube-root-power-x");
+    var cubeRoot = Expression.Apply("Cbrt", x);
+    var squareOfCubeRoot = Expression.Apply("Cbrt", Expression.Pow(x, Expression.Rational(2)));
+    var fifthPowerOfCubeRoot = x * squareOfCubeRoot;
+    var fourthPowerOfCubeRoot = x * cubeRoot;
+
+    Equal(squareOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(2)));
+    Equal(fourthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(4)));
+    Equal(fifthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(5)));
+
+    Equal(squareOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(2)));
+    Equal(fourthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(4)));
+    Equal(fifthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(5)));
+
+    var negativeEight = new Dictionary<string, double> { ["cube-root-power-x"] = -8 };
+    Near(4, Expression.Pow(cubeRoot, Expression.Rational(2)).Evaluate(negativeEight));
+    Near(16, Expression.Pow(cubeRoot, Expression.Rational(4)).Evaluate(negativeEight));
+    Near(-32, Expression.Pow(cubeRoot, Expression.Rational(5)).Evaluate(negativeEight));
+});
+
 Check("approximate constants remain approximate across delegated and local arithmetic", () =>
 {
     var result = (Expression.Constant(0.1) + Expression.Rational(1)).Simplify();
