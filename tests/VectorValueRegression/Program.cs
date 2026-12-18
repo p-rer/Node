@@ -380,7 +380,7 @@ Check("symbolic algebra combines like terms and canonicalizes commutative produc
     var y = Expression.Variable("y");
     Equal(Expression.Rational(2) * x, x + x);
     Equal(Expression.Rational(0), x - x);
-    Equal(Expression.Pow(x, Expression.Constant(2)), x * x);
+    Equal(Expression.Pow(x, Expression.Rational(2)), x * x);
     Equal(x * y, y * x);
     var approximateFive = Expression.Constant(5) * x;
     var combinedApproximateFive = Expression.Constant(2) * x + Expression.Constant(3) * x;
