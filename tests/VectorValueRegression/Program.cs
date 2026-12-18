@@ -413,7 +413,7 @@ Check("symbolic algebra combines like terms and canonicalizes commutative produc
         Expression.Pow(x * y, Expression.Constant(2)));
     Equal(ExpressionKind.Power, Expression.Pow(x + y, Expression.Constant(9)).Kind);
     Equal(Expression.Rational(2) * x + y, x + y + x);
-    Equal(Expression.Constant(14), (Expression.Constant(2) * x + Expression.Constant(3) * x + y)
+    Equal(14d, (Expression.Constant(2) * x + Expression.Constant(3) * x + y)
         .Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 4 }));
     Equal(Expression.Variable("x") / Expression.Variable("y"),
         (Expression.Variable("x") / Expression.Variable("y")).Simplify());
