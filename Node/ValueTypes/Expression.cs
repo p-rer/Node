@@ -27,7 +27,8 @@ public sealed class Expression : IEquatable<Expression>
     public ExpressionKind Kind { get; private set; }
     public double ConstantValue { get; private set; }
     public ExactRational? ExactRationalValue { get; private set; }
-    public bool IsExactRational => Kind == ExpressionKind.Constant && ExactRationalValue.HasValue;
+    public bool IsApproximate { get; private set; }
+    public bool IsExactRational => Kind == ExpressionKind.Constant && ExactRationalValue.HasValue && !IsApproximate;
     public string? VariableName { get; private set; }
     public double VariableValue { get; private set; }
     public bool HasVariableValue { get; private set; }
@@ -42,11 +43,13 @@ public sealed class Expression : IEquatable<Expression>
 
     private Expression(ExpressionKind kind, double constantValue = 0, string? variableName = null,
         Expression? left = null, Expression? right = null, double variableValue = 0, bool hasVariableValue = false,
-        string? functionName = null, Expression[]? arguments = null, ExactRational? exactRationalValue = null)
+        string? functionName = null, Expression[]? arguments = null, ExactRational? exactRationalValue = null,
+        bool isApproximate = false)
     {
         Kind = kind;
         ConstantValue = constantValue;
         ExactRationalValue = exactRationalValue;
+        IsApproximate = isApproximate;
         VariableName = variableName;
         VariableValue = variableValue;
         HasVariableValue = hasVariableValue;
@@ -92,8 +95,11 @@ public sealed class Expression : IEquatable<Expression>
 
     /// <summary>Creates an approximate IEEE-754 constant. Use Rational for exact numeric values.</summary>
     public static Expression Constant(double value) => new(ExpressionKind.Constant, value);
-    internal static Expression Restore(ExpressionKind kind, double constantValue, string? variableName, Expression? left, Expression? right, double variableValue, bool hasVariableValue, string? functionName, Expression[]? arguments, ExactRational? exactRationalValue = null)
-        => new(kind, constantValue, variableName, left, right, variableValue, hasVariableValue, functionName, arguments, exactRationalValue);
+    internal static Expression Restore(ExpressionKind kind, double constantValue, string? variableName, Expression? left, Expression? right, double variableValue, bool hasVariableValue, string? functionName, Expression[]? arguments, ExactRational? exactRationalValue = null, bool isApproximate = false)
+        => new(kind, constantValue, variableName, left, right, variableValue, hasVariableValue, functionName, arguments, exactRationalValue, isApproximate);
+
+    private static Expression ApproximateRational(ExactRational value)
+        => new(ExpressionKind.Constant, value.ToDouble(), exactRationalValue: value, isApproximate: true);
     public static Expression Variable(string name, double? value = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -939,6 +945,7 @@ public sealed class Expression : IEquatable<Expression>
             if (value.ExactRationalValue is { } rational)
             {
                 exactSum += rational;
+                hasApproximateInput |= value.IsApproximate;
                 continue;
             }
 
@@ -951,7 +958,7 @@ public sealed class Expression : IEquatable<Expression>
 
         if (!allInputsFinite) return Constant(approximateSum);
         return hasApproximateInput
-            ? Constant(exactSum.ToDouble())
+            ? ApproximateRational(exactSum)
             : Rational(exactSum.Numerator, exactSum.Denominator);
     }
 
@@ -960,7 +967,9 @@ public sealed class Expression : IEquatable<Expression>
         if (left.ExactRationalValue is { } a && right.ExactRationalValue is { } b)
         {
             var product = a * b;
-            return Rational(product.Numerator, product.Denominator);
+            return left.IsApproximate || right.IsApproximate
+                ? ApproximateRational(product)
+                : Rational(product.Numerator, product.Denominator);
         }
         return Constant(left.ConstantValue * right.ConstantValue);
     }
