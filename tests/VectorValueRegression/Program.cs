@@ -443,6 +443,9 @@ Check("symbolic polynomial normalization distributes signed products and scales 
 {
     var x = Expression.Variable("x");
     var y = Expression.Variable("y");
+    Equal(Expression.Rational(0), x * y + (-x) * y);
+    Equal(Expression.Rational(5) * x * y,
+        Expression.Rational(2) * x * y + Expression.Rational(3) * y * x);
     Equal(Expression.Pow(x, Expression.Rational(2)) - Expression.Pow(y, Expression.Rational(2)),
         (x + y) * (x - y));
 
