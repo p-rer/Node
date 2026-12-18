@@ -1187,11 +1187,11 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyFunction(string name, Expression[] arguments)
     {
         if (name == "OneMinus" && arguments.Length == 1)
-            return Constant(1) - arguments[0];
+            return Rational((BigInteger)1) - arguments[0];
         if (name == "Reciprocal" && arguments.Length == 1)
-            return Constant(1) / arguments[0];
+            return Rational((BigInteger)1) / arguments[0];
         if (name == "Exp2" && arguments.Length == 1)
-            return Pow(Constant(2), arguments[0]);
+            return Pow(Rational((BigInteger)2), arguments[0]);
         if (name == "Exp" && arguments.Length == 1 &&
             TryGetSumArguments(arguments[0], out var expLeft, out var expRight, out _))
             return Apply("Exp", expLeft) * Apply("Exp", expRight);
@@ -1200,7 +1200,8 @@ public sealed class Expression : IEquatable<Expression>
         if (name == "RadiansToDegrees" && arguments.Length == 1)
             return arguments[0] * Constant(180 / Math.PI);
         if (name == "Hypot" && arguments.Length == 2)
-            return Apply("Sqrt", Pow(arguments[0], Constant(2)) + Pow(arguments[1], Constant(2)));
+            return Apply("Sqrt", Pow(arguments[0], Rational((BigInteger)2)) +
+                Pow(arguments[1], Rational((BigInteger)2)));
 
         if (arguments.Length == 1)
         {
@@ -1251,8 +1252,8 @@ public sealed class Expression : IEquatable<Expression>
                 var sin = Apply("Sin", doubleArgument);
                 var cos = Apply("Cos", doubleArgument);
                 return name == "Sin"
-                    ? Constant(2) * sin * cos
-                    : Pow(cos, Constant(2)) - Pow(sin, Constant(2));
+                    ? Rational((BigInteger)2) * sin * cos
+                    : Pow(cos, Rational((BigInteger)2)) - Pow(sin, Rational((BigInteger)2));
             }
             if (name == "Tan" && value.Kind == ExpressionKind.Function && value.FunctionName == "Atan")
                 return value.Arguments![0];
