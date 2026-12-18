@@ -20,7 +20,9 @@ void Equal<T>(T expected, T actual)
 
 void Near(double expected, double actual, double tolerance = 1e-9)
 {
-    if (!double.IsFinite(actual) || Math.Abs(expected - actual) > tolerance)
+    if (!double.IsFinite(expected) || !double.IsFinite(actual) ||
+        !double.IsFinite(tolerance) || tolerance < 0 ||
+        Math.Abs(expected - actual) > tolerance)
         throw new Exception($"Expected approximately {expected}; actual {actual}");
 }
 
