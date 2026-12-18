@@ -120,7 +120,7 @@ public sealed class Expression : IEquatable<Expression>
             if (reciprocalOfZero || moduloByZero)
                 return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
             if ((functionName is "Sqrt" or "Cbrt") && arguments.Length == 1 &&
-                arguments[0].ExactRationalValue is { } radicand)
+                arguments[0].IsExactRational && arguments[0].ExactRationalValue is { } radicand)
             {
                 var degree = functionName == "Sqrt" ? 2 : 3;
                 if (radicand.TryGetExactRoot(degree, out var root)) return Rational(root.Numerator, root.Denominator);
@@ -135,7 +135,7 @@ public sealed class Expression : IEquatable<Expression>
                 }
                 return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
             }
-            if (arguments.All(argument => argument.ExactRationalValue.HasValue) &&
+            if (arguments.All(argument => argument.IsExactRational) &&
                 TryEvaluateExactRationalFunction(functionName,
                     arguments.Select(argument => argument.ExactRationalValue!.Value).ToArray(), out var exactResult))
                 return exactResult;
@@ -151,7 +151,7 @@ public sealed class Expression : IEquatable<Expression>
     {
         if (exponent.IsConstant)
         {
-            if (exponent.ConstantValue == 0) return exponent.ExactRationalValue.HasValue ? Rational((BigInteger)1) : Constant(1);
+            if (exponent.ConstantValue == 0) return exponent.IsExactRational ? Rational((BigInteger)1) : Constant(1);
             if (exponent.ConstantValue == 1) return value;
         }
         var candidate = Restore(ExpressionKind.Power, 0, null, value, exponent, 0, false, null, null);
@@ -159,7 +159,8 @@ public sealed class Expression : IEquatable<Expression>
             return delegated;
         if (value.IsConstant && exponent.IsConstant)
         {
-            if (value.ExactRationalValue is { } rationalBase && exponent.ExactRationalValue is { } rationalExponent)
+            if (value.IsExactRational && value.ExactRationalValue is { } rationalBase &&
+                exponent.IsExactRational && exponent.ExactRationalValue is { } rationalExponent)
             {
                 // A negative base with an even reduced denominator has no real value; retain the
                 // rational Power node instead of rewriting it to Sqrt(negative).
@@ -281,7 +282,7 @@ public sealed class Expression : IEquatable<Expression>
     {
         var baseValue = value.Evaluate(variables);
         var exponentValue = exponent.Evaluate(variables);
-        if (baseValue < 0 && exponent.ExactRationalValue is { } exactExponent &&
+        if (baseValue < 0 && exponent.IsExactRational && exponent.ExactRationalValue is { } exactExponent &&
             !exactExponent.Denominator.IsEven)
         {
             var magnitude = Math.Pow(-baseValue, exponentValue);
@@ -301,7 +302,9 @@ public sealed class Expression : IEquatable<Expression>
     public static Expression operator -(Expression value)
     {
         if (value.IsConstant) return value.ExactRationalValue is { } rational
-            ? Rational(-rational.Numerator, rational.Denominator)
+            ? value.IsApproximate
+                ? ApproximateRational(-rational)
+                : Rational(-rational.Numerator, rational.Denominator)
             : Constant(-value.ConstantValue);
         if (value.Kind == ExpressionKind.Negate) return value.Left!;
         if (value.Kind == ExpressionKind.Multiply)
@@ -591,11 +594,11 @@ public sealed class Expression : IEquatable<Expression>
         }
         if (denominator.IsConstant)
         {
-            if (denominator.ExactRationalValue is { } exactDenominator)
+            if (denominator.IsExactRational && denominator.ExactRationalValue is { } exactDenominator)
             {
                 if (exactDenominator.IsZero)
                     return new Expression(ExpressionKind.Divide, left: numerator, right: denominator);
-                if (numerator.ExactRationalValue is { } exactNumerator)
+                if (numerator.IsExactRational && numerator.ExactRationalValue is { } exactNumerator)
                 {
                     var quotient = exactNumerator / exactDenominator;
                     return Rational(quotient.Numerator, quotient.Denominator);
@@ -830,7 +833,7 @@ public sealed class Expression : IEquatable<Expression>
         if (expression.Kind == ExpressionKind.Function &&
             (expression.FunctionName is "Sqrt" or "Cbrt") &&
             expression.Arguments is { Count: 1 } &&
-            expression.Arguments[0].ExactRationalValue is { } exact)
+            expression.Arguments[0].IsExactRational && expression.Arguments[0].ExactRationalValue is { } exact)
         {
             radicand = exact;
             rootName = expression.FunctionName!;
