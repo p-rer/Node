@@ -141,6 +141,10 @@ Check("approximate constants remain approximate across delegated and local arith
     Equal(false, squared.IsExactRational);
     Near(1.21, squared.Evaluate());
 
+    var approximateExponent = Expression.Pow(Expression.Rational(2), Expression.Constant(2));
+    Equal(false, approximateExponent.IsExactRational);
+    Near(4, approximateExponent.Evaluate());
+
     var quotient = result / Expression.Rational(2);
     Equal(false, quotient.IsExactRational);
     Near(0.55, quotient.Evaluate());
