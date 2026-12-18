@@ -66,6 +66,14 @@ public sealed class Expression : IEquatable<Expression>
     }
 
     public static Expression Rational(BigInteger integer) => Rational(integer, BigInteger.One);
+    public static Expression Rational(byte integer) => Rational(new BigInteger(integer));
+    public static Expression Rational(sbyte integer) => Rational(new BigInteger(integer));
+    public static Expression Rational(short integer) => Rational(new BigInteger(integer));
+    public static Expression Rational(ushort integer) => Rational(new BigInteger(integer));
+    public static Expression Rational(int integer) => Rational(new BigInteger(integer));
+    public static Expression Rational(uint integer) => Rational(new BigInteger(integer));
+    public static Expression Rational(long integer) => Rational(new BigInteger(integer));
+    public static Expression Rational(ulong integer) => Rational(new BigInteger(integer));
     public static Expression Rational(decimal value)
     {
         var rational = ExactRational.FromDecimal(value);
