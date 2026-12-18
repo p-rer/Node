@@ -672,13 +672,14 @@ public sealed class Expression : IEquatable<Expression>
             constant = Rational((BigInteger)0);
 
         terms.Sort(CompareExpressions);
+        var additionalConstantTerms = new List<Expression>();
         var coefficients = new Dictionary<Expression, List<Expression>>();
         foreach (var term in terms)
         {
             if (term.IsConstant)
             {
                 if (!ReferenceEquals(term, aggregatedConstantTerm))
-                    constant = SumNumericConstants([constant, term]);
+                    additionalConstantTerms.Add(term);
                 continue;
             }
 
@@ -704,6 +705,9 @@ public sealed class Expression : IEquatable<Expression>
                 coefficients.Add(core, values = []);
             values.Add(coefficient);
         }
+
+        if (additionalConstantTerms.Count > 0)
+            constant = SumNumericConstants(new[] { constant }.Concat(additionalConstantTerms));
 
         var result = new List<Expression>();
         foreach (var pair in coefficients)
