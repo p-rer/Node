@@ -984,7 +984,7 @@ public sealed class Expression : IEquatable<Expression>
         => value.ExactRationalValue is { } rational ? rational == ExactRational.One : value.ConstantValue == 1;
 
     private static bool IsNumericMinusOne(Expression value)
-        => value.ExactRationalValue is { } rational ? rational == new ExactRational((BigInteger)(-1)) : value.ConstantValue == -1;
+        => value.ExactRationalValue is { } rational ? rational == new ExactRational(-1) : value.ConstantValue == -1;
 
     private static void CollectFactors(Expression expression, List<Expression> factors)
     {
