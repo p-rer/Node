@@ -131,11 +131,27 @@ Check("a constant consumed by a Pythagorean identity is not retained", () =>
     Near(Math.Pow(Math.Cos(0.4), 2), result.Evaluate(new Dictionary<string, double> { ["x"] = 0.4 }));
 });
 
-Check("approximate constants remain approximate across delegated arithmetic", () =>
+Check("approximate constants remain approximate across delegated and local arithmetic", () =>
 {
     var result = (Expression.Constant(0.1) + Expression.Rational(1)).Simplify();
     Equal(false, result.IsExactRational);
     Near(1.1, result.Evaluate());
+
+    var squared = Expression.Pow(result, Expression.Rational(2));
+    Equal(false, squared.IsExactRational);
+    Near(1.21, squared.Evaluate());
+
+    var quotient = result / Expression.Rational(2);
+    Equal(false, quotient.IsExactRational);
+    Near(0.55, quotient.Evaluate());
+
+    var negated = -result;
+    Equal(false, negated.IsExactRational);
+    Near(-1.1, negated.Evaluate());
+
+    var absolute = Expression.Apply("Abs", result);
+    Equal(false, absolute.IsExactRational);
+    Near(1.1, absolute.Evaluate());
 });
 
 Check("division by exact zero remains structurally undefined", () =>
