@@ -786,7 +786,7 @@ public sealed class Expression : IEquatable<Expression>
         factors.Sort(CompareExpressions);
 
         var coefficient = Rational((BigInteger)1);
-        var powers = new Dictionary<Expression, double>();
+        var powers = new Dictionary<Expression, List<Expression>>();
         foreach (var factor in factors)
         {
             if (factor.IsConstant)
@@ -796,20 +796,25 @@ public sealed class Expression : IEquatable<Expression>
             }
 
             var basis = factor;
-            var exponent = 1d;
-            if (factor.Kind == ExpressionKind.Power && factor.Right!.IsConstant &&
-                factor.Right.ConstantValue >= 0 && factor.Right.ConstantValue == Math.Truncate(factor.Right.ConstantValue))
+            var exponent = Rational((BigInteger)1);
+            if (factor.Kind == ExpressionKind.Power && IsNonnegativeIntegerConstant(factor.Right!))
             {
                 basis = factor.Left!;
-                exponent = factor.Right.ConstantValue;
+                exponent = factor.Right!;
             }
-            powers[basis] = powers.GetValueOrDefault(basis) + exponent;
+            if (!powers.TryGetValue(basis, out var exponents))
+                powers.Add(basis, exponents = []);
+            exponents.Add(exponent);
         }
 
         if (IsNumericZero(coefficient)) return coefficient.ExactRationalValue.HasValue ? Rational((BigInteger)0) : Constant(0);
         var result = new List<Expression>();
-        foreach (var pair in powers.Where(pair => pair.Value != 0))
-            result.Add(pair.Value == 1 ? pair.Key : Pow(pair.Key, Constant(pair.Value)));
+        foreach (var pair in powers)
+        {
+            var exponent = SumNumericConstants(pair.Value);
+            if (IsNumericZero(exponent)) continue;
+            result.Add(IsNumericOne(exponent) ? pair.Key : Pow(pair.Key, exponent));
+        }
         result.Sort(CompareExpressions);
 
         if (!IsNumericOne(coefficient) || result.Count == 0)
@@ -1060,6 +1065,16 @@ public sealed class Expression : IEquatable<Expression>
         return left.ConstantValue.Equals(right.ConstantValue);
     }
 
+    private static bool IsNonnegativeIntegerConstant(Expression value)
+    {
+        if (!value.IsConstant) return false;
+        if (value.ExactRationalValue is { } rational)
+            return rational.Numerator.Sign >= 0 && rational.IsInteger;
+        return double.IsFinite(value.ConstantValue) &&
+               value.ConstantValue >= 0 &&
+               value.ConstantValue == Math.Truncate(value.ConstantValue);
+    }
+
     private static bool IsNumericZero(Expression value)
         => value.IsConstant &&
            (value.ExactRationalValue is { } rational ? rational.IsZero : value.ConstantValue == 0);
@@ -1265,26 +1280,28 @@ public sealed class Expression : IEquatable<Expression>
         switch (left.Kind)
         {
             case ExpressionKind.Constant:
+                if (left.Equals(right)) return 0;
+
+                int numericComparison;
                 if (left.ExactRationalValue is { } leftRational && right.ExactRationalValue is { } rightRational)
-                    return leftRational.CompareTo(rightRational);
-                if (left.ExactRationalValue.HasValue != right.ExactRationalValue.HasValue)
-                {
-                    var exactIsLeft = left.ExactRationalValue.HasValue;
-                    var exact = exactIsLeft ? left.ExactRationalValue!.Value : right.ExactRationalValue!.Value;
-                    var approximate = exactIsLeft ? right.ConstantValue : left.ConstantValue;
-                    if (double.IsFinite(approximate))
-                    {
-                        var comparison = exact.CompareTo(ExactRational.FromDoubleExact(approximate));
-                        if (comparison != 0) return exactIsLeft ? comparison : -comparison;
-                    }
-                    else
-                    {
-                        var comparison = left.ConstantValue.CompareTo(right.ConstantValue);
-                        if (comparison != 0) return comparison;
-                    }
-                    return exactIsLeft ? -1 : 1;
-                }
-                return left.ConstantValue.CompareTo(right.ConstantValue);
+                    numericComparison = leftRational.CompareTo(rightRational);
+                else if (left.ExactRationalValue is { } exactLeft && double.IsFinite(right.ConstantValue))
+                    numericComparison = exactLeft.CompareTo(ExactRational.FromDoubleExact(right.ConstantValue));
+                else if (right.ExactRationalValue is { } exactRight && double.IsFinite(left.ConstantValue))
+                    numericComparison = ExactRational.FromDoubleExact(left.ConstantValue).CompareTo(exactRight);
+                else
+                    numericComparison = left.ConstantValue.CompareTo(right.ConstantValue);
+
+                if (numericComparison != 0) return numericComparison;
+                var approximate = left.IsApproximate.CompareTo(right.IsApproximate);
+                if (approximate != 0) return approximate;
+                var hasExactValue = left.ExactRationalValue.HasValue.CompareTo(right.ExactRationalValue.HasValue);
+                if (hasExactValue != 0) return hasExactValue;
+                var doubleValue = left.ConstantValue.CompareTo(right.ConstantValue);
+                if (doubleValue != 0) return doubleValue;
+                return left.ExactRationalValue is { } leftExact && right.ExactRationalValue is { } rightExact
+                    ? leftExact.CompareTo(rightExact)
+                    : 0;
             case ExpressionKind.Variable:
                 var name = StringComparer.Ordinal.Compare(left.VariableName, right.VariableName);
                 if (name != 0) return name;
@@ -1307,7 +1324,7 @@ public sealed class Expression : IEquatable<Expression>
                     (right.Left is null ? 1 : CompareExpressions(left.Left, right.Left));
                 if (lc != 0) return lc;
                 return left.Right is null ? (right.Right is null ? 0 : -1) :
-                    (right.Right is null ? 1 : CompareExpressions(left.Right, right.Right));
+                    (left.Right is null ? 1 : CompareExpressions(left.Right, right.Right));
         }
     }
 
