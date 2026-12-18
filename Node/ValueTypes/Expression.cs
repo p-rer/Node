@@ -94,7 +94,7 @@ public sealed class Expression : IEquatable<Expression>
     public Expression Simplify() => SimplifyCore(this);
 
     /// <summary>Creates an approximate IEEE-754 constant. Use Rational for exact numeric values.</summary>
-    public static Expression Constant(double value) => new(ExpressionKind.Constant, value);
+    public static Expression Constant(double value) => new(ExpressionKind.Constant, value, isApproximate: true);
     internal static Expression Restore(ExpressionKind kind, double constantValue, string? variableName, Expression? left, Expression? right, double variableValue, bool hasVariableValue, string? functionName, Expression[]? arguments, ExactRational? exactRationalValue = null, bool isApproximate = false)
         => new(kind, constantValue, variableName, left, right, variableValue, hasVariableValue, functionName, arguments, exactRationalValue, isApproximate);
 
@@ -347,10 +347,12 @@ public sealed class Expression : IEquatable<Expression>
         if (other is null || Kind != other.Kind) return false;
         return Kind switch
         {
-            ExpressionKind.Constant => ExactRationalValue.HasValue || other.ExactRationalValue.HasValue
-                ? ExactRationalValue.HasValue && other.ExactRationalValue.HasValue &&
-                  IsApproximate == other.IsApproximate && ExactRationalValue.Value.Equals(other.ExactRationalValue.Value)
-                : ConstantValue.Equals(other.ConstantValue),
+            ExpressionKind.Constant => IsApproximate || other.IsApproximate
+                ? IsApproximate && other.IsApproximate && ConstantValue.Equals(other.ConstantValue)
+                : ExactRationalValue.HasValue || other.ExactRationalValue.HasValue
+                    ? ExactRationalValue.HasValue && other.ExactRationalValue.HasValue &&
+                      ExactRationalValue.Value.Equals(other.ExactRationalValue.Value)
+                    : ConstantValue.Equals(other.ConstantValue),
             ExpressionKind.Variable => string.Equals(VariableName, other.VariableName, StringComparison.Ordinal) &&
                 HasVariableValue == other.HasVariableValue && (!HasVariableValue || VariableValue.Equals(other.VariableValue)),
             ExpressionKind.Function => string.Equals(FunctionName, other.FunctionName, StringComparison.Ordinal) &&
@@ -363,9 +365,11 @@ public sealed class Expression : IEquatable<Expression>
     public override int GetHashCode()
     {
         if (Kind == ExpressionKind.Constant)
-            return ExactRationalValue.HasValue
-                ? HashCode.Combine(Kind, ExactRationalValue.Value, IsApproximate)
-                : HashCode.Combine(Kind, ConstantValue);
+            return IsApproximate
+                ? HashCode.Combine(Kind, ConstantValue, true)
+                : ExactRationalValue.HasValue
+                    ? HashCode.Combine(Kind, ExactRationalValue.Value, false)
+                    : HashCode.Combine(Kind, ConstantValue);
         if (Kind == ExpressionKind.Variable)
             return HashCode.Combine(Kind, VariableName, HasVariableValue, HasVariableValue ? VariableValue : 0d);
         if (Kind == ExpressionKind.Function)
@@ -1399,6 +1403,7 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
                    ?? throw new JsonSerializationException("Expression kind is missing.");
         var constant = json["ConstantValue"]?.ToObject<double>() ?? 0d;
         var isApproximate = json["IsApproximate"]?.ToObject<bool>() ?? false;
+        var hasApproximationMetadata = json.Property("IsApproximate") is not null;
         ExactRational? exactRational = null;
         var exactNumerator = json["ExactNumerator"]?.ToObject<string>();
         var exactDenominator = json["ExactDenominator"]?.ToObject<string>();
@@ -1419,6 +1424,8 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
             }
             constant = exactRational.Value.ToDouble();
         }
+        if (!hasApproximationMetadata)
+            isApproximate = kind == ExpressionKind.Constant && !exactRational.HasValue;
         var variable = json["VariableName"]?.ToObject<string>();
         var variableValue = json["VariableValue"]?.ToObject<double>() ?? 0d;
         var hasVariableValue = json["HasVariableValue"]?.ToObject<bool>() ?? false;
