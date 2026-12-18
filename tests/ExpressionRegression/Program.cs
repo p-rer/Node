@@ -41,6 +41,18 @@ Check("exact rational addition is delegated without binary floating-point roundi
     Equal("1/2", result.ExactRationalValue!.Value.ToString());
 });
 
+Check("Pythagorean matching compares large exact coefficients without double rounding", () =>
+{
+    var x = Expression.Variable("large-coefficient-x");
+    var large = System.Numerics.BigInteger.Pow(10, 100);
+    var expression = Expression.Rational(large) +
+        Expression.Rational(-large + System.Numerics.BigInteger.One) *
+        Expression.Pow(Expression.Apply("Sin", x), Expression.Rational(2));
+    var incorrectlyMatched = Expression.Rational(large) *
+        Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2));
+    Equal(false, expression.Equals(incorrectlyMatched));
+});
+
 Check("rational powers are simplified into exact algebraic radicals", () =>
 {
     var result = Expression.Pow(Expression.Rational(8), Expression.Rational(1, 2)).Simplify();
