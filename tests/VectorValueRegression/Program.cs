@@ -380,7 +380,12 @@ Check("symbolic algebra combines like terms and canonicalizes commutative produc
     Equal(Expression.Rational(0), x - x);
     Equal(Expression.Pow(x, Expression.Constant(2)), x * x);
     Equal(x * y, y * x);
-    Equal(Expression.Constant(5) * x, Expression.Constant(2) * x + Expression.Constant(3) * x);
+    var approximateFive = Expression.Constant(5) * x;
+    var combinedApproximateFive = Expression.Constant(2) * x + Expression.Constant(3) * x;
+    Equal(approximateFive, combinedApproximateFive);
+    Equal(approximateFive.GetHashCode(), combinedApproximateFive.GetHashCode());
+    Equal(false, Expression.Constant(5).Equals(Expression.Rational(5)));
+    Equal(2, new HashSet<Expression> { Expression.Constant(5), Expression.Rational(5) }.Count);
     Equal(x, Expression.Constant(1e16) * x + x - Expression.Constant(1e16) * x);
     Equal(Expression.Rational(0), Expression.Constant(2) * x + -(Expression.Constant(2) * x));
     Equal(Expression.Pow(x, Expression.Constant(5)),
