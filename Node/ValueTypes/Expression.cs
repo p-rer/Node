@@ -830,6 +830,15 @@ public sealed class Expression : IEquatable<Expression>
         }
         result.Sort(CompareExpressions);
 
+        if (coefficient.IsExactRational && IsNumericMinusOne(coefficient) && result.Count > 0)
+        {
+            var positiveProduct = result[0];
+            for (var i = 1; i < result.Count; i++)
+                positiveProduct = new Expression(ExpressionKind.Multiply,
+                    left: positiveProduct, right: result[i]);
+            return new Expression(ExpressionKind.Negate, left: positiveProduct);
+        }
+
         if (!IsNumericOne(coefficient) || result.Count == 0)
             result.Insert(0, coefficient);
 
