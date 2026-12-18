@@ -78,7 +78,7 @@ internal static class AngouriMathAdapter
         switch (expression.Kind)
         {
             case ExpressionKind.Constant:
-                return expression.ExactRationalValue.HasValue;
+                return expression.IsExactRational;
             case ExpressionKind.Add:
             case ExpressionKind.Subtract:
             case ExpressionKind.Multiply:
@@ -159,7 +159,7 @@ internal static class AngouriMathAdapter
 
     private static bool ContainsApproximateConstant(Expression expression)
     {
-        if (expression.Kind == ExpressionKind.Constant && !expression.ExactRationalValue.HasValue)
+        if (expression.Kind == ExpressionKind.Constant && !expression.IsExactRational)
             return true;
         if (expression.Left is not null && ContainsApproximateConstant(expression.Left))
             return true;
