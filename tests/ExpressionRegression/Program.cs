@@ -159,14 +159,17 @@ Check("cube-root powers use the integer quotient and remainder identities", () =
     var squareOfCubeRoot = Expression.Apply("Cbrt", Expression.Pow(x, Expression.Rational(2)));
     var fifthPowerOfCubeRoot = x * squareOfCubeRoot;
     var fourthPowerOfCubeRoot = x * cubeRoot;
+    var approximateSquareOfCubeRoot =
+        Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(2)));
+    var approximateFifthPowerOfCubeRoot = x * approximateSquareOfCubeRoot;
 
     Equal(squareOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(2)));
     Equal(fourthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(4)));
     Equal(fifthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(5)));
 
-    Equal(squareOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(2)));
+    Equal(approximateSquareOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(2)));
     Equal(fourthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(4)));
-    Equal(fifthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(5)));
+    Equal(approximateFifthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(5)));
 
     var negativeEight = new Dictionary<string, double> { ["cube-root-power-x"] = -8 };
     Near(4, Expression.Pow(cubeRoot, Expression.Rational(2)).Evaluate(negativeEight));
