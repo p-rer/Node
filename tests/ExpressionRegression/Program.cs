@@ -21,6 +21,19 @@ void Near(double expected, double actual, double tolerance = 1e-9)
         throw new Exception($"Expected approximately {expected}; actual {actual}");
 }
 
+Check("integer Rational overloads preserve exact values without overload ambiguity", () =>
+{
+    Equal(Expression.Rational(1), Expression.Rational((byte)1));
+    Equal(Expression.Rational(1), Expression.Rational((sbyte)1));
+    Equal(Expression.Rational(1), Expression.Rational((short)1));
+    Equal(Expression.Rational(1), Expression.Rational((ushort)1));
+    Equal(Expression.Rational(1), Expression.Rational(1));
+    Equal(Expression.Rational(1), Expression.Rational(1u));
+    Equal(Expression.Rational(1), Expression.Rational(1L));
+    Equal(Expression.Rational(1), Expression.Rational(1UL));
+    Equal(Expression.Rational(1), Expression.Rational(1m));
+});
+
 Check("exact rational addition is delegated without binary floating-point rounding", () =>
 {
     var result = (Expression.Rational("1/3") + Expression.Rational("1/6")).Simplify();
