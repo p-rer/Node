@@ -217,8 +217,11 @@ public sealed class Expression : IEquatable<Expression>
             }
             if (value.Kind == ExpressionKind.Function && value.FunctionName == "Cbrt")
             {
-                var thirdExponent = DivideNumericConstant(exponent, 3);
-                var rationalPower = Pow(value.Arguments![0], thirdExponent);
+                var quotientExponent = integerExponent / 3;
+                var quotient = exponent.IsApproximate
+                    ? ApproximateRational(new ExactRational(quotientExponent))
+                    : Rational(quotientExponent);
+                var rationalPower = Pow(value.Arguments![0], quotient);
                 var residualPower = (int)(integerExponent % 3) switch
                 {
                     0 => exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1),
