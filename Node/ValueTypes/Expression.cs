@@ -170,6 +170,9 @@ public sealed class Expression : IEquatable<Expression>
         }
 
         var candidate = Restore(ExpressionKind.Power, 0, null, value, exponent, 0, false, null, null);
+        if (ContainsPotentialDomainRestriction(value) ||
+            ContainsPotentialDomainRestriction(exponent))
+            return candidate;
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
             return delegated;
         if (value.IsConstant && exponent.IsConstant)
