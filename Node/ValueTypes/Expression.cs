@@ -137,7 +137,7 @@ public sealed class Expression : IEquatable<Expression>
     {
         if (exponent.IsConstant)
         {
-            if (exponent.ConstantValue == 0) return exponent.ExactRationalValue.HasValue ? Rational(1) : Constant(1);
+            if (exponent.ConstantValue == 0) return exponent.ExactRationalValue.HasValue ? Rational((BigInteger)1) : Constant(1);
             if (exponent.ConstantValue == 1) return value;
         }
         var candidate = Restore(ExpressionKind.Power, 0, null, value, exponent, 0, false, null, null);
@@ -184,20 +184,20 @@ public sealed class Expression : IEquatable<Expression>
                 var integerExponent = (int)exponent.ConstantValue;
                 if (integerExponent >= 0 && integerExponent == exponent.ConstantValue)
                     return integerExponent % 2 == 0
-                        ? Pow(value.Arguments![0], Rational(integerExponent / 2))
-                        : SimplifyMultiply(Pow(value.Arguments![0], Rational((integerExponent - 1) / 2)), value);
+                        ? Pow(value.Arguments![0], Rational((BigInteger)(integerExponent / 2)))
+                        : SimplifyMultiply(Pow(value.Arguments![0], Rational((BigInteger)((integerExponent - 1) / 2))), value);
             }
             if (value.Kind == ExpressionKind.Function && value.FunctionName == "Cbrt")
             {
                 var integerExponent = (int)exponent.ConstantValue;
                 if (integerExponent >= 0 && integerExponent == exponent.ConstantValue)
                 {
-                    var rationalPower = Pow(value.Arguments![0], Rational(integerExponent / 3));
+                    var rationalPower = Pow(value.Arguments![0], Rational((BigInteger)(integerExponent / 3)));
                     var residualPower = (integerExponent % 3) switch
                     {
-                        0 => Rational(1),
+                        0 => Rational((BigInteger)1),
                         1 => value,
-                        _ => Apply("Cbrt", Pow(value.Arguments![0], Rational(2)))
+                        _ => Apply("Cbrt", Pow(value.Arguments![0], Rational((BigInteger)2)))
                     };
                     return SimplifyMultiply(rationalPower, residualPower);
                 }
@@ -286,7 +286,7 @@ public sealed class Expression : IEquatable<Expression>
             : Constant(-value.ConstantValue);
         if (value.Kind == ExpressionKind.Negate) return value.Left!;
         if (value.Kind == ExpressionKind.Multiply)
-            return SimplifyMultiply(Rational(-1), value);
+            return SimplifyMultiply(Rational((BigInteger)(-1)), value);
         if (value.Kind == ExpressionKind.Add)
             return SimplifyAdd(-value.Left!, -value.Right!);
         if (value.Kind == ExpressionKind.Subtract)
@@ -294,14 +294,14 @@ public sealed class Expression : IEquatable<Expression>
         return new Expression(ExpressionKind.Negate, left: value);
     }
 
-    public static implicit operator Expression(byte value) => Rational(value);
-    public static implicit operator Expression(sbyte value) => Rational(value);
-    public static implicit operator Expression(short value) => Rational(value);
-    public static implicit operator Expression(ushort value) => Rational(value);
-    public static implicit operator Expression(int value) => Rational(value);
-    public static implicit operator Expression(uint value) => Rational(value);
-    public static implicit operator Expression(long value) => Rational(value);
-    public static implicit operator Expression(ulong value) => Rational(value);
+    public static implicit operator Expression(byte value) => Rational((BigInteger)value);
+    public static implicit operator Expression(sbyte value) => Rational((BigInteger)value);
+    public static implicit operator Expression(short value) => Rational((BigInteger)value);
+    public static implicit operator Expression(ushort value) => Rational((BigInteger)value);
+    public static implicit operator Expression(int value) => Rational((BigInteger)value);
+    public static implicit operator Expression(uint value) => Rational((BigInteger)value);
+    public static implicit operator Expression(long value) => Rational((BigInteger)value);
+    public static implicit operator Expression(ulong value) => Rational((BigInteger)value);
     public static implicit operator Expression(float value) => Constant(value);
     public static implicit operator Expression(double value) => Constant(value);
     public static implicit operator Expression(decimal value) => Rational(value);
@@ -617,7 +617,7 @@ public sealed class Expression : IEquatable<Expression>
         CollectAddends(right, terms);
         terms.Sort(CompareExpressions);
 
-        var constant = Rational(0);
+        var constant = Rational((BigInteger)0);
         for (var i = terms.Count - 1; i >= 0; i--)
         {
             if (!terms[i].IsConstant) continue;
@@ -658,11 +658,11 @@ public sealed class Expression : IEquatable<Expression>
                 continue;
             }
 
-            var coefficient = Rational(1);
+            var coefficient = Rational((BigInteger)1);
             var core = term;
             if (term.Kind == ExpressionKind.Negate)
             {
-                coefficient = Rational(-1);
+                coefficient = Rational((BigInteger)(-1));
                 core = term.Left!;
                 if (core.Kind == ExpressionKind.Multiply && core.Left!.IsConstant)
                 {
@@ -739,7 +739,7 @@ public sealed class Expression : IEquatable<Expression>
         CollectFactors(right, factors);
         factors.Sort(CompareExpressions);
 
-        var coefficient = Rational(1);
+        var coefficient = Rational((BigInteger)1);
         var powers = new Dictionary<Expression, double>();
         foreach (var factor in factors)
         {
@@ -760,7 +760,7 @@ public sealed class Expression : IEquatable<Expression>
             powers[basis] = powers.GetValueOrDefault(basis) + exponent;
         }
 
-        if (IsNumericZero(coefficient)) return coefficient.ExactRationalValue.HasValue ? Rational(0) : Constant(0);
+        if (IsNumericZero(coefficient)) return coefficient.ExactRationalValue.HasValue ? Rational((BigInteger)0) : Constant(0);
         var result = new List<Expression>();
         foreach (var pair in powers.Where(pair => pair.Value != 0))
             result.Add(pair.Value == 1 ? pair.Key : Pow(pair.Key, Constant(pair.Value)));
@@ -984,7 +984,7 @@ public sealed class Expression : IEquatable<Expression>
         => value.ExactRationalValue is { } rational ? rational == ExactRational.One : value.ConstantValue == 1;
 
     private static bool IsNumericMinusOne(Expression value)
-        => value.ExactRationalValue is { } rational ? rational == new ExactRational(-1) : value.ConstantValue == -1;
+        => value.ExactRationalValue is { } rational ? rational == new ExactRational((BigInteger)(-1)) : value.ConstantValue == -1;
 
     private static void CollectFactors(Expression expression, List<Expression> factors)
     {
@@ -995,7 +995,7 @@ public sealed class Expression : IEquatable<Expression>
         }
         else if (expression.Kind == ExpressionKind.Negate)
         {
-            factors.Add(Rational(-1));
+            factors.Add(Rational((BigInteger)(-1)));
             CollectFactors(expression.Left!, factors);
         }
         else
