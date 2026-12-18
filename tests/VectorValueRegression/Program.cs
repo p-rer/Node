@@ -455,7 +455,7 @@ Check("symbolic polynomial normalization distributes signed products and scales 
 
     var appliedSinSquared = Expression.Pow(Expression.Apply("Sin", x), Expression.Constant(2));
     var appliedCosSquared = Expression.Pow(Expression.Apply("Cos", x), Expression.Constant(2));
-    Equal(Expression.Constant(1), appliedSinSquared + appliedCosSquared);
+    Equal(Expression.Rational(1), appliedSinSquared + appliedCosSquared);
     Equal(appliedSinSquared, Expression.Constant(1) - appliedCosSquared);
     Equal(appliedCosSquared, Expression.Constant(1) - appliedSinSquared);
     Equal(Expression.Constant(3) * appliedSinSquared,
@@ -489,9 +489,15 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(ExpressionKind.Function, threeArgumentMinimum.Kind);
     Equal(1d, threeArgumentMinimum.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3, ["z"] = 1 }));
     Equal(Expression.Apply("Abs", x), Expression.Apply("Hypot", x, Expression.Constant(0)));
-    Equal(Expression.Constant(1) - x, Expression.Apply("OneMinus", x));
-    Equal(Expression.Constant(1) / x, Expression.Apply("Reciprocal", x));
-    Equal(Expression.Pow(Expression.Constant(2), x), Expression.Apply("Exp2", x));
+    Equal(Expression.Rational(1) - x, Expression.Apply("OneMinus", x));
+    Equal(Expression.Pow(Expression.Rational(2), x), Expression.Apply("Exp2", x));
+    Equal(Expression.Rational(1) - x, Expression.Apply("OneMinus", x));
+    Equal(Expression.Rational(1) / x, Expression.Apply("Reciprocal", x));
+    Equal(Expression.Apply("Sqrt",
+        Expression.Pow(x, Expression.Rational(2)) + Expression.Pow(y, Expression.Rational(2))),
+        Expression.Apply("Hypot", x, y));
+    Equal(Expression.Rational(1) / x, Expression.Apply("Reciprocal", x));
+    Equal(Expression.Pow(Expression.Rational(2), x), Expression.Apply("Exp2", x));
     Equal(x * Expression.Constant(Math.PI / 180), Expression.Apply("DegreesToRadians", x));
     Equal(y, Expression.Apply("Clamp", x, y, y));
     Equal(Expression.Apply("SmoothMin", x, y, Expression.Constant(0.5)),
@@ -503,10 +509,10 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(x, Expression.Apply("Log2", Expression.Pow(Expression.Constant(2), x)));
     Equal(x, Expression.Apply("Log10", Expression.Pow(Expression.Constant(10), x)));
     Equal(Expression.Apply("Exp", x) * Expression.Apply("Exp", y), Expression.Apply("Exp", x + y));
-    Equal(Expression.Constant(2) * Expression.Apply("Sin", x) * Expression.Apply("Cos", x),
+    Equal(Expression.Rational(2) * Expression.Apply("Sin", x) * Expression.Apply("Cos", x),
         Expression.Apply("Sin", Expression.Constant(2) * x));
-    Equal(Expression.Pow(Expression.Apply("Cos", x), Expression.Constant(2)) -
-        Expression.Pow(Expression.Apply("Sin", x), Expression.Constant(2)),
+    Equal(Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2)) -
+        Expression.Pow(Expression.Apply("Sin", x), Expression.Rational(2)),
         Expression.Apply("Cos", Expression.Constant(2) * x));
     Equal(Expression.Apply("Sin", x) * Expression.Apply("Cos", y) +
         Expression.Apply("Cos", x) * Expression.Apply("Sin", y),
