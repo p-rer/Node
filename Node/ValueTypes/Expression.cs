@@ -630,13 +630,14 @@ public sealed class Expression : IEquatable<Expression>
         CollectAddends(right, terms);
         terms.Sort(CompareExpressions);
 
-        var constant = Rational((BigInteger)0);
+        var constantTerms = new List<Expression>();
         for (var i = terms.Count - 1; i >= 0; i--)
         {
             if (!terms[i].IsConstant) continue;
-            constant = AddNumericConstants(constant, terms[i]);
+            constantTerms.Add(terms[i]);
             terms.RemoveAt(i);
         }
+        var constant = SumNumericConstants(constantTerms);
         Expression? aggregatedConstantTerm = null;
         if (!IsNumericZero(constant))
         {
@@ -671,13 +672,13 @@ public sealed class Expression : IEquatable<Expression>
             constant = Rational((BigInteger)0);
 
         terms.Sort(CompareExpressions);
-        var coefficients = new Dictionary<Expression, Expression>();
+        var coefficients = new Dictionary<Expression, List<Expression>>();
         foreach (var term in terms)
         {
             if (term.IsConstant)
             {
                 if (!ReferenceEquals(term, aggregatedConstantTerm))
-                    constant = AddNumericConstants(constant, term);
+                    constant = SumNumericConstants([constant, term]);
                 continue;
             }
 
@@ -699,16 +700,18 @@ public sealed class Expression : IEquatable<Expression>
                 core = term.Right!;
             }
 
-            coefficients[core] = coefficients.TryGetValue(core, out var existingCoefficient)
-                ? AddNumericConstants(existingCoefficient, coefficient)
-                : coefficient;
+            if (!coefficients.TryGetValue(core, out var values))
+                coefficients.Add(core, values = []);
+            values.Add(coefficient);
         }
 
         var result = new List<Expression>();
-        foreach (var pair in coefficients.Where(pair => !IsNumericZero(pair.Value)))
+        foreach (var pair in coefficients)
         {
-            var term = IsNumericOne(pair.Value) ? pair.Key : IsNumericMinusOne(pair.Value)
-                ? -pair.Key : SimplifyMultiply(pair.Value, pair.Key);
+            var coefficient = SumNumericConstants(pair.Value);
+            if (IsNumericZero(coefficient)) continue;
+            var term = IsNumericOne(coefficient) ? pair.Key : IsNumericMinusOne(coefficient)
+                ? -pair.Key : SimplifyMultiply(coefficient, pair.Key);
             result.Add(term);
         }
         if (!IsNumericZero(constant) || result.Count == 0) result.Add(constant);
@@ -919,14 +922,33 @@ public sealed class Expression : IEquatable<Expression>
         return value.Numerator.Sign < 0 ? BigInteger.Negate(quotient) : quotient;
     }
 
-    private static Expression AddNumericConstants(Expression left, Expression right)
+    private static Expression SumNumericConstants(IEnumerable<Expression> values)
     {
-        if (left.ExactRationalValue is { } a && right.ExactRationalValue is { } b)
+        var exactSum = ExactRational.Zero;
+        var approximateSum = 0d;
+        var hasApproximateInput = false;
+        var allInputsFinite = true;
+
+        foreach (var value in values)
         {
-            var sum = a + b;
-            return Rational(sum.Numerator, sum.Denominator);
+            approximateSum += value.ConstantValue;
+            if (value.ExactRationalValue is { } rational)
+            {
+                exactSum += rational;
+                continue;
+            }
+
+            hasApproximateInput = true;
+            if (double.IsFinite(value.ConstantValue))
+                exactSum += ExactRational.FromDoubleExact(value.ConstantValue);
+            else
+                allInputsFinite = false;
         }
-        return Constant(left.ConstantValue + right.ConstantValue);
+
+        if (!allInputsFinite) return Constant(approximateSum);
+        return hasApproximateInput
+            ? Constant(exactSum.ToDouble())
+            : Rational(exactSum.Numerator, exactSum.Denominator);
     }
 
     private static Expression MultiplyNumericConstants(Expression left, Expression right)
