@@ -1413,12 +1413,12 @@ public sealed class Expression : IEquatable<Expression>
         if (!coefficient.IsConstant || !NumericEquals(coefficient, -constantTerm))
             return false;
 
-        if (IsTrigSquare(core, "Sin", out var sinArgument))
+        if (IsTrigSquare(core, "Sin", out var sinArgument, out var sinExponent))
             replacement = SimplifyMultiply(constantTerm,
-                Pow(Apply("Cos", sinArgument), Constant(2)));
-        else if (IsTrigSquare(core, "Cos", out var cosArgument))
+                Pow(Apply("Cos", sinArgument), sinExponent));
+        else if (IsTrigSquare(core, "Cos", out var cosArgument, out var cosExponent))
             replacement = SimplifyMultiply(constantTerm,
-                Pow(Apply("Sin", cosArgument), Constant(2)));
+                Pow(Apply("Sin", cosArgument), cosExponent));
         else
             return false;
 
@@ -1430,13 +1430,15 @@ public sealed class Expression : IEquatable<Expression>
         GetScalarMultiple(left, out var leftCoefficient, out var leftCore);
         GetScalarMultiple(right, out var rightCoefficient, out var rightCore);
         coefficient = leftCoefficient;
-        return leftCoefficient.Equals(rightCoefficient) &&
-               (IsTrigSquare(leftCore, "Sin", out var leftArgument) &&
-                IsTrigSquare(rightCore, "Cos", out var rightArgument) &&
-                leftArgument.Equals(rightArgument)
-                || IsTrigSquare(leftCore, "Cos", out leftArgument) &&
-                IsTrigSquare(rightCore, "Sin", out rightArgument) &&
-                leftArgument.Equals(rightArgument));
+        if (!leftCoefficient.Equals(rightCoefficient)) return false;
+
+        if (IsTrigSquare(leftCore, "Sin", out var leftArgument, out var leftExponent) &&
+            IsTrigSquare(rightCore, "Cos", out var rightArgument, out var rightExponent))
+            return leftArgument.Equals(rightArgument) && leftExponent.Equals(rightExponent);
+        if (IsTrigSquare(leftCore, "Cos", out leftArgument, out leftExponent) &&
+            IsTrigSquare(rightCore, "Sin", out rightArgument, out rightExponent))
+            return leftArgument.Equals(rightArgument) && leftExponent.Equals(rightExponent);
+        return false;
     }
 
     private static void GetScalarMultiple(Expression expression, out Expression coefficient, out Expression core)
@@ -1449,21 +1451,24 @@ public sealed class Expression : IEquatable<Expression>
         }
         if (expression.Kind == ExpressionKind.Negate)
         {
-            coefficient = Constant(-1);
+            coefficient = Rational((BigInteger)(-1));
             core = expression.Left!;
             return;
         }
-        coefficient = Constant(1);
+        coefficient = Rational((BigInteger)1);
         core = expression;
     }
 
-    private static bool IsTrigSquare(Expression expression, string function, out Expression argument)
+    private static bool IsTrigSquare(Expression expression, string function,
+        out Expression argument, out Expression exponent)
     {
         argument = null!;
+        exponent = null!;
         if (expression.Kind != ExpressionKind.Power ||
             !expression.Right!.IsConstant || expression.Right.ConstantValue != 2)
             return false;
 
+        exponent = expression.Right;
         var value = expression.Left!;
         if (function == "Sin" && value.Kind == ExpressionKind.Sin ||
             function == "Cos" && value.Kind == ExpressionKind.Cos)
