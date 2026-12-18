@@ -624,7 +624,12 @@ public sealed class Expression : IEquatable<Expression>
             constant = AddNumericConstants(constant, terms[i]);
             terms.RemoveAt(i);
         }
-        if (!IsNumericZero(constant)) terms.Add(constant);
+        Expression? aggregatedConstantTerm = null;
+        if (!IsNumericZero(constant))
+        {
+            aggregatedConstantTerm = constant;
+            terms.Add(constant);
+        }
 
         for (var i = 0; i < terms.Count; i++)
         {
@@ -648,13 +653,18 @@ public sealed class Expression : IEquatable<Expression>
             }
         }
 
+        if (aggregatedConstantTerm is not null &&
+            !terms.Any(term => ReferenceEquals(term, aggregatedConstantTerm)))
+            constant = Rational((BigInteger)0);
+
         terms.Sort(CompareExpressions);
         var coefficients = new Dictionary<Expression, Expression>();
         foreach (var term in terms)
         {
             if (term.IsConstant)
             {
-                constant = AddNumericConstants(constant, term);
+                if (!ReferenceEquals(term, aggregatedConstantTerm))
+                    constant = AddNumericConstants(constant, term);
                 continue;
             }
 

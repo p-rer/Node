@@ -73,6 +73,33 @@ Check("variable values do not become symbolic simplification assumptions", () =>
     Equal(ExpressionKind.Add, result.Kind);
 });
 
+Check("approximate addition does not count its aggregated constant twice", () =>
+{
+    Near(2, (Expression.Constant(1) + Expression.Constant(1)).Evaluate());
+    Near(5, (Expression.Constant(2) + Expression.Constant(3)).Evaluate());
+    Near(30, (Expression.Constant(10) + Expression.Constant(20)).Evaluate());
+});
+
+Check("approximate subtraction preserves the negative right operand", () =>
+{
+    Near(5, (Expression.Constant(7) - Expression.Constant(2)).Evaluate());
+});
+
+Check("approximate addition handles zero operands", () =>
+{
+    Near(3, (Expression.Constant(0) + Expression.Constant(3)).Evaluate());
+    Near(3, (Expression.Constant(3) + Expression.Constant(0)).Evaluate());
+    Near(0, (Expression.Constant(0) + Expression.Constant(0)).Evaluate());
+});
+
+Check("a constant consumed by a Pythagorean identity is not retained", () =>
+{
+    var x = Expression.Variable("x");
+    var sin = Expression.Apply("Sin", x);
+    var result = Expression.Rational(1) - Expression.Pow(sin, Expression.Rational(2));
+    Near(Math.Pow(Math.Cos(0.4), 2), result.Evaluate(new Dictionary<string, double> { ["x"] = 0.4 }));
+});
+
 Check("approximate constants remain approximate across delegated arithmetic", () =>
 {
     var result = (Expression.Constant(0.1) + Expression.Rational(1)).Simplify();
