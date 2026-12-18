@@ -151,9 +151,19 @@ public sealed class Expression : IEquatable<Expression>
     {
         if (exponent.IsConstant)
         {
-            if (exponent.ConstantValue == 0) return exponent.IsExactRational ? Rational((BigInteger)1) : Constant(1);
-            if (exponent.ConstantValue == 1) return value;
+            if (exponent.ExactRationalValue is { } exactExponent)
+            {
+                if (exactExponent.IsZero)
+                    return exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1);
+                if (exactExponent == ExactRational.One) return value;
+            }
+            else
+            {
+                if (exponent.ConstantValue == 0) return Constant(1);
+                if (exponent.ConstantValue == 1) return value;
+            }
         }
+
         var candidate = Restore(ExpressionKind.Power, 0, null, value, exponent, 0, false, null, null);
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
             return delegated;
@@ -196,56 +206,52 @@ public sealed class Expression : IEquatable<Expression>
             }
             return Constant(Math.Pow(value.ConstantValue, exponent.ConstantValue));
         }
-        if (exponent.IsConstant && exponent.ConstantValue >= 0 &&
-            exponent.ConstantValue == Math.Truncate(exponent.ConstantValue))
+
+        if (TryGetNonnegativeIntegerConstant(exponent, out var integerExponent))
         {
             if (value.Kind == ExpressionKind.Function && value.FunctionName == "Sqrt")
             {
-                var integerExponent = (int)exponent.ConstantValue;
-                if (integerExponent >= 0 && integerExponent == exponent.ConstantValue)
-                    return integerExponent % 2 == 0
-                        ? Pow(value.Arguments![0], Rational((BigInteger)(integerExponent / 2)))
-                        : SimplifyMultiply(Pow(value.Arguments![0], Rational((BigInteger)((integerExponent - 1) / 2))), value);
+                var halfExponent = DivideNumericConstant(exponent, 2);
+                var halfPower = Pow(value.Arguments![0], halfExponent);
+                return IsEvenIntegerConstant(halfExponent) ? halfPower : Apply("Abs", halfPower);
             }
             if (value.Kind == ExpressionKind.Function && value.FunctionName == "Cbrt")
             {
-                var integerExponent = (int)exponent.ConstantValue;
-                if (integerExponent >= 0 && integerExponent == exponent.ConstantValue)
+                var thirdExponent = DivideNumericConstant(exponent, 3);
+                var rationalPower = Pow(value.Arguments![0], thirdExponent);
+                var residualPower = (int)(integerExponent % 3) switch
                 {
-                    var rationalPower = Pow(value.Arguments![0], Rational((BigInteger)(integerExponent / 3)));
-                    var residualPower = (integerExponent % 3) switch
-                    {
-                        0 => Rational((BigInteger)1),
-                        1 => value,
-                        _ => Apply("Cbrt", Pow(value.Arguments![0], Rational((BigInteger)2)))
-                    };
-                    return SimplifyMultiply(rationalPower, residualPower);
-                }
+                    0 => exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1),
+                    1 => value,
+                    _ => Apply("Cbrt", Pow(value.Arguments![0], Rational((BigInteger)2)))
+                };
+                return SimplifyMultiply(rationalPower, residualPower);
             }
             if (value.Kind == ExpressionKind.Negate)
             {
                 var positivePower = Pow(value.Left!, exponent);
-                return exponent.ConstantValue % 2 == 0 ? positivePower : -positivePower;
+                return integerExponent.IsEven ? positivePower : -positivePower;
             }
             if (value.Kind == ExpressionKind.Function && value.FunctionName == "Abs" &&
-                exponent.ConstantValue % 2 == 0)
+                integerExponent.IsEven)
                 return Pow(value.Arguments![0], exponent);
         }
-        if (value.Kind == ExpressionKind.Multiply && exponent.IsConstant &&
-            exponent.ConstantValue >= 0 && exponent.ConstantValue == Math.Truncate(exponent.ConstantValue))
+
+        if (value.Kind == ExpressionKind.Multiply &&
+            TryGetNonnegativeIntegerConstant(exponent, out _))
             return SimplifyMultiply(Pow(value.Left!, exponent), Pow(value.Right!, exponent));
-        if (value.Kind == ExpressionKind.Power && value.Right!.IsConstant &&
-            exponent.IsConstant && value.Right.ConstantValue >= 0 && exponent.ConstantValue >= 0 &&
-            value.Right.ConstantValue == Math.Truncate(value.Right.ConstantValue) &&
-            exponent.ConstantValue == Math.Truncate(exponent.ConstantValue))
-            return Pow(value.Left!, Constant(value.Right.ConstantValue * exponent.ConstantValue));
-        if (exponent.IsConstant && exponent.ConstantValue > 1 &&
-            exponent.ConstantValue <= 16 && exponent.ConstantValue == Math.Truncate(exponent.ConstantValue) &&
+        if (value.Kind == ExpressionKind.Power &&
+            TryGetNonnegativeIntegerConstant(value.Right!, out _) &&
+            TryGetNonnegativeIntegerConstant(exponent, out _))
+            return Pow(value.Left!, MultiplyNumericConstants(value.Right!, exponent));
+        if (TryGetNonnegativeIntegerConstant(exponent, out integerExponent) &&
+            integerExponent > 1 && integerExponent <= 16 &&
             GetExpansionTermCount(value, 256) > 1 &&
-            CanExpandPower(value, (int)exponent.ConstantValue))
+            CanExpandPower(value, (int)integerExponent))
         {
+            var count = (int)integerExponent;
             var result = value;
-            for (var i = 1; i < (int)exponent.ConstantValue; i++)
+            for (var i = 1; i < count; i++)
                 result = SimplifyMultiply(result, value);
             return result;
         }
@@ -797,7 +803,7 @@ public sealed class Expression : IEquatable<Expression>
 
             var basis = factor;
             var exponent = Rational((BigInteger)1);
-            if (factor.Kind == ExpressionKind.Power && IsNonnegativeIntegerConstant(factor.Right!))
+            if (factor.Kind == ExpressionKind.Power && TryGetNonnegativeIntegerConstant(factor.Right!, out _))
             {
                 basis = factor.Left!;
                 exponent = factor.Right!;
@@ -1065,14 +1071,42 @@ public sealed class Expression : IEquatable<Expression>
         return left.ConstantValue.Equals(right.ConstantValue);
     }
 
-    private static bool IsNonnegativeIntegerConstant(Expression value)
+    private static bool TryGetNonnegativeIntegerConstant(Expression value, out BigInteger integer)
     {
+        integer = BigInteger.Zero;
         if (!value.IsConstant) return false;
         if (value.ExactRationalValue is { } rational)
-            return rational.Numerator.Sign >= 0 && rational.IsInteger;
-        return double.IsFinite(value.ConstantValue) &&
-               value.ConstantValue >= 0 &&
-               value.ConstantValue == Math.Truncate(value.ConstantValue);
+        {
+            if (rational.Numerator.Sign < 0 || !rational.IsInteger) return false;
+            integer = rational.Numerator;
+            return true;
+        }
+        if (!double.IsFinite(value.ConstantValue) || value.ConstantValue < 0 ||
+            value.ConstantValue != Math.Truncate(value.ConstantValue))
+            return false;
+        integer = new BigInteger(value.ConstantValue);
+        return true;
+    }
+
+    private static bool IsEvenIntegerConstant(Expression value)
+    {
+        if (value.ExactRationalValue is { } rational)
+            return rational.IsInteger && rational.Numerator.IsEven;
+        return value.IsConstant && double.IsFinite(value.ConstantValue) &&
+               value.ConstantValue == Math.Truncate(value.ConstantValue) &&
+               new BigInteger(value.ConstantValue).IsEven;
+    }
+
+    private static Expression DivideNumericConstant(Expression value, int divisor)
+    {
+        if (value.ExactRationalValue is { } rational)
+        {
+            var quotient = rational / new ExactRational(divisor);
+            return value.IsApproximate
+                ? ApproximateRational(quotient)
+                : Rational(quotient.Numerator, quotient.Denominator);
+        }
+        return Constant(value.ConstantValue / divisor);
     }
 
     private static bool IsNumericZero(Expression value)
@@ -1142,24 +1176,21 @@ public sealed class Expression : IEquatable<Expression>
                 if (value.Kind == ExpressionKind.Function && value.FunctionName == "Abs") return value;
             }
             if (name == "Sqrt" && value.Kind == ExpressionKind.Power &&
-                value.Right!.IsConstant && value.Right.ConstantValue >= 0 &&
-                value.Right.ConstantValue == Math.Truncate(value.Right.ConstantValue) &&
-                value.Right.ConstantValue % 2 == 0)
+                TryGetNonnegativeIntegerConstant(value.Right!, out var squareExponent) &&
+                squareExponent.IsEven)
             {
-                var halfExponent = value.Right.ConstantValue / 2;
-                var halfPower = Pow(value.Left!, Constant(halfExponent));
-                return halfExponent % 2 == 0 ? halfPower : Apply("Abs", halfPower);
+                var halfExponent = DivideNumericConstant(value.Right!, 2);
+                var halfPower = Pow(value.Left!, halfExponent);
+                return IsEvenIntegerConstant(halfExponent) ? halfPower : Apply("Abs", halfPower);
             }
             if (name == "Abs" && value.Kind == ExpressionKind.Power &&
-                value.Right!.IsConstant && value.Right.ConstantValue >= 0 &&
-                value.Right.ConstantValue == Math.Truncate(value.Right.ConstantValue) &&
-                value.Right.ConstantValue % 2 == 0)
+                TryGetNonnegativeIntegerConstant(value.Right!, out var absoluteExponent) &&
+                absoluteExponent.IsEven)
                 return value;
             if (name == "Cbrt" && value.Kind == ExpressionKind.Power &&
-                value.Right!.IsConstant && value.Right.ConstantValue >= 0 &&
-                value.Right.ConstantValue == Math.Truncate(value.Right.ConstantValue) &&
-                value.Right.ConstantValue % 3 == 0)
-                return Pow(value.Left!, Constant(value.Right.ConstantValue / 3));
+                TryGetNonnegativeIntegerConstant(value.Right!, out var cubeExponent) &&
+                cubeExponent % 3 == 0)
+                return Pow(value.Left!, DivideNumericConstant(value.Right!, 3));
             if (name is "Sin" or "Cos" && TryGetSumArguments(value, out var sumLeft, out var sumRight, out var sumSign))
             {
                 var sinLeft = Apply("Sin", sumLeft);
