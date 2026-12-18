@@ -667,6 +667,16 @@ Check("exact rational powers and real algebraic radicals remain exact", () =>
         Expression.Pow(Expression.Rational(-32), Expression.Rational(1, 5)));
     Equal(Expression.Rational(9, 4),
         Expression.Pow(Expression.Rational(2, 3), Expression.Rational(-2)));
+    var hugeDenominator = System.Numerics.BigInteger.Pow(10, 400);
+    var tinyExponent = Expression.Rational(System.Numerics.BigInteger.One, hugeDenominator);
+    var justAboveOneExponent = Expression.Rational(hugeDenominator + System.Numerics.BigInteger.One, hugeDenominator);
+    var tinyPower = Expression.Pow(x, tinyExponent);
+    var nearOnePower = Expression.Pow(x, justAboveOneExponent);
+    Equal(ExpressionKind.Power, tinyPower.Kind);
+    Equal(tinyExponent, tinyPower.Right);
+    Equal(ExpressionKind.Power, nearOnePower.Kind);
+    Equal(justAboveOneExponent, nearOnePower.Right);
+    Equal(ExpressionKind.Power, Expression.Pow(x * y, tinyExponent).Kind);
     Equal(Expression.Rational(3, 2), Expression.Pow(Expression.Rational(9, 4), Expression.Rational(1, 2)));
     Equal(Expression.Rational(-2), Expression.Apply("Cbrt", Expression.Rational(-8)));
     Equal(Expression.Rational(2), Expression.Apply("Cbrt", Expression.Rational(8)));
