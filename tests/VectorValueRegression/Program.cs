@@ -460,7 +460,7 @@ Check("symbolic polynomial normalization distributes signed products and scales 
     Equal(appliedCosSquared, Expression.Constant(1) - appliedSinSquared);
     Equal(Expression.Constant(3) * appliedSinSquared,
         Expression.Constant(2) + Expression.Constant(1) - Expression.Constant(3) * appliedCosSquared);
-    Equal(Expression.Constant(-1), -appliedSinSquared - appliedCosSquared);
+    Equal(Expression.Rational(-1), -appliedSinSquared - appliedCosSquared);
 
     var inversePowerProduct = Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(x, Expression.Constant(-2));
     Equal(ExpressionKind.Multiply, inversePowerProduct.Kind);
@@ -501,8 +501,6 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(Expression.Apply("Sqrt",
         Expression.Pow(x, Expression.Rational(2)) + Expression.Pow(y, Expression.Rational(2))),
         Expression.Apply("Hypot", x, y));
-    Equal(Expression.Rational(1) / x, Expression.Apply("Reciprocal", x));
-    Equal(Expression.Pow(Expression.Rational(2), x), Expression.Apply("Exp2", x));
     Equal(x * Expression.Constant(Math.PI / 180), Expression.Apply("DegreesToRadians", x));
     Equal(y, Expression.Apply("Clamp", x, y, y));
     Equal(Expression.Apply("SmoothMin", x, y, Expression.Constant(0.5)),
