@@ -728,23 +728,7 @@ public sealed class Expression : IEquatable<Expression>
                 continue;
             }
 
-            var coefficient = Rational((BigInteger)1);
-            var core = term;
-            if (term.Kind == ExpressionKind.Negate)
-            {
-                coefficient = Rational((BigInteger)(-1));
-                core = term.Left!;
-                if (core.Kind == ExpressionKind.Multiply && core.Left!.IsConstant)
-                {
-                    coefficient = MultiplyNumericConstants(coefficient, core.Left);
-                    core = core.Right!;
-                }
-            }
-            else if (term.Kind == ExpressionKind.Multiply && term.Left!.IsConstant)
-            {
-                coefficient = term.Left;
-                core = term.Right!;
-            }
+            ExtractCoefficientAndCore(term, out var coefficient, out var core);
 
             if (!coefficients.TryGetValue(core, out var values))
                 coefficients.Add(core, values = []);
@@ -1143,6 +1127,34 @@ public sealed class Expression : IEquatable<Expression>
     private static bool IsNumericMinusOne(Expression value)
         => value.IsConstant &&
            (value.ExactRationalValue is { } rational ? rational == new ExactRational(-1) : value.ConstantValue == -1);
+
+    private static void ExtractCoefficientAndCore(Expression term,
+        out Expression coefficient, out Expression core)
+    {
+        var factors = new List<Expression>();
+        CollectFactors(term, factors);
+
+        coefficient = Rational((BigInteger)1);
+        var coreFactors = new List<Expression>();
+        foreach (var factor in factors)
+        {
+            if (factor.IsConstant)
+                coefficient = MultiplyNumericConstants(coefficient, factor);
+            else
+                coreFactors.Add(factor);
+        }
+
+        coreFactors.Sort(CompareExpressions);
+        if (coreFactors.Count == 0)
+        {
+            core = Rational((BigInteger)1);
+            return;
+        }
+
+        core = coreFactors[0];
+        for (var i = 1; i < coreFactors.Count; i++)
+            core = new Expression(ExpressionKind.Multiply, left: core, right: coreFactors[i]);
+    }
 
     private static void CollectFactors(Expression expression, List<Expression> factors)
     {
