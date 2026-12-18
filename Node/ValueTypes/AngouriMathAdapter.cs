@@ -109,8 +109,7 @@ internal static class AngouriMathAdapter
 
         if (expression.Kind == ExpressionKind.Power &&
             expression.Right!.ExactRationalValue is { } exponent &&
-            exponent.Numerator == BigInteger.One &&
-            exponent.Denominator == new BigInteger(2) &&
+            exponent.Denominator.IsEven &&
             IsEvenIntegerPower(expression.Left!))
             return true;
 
