@@ -1392,6 +1392,7 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         var kind = json["Kind"]?.ToObject<ExpressionKind>(serializer)
                    ?? throw new JsonSerializationException("Expression kind is missing.");
         var constant = json["ConstantValue"]?.ToObject<double>() ?? 0d;
+        var isApproximate = json["IsApproximate"]?.ToObject<bool>() ?? false;
         ExactRational? exactRational = null;
         var exactNumerator = json["ExactNumerator"]?.ToObject<string>();
         var exactDenominator = json["ExactDenominator"]?.ToObject<string>();
@@ -1419,7 +1420,7 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         var arguments = json["Arguments"]?.ToObject<Expression[]>(serializer);
         var left = json["Left"]?.ToObject<Expression>(serializer);
         var right = json["Right"]?.ToObject<Expression>(serializer);
-        return Expression.Restore(kind, constant, variable, left, right, variableValue, hasVariableValue, functionName, arguments, exactRational);
+        return Expression.Restore(kind, constant, variable, left, right, variableValue, hasVariableValue, functionName, arguments, exactRational, isApproximate);
     }
 
     public override void WriteJson(JsonWriter writer, Expression? value, JsonSerializer serializer)
@@ -1439,6 +1440,8 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         serializer.Serialize(writer, value.ExactRationalValue?.Numerator.ToString(CultureInfo.InvariantCulture));
         writer.WritePropertyName("ExactDenominator");
         serializer.Serialize(writer, value.ExactRationalValue?.Denominator.ToString(CultureInfo.InvariantCulture));
+        writer.WritePropertyName("IsApproximate");
+        writer.WriteValue(value.IsApproximate);
         writer.WritePropertyName("VariableName");
         serializer.Serialize(writer, value.VariableName);
         writer.WritePropertyName("VariableValue");
