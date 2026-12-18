@@ -376,13 +376,13 @@ Check("symbolic algebra combines like terms and canonicalizes commutative produc
 {
     var x = Expression.Variable("x");
     var y = Expression.Variable("y");
-    Equal(Expression.Constant(2) * x, x + x);
-    Equal(Expression.Constant(0), x - x);
+    Equal(Expression.Rational(2) * x, x + x);
+    Equal(Expression.Rational(0), x - x);
     Equal(Expression.Pow(x, Expression.Constant(2)), x * x);
     Equal(x * y, y * x);
     Equal(Expression.Constant(5) * x, Expression.Constant(2) * x + Expression.Constant(3) * x);
     Equal(x, Expression.Constant(1e16) * x + x - Expression.Constant(1e16) * x);
-    Equal(Expression.Constant(0), Expression.Constant(2) * x + -(Expression.Constant(2) * x));
+    Equal(Expression.Rational(0), Expression.Constant(2) * x + -(Expression.Constant(2) * x));
     Equal(Expression.Pow(x, Expression.Constant(5)),
         Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(x, Expression.Constant(3)));
     Equal(Expression.Pow(x, Expression.Constant(6)),
@@ -396,7 +396,7 @@ Check("symbolic algebra combines like terms and canonicalizes commutative produc
     Equal(Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(y, Expression.Constant(2)),
         Expression.Pow(x * y, Expression.Constant(2)));
     Equal(ExpressionKind.Power, Expression.Pow(x + y, Expression.Constant(9)).Kind);
-    Equal(Expression.Constant(2) * x + y, x + y + x);
+    Equal(Expression.Rational(2) * x + y, x + y + x);
     Equal(Expression.Constant(14), (Expression.Constant(2) * x + Expression.Constant(3) * x + y)
         .Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 4 }));
     Equal(Expression.Variable("x") / Expression.Variable("y"),
@@ -412,13 +412,13 @@ Check("symbolic normalization expands polynomials and produces a deterministic n
     Equal(x + y + z, z + (y + x));
     Equal(x * y * z, z * (y * x));
     Equal(x * y + x * z, x * (y + z));
-    Equal(x * x + Expression.Constant(2) * x * y + y * y,
+    Equal(x * x + Expression.Rational(2) * x * y + y * y,
         Expression.Pow(x + y, Expression.Constant(2)));
 
     var expanded = Expression.Pow(x + y, Expression.Constant(2));
     Near(25, expanded.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3 }));
     Equal(expanded, expanded.Simplify());
-    Equal(Expression.Constant(0), (x + y) - (y + x));
+    Equal(Expression.Rational(0), (x + y) - (y + x));
 });
 
 Check("symbolic polynomial normalization distributes signed products and scales identities", () =>
