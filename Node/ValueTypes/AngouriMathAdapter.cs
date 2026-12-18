@@ -88,7 +88,7 @@ internal static class AngouriMathAdapter
             case ExpressionKind.Power:
                 return IsExactRationalArithmeticTree(expression.Left!) &&
                        expression.Right!.IsExactRational &&
-                       expression.Right.ExactRationalValue is { } exponent &&
+                       expression.Right!.ExactRationalValue is { } exponent &&
                        exponent.Denominator == BigInteger.One;
             case ExpressionKind.Negate:
                 return IsExactRationalArithmeticTree(expression.Left!);
