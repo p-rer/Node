@@ -1324,7 +1324,7 @@ public sealed class Expression : IEquatable<Expression>
                     (right.Left is null ? 1 : CompareExpressions(left.Left, right.Left));
                 if (lc != 0) return lc;
                 return left.Right is null ? (right.Right is null ? 0 : -1) :
-                    (left.Right is null ? 1 : CompareExpressions(left.Right, right.Right));
+                    (right.Right is null ? 1 : CompareExpressions(left.Right, right.Right));
         }
     }
 
