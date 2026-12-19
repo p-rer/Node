@@ -18,6 +18,9 @@ internal static class AngouriMathAdapter
     internal static bool TryDifferentiate(Expression expression, string variableIdentifier, out Expression result)
     {
         result = null!;
+        if (ContainsUndefinedExactOperation(expression) || ContainsApproximateConstant(expression) ||
+            ContainsAmbiguousSquareRoot(expression))
+            return false;
         try
         {
             var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
@@ -42,6 +45,9 @@ internal static class AngouriMathAdapter
     internal static bool TryIntegrate(Expression expression, string variableIdentifier, out Expression result)
     {
         result = null!;
+        if (ContainsUndefinedExactOperation(expression) || ContainsApproximateConstant(expression) ||
+            ContainsAmbiguousSquareRoot(expression))
+            return false;
         try
         {
             var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
