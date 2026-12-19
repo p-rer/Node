@@ -418,7 +418,11 @@ public sealed class Expression : IEquatable<Expression>
         return Kind switch
         {
             ExpressionKind.Constant => IsApproximate || other.IsApproximate
-                ? IsApproximate && other.IsApproximate && ConstantValue.Equals(other.ConstantValue)
+                ? IsApproximate && other.IsApproximate &&
+                  (TryGetFiniteRationalValue(this, out var approximateLeft) &&
+                   TryGetFiniteRationalValue(other, out var approximateRight)
+                      ? approximateLeft.Equals(approximateRight)
+                      : ConstantValue.Equals(other.ConstantValue))
                 : ExactRationalValue.HasValue || other.ExactRationalValue.HasValue
                     ? ExactRationalValue.HasValue && other.ExactRationalValue.HasValue &&
                       ExactRationalValue.Value.Equals(other.ExactRationalValue.Value)
@@ -436,11 +440,15 @@ public sealed class Expression : IEquatable<Expression>
     public override int GetHashCode()
     {
         if (Kind == ExpressionKind.Constant)
-            return IsApproximate
-                ? HashCode.Combine(Kind, ConstantValue, true)
-                : ExactRationalValue.HasValue
-                    ? HashCode.Combine(Kind, ExactRationalValue.Value, false)
-                    : HashCode.Combine(Kind, ConstantValue);
+        {
+            if (IsApproximate)
+                return TryGetFiniteRationalValue(this, out var represented)
+                    ? HashCode.Combine(Kind, represented, true)
+                    : HashCode.Combine(Kind, ConstantValue, true);
+            return ExactRationalValue.HasValue
+                ? HashCode.Combine(Kind, ExactRationalValue.Value, false)
+                : HashCode.Combine(Kind, ConstantValue);
+        }
         if (Kind == ExpressionKind.SymbolicConstant) return HashCode.Combine(Kind, SymbolName);
         if (Kind == ExpressionKind.Variable)
             return HashCode.Combine(Kind, VariableName, HasVariableValue, HasVariableValue ? VariableValue : 0d);
@@ -1505,15 +1513,7 @@ public sealed class Expression : IEquatable<Expression>
                     numericComparison = left.ConstantValue.CompareTo(right.ConstantValue);
 
                 if (numericComparison != 0) return numericComparison;
-                var approximate = left.IsApproximate.CompareTo(right.IsApproximate);
-                if (approximate != 0) return approximate;
-                var hasExactValue = left.ExactRationalValue.HasValue.CompareTo(right.ExactRationalValue.HasValue);
-                if (hasExactValue != 0) return hasExactValue;
-                var doubleValue = left.ConstantValue.CompareTo(right.ConstantValue);
-                if (doubleValue != 0) return doubleValue;
-                return left.ExactRationalValue is { } leftExact && right.ExactRationalValue is { } rightExact
-                    ? leftExact.CompareTo(rightExact)
-                    : 0;
+                return left.IsApproximate.CompareTo(right.IsApproximate);
             case ExpressionKind.Variable:
                 var name = StringComparer.Ordinal.Compare(left.VariableName, right.VariableName);
                 if (name != 0) return name;
