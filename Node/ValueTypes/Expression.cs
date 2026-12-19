@@ -735,6 +735,8 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyAdd(Expression left, Expression right)
     {
         var candidate = Restore(ExpressionKind.Add, 0, null, left, right, 0, false, null, null);
+        if (ContainsNonFiniteNumericConstant(left) || ContainsNonFiniteNumericConstant(right))
+            return candidate;
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
             return delegated;
         if (ContainsPotentialDomainRestriction(left) || ContainsPotentialDomainRestriction(right))
@@ -841,6 +843,8 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyMultiply(Expression left, Expression right)
     {
         var candidate = Restore(ExpressionKind.Multiply, 0, null, left, right, 0, false, null, null);
+        if (ContainsNonFiniteNumericConstant(left) || ContainsNonFiniteNumericConstant(right))
+            return candidate;
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
             return delegated;
         if (IsNumericZero(left) && ContainsPotentialDomainRestriction(right) ||
@@ -1082,6 +1086,16 @@ public sealed class Expression : IEquatable<Expression>
                 : Rational(product.Numerator, product.Denominator);
         }
         return new Expression(ExpressionKind.Multiply, left: left, right: right);
+    }
+
+    private static bool ContainsNonFiniteNumericConstant(Expression expression)
+    {
+        if (expression.Kind == ExpressionKind.Constant && !expression.ExactRationalValue.HasValue &&
+            !double.IsFinite(expression.ConstantValue))
+            return true;
+        if (expression.Left is not null && ContainsNonFiniteNumericConstant(expression.Left)) return true;
+        if (expression.Right is not null && ContainsNonFiniteNumericConstant(expression.Right)) return true;
+        return expression.Arguments?.Any(ContainsNonFiniteNumericConstant) == true;
     }
 
     private static bool TryGetFiniteRationalValue(Expression value, out ExactRational rational)
