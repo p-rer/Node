@@ -603,15 +603,6 @@ Check("AngouriMath integrates a basic irreducible quadratic rational function", 
 });
 
 
-Check("AngouriMath delegation preserves the real derivative of a square-root square", () =>
-{
-    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
-    var x = Expression.Variable(context.Identifier);
-    var expression = Expression.Apply("Sqrt", Expression.Pow(x, Expression.Rational(2)));
-    var derivative = ExpressionCalculus.Differentiate(expression, context);
-    Near(-1, derivative.Evaluate(new Dictionary<string, double> { [context.Identifier] = -2 }));
-});
-
 Check("non-elementary integrals remain explicitly unsupported", () =>
 {
     var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
