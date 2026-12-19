@@ -10,6 +10,8 @@ public static class ExpressionCalculus
     {
         ArgumentNullException.ThrowIfNull(expression);
         ArgumentNullException.ThrowIfNull(variable);
+        if (AngouriMathAdapter.TryDifferentiate(expression, variable.Identifier, out var delegated))
+            return delegated.Simplify();
         return DifferentiateCore(expression, variable.Identifier).Simplify();
     }
 
@@ -17,6 +19,8 @@ public static class ExpressionCalculus
     {
         ArgumentNullException.ThrowIfNull(expression);
         ArgumentNullException.ThrowIfNull(variable);
+        if (AngouriMathAdapter.TryIntegrate(expression, variable.Identifier, out var delegated))
+            return delegated.Simplify();
         return IntegrateCore(expression, variable.Identifier).Simplify();
     }
 
