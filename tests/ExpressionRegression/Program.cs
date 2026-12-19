@@ -339,4 +339,50 @@ Check("the logarithm of a matching exponential base reduces to its exponent", ()
     Equal("x", result.VariableName);
 });
 
+
+Check("symbolic constants preserve pi and e without storing rounded doubles", () =>
+{
+    var pi = Expression.Pi();
+    var e = Expression.Euler();
+    Equal(ExpressionKind.SymbolicConstant, pi.Kind);
+    Equal(ExpressionKind.SymbolicConstant, e.Kind);
+    Equal("π", pi.ToString());
+    Equal("e", e.ToString());
+    Near(Math.PI, pi.Evaluate());
+    Near(Math.E, e.Evaluate());
+
+    var piRestored = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(
+        Newtonsoft.Json.JsonConvert.SerializeObject(pi))!;
+    var eRestored = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(
+        Newtonsoft.Json.JsonConvert.SerializeObject(e))!;
+    Equal(pi, piRestored);
+    Equal(e, eRestored);
+    Equal(pi.GetHashCode(), piRestored.GetHashCode());
+});
+
+Check("non-rational constant function results remain symbolic until evaluation", () =>
+{
+    var sine = Expression.Apply("Sin", Expression.Rational(1));
+    var exponential = Expression.Apply("Exp", Expression.Rational(1));
+    Equal(ExpressionKind.Function, sine.Kind);
+    Equal(ExpressionKind.Function, exponential.Kind);
+    Near(Math.Sin(1), sine.Evaluate());
+    Near(Math.E, exponential.Evaluate());
+
+    var squareRoot = Expression.Apply("Sqrt", Expression.Rational(2));
+    Equal(ExpressionKind.Function, squareRoot.Kind);
+    Near(Math.Sqrt(2), squareRoot.Evaluate());
+});
+
+Check("angle conversions use symbolic pi rather than a rounded pi coefficient", () =>
+{
+    var x = Expression.Variable("symbolic-angle-x");
+    var degrees = Expression.Apply("DegreesToRadians", x);
+    var radians = Expression.Apply("RadiansToDegrees", x);
+    Equal(x * Expression.Pi() / Expression.Rational(180), degrees);
+    Equal(x * Expression.Rational(180) / Expression.Pi(), radians);
+    Near(Math.PI, Expression.Apply("DegreesToRadians", Expression.Rational(180)).Evaluate());
+    Near(180, Expression.Apply("RadiansToDegrees", Expression.Pi()).Evaluate());
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");
