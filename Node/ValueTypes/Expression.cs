@@ -1232,32 +1232,20 @@ public sealed class Expression : IEquatable<Expression>
     private static bool TryGetNonnegativeIntegerConstant(Expression value, out BigInteger integer)
     {
         integer = BigInteger.Zero;
-        if (!value.IsConstant) return false;
-        if (value.ExactRationalValue is { } rational)
-        {
-            if (rational.Numerator.Sign < 0 || !rational.IsInteger) return false;
-            integer = rational.Numerator;
-            return true;
-        }
-        if (!double.IsFinite(value.ConstantValue) || value.ConstantValue < 0 ||
-            value.ConstantValue != Math.Truncate(value.ConstantValue))
+        if (!value.IsConstant || !TryGetFiniteRationalValue(value, out var rational) ||
+            rational.Numerator.Sign < 0 || !rational.IsInteger)
             return false;
-        integer = new BigInteger(value.ConstantValue);
+        integer = rational.Numerator;
         return true;
     }
 
     private static bool IsEvenIntegerConstant(Expression value)
-    {
-        if (value.ExactRationalValue is { } rational)
-            return rational.IsInteger && rational.Numerator.IsEven;
-        return value.IsConstant && double.IsFinite(value.ConstantValue) &&
-               value.ConstantValue == Math.Truncate(value.ConstantValue) &&
-               new BigInteger(value.ConstantValue).IsEven;
-    }
+        => value.IsConstant && TryGetFiniteRationalValue(value, out var rational) &&
+           rational.IsInteger && rational.Numerator.IsEven;
 
     private static Expression DivideNumericConstant(Expression value, int divisor)
     {
-        if (value.ExactRationalValue is { } rational)
+        if (TryGetFiniteRationalValue(value, out var rational))
         {
             var quotient = rational / new ExactRational(divisor);
             return value.IsApproximate
@@ -1269,15 +1257,15 @@ public sealed class Expression : IEquatable<Expression>
 
     private static bool IsNumericZero(Expression value)
         => value.IsConstant &&
-           (value.ExactRationalValue is { } rational ? rational.IsZero : value.ConstantValue == 0);
+           (TryGetFiniteRationalValue(value, out var rational) ? rational.IsZero : value.ConstantValue == 0);
 
     private static bool IsNumericOne(Expression value)
         => value.IsConstant &&
-           (value.ExactRationalValue is { } rational ? rational == ExactRational.One : value.ConstantValue == 1);
+           (TryGetFiniteRationalValue(value, out var rational) ? rational == ExactRational.One : value.ConstantValue == 1);
 
     private static bool IsNumericMinusOne(Expression value)
         => value.IsConstant &&
-           (value.ExactRationalValue is { } rational ? rational == new ExactRational(-1) : value.ConstantValue == -1);
+           (TryGetFiniteRationalValue(value, out var rational) ? rational == new ExactRational(-1) : value.ConstantValue == -1);
 
     private static void ExtractCoefficientAndCore(Expression term,
         out Expression coefficient, out Expression core)
