@@ -26,8 +26,8 @@ internal static class AngouriMathAdapter
             var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
             var input = ToEntity(expression, variables)
                 .Replace(node => node.WithCodomain(Domain.Real));
-            var variable = MathS.Var(GetOrAddVariableName(Expression.Variable(variableIdentifier), variables))
-                .WithCodomain(Domain.Real);
+            var variable = (Entity.Variable)MathS.Var(
+                GetOrAddVariableName(Expression.Variable(variableIdentifier), variables)).WithCodomain(Domain.Real);
             var differentiated = input.Differentiate(variable).Simplify(2);
             return TryFromEntity(differentiated, variables, out result);
         }
@@ -54,8 +54,8 @@ internal static class AngouriMathAdapter
             var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
             var input = ToEntity(expression, variables)
                 .Replace(node => node.WithCodomain(Domain.Real));
-            var variable = MathS.Var(GetOrAddVariableName(Expression.Variable(variableIdentifier), variables))
-                .WithCodomain(Domain.Real);
+            var variable = (Entity.Variable)MathS.Var(
+                GetOrAddVariableName(Expression.Variable(variableIdentifier), variables)).WithCodomain(Domain.Real);
             // ExpressionCalculus represents one chosen primitive, so discard AngouriMath's arbitrary C.
             var integrated = input.Integrate(variable).Substitute("C", 0).InnerSimplified;
             return TryFromEntity(integrated, variables, out result);
