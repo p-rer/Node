@@ -556,7 +556,7 @@ Check("symbolic scalar functions normalize into canonical algebraic forms", () =
     Equal(Expression.Apply("Sqrt",
         Expression.Pow(x, Expression.Rational(2)) + Expression.Pow(y, Expression.Rational(2))),
         Expression.Apply("Hypot", x, y));
-    Equal(x * Expression.Constant(Math.PI / 180), Expression.Apply("DegreesToRadians", x));
+    Equal(x * Expression.Pi() / Expression.Rational(180), Expression.Apply("DegreesToRadians", x));
     Equal(y, Expression.Apply("Clamp", x, y, y));
     Equal(Expression.Apply("SmoothMin", x, y, Expression.Constant(0.5)),
         Expression.Apply("SmoothMin", y, x, Expression.Constant(0.5)));
