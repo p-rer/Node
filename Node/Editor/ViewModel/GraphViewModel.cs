@@ -213,22 +213,28 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 existing[oldVm.Id] = oldVm;
 
             var resolved = new Dictionary<Guid, NodeViewModel>();
+            var created = new HashSet<NodeViewModel>();
             var order = new List<NodeViewModel>();
             foreach (var node in _graph.Nodes.Values)
             {
                 NodeViewModel vm;
                 if (existing.TryGetValue(node.Id, out var reusable) && reusable.IsBackedBy(node))
+                {
                     vm = reusable;
+                }
                 else
+                {
                     try
                     {
                         vm = new NodeViewModel(node, _graph, this);
+                        created.Add(vm);
                     }
                     catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                     {
                         Debug.WriteLine($"[GraphViewModel] Failed to build NodeViewModel for {node.Id}: {ex}");
                         continue;
                     }
+                }
 
                 resolved[node.Id] = vm;
                 order.Add(vm);
@@ -292,6 +298,11 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             foreach (var node in Nodes)
             foreach (var port in node.InputPorts)
                 port.IsConnected = connectedPorts.Contains(port);
+
+            // グラフ復元・再同期で新規作成した VM について、宣言された既定値をグラフへ反映する。
+            foreach (var node in created)
+            foreach (var port in node.InputPorts)
+                port.ApplyDefaultToGraph();
         }
     }
 

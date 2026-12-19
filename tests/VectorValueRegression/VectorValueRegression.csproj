@@ -7,7 +7,10 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="AngouriMath" Version="2.10.0" />
+    <Compile Include="../../Node/ValueTypes/ExactRational.cs" Link="Production/ExactRational.cs" />
     <Compile Include="../../Node/ValueTypes/Expression.cs" Link="Production/Expression.cs" />
+    <Compile Include="../../Node/ValueTypes/AngouriMathAdapter.cs" Link="Production/AngouriMathAdapter.cs" />
     <Compile Include="../../Node/ValueTypes/ExpressionPortAdapter.cs" Link="Production/ExpressionPortAdapter.cs" />
     <Compile Include="../../Node/Graph/Port/PortTypeCompatibility.cs" Link="Production/PortTypeCompatibility.cs" />
     <Compile Include="../../Node/Graph/Port/PortContext.cs" Link="Production/PortContext.cs" />

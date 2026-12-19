@@ -20,7 +20,9 @@ void Equal<T>(T expected, T actual)
 
 void Near(double expected, double actual, double tolerance = 1e-9)
 {
-    if (Math.Abs(expected - actual) > tolerance)
+    if (!double.IsFinite(expected) || !double.IsFinite(actual) ||
+        !double.IsFinite(tolerance) || tolerance < 0 ||
+        Math.Abs(expected - actual) > tolerance)
         throw new Exception($"Expected approximately {expected}; actual {actual}");
 }
 
@@ -352,6 +354,11 @@ Check("symbolic expressions preserve the expression tree and evaluate on demand"
     Equal(2d, expression.Evaluate(new Dictionary<string, double> { ["x"] = 0d }));
     Near(1d, expression.Evaluate(new Dictionary<string, double> { ["x"] = Math.PI / 2 }));
     Equal("x", x.ToString());
+    var bound = Expression.Variable("bound", 2);
+    var symbolicDouble = bound + bound;
+    Equal(ExpressionKind.Multiply, symbolicDouble.Kind);
+    Near(4, symbolicDouble.Evaluate());
+    Near(6, symbolicDouble.Evaluate(new Dictionary<string, double> { ["bound"] = 3 }));
 });
 
 Check("symbolic expressions simplify constants and trigonometric identities exactly", () =>
@@ -364,7 +371,257 @@ Check("symbolic expressions simplify constants and trigonometric identities exac
     Equal(1d, identity.Evaluate());
     Equal(x, x + Expression.Constant(0));
     Equal(Expression.Constant(0), x * Expression.Constant(0));
-    Equal(Expression.Constant(1), Expression.Pow(x, Expression.Constant(0)));
+    Equal(Expression.Rational(0), x * Expression.Rational(0));
+    var zeroPowerOfUnknown = Expression.Pow(x, Expression.Constant(0));
+    Equal(ExpressionKind.Power, zeroPowerOfUnknown.Kind);
+    Equal(Expression.Constant(0), zeroPowerOfUnknown.Right);
+    Equal(Expression.Rational(1), Expression.Pow(Expression.Rational(2), Expression.Rational(0)));
+    Equal(ExpressionKind.Power,
+        Expression.Pow(Expression.Rational(0), Expression.Rational(0)).Kind);
+    Equal(ExpressionKind.Power, zeroPowerOfUnknown.Simplify().Kind);
+    Equal(ExpressionKind.Power,
+        Expression.Pow(x, Expression.Rational(0)).Simplify().Kind);
+    Near(100_000, (Expression.Rational(1) / Expression.Constant(1e-5)).Evaluate());
+    Near(100_000, (Expression.Variable("small-divisor-x", 1) /
+        Expression.Variable("small-divisor-y", 1e-5)).Evaluate());
+    Equal(0d, (Expression.Rational(1) / Expression.Rational(0)).Evaluate());
+    Equal(0d, (Expression.Rational(0) / Expression.Rational(0)).Evaluate());
+    Equal(0d, Expression.Apply("Reciprocal", Expression.Rational(0)).Evaluate());
+    Equal(0d, Expression.Apply("Modulo", Expression.Rational(1),
+        Expression.Rational(0)).Evaluate());
+    Equal(0d, Expression.Apply("InverseLerp", Expression.Rational(1),
+        Expression.Rational(1), Expression.Rational(2)).Evaluate());
+});
+
+Check("small nonzero scalar parameters are not treated as degenerate zero", () =>
+{
+    Near(100_000, Expression.Apply("Reciprocal", Expression.Constant(1e-5)).Evaluate());
+    Near(5e-6, Expression.Apply("Modulo", Expression.Constant(2.5e-5),
+        Expression.Constant(1e-5)).Evaluate());
+    Near(0.5, Expression.Apply("InverseLerp", Expression.Constant(0),
+        Expression.Constant(1e-5), Expression.Constant(5e-6)).Evaluate());
+    Near(5e-6, Expression.Apply("Repeat", Expression.Constant(2.5e-5),
+        Expression.Constant(1e-5)).Evaluate());
+    Near(5e-6, Expression.Apply("PingPong", Expression.Constant(2.5e-5),
+        Expression.Constant(1e-5)).Evaluate());
+    Near(5e-6, Expression.Apply("Wrap", Expression.Constant(2.5e-5),
+        Expression.Constant(0), Expression.Constant(1e-5)).Evaluate());
+    Near(2e-7, Expression.Apply("Snap", Expression.Constant(2.5e-7),
+        Expression.Constant(1e-7)).Evaluate());
+    Near(0.5, Expression.Apply("MapRange", Expression.Constant(5e-6),
+        Expression.Constant(0), Expression.Constant(1e-5), Expression.Constant(0),
+        Expression.Constant(1), Expression.Constant(1), Expression.Constant(0),
+        Expression.Constant(0)).Evaluate());
+    var smoothMinimum = Expression.Apply("SmoothMin", Expression.Constant(0),
+        Expression.Constant(0), Expression.Constant(1e-7));
+    var smoothMaximum = Expression.Apply("SmoothMax", Expression.Constant(0),
+        Expression.Constant(0), Expression.Constant(1e-7));
+    Equal(ExpressionKind.Function, smoothMinimum.Kind);
+    Equal(ExpressionKind.Function, smoothMaximum.Kind);
+    Near(-2.5e-8, smoothMinimum.Evaluate());
+    Near(2.5e-8, smoothMaximum.Evaluate());
+});
+
+Check("symbolic algebra combines like terms and canonicalizes commutative products", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    Equal(Expression.Rational(2) * x, x + x);
+    Equal(Expression.Rational(0), x - x);
+    Equal(Expression.Pow(x, Expression.Rational(2)), x * x);
+    Equal(x * y, y * x);
+    var approximateFive = Expression.Constant(5) * x;
+    var combinedApproximateFive = Expression.Constant(2) * x + Expression.Constant(3) * x;
+    Equal(approximateFive, combinedApproximateFive);
+    Equal(approximateFive.GetHashCode(), combinedApproximateFive.GetHashCode());
+    Equal(false, Expression.Constant(5).Equals(Expression.Rational(5)));
+    Equal(2, new HashSet<Expression> { Expression.Constant(5), Expression.Rational(5) }.Count);
+    Equal(x, Expression.Constant(1e16) * x + x - Expression.Constant(1e16) * x);
+    Equal(Expression.Rational(0), Expression.Constant(2) * x + -(Expression.Constant(2) * x));
+    var xSquared = Expression.Pow(x, Expression.Constant(2));
+    var xCubed = Expression.Pow(x, Expression.Constant(3));
+    Equal(ExpressionKind.Power, xSquared.Kind);
+    Equal(ExpressionKind.Power, xCubed.Kind);
+    Equal(ExpressionKind.Variable, xSquared.Left!.Kind);
+    Equal(true, xSquared.Left!.Equals(xCubed.Left));
+    Equal(xSquared.Left.GetHashCode(), xCubed.Left!.GetHashCode());
+    Equal(true, xSquared.Right!.IsConstant);
+    Equal(2d, xSquared.Right.ConstantValue);
+    Equal(3d, xCubed.Right!.ConstantValue);
+    Equal(Expression.Pow(x, Expression.Constant(5)), xSquared * xCubed);
+    Equal(Expression.Pow(x, Expression.Rational(5)),
+        Expression.Pow(x, Expression.Rational(2)) * Expression.Pow(x, Expression.Rational(3)));
+    Equal(Expression.Pow(x, Expression.Constant(6)),
+        Expression.Pow(Expression.Pow(x, Expression.Constant(2)), Expression.Constant(3)));
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Pow(-x, Expression.Constant(2)));
+    Equal(-Expression.Pow(x, Expression.Constant(3)),
+        Expression.Pow(-x, Expression.Constant(3)));
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Pow(Expression.Apply("Abs", x), Expression.Constant(2)));
+    Equal(Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(y, Expression.Constant(2)),
+        Expression.Pow(x * y, Expression.Constant(2)));
+    Equal(ExpressionKind.Power, Expression.Pow(x + y, Expression.Constant(9)).Kind);
+    Equal(Expression.Rational(2) * x + y, x + y + x);
+    Equal(14d, (Expression.Constant(2) * x + Expression.Constant(3) * x + y)
+        .Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 4 }));
+    Equal(Expression.Variable("x") / Expression.Variable("y"),
+        (Expression.Variable("x") / Expression.Variable("y")).Simplify());
+});
+
+Check("symbolic normalization expands polynomials and produces a deterministic normal form", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    var z = Expression.Variable("z");
+
+    Equal(x + y + z, z + (y + x));
+    Equal(x * y * z, z * (y * x));
+    Equal(x * y + x * z, x * (y + z));
+    Equal(x * x + Expression.Rational(2) * x * y + y * y,
+        Expression.Pow(x + y, Expression.Constant(2)));
+
+    var expanded = Expression.Pow(x + y, Expression.Constant(2));
+    Near(25, expanded.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3 }));
+    Equal(expanded, expanded.Simplify());
+    Equal(Expression.Rational(0), (x + y) - (y + x));
+});
+
+Check("symbolic polynomial normalization distributes signed products and scales identities", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    Equal(Expression.Rational(0), x * y + (-x) * y);
+    Equal(Expression.Rational(5) * x * y,
+        Expression.Rational(2) * x * y + Expression.Rational(3) * y * x);
+    Equal(Expression.Pow(x, Expression.Rational(2)) - Expression.Pow(y, Expression.Rational(2)),
+        (x + y) * (x - y));
+
+    var sinSquared = Expression.Pow(Expression.Sin(x), Expression.Constant(2));
+    var cosSquared = Expression.Pow(Expression.Cos(x), Expression.Constant(2));
+    Equal(Expression.Constant(2), Expression.Constant(2) * sinSquared + Expression.Constant(2) * cosSquared);
+
+    var appliedSinSquared = Expression.Pow(Expression.Apply("Sin", x), Expression.Constant(2));
+    var appliedCosSquared = Expression.Pow(Expression.Apply("Cos", x), Expression.Constant(2));
+    Equal(Expression.Rational(1), appliedSinSquared + appliedCosSquared);
+    Equal(appliedSinSquared, Expression.Constant(1) - appliedCosSquared);
+    Equal(appliedCosSquared, Expression.Constant(1) - appliedSinSquared);
+    Equal(Expression.Constant(3) * appliedSinSquared,
+        Expression.Constant(2) + Expression.Constant(1) - Expression.Constant(3) * appliedCosSquared);
+    Equal(Expression.Rational(-1), -appliedSinSquared - appliedCosSquared);
+
+    var inversePowerProduct = Expression.Pow(x, Expression.Constant(2)) * Expression.Pow(x, Expression.Constant(-2));
+    Equal(ExpressionKind.Multiply, inversePowerProduct.Kind);
+    Equal(ExpressionKind.Divide, (x / x).Simplify().Kind);
+    var nearZero = Expression.Constant(1e-5);
+    Near(100_000, (Expression.Variable("near-zero-dividend", 1) / nearZero).Evaluate());
+    Near(100_000, Expression.Apply("Reciprocal",
+        Expression.Variable("near-zero-reciprocal", 1e-5)).Evaluate());
+
+    const double mixedApproximation = 1.23456789012345d;
+    var exactThird = new ExactRational(1, 3);
+    var exactBinaryApproximation = ExactRational.FromDoubleExact(mixedApproximation);
+    var expectedProduct = (exactThird * exactBinaryApproximation).ToDouble();
+    var expectedQuotient = (exactThird / exactBinaryApproximation).ToDouble();
+    Equal(expectedProduct,
+        (Expression.Rational(1, 3) * Expression.Constant(mixedApproximation)).Evaluate());
+    Equal(expectedQuotient,
+        (Expression.Rational(1, 3) / Expression.Constant(mixedApproximation)).Evaluate());
+
+    Equal(ExpressionKind.Divide,
+        (Expression.Variable("zero-divisor-x") / Expression.Constant(0)).Kind);
+});
+
+Check("symbolic scalar functions normalize into canonical algebraic forms", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    var z = Expression.Variable("z");
+    Equal(Expression.Apply("Min", x, y), Expression.Apply("Min", y, x));
+    Equal(Expression.Apply("Max", x, y), Expression.Apply("Max", y, x));
+    var exactTwo = Expression.Rational(2);
+    var approximateTwo = Expression.Constant(1) + Expression.Constant(1);
+    Equal(false, exactTwo.Equals(approximateTwo));
+    Equal(Expression.Apply("Min", x, exactTwo, approximateTwo),
+        Expression.Apply("Min", approximateTwo, exactTwo, x));
+    Equal(Expression.Apply("Max", x, exactTwo, approximateTwo),
+        Expression.Apply("Max", approximateTwo, exactTwo, x));
+    Equal(Expression.Apply("Min", x, Expression.Apply("Min", y, z)),
+        Expression.Apply("Min", z, Expression.Apply("Min", x, y)));
+    Equal(x, Expression.Apply("Min", x, Expression.Apply("Max", x, y)));
+    Equal(x, Expression.Apply("Max", x, Expression.Apply("Min", x, y)));
+    var threeArgumentMinimum = Expression.Apply("Min", x, z, Expression.Apply("Max", x, y));
+    Equal(ExpressionKind.Function, threeArgumentMinimum.Kind);
+    Equal(1d, threeArgumentMinimum.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3, ["z"] = 1 }));
+    Equal(Expression.Apply("Abs", x), Expression.Apply("Hypot", x, Expression.Constant(0)));
+    Equal(Expression.Rational(1) - x, Expression.Apply("OneMinus", x));
+    Equal(Expression.Rational(1) / x, Expression.Apply("Reciprocal", x));
+    Equal(Expression.Pow(Expression.Rational(2), x), Expression.Apply("Exp2", x));
+    Equal(Expression.Apply("Sqrt",
+        Expression.Pow(x, Expression.Rational(2)) + Expression.Pow(y, Expression.Rational(2))),
+        Expression.Apply("Hypot", x, y));
+    Equal(x * Expression.Pi() / Expression.Rational(180), Expression.Apply("DegreesToRadians", x));
+    Equal(y, Expression.Apply("Clamp", x, y, y));
+    Equal(Expression.Apply("SmoothMin", x, y, Expression.Constant(0.5)),
+        Expression.Apply("SmoothMin", y, x, Expression.Constant(0.5)));
+    Equal(-Expression.Apply("Floor", x), Expression.Apply("Ceiling", -x));
+    Equal(x, Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(3))));
+    Near(-2, Expression.Apply("Cbrt", Expression.Constant(-8)).Evaluate());
+    Equal(x, Expression.Apply("Tan", Expression.Apply("Atan", x)));
+    Equal(x, Expression.Apply("Log2", Expression.Pow(Expression.Constant(2), x)));
+    Equal(x, Expression.Apply("Log10", Expression.Pow(Expression.Constant(10), x)));
+    Equal(Expression.Apply("Exp", x) * Expression.Apply("Exp", y), Expression.Apply("Exp", x + y));
+    Equal(Expression.Rational(2) * Expression.Apply("Sin", x) * Expression.Apply("Cos", x),
+        Expression.Apply("Sin", Expression.Constant(2) * x));
+    Equal(Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2)) -
+        Expression.Pow(Expression.Apply("Sin", x), Expression.Rational(2)),
+        Expression.Apply("Cos", Expression.Constant(2) * x));
+    Equal(Expression.Apply("Sin", x) * Expression.Apply("Cos", y) +
+        Expression.Apply("Cos", x) * Expression.Apply("Sin", y),
+        Expression.Apply("Sin", x + y));
+    Equal(Expression.Apply("Sin", x) * Expression.Apply("Cos", y) -
+        Expression.Apply("Cos", x) * Expression.Apply("Sin", y),
+        Expression.Apply("Sin", x - y));
+    Equal(Expression.Apply("Cos", x) * Expression.Apply("Cos", y) -
+        Expression.Apply("Sin", x) * Expression.Apply("Sin", y),
+        Expression.Apply("Cos", x + y));
+    Equal(Expression.Apply("Cos", x) * Expression.Apply("Cos", y) +
+        Expression.Apply("Sin", x) * Expression.Apply("Sin", y),
+        Expression.Apply("Cos", x - y));
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Apply("Abs", Expression.Pow(x, Expression.Constant(2))));
+    Equal(Expression.Apply("Hyperbolic", x, Expression.Constant(1)),
+        Expression.Apply("Hyperbolic", -x, Expression.Constant(1)));
+    Equal(-Expression.Apply("Hyperbolic", x, Expression.Constant(2)),
+        Expression.Apply("Hyperbolic", -x, Expression.Constant(2)));
+});
+
+Check("symbolic quotient normalization handles constants and signs without canceling unknown factors", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    Equal(Expression.Constant(0.5) * x, x / Expression.Constant(2));
+    Equal(-(x / y), (-x) / y);
+    Equal(-(x / y), x / (-y));
+    Equal(-(Expression.Constant(0.5) * x), x / Expression.Constant(-2));
+    Equal(ExpressionKind.Divide, (x / x).Simplify().Kind);
+});
+
+Check("symbolic function normalization applies parity and domain-safe identities", () =>
+{
+    var x = Expression.Variable("x");
+    Equal(-Expression.Apply("Sin", x), Expression.Apply("Sin", -x).Simplify());
+    Equal(Expression.Apply("Cos", x), Expression.Apply("Cos", -x).Simplify());
+    Equal(Expression.Apply("Abs", x), Expression.Apply("Sqrt", Expression.Pow(x, Expression.Constant(2))).Simplify());
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Apply("Sqrt", Expression.Pow(x, Expression.Constant(4))));
+    Equal(Expression.Pow(x, Expression.Constant(2)),
+        Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(6))));
+    Equal(x, Expression.Apply("Log", Expression.Apply("Exp", x)).Simplify());
+
+    var expLog = Expression.Apply("Exp", Expression.Apply("Log", x)).Simplify();
+    Equal(ExpressionKind.Function, expLog.Kind);
+    Equal("Exp", expLog.FunctionName);
 });
 
 Check("symbolic expressions support numeric casts and port conversion", () =>
@@ -380,6 +637,30 @@ Check("symbolic expressions support numeric casts and port conversion", () =>
     Equal(PortCompatibility.ValueMayChange, PortTypeCompatibility.Evaluate(typeof(Expression), typeof(int)));
     Equal(1.5f, (float)Expression.Variable("x", 1.5));
     Throws<InvalidOperationException>(() => { _ = (float)Expression.Variable("missing"); });
+});
+
+Check("symbolic variable equality, hashing, and ordering use the same identity fields", () =>
+{
+    var first = Expression.Restore(ExpressionKind.Variable, 0, "x", null, null, 1, false, null, null);
+    var second = Expression.Restore(ExpressionKind.Variable, 0, "x", null, null, 99, false, null, null);
+    Equal(first, second);
+    Equal(first.GetHashCode(), second.GetHashCode());
+    Equal(first + Expression.Variable("y"), second + Expression.Variable("y"));
+});
+
+Check("legacy trigonometric expression nodes normalize to canonical function nodes", () =>
+{
+    var x = Expression.Variable("x");
+    var legacySin = Expression.Restore(ExpressionKind.Sin, 0, null, x, null, 0, false, null, null);
+    var legacyCos = Expression.Restore(ExpressionKind.Cos, 0, null, x, null, 0, false, null, null);
+    Equal(Expression.Apply("Sin", x), legacySin.Simplify());
+    Equal(Expression.Apply("Cos", x), legacyCos.Simplify());
+    Equal(Expression.Apply("Sin", x), Expression.Sin(x));
+    Equal(Expression.Apply("Cos", x), Expression.Cos(x));
+    Near(Math.Sin(0.5), Expression.Apply("Sin", Expression.Variable("angle", 0.5)).Evaluate());
+    Near(Math.Cos(0.5), Expression.Apply("Cos", Expression.Variable("angle", 0.5)).Evaluate());
+    Near(Math.Sin(1), Expression.Apply("Sin", Expression.Constant(1)).Evaluate());
+    Near(Math.Cos(1), Expression.Apply("Cos", Expression.Constant(1)).Evaluate());
 });
 
 Check("symbolic expressions serialize structurally and restore legacy numeric inputs", () =>
@@ -422,6 +703,206 @@ Check("symbolic geometry functions preserve runtime parameters", () =>
     Equal(5d, Expression.Apply("Hypot", Expression.Constant(3), Expression.Constant(4)).Evaluate());
     Near(-90, Expression.Apply("RemapAngleSigned", Expression.Constant(270)).Evaluate());
     Near(Math.Tanh(1), Expression.Apply("Hyperbolic", Expression.Constant(1), Expression.Constant(2)).Evaluate());
+});
+
+
+Check("exact rational expressions combine coefficients without floating-point loss", () =>
+{
+    var oneThird = Expression.Rational(1, 3);
+    var oneSixth = Expression.Rational(1, 6);
+    Equal(Expression.Rational(1, 2), oneThird + oneSixth);
+    Equal(Expression.Rational(5, 6), oneThird + Expression.Rational(1, 2));
+    var x = Expression.Variable("rational-x");
+    Equal(Expression.Rational(5, 6) * x, x / Expression.Rational(2) + x / Expression.Rational(3));
+    Equal(Expression.Rational(1, 6) * x, oneThird * x / Expression.Rational(2));
+    Equal(Expression.Rational(2), Expression.Apply("Sqrt", Expression.Rational(4)));
+    var irrational = Expression.Apply("Sqrt", Expression.Rational(2));
+    Equal(ExpressionKind.Function, irrational.Kind);
+    Near(Math.Sqrt(2), irrational.Evaluate());
+    var restored = JsonConvert.DeserializeObject<Expression>(JsonConvert.SerializeObject(oneThird))!;
+    Equal(oneThird, restored);
+    Equal("1/3", restored.ToString());
+    Equal(Expression.Rational(1, 2),
+        Expression.Rational(1, 3) / Expression.Rational(2, 3));
+    var radicalExpression = Expression.Rational(1, 3) * irrational + Expression.Rational(2, 5);
+    var radicalRoundTrip = JsonConvert.DeserializeObject<Expression>(JsonConvert.SerializeObject(radicalExpression))!;
+    Equal(radicalExpression, radicalRoundTrip);
+    Equal(radicalExpression.GetHashCode(), radicalRoundTrip.GetHashCode());
+});
+
+
+Check("exact rational powers and real algebraic radicals remain exact", () =>
+{
+    var x = Expression.Variable("tiny-exponent-x");
+    var y = Expression.Variable("tiny-exponent-y");
+    Equal(Expression.Rational(1, 9), Expression.Pow(Expression.Rational(1, 3), Expression.Rational(2)));
+    Equal(Expression.Rational(2),
+        Expression.Pow(Expression.Rational(32), Expression.Rational(1, 5)));
+    Equal(Expression.Rational(-2),
+        Expression.Pow(Expression.Rational(-32), Expression.Rational(1, 5)));
+    Equal(Expression.Rational(9, 4),
+        Expression.Pow(Expression.Rational(2, 3), Expression.Rational(-2)));
+    var hugeDenominator = System.Numerics.BigInteger.Pow(10, 400);
+    var tinyExponent = Expression.Rational(System.Numerics.BigInteger.One, hugeDenominator);
+    var justAboveOneExponent = Expression.Rational(hugeDenominator + System.Numerics.BigInteger.One, hugeDenominator);
+    var tinyPower = Expression.Pow(x, tinyExponent);
+    var nearOnePower = Expression.Pow(x, justAboveOneExponent);
+    Equal(ExpressionKind.Power, tinyPower.Kind);
+    Equal(tinyExponent, tinyPower.Right);
+    Equal(ExpressionKind.Power, nearOnePower.Kind);
+    Equal(justAboveOneExponent, nearOnePower.Right);
+    Equal(ExpressionKind.Power, Expression.Pow(x * y, tinyExponent).Kind);
+    Equal(Expression.Rational(3, 2), Expression.Pow(Expression.Rational(9, 4), Expression.Rational(1, 2)));
+    Equal(Expression.Rational(-2), Expression.Apply("Cbrt", Expression.Rational(-8)));
+    Equal(Expression.Rational(2), Expression.Apply("Cbrt", Expression.Rational(8)));
+    var sqrtTwo = Expression.Apply("Sqrt", Expression.Rational(2));
+    Equal(Expression.Rational(2), sqrtTwo * sqrtTwo);
+    Equal(Expression.Rational(2), Expression.Pow(sqrtTwo, Expression.Rational(2)));
+    var cubeRootTwo = Expression.Apply("Cbrt", Expression.Rational(2));
+    Equal(Expression.Rational(2), cubeRootTwo * cubeRootTwo * cubeRootTwo);
+    Equal(Expression.Apply("Cbrt", Expression.Rational(4)), Expression.Pow(cubeRootTwo, Expression.Rational(2)));
+    Equal(Expression.Rational(2) * cubeRootTwo, Expression.Pow(cubeRootTwo, Expression.Rational(4)));
+    Near(Math.Pow(Math.Cbrt(2), 5), Expression.Pow(cubeRootTwo, Expression.Rational(5)).Evaluate());
+    var cubeRootOfEight = Expression.Pow(Expression.Rational(8), Expression.Rational(1, 3));
+    Equal(Expression.Rational(2), cubeRootOfEight);
+    Equal(Expression.Rational(1, 8), Expression.Rational(0.125m));
+    Equal(Expression.Rational(1, 3), Expression.Rational("1/3"));
+    Near(Math.Sqrt(2), sqrtTwo.Evaluate());
+});
+
+
+Check("rational square roots extract exact square factors and multiply canonically", () =>
+{
+    Equal(Expression.Rational(2) * Expression.Apply("Sqrt", Expression.Rational(2)),
+        Expression.Apply("Sqrt", Expression.Rational(8)));
+    Equal(Expression.Rational(1, 3) * Expression.Apply("Sqrt", Expression.Rational(2)),
+        Expression.Apply("Sqrt", Expression.Rational(2, 9)));
+    Equal(Expression.Apply("Sqrt", Expression.Rational(6)),
+        Expression.Apply("Sqrt", Expression.Rational(2)) * Expression.Apply("Sqrt", Expression.Rational(3)));
+    Equal(Expression.Rational(2) * Expression.Apply("Sqrt", Expression.Rational(3)),
+        Expression.Apply("Sqrt", Expression.Rational(12)));
+});
+
+
+Check("exact rational conversion rounds large ratios and IEEE-754 boundaries correctly", () =>
+{
+    var large = System.Numerics.BigInteger.Pow(10, 1000);
+    var largeNumerator = 3 * large + 1;
+    var largeDenominator = 9 * large + 4;
+    Equal(1d / 3, new ExactRational(largeNumerator, largeDenominator).ToDouble());
+    Equal(0.1d + 0.2d,
+        (Expression.Constant(0.1) + Expression.Constant(0.2)).Evaluate());
+
+    var subnormalDenominator = System.Numerics.BigInteger.One << 1074;
+    Equal(double.Epsilon, new ExactRational(1, subnormalDenominator).ToDouble());
+    Equal(0d, new ExactRational(1, subnormalDenominator << 1).ToDouble());
+    Equal(Math.BitIncrement(double.Epsilon),
+        new ExactRational(3, subnormalDenominator << 1).ToDouble());
+    Equal(-double.Epsilon, new ExactRational(-1, subnormalDenominator).ToDouble());
+
+    var largestFinite = (System.Numerics.BigInteger.One << 1024) -
+                        (System.Numerics.BigInteger.One << 971);
+    var overflowMidpoint = (System.Numerics.BigInteger.One << 1024) -
+                           (System.Numerics.BigInteger.One << 970);
+    Equal(double.MaxValue, new ExactRational(largestFinite, 1).ToDouble());
+    Equal(double.PositiveInfinity, new ExactRational(overflowMidpoint, 1).ToDouble());
+
+    Expression integer = 42;
+    Equal(Expression.Rational(42), integer);
+    Expression decimalValue = 0.125m;
+    Equal(Expression.Rational(1, 8), decimalValue);
+});
+
+
+Check("real algebraic radicals retain exact fractional powers and cube-root factors", () =>
+{
+    var sqrtTwo = Expression.Apply("Sqrt", Expression.Rational(2));
+    var cubeRootTwo = Expression.Apply("Cbrt", Expression.Rational(2));
+    Equal(Expression.Rational(16) * sqrtTwo,
+        Expression.Pow(Expression.Rational(8), Expression.Rational(3, 2)));
+    Equal(Expression.Rational(2) * sqrtTwo,
+        Expression.Pow(Expression.Rational(2), Expression.Rational(3, 2)));
+    Equal(Expression.Rational(2) * cubeRootTwo,
+        Expression.Apply("Cbrt", Expression.Rational(16)));
+    Equal(Expression.Rational(-2) * cubeRootTwo,
+        Expression.Apply("Cbrt", Expression.Rational(-16)));
+    Equal(Expression.Rational(8),
+        Expression.Pow(Expression.Rational(4), Expression.Rational(3, 2)));
+});
+
+
+Check("expression port conversion preserves exact integral and decimal inputs", () =>
+{
+    var adapter = new ExpressionPortAdapter();
+    var largeInteger = (Expression)adapter.ConvertLocalValue(9007199254740993L, typeof(Expression), null)!;
+    Equal(Expression.Rational(System.Numerics.BigInteger.Parse("9007199254740993")), largeInteger);
+    var exactDecimal = (Expression)adapter.ConvertLocalValue(0.1m, typeof(Expression), null)!;
+    Equal(Expression.Rational(1, 10), exactDecimal);
+    Equal(PortCompatibility.ValueMayChange,
+        adapter.Evaluate(typeof(Expression), typeof(double), null, null));
+    Equal(PortCompatibility.Compatible,
+        adapter.Evaluate(typeof(decimal), typeof(Expression), null, null));
+});
+
+Check("exact rational scalar functions remain in the rational domain", () =>
+{
+    Equal(Expression.Rational(2, 3), Expression.Apply("OneMinus", Expression.Rational(1, 3)));
+    Equal(Expression.Rational(1, 3), Expression.Apply("Reciprocal", Expression.Rational(3)));
+    Equal(Expression.Rational(1, 3), Expression.Apply("Min", Expression.Rational(1, 3), Expression.Rational(1, 2)));
+    Equal(Expression.Rational(3, 4), Expression.Apply("Clamp", Expression.Rational(2), Expression.Rational(1, 4), Expression.Rational(3, 4)));
+    Equal(Expression.Rational(-2), Expression.Apply("Floor", Expression.Rational(-3, 2)));
+    Equal(Expression.Rational(-1), Expression.Apply("Ceiling", Expression.Rational(-3, 2)));
+    Equal(Expression.Rational(1, 2), Expression.Apply("Fraction", Expression.Rational(-3, 2)));
+    Equal(Expression.Rational(0), Expression.Apply("Round", Expression.Rational(1, 2)));
+    Equal(Expression.Rational(-2), Expression.Apply("Round", Expression.Rational(-3, 2)));
+    Equal(Expression.Rational(1, 6), Expression.Apply("Modulo", Expression.Rational(7, 6), Expression.Rational(1)));
+    Equal(Expression.Rational(5), Expression.Apply("Hypot", Expression.Rational(3), Expression.Rational(4)));
+});
+
+Check("real algebraic radicals combine cube roots and exact rational radicands", () =>
+{
+    var cbrtTwo = Expression.Apply("Cbrt", Expression.Rational(2));
+    var cbrtThree = Expression.Apply("Cbrt", Expression.Rational(3));
+    Equal(Expression.Apply("Cbrt", Expression.Rational(6)), cbrtTwo * cbrtThree);
+    Equal(Expression.Rational(2), cbrtTwo * Expression.Apply("Cbrt", Expression.Rational(4)));
+    Equal(Expression.Rational(1, 3) * Expression.Apply("Cbrt", Expression.Rational(6)),
+        Expression.Apply("Cbrt", Expression.Rational(2, 9)));
+    Equal(Expression.Rational(2, 3) * Expression.Apply("Cbrt", Expression.Rational(6)),
+        Expression.Apply("Cbrt", Expression.Rational(16, 9)));
+});
+
+Check("exact zero denominators remain structurally undefined instead of collapsing to zero", () =>
+{
+    var x = Expression.Variable("zero-denominator-x");
+    Equal(ExpressionKind.Divide, (x / Expression.Rational(0)).Kind);
+    Equal(ExpressionKind.Divide,
+        (Expression.Rational(0) / Expression.Variable("zero-denominator-y")).Kind);
+    Equal(ExpressionKind.Power,
+        Expression.Pow(Expression.Rational(-2), Expression.Rational(1, 2)).Kind);
+    Equal(ExpressionKind.Power,
+        Expression.Pow(Expression.Rational(0), Expression.Rational(-1, 2)).Kind);
+    Near(-Math.Pow(2, 0.2), Expression.Pow(Expression.Rational(-2), Expression.Rational(1, 5)).Evaluate());
+    Near(Math.Pow(2, 0.4), Expression.Pow(Expression.Rational(-2), Expression.Rational(2, 5)).Evaluate());
+    Equal(ExpressionKind.Divide,
+        (Expression.Rational(0) / Expression.Rational(0)).Kind);
+    Equal(ExpressionKind.Function,
+        Expression.Apply("Reciprocal", Expression.Rational(0)).Kind);
+    Equal(ExpressionKind.Function,
+        Expression.Apply("Modulo", Expression.Rational(1), Expression.Rational(0)).Kind);
+});
+
+Check("quadratic surds expand and rationalize without decimal approximation", () =>
+{
+    var sqrtTwo = Expression.Apply("Sqrt", Expression.Rational(2));
+    var sqrtThree = Expression.Apply("Sqrt", Expression.Rational(3));
+    Equal(Expression.Rational(5) + Expression.Rational(2) * Expression.Apply("Sqrt", Expression.Rational(6)),
+        Expression.Pow(sqrtTwo + sqrtThree, Expression.Rational(2)));
+    Equal(Expression.Rational(1, 2) * sqrtTwo,
+        Expression.Rational(1) / sqrtTwo);
+    Equal(Expression.Rational(1, 4) * sqrtTwo,
+        Expression.Rational(1) / (Expression.Rational(2) * sqrtTwo));
+    Equal(Expression.Rational(3, 2) * sqrtTwo,
+        Expression.Rational(1) / Expression.Apply("Sqrt", Expression.Rational(2, 9)));
 });
 
 Console.WriteLine($"{passed} vector regression checks passed.");
