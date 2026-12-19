@@ -384,6 +384,18 @@ Check("symbolic constants preserve pi and e without storing rounded doubles", ()
     Equal(pi.GetHashCode(), piRestored.GetHashCode());
 });
 
+Check("elementary functions preserve rational special values exactly", () =>
+{
+    Equal(Expression.Rational(0), Expression.Apply("Sin", Expression.Rational(0)));
+    Equal(Expression.Rational(1), Expression.Apply("Cos", Expression.Rational(0)));
+    Equal(Expression.Rational(0), Expression.Apply("Tan", Expression.Rational(0)));
+    Equal(Expression.Rational(1), Expression.Apply("Exp", Expression.Rational(0)));
+    Equal(Expression.Rational(1), Expression.Apply("Exp2", Expression.Rational(0)));
+    Equal(Expression.Rational(0), Expression.Apply("Log", Expression.Rational(1)));
+    Equal(Expression.Rational(1), Expression.Apply("Log2", Expression.Rational(2)));
+    Equal(Expression.Rational(1), Expression.Apply("Log10", Expression.Rational(10)));
+});
+
 Check("non-rational constant function results remain symbolic until evaluation", () =>
 {
     var sine = Expression.Apply("Sin", Expression.Rational(1));
