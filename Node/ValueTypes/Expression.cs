@@ -26,7 +26,8 @@ public enum ExpressionKind
 public sealed class Expression : IEquatable<Expression>
 {
     public ExpressionKind Kind { get; private set; }
-    public double ConstantValue { get; private set; }
+    private double _constantValue;
+    public double ConstantValue => ExactRationalValue is { } exact ? exact.ToDouble() : _constantValue;
     public ExactRational? ExactRationalValue { get; private set; }
     public bool IsApproximate { get; private set; }
     public bool IsExactRational => Kind == ExpressionKind.Constant && ExactRationalValue.HasValue && !IsApproximate;
@@ -49,7 +50,7 @@ public sealed class Expression : IEquatable<Expression>
         bool isApproximate = false, string? symbolName = null)
     {
         Kind = kind;
-        ConstantValue = constantValue;
+        _constantValue = constantValue;
         ExactRationalValue = exactRationalValue;
         IsApproximate = isApproximate;
         SymbolName = symbolName;
@@ -68,7 +69,7 @@ public sealed class Expression : IEquatable<Expression>
     public static Expression Rational(BigInteger numerator, BigInteger denominator)
     {
         var value = new ExactRational(numerator, denominator);
-        return new Expression(ExpressionKind.Constant, value.ToDouble(), exactRationalValue: value);
+        return new Expression(ExpressionKind.Constant, exactRationalValue: value);
     }
 
     public static Expression Rational(BigInteger integer) => Rational(integer, BigInteger.One);
@@ -104,7 +105,7 @@ public sealed class Expression : IEquatable<Expression>
         => new(kind, constantValue, variableName, left, right, variableValue, hasVariableValue, functionName, arguments, exactRationalValue, isApproximate, symbolName);
 
     private static Expression ApproximateRational(ExactRational value)
-        => new(ExpressionKind.Constant, value.ToDouble(), exactRationalValue: value, isApproximate: true);
+        => new(ExpressionKind.Constant, exactRationalValue: value, isApproximate: true);
     public static Expression Variable(string name, double? value = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -1630,7 +1631,7 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
             {
                 throw new JsonSerializationException("The exact rational value is invalid.", exception);
             }
-            constant = exactRational.Value.ToDouble();
+            constant = 0;
         }
         if (!hasApproximationMetadata)
             isApproximate = kind == ExpressionKind.Constant && !exactRational.HasValue;
