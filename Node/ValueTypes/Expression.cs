@@ -1213,6 +1213,8 @@ public sealed class Expression : IEquatable<Expression>
 
     private static bool IsProvablyNonZero(Expression value)
     {
+        if (value.Kind == ExpressionKind.SymbolicConstant)
+            return value.SymbolName is "Pi" or "E";
         if (!value.IsConstant) return false;
         if (value.ExactRationalValue is { } rational) return !rational.IsZero;
         return double.IsFinite(value.ConstantValue) && value.ConstantValue != 0;
