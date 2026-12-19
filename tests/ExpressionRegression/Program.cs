@@ -551,4 +551,19 @@ Check("variable context equality depends on GUID rather than the editable displa
     Equal(original.Identifier, renamed.Identifier);
 });
 
+
+Check("trigonometric product expansion remains integrable after expression normalization", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x = Expression.Variable(context.Identifier);
+    var sineCosine = Expression.Apply("Sin", x) * Expression.Apply("Cos", x);
+    var cosineSquare = Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2));
+
+    var productIntegral = ExpressionCalculus.Integrate(sineCosine, context);
+    var squareIntegral = ExpressionCalculus.Integrate(cosineSquare, context);
+    var values = new Dictionary<string, double> { [context.Identifier] = 0.7 };
+    Near(Math.Sin(0.7) * Math.Cos(0.7), ExpressionCalculus.Differentiate(productIntegral, context).Evaluate(values));
+    Near(Math.Cos(0.7) * Math.Cos(0.7), ExpressionCalculus.Differentiate(squareIntegral, context).Evaluate(values));
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");

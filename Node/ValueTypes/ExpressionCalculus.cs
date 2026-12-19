@@ -151,6 +151,9 @@ public static class ExpressionCalculus
                 return -IntegrateCore(expression.Left!, identifier);
             case ExpressionKind.Multiply:
             {
+                if (TryIntegrateTrigProduct(expression, identifier, out var trigProductIntegral))
+                    return trigProductIntegral;
+
                 var left = expression.Left!;
                 var right = expression.Right!;
                 if (!ContainsVariable(left, identifier))
@@ -174,6 +177,15 @@ public static class ExpressionCalculus
             {
                 var basis = expression.Left!;
                 var exponent = expression.Right!;
+                if (exponent.Equals(Expression.Rational(2)) &&
+                    TryGetTrigFunction(basis, out var trigName, out var trigArgument) &&
+                    TryGetAffine(trigArgument, identifier, out var trigSlope, out _) && !IsZero(trigSlope))
+                {
+                    var halfVariable = variable / Expression.Rational(2);
+                    var doubleAngle = Expression.Apply("Sin", Expression.Rational(2) * trigArgument) /
+                                      (Expression.Rational(4) * trigSlope);
+                    return trigName == "Sin" ? halfVariable - doubleAngle : halfVariable + doubleAngle;
+                }
                 if (ContainsVariable(exponent, identifier) ||
                     !TryGetAffine(basis, identifier, out var slope, out _) || IsZero(slope))
                     throw new NotSupportedException("Only powers of an affine expression with a variable-independent exponent are supported.");
@@ -191,6 +203,64 @@ public static class ExpressionCalculus
             default:
                 throw new NotSupportedException($"Indefinite integration is not implemented for {expression.Kind}.");
         }
+    }
+
+    private static bool TryIntegrateTrigProduct(Expression expression, string identifier, out Expression result)
+    {
+        var factors = new List<Expression>();
+        void Flatten(Expression value)
+        {
+            if (value.Kind == ExpressionKind.Multiply)
+            {
+                Flatten(value.Left!);
+                Flatten(value.Right!);
+            }
+            else
+            {
+                factors.Add(value);
+            }
+        }
+
+        Flatten(expression);
+        var dependent = factors.Where(factor => ContainsVariable(factor, identifier)).ToArray();
+        var independent = factors.Where(factor => !ContainsVariable(factor, identifier)).ToArray();
+        if (dependent.Length == 2 &&
+            TryGetTrigFunction(dependent[0], out var firstName, out var firstArgument) &&
+            TryGetTrigFunction(dependent[1], out var secondName, out var secondArgument) &&
+            firstName != secondName && firstArgument.Equals(secondArgument) &&
+            TryGetAffine(firstArgument, identifier, out var slope, out _) && !IsZero(slope))
+        {
+            var coefficient = independent.Aggregate(Expression.Rational(1), (current, factor) => current * factor);
+            result = coefficient * Expression.Pow(Expression.Apply("Sin", firstArgument), Expression.Rational(2)) /
+                     (Expression.Rational(2) * slope);
+            return true;
+        }
+
+        result = null!;
+        return false;
+    }
+
+    private static bool TryGetTrigFunction(Expression expression, out string name, out Expression argument)
+    {
+        if (expression.Kind == ExpressionKind.Sin || expression.Kind == ExpressionKind.Cos)
+        {
+            name = expression.Kind == ExpressionKind.Sin ? "Sin" : "Cos";
+            argument = expression.Left!;
+            return true;
+        }
+
+        if (expression.Kind == ExpressionKind.Function &&
+            expression.Arguments is { Count: 1 } &&
+            expression.FunctionName is "Sin" or "Cos")
+        {
+            name = expression.FunctionName;
+            argument = expression.Arguments[0];
+            return true;
+        }
+
+        name = string.Empty;
+        argument = null!;
+        return false;
     }
 
     private static Expression IntegrateFunction(string name, IReadOnlyList<Expression> arguments, string identifier)
