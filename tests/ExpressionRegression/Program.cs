@@ -444,6 +444,7 @@ Check("non-rational constant function results remain symbolic until evaluation",
     var exponential = Expression.Apply("Exp", Expression.Rational(1));
     Equal(ExpressionKind.Function, sine.Kind);
     Equal(ExpressionKind.Function, exponential.Kind);
+    Equal(ExpressionKind.Function, sine.Simplify().Kind);
     Near(Math.Sin(1), sine.Evaluate());
     Near(Math.E, exponential.Evaluate());
 
