@@ -1698,7 +1698,10 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         writer.WritePropertyName("Kind");
         serializer.Serialize(writer, value.Kind);
         writer.WritePropertyName("ConstantValue");
-        writer.WriteValue(value.ConstantValue);
+        var numericProjection = value.ConstantValue;
+        writer.WriteValue(value.ExactRationalValue.HasValue && !double.IsFinite(numericProjection)
+            ? 0d
+            : numericProjection);
         writer.WritePropertyName("ExactNumerator");
         serializer.Serialize(writer, value.ExactRationalValue?.Numerator.ToString(CultureInfo.InvariantCulture));
         writer.WritePropertyName("ExactDenominator");
