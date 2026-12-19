@@ -8,6 +8,7 @@ namespace Node.ValueTypes;
 public enum ExpressionKind
 {
     Constant,
+    SymbolicConstant,
     Variable,
     Add,
     Subtract,
@@ -29,6 +30,7 @@ public sealed class Expression : IEquatable<Expression>
     public ExactRational? ExactRationalValue { get; private set; }
     public bool IsApproximate { get; private set; }
     public bool IsExactRational => Kind == ExpressionKind.Constant && ExactRationalValue.HasValue && !IsApproximate;
+    public string? SymbolName { get; private set; }
     public string? VariableName { get; private set; }
     public double VariableValue { get; private set; }
     public bool HasVariableValue { get; private set; }
@@ -44,12 +46,13 @@ public sealed class Expression : IEquatable<Expression>
     private Expression(ExpressionKind kind, double constantValue = 0, string? variableName = null,
         Expression? left = null, Expression? right = null, double variableValue = 0, bool hasVariableValue = false,
         string? functionName = null, Expression[]? arguments = null, ExactRational? exactRationalValue = null,
-        bool isApproximate = false)
+        bool isApproximate = false, string? symbolName = null)
     {
         Kind = kind;
         ConstantValue = constantValue;
         ExactRationalValue = exactRationalValue;
         IsApproximate = isApproximate;
+        SymbolName = symbolName;
         VariableName = variableName;
         VariableValue = variableValue;
         HasVariableValue = hasVariableValue;
@@ -95,8 +98,10 @@ public sealed class Expression : IEquatable<Expression>
 
     /// <summary>Creates an approximate IEEE-754 constant. Use Rational for exact numeric values.</summary>
     public static Expression Constant(double value) => new(ExpressionKind.Constant, value, isApproximate: true);
-    internal static Expression Restore(ExpressionKind kind, double constantValue, string? variableName, Expression? left, Expression? right, double variableValue, bool hasVariableValue, string? functionName, Expression[]? arguments, ExactRational? exactRationalValue = null, bool isApproximate = false)
-        => new(kind, constantValue, variableName, left, right, variableValue, hasVariableValue, functionName, arguments, exactRationalValue, isApproximate);
+    public static Expression Pi() => new(ExpressionKind.SymbolicConstant, symbolName: "Pi");
+    public static Expression Euler() => new(ExpressionKind.SymbolicConstant, symbolName: "E");
+    internal static Expression Restore(ExpressionKind kind, double constantValue, string? variableName, Expression? left, Expression? right, double variableValue, bool hasVariableValue, string? functionName, Expression[]? arguments, ExactRational? exactRationalValue = null, bool isApproximate = false, string? symbolName = null)
+        => new(kind, constantValue, variableName, left, right, variableValue, hasVariableValue, functionName, arguments, exactRationalValue, isApproximate, symbolName);
 
     private static Expression ApproximateRational(ExactRational value)
         => new(ExpressionKind.Constant, value.ToDouble(), exactRationalValue: value, isApproximate: true);
@@ -137,7 +142,7 @@ public sealed class Expression : IEquatable<Expression>
                 TryEvaluateExactRationalFunction(functionName,
                     arguments.Select(argument => argument.ExactRationalValue!.Value).ToArray(), out var exactResult))
                 return exactResult;
-            return Constant(EvaluateFunction(functionName, arguments.Select(argument => argument.ConstantValue).ToArray()));
+            return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
         }
         return SimplifyFunction(functionName, arguments);
     }
@@ -300,7 +305,13 @@ public sealed class Expression : IEquatable<Expression>
     {
         return Kind switch
         {
-            ExpressionKind.Constant => ConstantValue,
+            ExpressionKind.Constant => ExactRationalValue is { } exact ? exact.ToDouble() : ConstantValue,
+            ExpressionKind.SymbolicConstant => SymbolName switch
+            {
+                "Pi" => Math.PI,
+                "E" => Math.E,
+                _ => throw new InvalidOperationException($"Unknown symbolic constant '{SymbolName}'.")
+            },
             ExpressionKind.Variable => variables is not null && variables.TryGetValue(VariableName!, out var value)
                 ? value
                 : HasVariableValue
@@ -402,6 +413,7 @@ public sealed class Expression : IEquatable<Expression>
                     ? ExactRationalValue.HasValue && other.ExactRationalValue.HasValue &&
                       ExactRationalValue.Value.Equals(other.ExactRationalValue.Value)
                     : ConstantValue.Equals(other.ConstantValue),
+            ExpressionKind.SymbolicConstant => string.Equals(SymbolName, other.SymbolName, StringComparison.Ordinal),
             ExpressionKind.Variable => string.Equals(VariableName, other.VariableName, StringComparison.Ordinal) &&
                 HasVariableValue == other.HasVariableValue && (!HasVariableValue || VariableValue.Equals(other.VariableValue)),
             ExpressionKind.Function => string.Equals(FunctionName, other.FunctionName, StringComparison.Ordinal) &&
@@ -419,6 +431,7 @@ public sealed class Expression : IEquatable<Expression>
                 : ExactRationalValue.HasValue
                     ? HashCode.Combine(Kind, ExactRationalValue.Value, false)
                     : HashCode.Combine(Kind, ConstantValue);
+        if (Kind == ExpressionKind.SymbolicConstant) return HashCode.Combine(Kind, SymbolName);
         if (Kind == ExpressionKind.Variable)
             return HashCode.Combine(Kind, VariableName, HasVariableValue, HasVariableValue ? VariableValue : 0d);
         if (Kind == ExpressionKind.Function)
@@ -439,6 +452,12 @@ public sealed class Expression : IEquatable<Expression>
             ExpressionKind.Constant => IsApproximate
                 ? ConstantValue.ToString("G", CultureInfo.InvariantCulture)
                 : ExactRationalValue?.ToString() ?? ConstantValue.ToString("G", CultureInfo.InvariantCulture),
+            ExpressionKind.SymbolicConstant => SymbolName switch
+            {
+                "Pi" => "π",
+                "E" => "e",
+                _ => SymbolName ?? "<unknown-symbol>"
+            },
             ExpressionKind.Variable => VariableName!,
             ExpressionKind.Add => $"({Left}+{Right})",
             ExpressionKind.Subtract => $"({Left}-{Right})",
@@ -604,6 +623,7 @@ public sealed class Expression : IEquatable<Expression>
         switch (expression.Kind)
         {
             case ExpressionKind.Constant:
+            case ExpressionKind.SymbolicConstant:
             case ExpressionKind.Variable:
                 return expression;
             case ExpressionKind.Sin:
@@ -1433,6 +1453,8 @@ public sealed class Expression : IEquatable<Expression>
         if (kind != 0) return kind;
         switch (left.Kind)
         {
+            case ExpressionKind.SymbolicConstant:
+                return StringComparer.Ordinal.Compare(left.SymbolName, right.SymbolName);
             case ExpressionKind.Constant:
                 if (left.Equals(right)) return 0;
 
@@ -1605,6 +1627,7 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         }
         if (!hasApproximationMetadata)
             isApproximate = kind == ExpressionKind.Constant && !exactRational.HasValue;
+        var symbol = json["SymbolName"]?.ToObject<string>();
         var variable = json["VariableName"]?.ToObject<string>();
         var variableValue = json["VariableValue"]?.ToObject<double>() ?? 0d;
         var hasVariableValue = json["HasVariableValue"]?.ToObject<bool>() ?? false;
@@ -1612,7 +1635,9 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         var arguments = json["Arguments"]?.ToObject<Expression[]>(serializer);
         var left = json["Left"]?.ToObject<Expression>(serializer);
         var right = json["Right"]?.ToObject<Expression>(serializer);
-        return Expression.Restore(kind, constant, variable, left, right, variableValue, hasVariableValue, functionName, arguments, exactRational, isApproximate);
+        if (kind == ExpressionKind.SymbolicConstant && symbol is not ("Pi" or "E"))
+            throw new JsonSerializationException("Unknown symbolic constant.");
+        return Expression.Restore(kind, constant, variable, left, right, variableValue, hasVariableValue, functionName, arguments, exactRational, isApproximate, symbol);
     }
 
     public override void WriteJson(JsonWriter writer, Expression? value, JsonSerializer serializer)
@@ -1634,6 +1659,8 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         serializer.Serialize(writer, value.ExactRationalValue?.Denominator.ToString(CultureInfo.InvariantCulture));
         writer.WritePropertyName("IsApproximate");
         writer.WriteValue(value.IsApproximate);
+        writer.WritePropertyName("SymbolName");
+        serializer.Serialize(writer, value.SymbolName);
         writer.WritePropertyName("VariableName");
         serializer.Serialize(writer, value.VariableName);
         writer.WritePropertyName("VariableValue");
