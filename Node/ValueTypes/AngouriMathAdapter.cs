@@ -15,6 +15,68 @@ internal static class AngouriMathAdapter
         "Floor", "Ceiling", "Round", "Min", "Max"
     ];
 
+    internal static bool TryDifferentiate(Expression expression, string variableIdentifier, out Expression result)
+    {
+        result = null!;
+        try
+        {
+            var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
+            var input = ToEntity(expression, variables)
+                .Replace(node => node.WithCodomain(Domain.Real));
+            var variable = MathS.Var(GetOrAddVariableName(Expression.Variable(variableIdentifier), variables));
+            var differentiated = input.Differentiate(variable).Simplify(2);
+            return TryFromEntity(differentiated, variables, out result);
+        }
+        catch (Exception exception) when (exception is AngouriMathBaseException
+                                          or ArgumentException
+                                          or InvalidOperationException
+                                          or FormatException
+                                          or NotSupportedException
+                                          or OverflowException)
+        {
+            result = null!;
+            return false;
+        }
+    }
+
+    internal static bool TryIntegrate(Expression expression, string variableIdentifier, out Expression result)
+    {
+        result = null!;
+        try
+        {
+            var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
+            var input = ToEntity(expression, variables)
+                .Replace(node => node.WithCodomain(Domain.Real));
+            var variable = MathS.Var(GetOrAddVariableName(Expression.Variable(variableIdentifier), variables));
+            // ExpressionCalculus represents one chosen primitive, so discard AngouriMath's arbitrary C.
+            var integrated = input.Integrate(variable).Substitute("C", 0).InnerSimplified;
+            return TryFromEntity(integrated, variables, out result);
+        }
+        catch (Exception exception) when (exception is AngouriMathBaseException
+                                          or ArgumentException
+                                          or InvalidOperationException
+                                          or FormatException
+                                          or NotSupportedException
+                                          or OverflowException)
+        {
+            result = null!;
+            return false;
+        }
+    }
+
+    private static string GetOrAddVariableName(Expression expression, Dictionary<string, Expression> variables)
+    {
+        var existing = variables.FirstOrDefault(pair => pair.Value.Equals(expression)).Key;
+        if (existing is not null)
+            return existing;
+
+        var key = "nodevar_" + variables.Count.ToString(CultureInfo.InvariantCulture);
+        while (variables.ContainsKey(key))
+            key = "nodevar_" + (variables.Count + 1).ToString(CultureInfo.InvariantCulture);
+        variables.Add(key, expression);
+        return key;
+    }
+
     // Pattern-based simplification is reserved for the explicit Expression.Simplify() operation.
     internal static bool TrySimplify(Expression expression, out Expression result)
         => TrySimplifyCore(expression, aggressive: true, out result);
@@ -179,17 +241,7 @@ internal static class AngouriMathAdapter
                     _ => throw new NotSupportedException($"Unsupported symbolic constant: {expression.SymbolName}.")
                 };
             case ExpressionKind.Variable:
-            {
-                var key = variables.FirstOrDefault(pair => pair.Value.Equals(expression)).Key;
-                if (key is null)
-                {
-                    key = "nodevar_" + variables.Count.ToString(CultureInfo.InvariantCulture);
-                    while (variables.ContainsKey(key))
-                        key = "nodevar_" + (variables.Count + 1).ToString(CultureInfo.InvariantCulture);
-                    variables.Add(key, expression);
-                }
-                return MathS.Var(key);
-            }
+                return MathS.Var(GetOrAddVariableName(expression, variables));
             case ExpressionKind.Add:
                 return ToEntity(expression.Left!, variables) + ToEntity(expression.Right!, variables);
             case ExpressionKind.Subtract:
