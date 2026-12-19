@@ -382,6 +382,23 @@ Check("symbolic expressions simplify constants and trigonometric identities exac
         (Expression.Rational(0) / Expression.Rational(0)).Evaluate());
 });
 
+Check("small nonzero scalar parameters are not treated as degenerate zero", () =>
+{
+    Near(100_000, Expression.Apply("Reciprocal", Expression.Constant(1e-5)).Evaluate());
+    Near(5e-6, Expression.Apply("Modulo", Expression.Constant(2.5e-5),
+        Expression.Constant(1e-5)).Evaluate());
+    Near(0.5, Expression.Apply("InverseLerp", Expression.Constant(0),
+        Expression.Constant(1e-5), Expression.Constant(5e-6)).Evaluate());
+    Near(5e-6, Expression.Apply("Repeat", Expression.Constant(2.5e-5),
+        Expression.Constant(1e-5)).Evaluate());
+    Near(5e-6, Expression.Apply("PingPong", Expression.Constant(2.5e-5),
+        Expression.Constant(1e-5)).Evaluate());
+    Near(5e-6, Expression.Apply("Wrap", Expression.Constant(2.5e-5),
+        Expression.Constant(0), Expression.Constant(1e-5)).Evaluate());
+    Near(2e-7, Expression.Apply("Snap", Expression.Constant(2.5e-7),
+        Expression.Constant(1e-7)).Evaluate());
+});
+
 Check("symbolic algebra combines like terms and canonicalizes commutative products", () =>
 {
     var x = Expression.Variable("x");
