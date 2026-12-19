@@ -238,6 +238,60 @@ Check("approximate constants remain approximate across delegated and local arith
     Near(1.1, absolute.Evaluate());
 });
 
+Check("constant real-domain restrictions are preserved for exact and approximate inputs", () =>
+{
+    var exactZero = Expression.Rational(0);
+    var approximateZero = Expression.Constant(0);
+    var exactNegative = Expression.Rational(-1);
+    var approximateNegative = Expression.Constant(-1);
+    var exactOutOfRange = Expression.Rational(2);
+    var approximateOutOfRange = Expression.Constant(2);
+
+    foreach (var zero in new[] { exactZero, approximateZero })
+    {
+        var reciprocal = Expression.Apply("Reciprocal", zero);
+        Equal(ExpressionKind.Function, reciprocal.Kind);
+        Equal(ExpressionKind.Divide, reciprocal.Simplify().Kind);
+
+        var modulo = Expression.Apply("Modulo", Expression.Rational(1), zero);
+        Equal(ExpressionKind.Function, modulo.Kind);
+        Equal(ExpressionKind.Function, modulo.Simplify().Kind);
+    }
+
+    foreach (var negative in new[] { exactNegative, approximateNegative })
+    {
+        var squareRoot = Expression.Apply("Sqrt", negative);
+        Equal(ExpressionKind.Function, squareRoot.Kind);
+        Equal(ExpressionKind.Function, squareRoot.Simplify().Kind);
+        var logarithm = Expression.Apply("Log", negative);
+        Equal(ExpressionKind.Function, logarithm.Kind);
+        Equal(ExpressionKind.Function, logarithm.Simplify().Kind);
+    }
+
+    foreach (var zero in new[] { exactZero, approximateZero })
+    {
+        var logarithm = Expression.Apply("Log", zero);
+        Equal(ExpressionKind.Function, logarithm.Kind);
+        Equal(ExpressionKind.Function, logarithm.Simplify().Kind);
+    }
+
+    foreach (var outsideDomain in new[] { exactOutOfRange, approximateOutOfRange })
+    {
+        var inverseSine = Expression.Apply("Asin", outsideDomain);
+        Equal(ExpressionKind.Function, inverseSine.Kind);
+        Equal(ExpressionKind.Function, inverseSine.Simplify().Kind);
+    }
+});
+
+Check("legacy numeric fallbacks remain confined to evaluation of undefined function nodes", () =>
+{
+    Near(0, Expression.Apply("Reciprocal", Expression.Constant(0)).Evaluate());
+    Near(0, Expression.Apply("Modulo", Expression.Constant(1), Expression.Constant(0)).Evaluate());
+    Near(0, Expression.Apply("Sqrt", Expression.Constant(-1)).Evaluate());
+    Near(0, Expression.Apply("Log", Expression.Constant(0)).Evaluate());
+    Near(Math.PI / 2, Expression.Apply("Asin", Expression.Constant(2)).Evaluate());
+});
+
 Check("division by exact zero remains structurally undefined", () =>
 {
     var result = (Expression.Rational(1) / Expression.Rational(0)).Simplify();
