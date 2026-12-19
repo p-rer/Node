@@ -405,7 +405,7 @@ Check("angle conversions use symbolic pi rather than a rounded pi coefficient", 
     var radians = Expression.Apply("RadiansToDegrees", x);
     Equal(x * Expression.Pi() / Expression.Rational(180), degrees);
     Equal(x * Expression.Rational(180) / Expression.Pi(), radians);
-    Near(Math.PI, Expression.Apply("DegreesToRadians", Expression.Rational(180)).Evaluate());
+    Equal(Expression.Pi(), Expression.Apply("DegreesToRadians", Expression.Rational(180)));
     Near(180, Expression.Apply("RadiansToDegrees", Expression.Pi()).Evaluate());
 });
 
