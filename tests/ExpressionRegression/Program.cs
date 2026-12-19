@@ -340,6 +340,21 @@ Check("the logarithm of a matching exponential base reduces to its exponent", ()
 });
 
 
+Check("JSON numeric literals preserve integer and decimal precision when available", () =>
+{
+    var largeInteger = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>("9007199254740993")!;
+    Equal(Expression.Rational(System.Numerics.BigInteger.Parse("9007199254740993")), largeInteger);
+    Equal(true, largeInteger.IsExactRational);
+
+    var decimalSettings = new Newtonsoft.Json.JsonSerializerSettings
+    {
+        FloatParseHandling = Newtonsoft.Json.FloatParseHandling.Decimal
+    };
+    var decimalLiteral = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>("0.1", decimalSettings)!;
+    Equal(Expression.Rational(1, 10), decimalLiteral);
+    Equal(false, decimalLiteral.IsApproximate);
+});
+
 Check("symbolic constants preserve pi and e without storing rounded doubles", () =>
 {
     var pi = Expression.Pi();
