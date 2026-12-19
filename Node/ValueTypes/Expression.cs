@@ -138,7 +138,7 @@ public sealed class Expression : IEquatable<Expression>
                             ? ApproximateRational(coefficient)
                             : Rational(coefficient.Numerator, coefficient.Denominator);
                     var radical = new Expression(ExpressionKind.Function, functionName: functionName,
-                        arguments: [arguments[0].IsApproximate ? ApproximateRational(radicalPart) : Rational(radicalPart)]);
+                        arguments: [arguments[0].IsApproximate ? ApproximateRational(new ExactRational(radicalPart)) : Rational(radicalPart)]);
                     var coefficientExpression = arguments[0].IsApproximate
                         ? ApproximateRational(coefficient)
                         : Rational(coefficient.Numerator, coefficient.Denominator);
