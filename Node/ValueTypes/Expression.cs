@@ -1601,8 +1601,13 @@ public sealed class ExpressionJsonConverter : JsonConverter<Expression>
         if (reader.TokenType == JsonToken.Null)
             return null;
 
-        if (reader.TokenType is JsonToken.Integer or JsonToken.Float)
-            return Expression.Constant(Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture));
+        if (reader.TokenType == JsonToken.Integer)
+            return Expression.Rational(BigInteger.Parse(
+                Convert.ToString(reader.Value, CultureInfo.InvariantCulture)!, CultureInfo.InvariantCulture));
+        if (reader.TokenType == JsonToken.Float)
+            return reader.Value is decimal decimalValue
+                ? Expression.Rational(decimalValue)
+                : Expression.Constant(Convert.ToDouble(reader.Value, CultureInfo.InvariantCulture));
 
         if (reader.TokenType != JsonToken.StartObject)
             throw new JsonSerializationException($"Unexpected token {reader.TokenType} when reading an expression.");
