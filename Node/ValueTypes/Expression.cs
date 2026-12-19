@@ -192,7 +192,7 @@ public sealed class Expression : IEquatable<Expression>
         {
             if (representedExponent.IsZero)
                 return IsProvablyNonZero(value)
-                    ? exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1)
+                    ? exponent.IsApproximate ? ApproximateRational(ExactRational.One) : Rational((BigInteger)1)
                     : new Expression(ExpressionKind.Power, left: value, right: exponent);
             if (representedExponent == ExactRational.One) return value;
 
@@ -210,24 +210,23 @@ public sealed class Expression : IEquatable<Expression>
             return delegated;
         if (value.IsConstant && exponent.IsConstant)
         {
-            if (value.IsExactRational && value.ExactRationalValue is { } rationalBase &&
-                exponent.IsExactRational && exponent.ExactRationalValue is { } rationalExponent)
+            if (TryGetFiniteRationalValue(value, out var rationalBase) &&
+                TryGetFiniteRationalValue(exponent, out var rationalExponent))
             {
+                var approximateInput = value.IsApproximate || exponent.IsApproximate;
                 // A negative base with an even reduced denominator has no real value; retain the
                 // rational Power node instead of rewriting it to Sqrt(negative).
                 if (rationalBase.IsZero && rationalExponent.Numerator.Sign < 0 ||
                     rationalBase.Numerator.Sign < 0 && rationalExponent.Denominator.IsEven)
-                    return new Expression(ExpressionKind.Power, left: value, right: exponent);
+                    return candidate;
                 if (rationalExponent.IsInteger &&
                     rationalExponent.Numerator > int.MinValue && rationalExponent.Numerator <= int.MaxValue)
                 {
-                    var exactIntegerExponent = (int)rationalExponent.Numerator;
-                    if (exactIntegerExponent >= 0 || !rationalBase.IsZero)
-                    {
-                        var exactPower = rationalBase.Pow(exactIntegerExponent);
-                        return Rational(exactPower.Numerator, exactPower.Denominator);
-                    }
-                    return new Expression(ExpressionKind.Power, left: value, right: exponent);
+                    var integerExponent = (int)rationalExponent.Numerator;
+                    var exactPower = rationalBase.Pow(integerExponent);
+                    return approximateInput
+                        ? ApproximateRational(exactPower)
+                        : Rational(exactPower.Numerator, exactPower.Denominator);
                 }
                 if (rationalExponent.Denominator <= 1024 &&
                     rationalExponent.Numerator >= int.MinValue && rationalExponent.Numerator <= int.MaxValue)
@@ -236,14 +235,16 @@ public sealed class Expression : IEquatable<Expression>
                     if (rationalBase.TryGetExactRoot(degree, out var exactRoot))
                     {
                         var exactPower = exactRoot.Pow((int)rationalExponent.Numerator);
-                        return Rational(exactPower.Numerator, exactPower.Denominator);
+                        return approximateInput
+                            ? ApproximateRational(exactPower)
+                            : Rational(exactPower.Numerator, exactPower.Denominator);
                     }
                     if (degree == 2)
                         return Pow(Apply("Sqrt", value), Rational(rationalExponent.Numerator));
                     if (degree == 3)
                         return Pow(Apply("Cbrt", value), Rational(rationalExponent.Numerator));
                 }
-                return new Expression(ExpressionKind.Power, left: value, right: exponent);
+                return candidate;
             }
             return candidate;
         }
