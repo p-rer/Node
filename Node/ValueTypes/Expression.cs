@@ -956,6 +956,16 @@ public sealed class Expression : IEquatable<Expression>
         ExactRational value;
         switch (name)
         {
+            case "Sin" or "Tan" or "Asin" or "Atan" or "DegreesToRadians" or "RadiansToDegrees"
+                when values.Length == 1 && values[0].IsZero:
+            case "Log" or "Log2" or "Log10" when values.Length == 1 && values[0] == ExactRational.One:
+                value = ExactRational.Zero;
+                break;
+            case "Cos" or "Exp" or "Exp2" when values.Length == 1 && values[0].IsZero:
+            case "Log2" when values.Length == 1 && values[0] == new ExactRational(2):
+            case "Log10" when values.Length == 1 && values[0] == new ExactRational(10):
+                value = ExactRational.One;
+                break;
             case "Abs" when values.Length == 1:
                 value = new ExactRational(BigInteger.Abs(values[0].Numerator), values[0].Denominator);
                 break;
