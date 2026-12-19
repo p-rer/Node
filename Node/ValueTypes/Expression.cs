@@ -448,16 +448,16 @@ public sealed class Expression : IEquatable<Expression>
             "Atan2" => Math.Atan2(a[0], a[1]),
             "DegreesToRadians" => a[0] * (Math.PI / 180),
             "RadiansToDegrees" => a[0] * (180 / Math.PI),
-            "Modulo" => Math.Abs(a[1]) < 0.0001 ? 0 : a[0] % a[1],
-            "Reciprocal" => Math.Abs(a[0]) < 0.0001 ? 0 : 1 / a[0],
+            "Modulo" => a[1] == 0 ? 0 : a[0] % a[1],
+            "Reciprocal" => a[0] == 0 ? 0 : 1 / a[0],
             "OneMinus" => 1 - a[0],
             "Saturate" => Math.Clamp(a[0], 0, 1),
-            "InverseLerp" => Math.Abs(a[1] - a[0]) < 0.0001 ? 0 : (a[2] - a[0]) / (a[1] - a[0]),
+            "InverseLerp" => a[1] == a[0] ? 0 : (a[2] - a[0]) / (a[1] - a[0]),
             "SmoothStep" => SmoothStep(a[0], a[1], a[2]),
             "Step" => a[1] < a[0] ? 0 : 1,
-            "Repeat" => a[1] <= 0.0001 ? 0 : a[0] - Math.Floor(a[0] / a[1]) * a[1],
-            "PingPong" => a[1] <= 0.0001 ? 0 : PingPong(a[0], a[1]),
-            "Wrap" => a[2] - a[1] <= 0.0001 ? a[1] : a[0] - Math.Floor((a[0] - a[1]) / (a[2] - a[1])) * (a[2] - a[1]),
+            "Repeat" => a[1] <= 0 ? 0 : a[0] - Math.Floor(a[0] / a[1]) * a[1],
+            "PingPong" => a[1] <= 0 ? 0 : PingPong(a[0], a[1]),
+            "Wrap" => a[2] <= a[1] ? a[1] : a[0] - Math.Floor((a[0] - a[1]) / (a[2] - a[1])) * (a[2] - a[1]),
             "Exp" => Math.Exp(a[0]),
             "Exp2" => Math.Pow(2, a[0]),
             "Log" => a[0] <= 0 ? 0 : Math.Log(a[0]),
@@ -468,7 +468,7 @@ public sealed class Expression : IEquatable<Expression>
             "Atan" => Math.Atan(a[0]),
             "MapRange" => MapRange(a),
             "FloatCurve" => FloatCurve(a),
-            "Snap" => Math.Abs(a[1]) < 1e-6 ? a[0] : Math.Floor(a[0] / a[1]) * a[1],
+            "Snap" => a[1] == 0 ? a[0] : Math.Floor(a[0] / a[1]) * a[1],
             "Truncate" => Math.Truncate(a[0]),
             "Hypot" => Math.Sqrt(a[0] * a[0] + a[1] * a[1]),
             "Cbrt" => Math.Cbrt(a[0]),
@@ -484,7 +484,7 @@ public sealed class Expression : IEquatable<Expression>
     private static double MapRange(double[] a)
     {
         var denominator = a[2] - a[1];
-        var factor = Math.Abs(denominator) < 1e-6 ? 0 : (a[0] - a[1]) / denominator;
+        var factor = denominator == 0 ? 0 : (a[0] - a[1]) / denominator;
         var clamp = a[7] != 0;
         if (clamp) factor = Math.Clamp(factor, 0, 1);
         switch ((int)a[6])
