@@ -173,24 +173,18 @@ public sealed class Expression : IEquatable<Expression>
 
     public static Expression Pow(Expression value, Expression exponent)
     {
-        if (exponent.IsConstant)
+        if (exponent.IsConstant && TryGetFiniteRationalValue(exponent, out var representedExponent))
         {
-            if (exponent.ExactRationalValue is { } exactExponent)
-            {
-                if (exactExponent.IsZero)
-                    return IsProvablyNonZero(value)
-                        ? exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1)
-                        : new Expression(ExpressionKind.Power, left: value, right: exponent);
-                if (exactExponent == ExactRational.One) return value;
-            }
-            else
-            {
-                if (exponent.ConstantValue == 0)
-                    return IsProvablyNonZero(value)
-                        ? Constant(1)
-                        : new Expression(ExpressionKind.Power, left: value, right: exponent);
-                if (exponent.ConstantValue == 1) return value;
-            }
+            if (representedExponent.IsZero)
+                return IsProvablyNonZero(value)
+                    ? exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1)
+                    : new Expression(ExpressionKind.Power, left: value, right: exponent);
+            if (representedExponent == ExactRational.One) return value;
+
+            if (TryGetFiniteRationalValue(value, out var representedBase) &&
+                (representedBase.IsZero && representedExponent.Numerator.Sign < 0 ||
+                 representedBase.Numerator.Sign < 0 && representedExponent.Denominator.IsEven))
+                return new Expression(ExpressionKind.Power, left: value, right: exponent);
         }
 
         var candidate = Restore(ExpressionKind.Power, 0, null, value, exponent, 0, false, null, null);
