@@ -207,6 +207,13 @@ internal static class AngouriMathAdapter
                         EInteger.FromString(exact.Numerator.ToString(CultureInfo.InvariantCulture)),
                         EInteger.FromString(exact.Denominator.ToString(CultureInfo.InvariantCulture)));
                 return MathS.Numbers.Create(expression.ConstantValue);
+            case ExpressionKind.SymbolicConstant:
+                return expression.SymbolName switch
+                {
+                    "Pi" => MathS.pi,
+                    "E" => MathS.e,
+                    _ => throw new NotSupportedException($"Unsupported symbolic constant: {expression.SymbolName}.")
+                };
             case ExpressionKind.Variable:
             {
                 var key = variables.FirstOrDefault(pair => pair.Value.Equals(expression)).Key;
@@ -317,12 +324,12 @@ internal static class AngouriMathAdapter
             case Entity.Constant constant:
                 if (constant.Name == "pi")
                 {
-                    result = Expression.Constant(Math.PI);
+                    result = Expression.Pi();
                     return true;
                 }
                 if (constant.Name == "e")
                 {
-                    result = Expression.Constant(Math.E);
+                    result = Expression.Euler();
                     return true;
                 }
                 result = null!;
