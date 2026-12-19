@@ -113,11 +113,9 @@ public sealed class Expression : IEquatable<Expression>
         if (arguments.Length == 0) throw new ArgumentException("At least one argument is required.", nameof(arguments));
         if (arguments.All(argument => argument.IsConstant))
         {
-            var reciprocalOfZero = functionName == "Reciprocal" && arguments.Length == 1 &&
-                arguments[0].ExactRationalValue is { } reciprocalArgument && reciprocalArgument.IsZero;
-            var moduloByZero = functionName == "Modulo" && arguments.Length == 2 &&
-                arguments[1].ExactRationalValue is { } moduloArgument && moduloArgument.IsZero;
-            if (reciprocalOfZero || moduloByZero)
+            // Keep undefined real-domain operations symbolic regardless of whether their
+            // constant arguments originated as exact rationals or approximate doubles.
+            if (HasUndefinedRealConstantInput(functionName, arguments))
                 return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
             if ((functionName is "Sqrt" or "Cbrt") && arguments.Length == 1 &&
                 arguments[0].IsExactRational && arguments[0].ExactRationalValue is { } radicand)
@@ -142,6 +140,32 @@ public sealed class Expression : IEquatable<Expression>
             return Constant(EvaluateFunction(functionName, arguments.Select(argument => argument.ConstantValue).ToArray()));
         }
         return SimplifyFunction(functionName, arguments);
+    }
+
+    private static bool HasUndefinedRealConstantInput(string functionName, IReadOnlyList<Expression> arguments)
+    {
+        if (functionName == "Reciprocal" && arguments.Count == 1)
+            return IsNumericZero(arguments[0]);
+        if (functionName == "Modulo" && arguments.Count == 2)
+            return IsNumericZero(arguments[1]);
+
+        if (arguments.Count != 1) return false;
+        var argument = arguments[0];
+        var rational = argument.ExactRationalValue;
+        return functionName switch
+        {
+            "Sqrt" => rational is { } sqrtValue
+                ? sqrtValue.Numerator.Sign < 0
+                : argument.ConstantValue < 0,
+            "Log" or "Log2" or "Log10" => rational is { } logValue
+                ? logValue.Numerator.Sign <= 0
+                : argument.ConstantValue <= 0,
+            "Asin" or "Acos" => rational is { } inverseValue
+                ? inverseValue.Numerator < -inverseValue.Denominator ||
+                  inverseValue.Numerator > inverseValue.Denominator
+                : argument.ConstantValue < -1 || argument.ConstantValue > 1,
+            _ => false
+        };
     }
 
     public static Expression Sin(Expression value) => Apply("Sin", value);
