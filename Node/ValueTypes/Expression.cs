@@ -291,9 +291,7 @@ public sealed class Expression : IEquatable<Expression>
             ExpressionKind.Add => Left!.Evaluate(variables) + Right!.Evaluate(variables),
             ExpressionKind.Subtract => Left!.Evaluate(variables) - Right!.Evaluate(variables),
             ExpressionKind.Multiply => Left!.Evaluate(variables) * Right!.Evaluate(variables),
-            ExpressionKind.Divide => Math.Abs(Right!.Evaluate(variables)) < 0.0001
-                ? 0
-                : Left!.Evaluate(variables) / Right.Evaluate(variables),
+            ExpressionKind.Divide => Left!.Evaluate(variables) / Right!.Evaluate(variables),
             ExpressionKind.Power => EvaluatePower(Left!, Right!, variables),
             ExpressionKind.Sin => Math.Sin(Left!.Evaluate(variables)),
             ExpressionKind.Cos => Math.Cos(Left!.Evaluate(variables)),
@@ -838,7 +836,10 @@ public sealed class Expression : IEquatable<Expression>
             exponents.Add(exponent);
         }
 
-        if (IsNumericZero(coefficient)) return coefficient.ExactRationalValue.HasValue ? Rational((BigInteger)0) : Constant(0);
+        if (IsNumericZero(coefficient))
+            return coefficient.IsApproximate
+                ? ApproximateRational(ExactRational.Zero)
+                : Rational((BigInteger)0);
         var result = new List<Expression>();
         foreach (var pair in powers)
         {
