@@ -204,7 +204,6 @@ public static class ExpressionCalculus
         if (!TryGetAffine(argument, identifier, out var slope, out _) || IsZero(slope))
             throw new NotSupportedException($"The argument of '{name}' must be a non-constant affine expression in the selected variable.");
 
-        var one = Expression.Rational(1);
         var two = Expression.Rational(2);
         var three = Expression.Rational(3);
         return name switch
