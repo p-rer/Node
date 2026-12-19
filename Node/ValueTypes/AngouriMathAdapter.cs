@@ -307,20 +307,10 @@ internal static class AngouriMathAdapter
             case Entity.Number.Rational rational:
                 result = FromRational(rational.ERational);
                 return true;
-            case Entity.Number.Real real:
-                if (!real.EDecimal.IsFinite)
-                {
-                    result = null!;
-                    return false;
-                }
-                var approximate = (double)real;
-                if (!double.IsFinite(approximate))
-                {
-                    result = null!;
-                    return false;
-                }
-                result = Expression.Constant(approximate);
-                return true;
+            case Entity.Number.Real:
+                // A decimal approximation produced by the backend must never re-enter the symbolic tree.
+                result = null!;
+                return false;
             case Entity.Constant constant:
                 if (constant.Name == "pi")
                 {
