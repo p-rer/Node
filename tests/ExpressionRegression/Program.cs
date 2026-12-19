@@ -566,4 +566,58 @@ Check("trigonometric product expansion remains integrable after expression norma
     Near(Math.Cos(0.7) * Math.Cos(0.7), ExpressionCalculus.Differentiate(squareIntegral, context).Evaluate(values));
 });
 
+
+Check("AngouriMath integration by parts handles a variable times an exponential", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x = Expression.Variable(context.Identifier);
+    var integrand = x * Expression.Apply("Exp", x);
+    var primitive = ExpressionCalculus.Integrate(integrand, context);
+    var derivative = ExpressionCalculus.Differentiate(primitive, context);
+    var values = new Dictionary<string, double> { [context.Identifier] = 0.4 };
+    Near(integrand.Evaluate(values), derivative.Evaluate(values));
+});
+
+Check("AngouriMath substitution handles a nonlinear inner argument", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x = Expression.Variable(context.Identifier);
+    var integrand = Expression.Rational(2) * x *
+                    Expression.Apply("Cos", Expression.Pow(x, Expression.Rational(2)));
+    var primitive = ExpressionCalculus.Integrate(integrand, context);
+    var derivative = ExpressionCalculus.Differentiate(primitive, context);
+    var values = new Dictionary<string, double> { [context.Identifier] = 0.7 };
+    Near(integrand.Evaluate(values), derivative.Evaluate(values));
+});
+
+Check("AngouriMath integrates a basic irreducible quadratic rational function", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x = Expression.Variable(context.Identifier);
+    var integrand = Expression.Rational(1) /
+                    (Expression.Pow(x, Expression.Rational(2)) + Expression.Rational(1));
+    var primitive = ExpressionCalculus.Integrate(integrand, context);
+    var derivative = ExpressionCalculus.Differentiate(primitive, context);
+    var values = new Dictionary<string, double> { [context.Identifier] = 0.6 };
+    Near(integrand.Evaluate(values), derivative.Evaluate(values));
+});
+
+
+Check("non-elementary integrals remain explicitly unsupported", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x = Expression.Variable(context.Identifier);
+    var integrand = Expression.Apply("Exp", Expression.Pow(x, Expression.Rational(2)));
+    var threw = false;
+    try
+    {
+        _ = ExpressionCalculus.Integrate(integrand, context);
+    }
+    catch (NotSupportedException)
+    {
+        threw = true;
+    }
+    Equal(true, threw);
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");
