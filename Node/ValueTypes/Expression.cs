@@ -154,17 +154,17 @@ public sealed class Expression : IEquatable<Expression>
             if (exponent.ExactRationalValue is { } exactExponent)
             {
                 if (exactExponent.IsZero)
-                    return ContainsPotentialDomainRestriction(value)
-                        ? new Expression(ExpressionKind.Power, left: value, right: exponent)
-                        : exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1);
+                    return IsProvablyNonZero(value)
+                        ? exponent.IsApproximate ? Constant(1) : Rational((BigInteger)1)
+                        : new Expression(ExpressionKind.Power, left: value, right: exponent);
                 if (exactExponent == ExactRational.One) return value;
             }
             else
             {
                 if (exponent.ConstantValue == 0)
-                    return ContainsPotentialDomainRestriction(value)
-                        ? new Expression(ExpressionKind.Power, left: value, right: exponent)
-                        : Constant(1);
+                    return IsProvablyNonZero(value)
+                        ? Constant(1)
+                        : new Expression(ExpressionKind.Power, left: value, right: exponent);
                 if (exponent.ConstantValue == 1) return value;
             }
         }
@@ -1135,6 +1135,13 @@ public sealed class Expression : IEquatable<Expression>
             return double.IsFinite(left.ConstantValue) &&
                    exactRight.Equals(ExactRational.FromDoubleExact(left.ConstantValue));
         return left.ConstantValue.Equals(right.ConstantValue);
+    }
+
+    private static bool IsProvablyNonZero(Expression value)
+    {
+        if (!value.IsConstant) return false;
+        if (value.ExactRationalValue is { } rational) return !rational.IsZero;
+        return double.IsFinite(value.ConstantValue) && value.ConstantValue != 0;
     }
 
     private static bool TryGetNonnegativeIntegerConstant(Expression value, out BigInteger integer)
