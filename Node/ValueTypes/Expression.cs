@@ -152,7 +152,7 @@ public sealed class Expression : IEquatable<Expression>
                 TryEvaluateExactRationalFunction(functionName,
                     arguments.Select(argument => argument.ExactRationalValue!.Value).ToArray(), out var exactResult))
                 return exactResult;
-            return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
+            return SimplifyFunction(functionName, arguments);
         }
         return SimplifyFunction(functionName, arguments);
     }
