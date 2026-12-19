@@ -1047,14 +1047,20 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SumNumericConstants(IEnumerable<Expression> values)
     {
-        var exactSum = ExactRational.Zero;
-        var approximateSum = 0d;
-        var hasApproximateInput = false;
-        var allInputsFinite = true;
-
-        foreach (var value in values)
+        var items = values.ToArray();
+        if (items.Any(value => !value.ExactRationalValue.HasValue && !double.IsFinite(value.ConstantValue)))
         {
-            approximateSum += value.ConstantValue;
+            if (items.Length == 0) return Rational((BigInteger)0);
+            var unevaluated = items[0];
+            for (var i = 1; i < items.Length; i++)
+                unevaluated = new Expression(ExpressionKind.Add, left: unevaluated, right: items[i]);
+            return unevaluated;
+        }
+
+        var exactSum = ExactRational.Zero;
+        var hasApproximateInput = false;
+        foreach (var value in items)
+        {
             if (value.ExactRationalValue is { } rational)
             {
                 exactSum += rational;
@@ -1063,13 +1069,9 @@ public sealed class Expression : IEquatable<Expression>
             }
 
             hasApproximateInput = true;
-            if (double.IsFinite(value.ConstantValue))
-                exactSum += ExactRational.FromDoubleExact(value.ConstantValue);
-            else
-                allInputsFinite = false;
+            exactSum += ExactRational.FromDoubleExact(value.ConstantValue);
         }
 
-        if (!allInputsFinite) return Constant(approximateSum);
         return hasApproximateInput
             ? ApproximateRational(exactSum)
             : Rational(exactSum.Numerator, exactSum.Denominator);
