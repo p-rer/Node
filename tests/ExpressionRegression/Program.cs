@@ -541,4 +541,14 @@ Check("unassigned GUID variables fail numeric evaluation until substituted", () 
     Near(5, ExpressionCalculus.Substitute(expression, context, Expression.Rational(4)).Evaluate());
 });
 
+
+Check("variable context equality depends on GUID rather than the editable display name", () =>
+{
+    var id = Guid.NewGuid();
+    var original = new ExpressionVariableContext(id, "x");
+    var renamed = new ExpressionVariableContext(id, "position");
+    Equal(original, renamed);
+    Equal(original.Identifier, renamed.Identifier);
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");

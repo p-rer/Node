@@ -4,7 +4,7 @@ namespace Node.ValueTypes;
 /// Identifies one symbolic variable independently of its display name.
 /// The identifier is stable for the lifetime of the defining node and is used for all symbolic operations.
 /// </summary>
-public sealed record ExpressionVariableContext
+public sealed class ExpressionVariableContext : IEquatable<ExpressionVariableContext>
 {
     public ExpressionVariableContext(Guid id, string name)
     {
@@ -16,5 +16,9 @@ public sealed record ExpressionVariableContext
 
     public Guid Id { get; }
     public string Name { get; }
-    public string Identifier => Id.ToString("N");
+    public string Identifier => "nodevar:" + Id.ToString("N");
+
+    public bool Equals(ExpressionVariableContext? other) => other is not null && Id == other.Id;
+    public override bool Equals(object? obj) => obj is ExpressionVariableContext other && Equals(other);
+    public override int GetHashCode() => Id.GetHashCode();
 }
