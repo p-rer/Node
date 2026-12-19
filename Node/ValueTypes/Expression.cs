@@ -291,7 +291,7 @@ public sealed class Expression : IEquatable<Expression>
             ExpressionKind.Add => Left!.Evaluate(variables) + Right!.Evaluate(variables),
             ExpressionKind.Subtract => Left!.Evaluate(variables) - Right!.Evaluate(variables),
             ExpressionKind.Multiply => Left!.Evaluate(variables) * Right!.Evaluate(variables),
-            ExpressionKind.Divide => Left!.Evaluate(variables) / Right!.Evaluate(variables),
+            ExpressionKind.Divide => EvaluateDivision(Left!, Right!, variables),
             ExpressionKind.Power => EvaluatePower(Left!, Right!, variables),
             ExpressionKind.Sin => Math.Sin(Left!.Evaluate(variables)),
             ExpressionKind.Cos => Math.Cos(Left!.Evaluate(variables)),
@@ -299,6 +299,13 @@ public sealed class Expression : IEquatable<Expression>
             ExpressionKind.Function => EvaluateFunction(FunctionName!, Arguments!.Select(argument => argument.Evaluate(variables)).ToArray()),
             _ => throw new ArgumentOutOfRangeException()
         };
+    }
+
+    private static double EvaluateDivision(Expression numerator, Expression denominator,
+        IReadOnlyDictionary<string, double>? variables)
+    {
+        var divisor = denominator.Evaluate(variables);
+        return divisor == 0 ? 0 : numerator.Evaluate(variables) / divisor;
     }
 
     private static double EvaluatePower(Expression value, Expression exponent,
