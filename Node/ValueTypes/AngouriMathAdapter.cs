@@ -51,7 +51,7 @@ internal static class AngouriMathAdapter
             if (!TryFromEntity(simplified, variables, out result))
                 return false;
             if (ContainsApproximateConstant(result) &&
-                (!ContainsTranscendentalFunction(expression) || ContainsAlgebraicRadical(expression)))
+                (!ContainsPotentiallyNonAlgebraicFunction(expression) || ContainsAlgebraicRadical(expression)))
             {
                 result = null!;
                 return false;
@@ -144,18 +144,18 @@ internal static class AngouriMathAdapter
         return expression.Arguments?.Any(ContainsAlgebraicRadical) == true;
     }
 
-    private static bool ContainsTranscendentalFunction(Expression expression)
+    private static bool ContainsPotentiallyNonAlgebraicFunction(Expression expression)
     {
         if (expression.Kind == ExpressionKind.Function &&
             expression.FunctionName is "Sin" or "Cos" or "Tan" or "Asin" or "Acos" or "Atan" or
                 "Exp" or "Exp2" or "Log" or "Log2" or "Log10" or "DegreesToRadians" or
                 "RadiansToDegrees" or "Hyperbolic")
             return true;
-        if (expression.Left is not null && ContainsTranscendentalFunction(expression.Left))
+        if (expression.Left is not null && ContainsPotentiallyNonAlgebraicFunction(expression.Left))
             return true;
-        if (expression.Right is not null && ContainsTranscendentalFunction(expression.Right))
+        if (expression.Right is not null && ContainsPotentiallyNonAlgebraicFunction(expression.Right))
             return true;
-        return expression.Arguments?.Any(ContainsTranscendentalFunction) == true;
+        return expression.Arguments?.Any(ContainsPotentiallyNonAlgebraicFunction) == true;
     }
 
     private static bool ContainsApproximateConstant(Expression expression)
