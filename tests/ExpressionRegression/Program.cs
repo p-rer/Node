@@ -289,6 +289,9 @@ Check("constant real-domain restrictions are preserved for exact and approximate
     Equal(ExpressionKind.Power, Expression.Pow(negativeApproximateBase, approximateHalf).Kind);
     Equal(ExpressionKind.Power, Expression.Pow(negativeExactBase, approximateHalf).Simplify().Kind);
     Equal(ExpressionKind.Power, Expression.Pow(Expression.Rational(0), Expression.Constant(-1)).Kind);
+
+    Near(-2, Expression.Pow(Expression.Constant(-8), Expression.Rational(1, 3)).Evaluate());
+    Near(4, Expression.Pow(Expression.Constant(-8), Expression.Rational(2, 3)).Evaluate());
 });
 
 Check("legacy numeric fallbacks remain confined to evaluation of undefined function nodes", () =>
