@@ -1513,7 +1513,11 @@ public sealed class Expression : IEquatable<Expression>
                     numericComparison = left.ConstantValue.CompareTo(right.ConstantValue);
 
                 if (numericComparison != 0) return numericComparison;
-                return left.IsApproximate.CompareTo(right.IsApproximate);
+                var approximateComparison = left.IsApproximate.CompareTo(right.IsApproximate);
+                if (approximateComparison != 0) return approximateComparison;
+                return left.IsApproximate
+                    ? 0
+                    : left.ExactRationalValue.HasValue.CompareTo(right.ExactRationalValue.HasValue);
             case ExpressionKind.Variable:
                 var name = StringComparer.Ordinal.Compare(left.VariableName, right.VariableName);
                 if (name != 0) return name;
