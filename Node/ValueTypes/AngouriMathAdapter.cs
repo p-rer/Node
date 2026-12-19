@@ -50,12 +50,6 @@ internal static class AngouriMathAdapter
                 return false;
             if (!TryFromEntity(simplified, variables, out result))
                 return false;
-            if (ContainsApproximateConstant(result) &&
-                (!ContainsPotentiallyNonAlgebraicFunction(expression) || ContainsAlgebraicRadical(expression)))
-            {
-                result = null!;
-                return false;
-            }
             if (result.Equals(expression))
             {
                 result = null!;
@@ -127,36 +121,6 @@ internal static class AngouriMathAdapter
            expression.Right!.ExactRationalValue is { } exponent &&
            exponent.IsInteger &&
            exponent.Numerator % 2 == BigInteger.Zero;
-
-    private static bool ContainsAlgebraicRadical(Expression expression)
-    {
-        if (expression.Kind == ExpressionKind.Function &&
-            expression.FunctionName is "Sqrt" or "Cbrt" or "Hypot")
-            return true;
-        if (expression.Kind == ExpressionKind.Power &&
-            expression.Right!.ExactRationalValue is { } exponent &&
-            exponent.Denominator != BigInteger.One)
-            return true;
-        if (expression.Left is not null && ContainsAlgebraicRadical(expression.Left))
-            return true;
-        if (expression.Right is not null && ContainsAlgebraicRadical(expression.Right))
-            return true;
-        return expression.Arguments?.Any(ContainsAlgebraicRadical) == true;
-    }
-
-    private static bool ContainsPotentiallyNonAlgebraicFunction(Expression expression)
-    {
-        if (expression.Kind == ExpressionKind.Function &&
-            expression.FunctionName is "Sin" or "Cos" or "Tan" or "Asin" or "Acos" or "Atan" or
-                "Exp" or "Exp2" or "Log" or "Log2" or "Log10" or "DegreesToRadians" or
-                "RadiansToDegrees" or "Hyperbolic")
-            return true;
-        if (expression.Left is not null && ContainsPotentiallyNonAlgebraicFunction(expression.Left))
-            return true;
-        if (expression.Right is not null && ContainsPotentiallyNonAlgebraicFunction(expression.Right))
-            return true;
-        return expression.Arguments?.Any(ContainsPotentiallyNonAlgebraicFunction) == true;
-    }
 
     private static bool ContainsApproximateConstant(Expression expression)
     {
