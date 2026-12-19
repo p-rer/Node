@@ -230,7 +230,7 @@ public sealed class Expression : IEquatable<Expression>
                 }
                 return new Expression(ExpressionKind.Power, left: value, right: exponent);
             }
-            return Constant(Math.Pow(value.ConstantValue, exponent.ConstantValue));
+            return Constant(EvaluatePower(value, exponent, variables: null));
         }
 
         if (TryGetNonnegativeIntegerConstant(exponent, out var integerExponent))
