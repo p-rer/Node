@@ -222,8 +222,8 @@ public sealed class Expression : IEquatable<Expression>
                 if (rationalExponent.IsInteger &&
                     rationalExponent.Numerator > int.MinValue && rationalExponent.Numerator <= int.MaxValue)
                 {
-                    var integerExponent = (int)rationalExponent.Numerator;
-                    var exactPower = rationalBase.Pow(integerExponent);
+                    var exactIntegerExponent = (int)rationalExponent.Numerator;
+                    var exactPower = rationalBase.Pow(exactIntegerExponent);
                     return approximateInput
                         ? ApproximateRational(exactPower)
                         : Rational(exactPower.Numerator, exactPower.Denominator);
