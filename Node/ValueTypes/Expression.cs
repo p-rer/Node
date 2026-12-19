@@ -235,7 +235,7 @@ public sealed class Expression : IEquatable<Expression>
                 }
                 return new Expression(ExpressionKind.Power, left: value, right: exponent);
             }
-            return Constant(EvaluatePower(value, exponent, variables: null));
+            return candidate;
         }
 
         if (TryGetNonnegativeIntegerConstant(exponent, out var integerExponent))
@@ -365,7 +365,7 @@ public sealed class Expression : IEquatable<Expression>
             ? value.IsApproximate
                 ? ApproximateRational(-rational)
                 : Rational(-rational.Numerator, rational.Denominator)
-            : Constant(-value.ConstantValue);
+            : new Expression(ExpressionKind.Negate, left: value);
         if (value.Kind == ExpressionKind.Negate) return value.Left!;
         if (value.Kind == ExpressionKind.Multiply)
             return SimplifyMultiply(Rational((BigInteger)(-1)), value);
@@ -699,9 +699,7 @@ public sealed class Expression : IEquatable<Expression>
                 return SimplifyMultiply(numerator, reciprocalExpression);
             }
 
-            if (numerator.IsConstant) return Constant(numerator.ConstantValue / denominator.ConstantValue);
-            if (denominator.ConstantValue == 1) return numerator;
-            return SimplifyMultiply(numerator, Constant(1 / denominator.ConstantValue));
+            return candidate;
         }
         if (numerator.IsConstant && numerator.ConstantValue == 0)
             return new Expression(ExpressionKind.Divide, left: numerator, right: denominator);
@@ -1073,7 +1071,7 @@ public sealed class Expression : IEquatable<Expression>
                 ? ApproximateRational(product)
                 : Rational(product.Numerator, product.Denominator);
         }
-        return Constant(left.ConstantValue * right.ConstantValue);
+        return new Expression(ExpressionKind.Multiply, left: left, right: right);
     }
 
     private static bool TryGetFiniteRationalValue(Expression value, out ExactRational rational)
@@ -1219,7 +1217,7 @@ public sealed class Expression : IEquatable<Expression>
                 ? ApproximateRational(quotient)
                 : Rational(quotient.Numerator, quotient.Denominator);
         }
-        return Constant(value.ConstantValue / divisor);
+        return new Expression(ExpressionKind.Divide, left: value, right: Rational(divisor));
     }
 
     private static bool IsNumericZero(Expression value)
