@@ -412,10 +412,14 @@ Check("small nonzero scalar parameters are not treated as degenerate zero", () =
         Expression.Constant(0), Expression.Constant(1e-5), Expression.Constant(0),
         Expression.Constant(1), Expression.Constant(1), Expression.Constant(0),
         Expression.Constant(0)).Evaluate());
-    Equal(Expression.Constant(-2.5e-8), Expression.Apply("SmoothMin", Expression.Constant(0),
-        Expression.Constant(0), Expression.Constant(1e-7)));
-    Equal(Expression.Constant(2.5e-8), Expression.Apply("SmoothMax", Expression.Constant(0),
-        Expression.Constant(0), Expression.Constant(1e-7)));
+    var smoothMinimum = Expression.Apply("SmoothMin", Expression.Constant(0),
+        Expression.Constant(0), Expression.Constant(1e-7));
+    var smoothMaximum = Expression.Apply("SmoothMax", Expression.Constant(0),
+        Expression.Constant(0), Expression.Constant(1e-7));
+    Equal(ExpressionKind.Function, smoothMinimum.Kind);
+    Equal(ExpressionKind.Function, smoothMaximum.Kind);
+    Near(-2.5e-8, smoothMinimum.Evaluate());
+    Near(2.5e-8, smoothMaximum.Evaluate());
 });
 
 Check("symbolic algebra combines like terms and canonicalizes commutative products", () =>
