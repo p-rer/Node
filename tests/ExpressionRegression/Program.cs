@@ -349,6 +349,19 @@ Check("symbolic arithmetic does not fold non-finite floating inputs through doub
     Equal(ExpressionKind.Negate, (-nonFinite).Kind);
 });
 
+Check("decimal text and decimal-typed inputs remain exact and distinct from doubles", () =>
+{
+    Equal(Expression.Rational(1, 10), Expression.Rational("0.1"));
+    Equal(Expression.Rational(1, 800), Expression.Rational("1.25e-3"));
+
+    Expression decimalInput = 0.1m;
+    var doubleInput = Expression.Constant(0.1);
+    Equal(Expression.Rational(1, 10), decimalInput);
+    Equal(false, decimalInput.IsApproximate);
+    Equal(true, doubleInput.IsApproximate);
+    Equal(false, decimalInput.Equals(doubleInput));
+});
+
 Check("JSON numeric literals preserve integer and decimal precision when available", () =>
 {
     var largeInteger = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>("9007199254740993")!;
