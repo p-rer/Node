@@ -378,6 +378,11 @@ Check("symbolic expressions simplify constants and trigonometric identities exac
         Expression.Variable("small-divisor-y", 1e-5)).Evaluate());
     Equal(0d, (Expression.Rational(1) / Expression.Rational(0)).Evaluate());
     Equal(0d, (Expression.Rational(0) / Expression.Rational(0)).Evaluate());
+    Equal(0d, Expression.Apply("Reciprocal", Expression.Rational(0)).Evaluate());
+    Equal(0d, Expression.Apply("Modulo", Expression.Rational(1),
+        Expression.Rational(0)).Evaluate());
+    Equal(0d, Expression.Apply("InverseLerp", Expression.Rational(1),
+        Expression.Rational(1), Expression.Rational(2)).Evaluate());
 });
 
 Check("small nonzero scalar parameters are not treated as degenerate zero", () =>
