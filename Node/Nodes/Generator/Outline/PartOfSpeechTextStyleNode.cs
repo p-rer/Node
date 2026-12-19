@@ -136,17 +136,29 @@ public sealed class PartOfSpeechTextStyleNode : NodeLogic, IPortDefinitionNode
         set => SetOutput(value);
     }
 
-    public PortDefinition[] GetPortDefinitions() => _styleDefinitions;
+    public PortDefinition[] GetPortDefinitions()
+    {
+        return _styleDefinitions;
+    }
 
-    bool IPortDefinitionNode.IsValidPortSet(PortDefinition[] definitions) => IsValidStylePortSet(definitions);
+    bool IPortDefinitionNode.IsValidPortSet(PortDefinition[] definitions)
+    {
+        return IsValidStylePortSet(definitions);
+    }
 
     bool IPortDefinitionNode.DynamicPortsAreOutputs => false;
 
     DynamicPortKind IPortDefinitionNode.DynamicPortKind => DynamicPortKind.PartOfSpeech;
 
-    void IPortDefinitionNode.Initialize(PortDefinition[] definitions) => Initialize(definitions);
+    void IPortDefinitionNode.Initialize(PortDefinition[] definitions)
+    {
+        Initialize(definitions);
+    }
 
-    void IPortDefinitionNode.NotifyPortDefinitionsChanged() => InvalidateForce();
+    void IPortDefinitionNode.NotifyPortDefinitionsChanged()
+    {
+        InvalidateForce();
+    }
 
     /// <summary>
     ///     スタイル端子として使えるポート定義の組かどうか。型が TextStyle で、名前が空でなく、
@@ -202,7 +214,7 @@ public sealed class PartOfSpeechTextStyleNode : NodeLogic, IPortDefinitionNode
         return
         [
             CreateDefaultDefinition("NounStyle", JapanesePartOfSpeech.Noun),
-            CreateDefaultDefinition("VerbStyle", JapanesePartOfSpeech.Verb),
+            CreateDefaultDefinition("VerbStyle", JapanesePartOfSpeech.Verb)
         ];
     }
 

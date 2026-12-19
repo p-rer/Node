@@ -3,7 +3,7 @@ using Node.Nodes.Func;
 namespace Node.Graph;
 
 /// <summary>
-/// サブグラフの ArgumentsNode / ReturnNode を外部へ公開するノードの共通契約。
+///     サブグラフの ArgumentsNode / ReturnNode を外部へ公開するノードの共通契約。
 /// </summary>
 internal interface ISubGraphPortNode
 {

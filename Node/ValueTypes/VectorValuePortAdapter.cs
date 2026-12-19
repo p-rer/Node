@@ -6,7 +6,7 @@ using Node.Graph.Port;
 namespace Node.ValueTypes;
 
 /// <summary>
-/// Port adapter for VectorValue and the legacy System.Numerics vector types.
+///     Port adapter for VectorValue and the legacy System.Numerics vector types.
 /// </summary>
 public sealed class VectorValuePortAdapter : IPortValueAdapter
 {
@@ -24,7 +24,7 @@ public sealed class VectorValuePortAdapter : IPortValueAdapter
     public void ValidatePort(Type valueType, PortContext context)
     {
         var vectorContext = Decode(context)
-            ?? throw new InvalidOperationException("A vector port context is required.");
+                            ?? throw new InvalidOperationException("A vector port context is required.");
 
         if (!VectorValueConversion.IsVectorType(valueType))
             throw new ArgumentException("A vector context can only be assigned to a vector port.", nameof(valueType));

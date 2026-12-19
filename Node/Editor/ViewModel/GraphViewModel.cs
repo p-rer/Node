@@ -219,11 +219,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             {
                 NodeViewModel vm;
                 if (existing.TryGetValue(node.Id, out var reusable) && reusable.IsBackedBy(node))
-                {
                     vm = reusable;
-                }
                 else
-                {
                     try
                     {
                         vm = new NodeViewModel(node, _graph, this);
@@ -234,7 +231,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                         Debug.WriteLine($"[GraphViewModel] Failed to build NodeViewModel for {node.Id}: {ex}");
                         continue;
                     }
-                }
 
                 resolved[node.Id] = vm;
                 order.Add(vm);

@@ -24,7 +24,10 @@ public enum ProceduralGradientKind
 
 internal static class ProceduralImageHelper
 {
-    public static Color4 ToColor4(MediaColor c) => new(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f);
+    public static Color4 ToColor4(MediaColor c)
+    {
+        return new Color4(c.R / 255f, c.G / 255f, c.B / 255f, c.A / 255f);
+    }
 
     public static float ClampFinite(float value, float min, float max, float fallback)
     {
@@ -74,7 +77,8 @@ internal static class ProceduralImageHelper
     }
 }
 
-[Node(typeof(ImageSourceCategory), nameof(TextNode.SolidColorImageNode), nameof(TextNode.SolidColorImageNodeDescription), typeof(TextNode))]
+[Node(typeof(ImageSourceCategory), nameof(TextNode.SolidColorImageNode),
+    nameof(TextNode.SolidColorImageNodeDescription), typeof(TextNode))]
 public class SolidColorImageNode : NodeLogic
 {
     private ID2D1CommandList? _commandList;
@@ -82,21 +86,37 @@ public class SolidColorImageNode : NodeLogic
     [InputPort(nameof(TextNode.ShapeWidthLabel), nameof(TextNode.ShapeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Width { get => GetInput<float>(); set => SetInput(value); }
+    public float Width
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ShapeHeightLabel), nameof(TextNode.ShapeHeightDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Height { get => GetInput<float>(); set => SetInput(value); }
+    public float Height
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor Color { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor Color
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutputImagePortLabel), nameof(TextNode.TextureOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.CornflowerBlue))]
-    public ImageWrapper? Output { get => GetOutput<ImageWrapper>(); set => SetOutput(value); }
+    public ImageWrapper? Output
+    {
+        get => GetOutput<ImageWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -124,7 +144,8 @@ public class SolidColorImageNode : NodeLogic
     }
 }
 
-[Node(typeof(ImageSourceCategory), nameof(TextNode.CheckerTextureNode), nameof(TextNode.CheckerTextureNodeDescription), typeof(TextNode))]
+[Node(typeof(ImageSourceCategory), nameof(TextNode.CheckerTextureNode), nameof(TextNode.CheckerTextureNodeDescription),
+    typeof(TextNode))]
 public class CheckerTextureNode : NodeLogic
 {
     private ID2D1CommandList? _commandList;
@@ -132,31 +153,55 @@ public class CheckerTextureNode : NodeLogic
     [InputPort(nameof(TextNode.ShapeWidthLabel), nameof(TextNode.ShapeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Width { get => GetInput<float>(); set => SetInput(value); }
+    public float Width
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ShapeHeightLabel), nameof(TextNode.ShapeHeightDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Height { get => GetInput<float>(); set => SetInput(value); }
+    public float Height
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.CellSizeLabel), nameof(TextNode.CellSizeDescription), typeof(TextNode))]
     [NumberPortControl(Min = 4, Max = 2048, Default = 64f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float CellSize { get => GetInput<float>(); set => SetInput(value); }
+    public float CellSize
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorALabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor ColorA { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor ColorA
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorBLabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FF202020")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor ColorB { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor ColorB
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutputImagePortLabel), nameof(TextNode.TextureOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.CornflowerBlue))]
-    public ImageWrapper? Output { get => GetOutput<ImageWrapper>(); set => SetOutput(value); }
+    public ImageWrapper? Output
+    {
+        get => GetOutput<ImageWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -182,13 +227,9 @@ public class CheckerTextureNode : NodeLogic
             {
                 ctx.FillRectangle(new Rect(left, top, w, h), brushB);
                 for (var r = 0; r < rows; r++)
-                {
-                    for (var c = 0; c < cols; c++)
-                    {
-                        if (((r + c) & 1) == 0)
-                            ctx.FillRectangle(new Rect(left + c * cell, top + r * cell, cell, cell), brushA);
-                    }
-                }
+                for (var c = 0; c < cols; c++)
+                    if (((r + c) & 1) == 0)
+                        ctx.FillRectangle(new Rect(left + c * cell, top + r * cell, cell, cell), brushA);
             }
             finally
             {
@@ -210,7 +251,8 @@ public class CheckerTextureNode : NodeLogic
     }
 }
 
-[Node(typeof(ImageSourceCategory), nameof(TextNode.GradientTextureNode), nameof(TextNode.GradientTextureNodeDescription), typeof(TextNode))]
+[Node(typeof(ImageSourceCategory), nameof(TextNode.GradientTextureNode),
+    nameof(TextNode.GradientTextureNodeDescription), typeof(TextNode))]
 public class GradientTextureNode : NodeLogic
 {
     private ID2D1CommandList? _commandList;
@@ -218,36 +260,64 @@ public class GradientTextureNode : NodeLogic
     [InputPort(nameof(TextNode.ShapeWidthLabel), nameof(TextNode.ShapeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Width { get => GetInput<float>(); set => SetInput(value); }
+    public float Width
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ShapeHeightLabel), nameof(TextNode.ShapeHeightDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Height { get => GetInput<float>(); set => SetInput(value); }
+    public float Height
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OperationLabel), nameof(TextNode.GradientKindDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(ProceduralGradientKind))]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public int Kind { get => GetInput<int>(); set => SetInput(value); }
+    public int Kind
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -3600, Max = 3600, Default = 0f, Unit = "°")]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Angle { get => GetInput<float>(); set => SetInput(value); }
+    public float Angle
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorALabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FF000000")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor ColorA { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor ColorA
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorBLabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor ColorB { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor ColorB
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutputImagePortLabel), nameof(TextNode.TextureOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.CornflowerBlue))]
-    public ImageWrapper? Output { get => GetOutput<ImageWrapper>(); set => SetOutput(value); }
+    public ImageWrapper? Output
+    {
+        get => GetOutput<ImageWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -304,7 +374,8 @@ public class GradientTextureNode : NodeLogic
     }
 }
 
-[Node(typeof(ImageSourceCategory), nameof(TextNode.StripeTextureNode), nameof(TextNode.StripeTextureNodeDescription), typeof(TextNode))]
+[Node(typeof(ImageSourceCategory), nameof(TextNode.StripeTextureNode), nameof(TextNode.StripeTextureNodeDescription),
+    typeof(TextNode))]
 public class StripeTextureNode : NodeLogic
 {
     private ID2D1CommandList? _commandList;
@@ -312,41 +383,73 @@ public class StripeTextureNode : NodeLogic
     [InputPort(nameof(TextNode.ShapeWidthLabel), nameof(TextNode.ShapeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Width { get => GetInput<float>(); set => SetInput(value); }
+    public float Width
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ShapeHeightLabel), nameof(TextNode.ShapeHeightDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Height { get => GetInput<float>(); set => SetInput(value); }
+    public float Height
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StripeWidthLabel), nameof(TextNode.StripeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 4, Max = 2048, Default = 40f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float StripeWidth { get => GetInput<float>(); set => SetInput(value); }
+    public float StripeWidth
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -3600, Max = 3600, Default = 45f, Unit = "°")]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Angle { get => GetInput<float>(); set => SetInput(value); }
+    public float Angle
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PhaseLabel), nameof(TextNode.PhaseDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10000, Max = 10000, Default = 0f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Phase { get => GetInput<float>(); set => SetInput(value); }
+    public float Phase
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorALabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor ColorA { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor ColorA
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorBLabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FF202020")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor ColorB { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor ColorB
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutputImagePortLabel), nameof(TextNode.TextureOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.CornflowerBlue))]
-    public ImageWrapper? Output { get => GetOutput<ImageWrapper>(); set => SetOutput(value); }
+    public ImageWrapper? Output
+    {
+        get => GetOutput<ImageWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -361,7 +464,7 @@ public class StripeTextureNode : NodeLogic
         var phase = float.IsFinite(Phase) ? Phase : 0f;
         var diag = MathF.Sqrt(w * w + h * h);
         var period = sw * 2f;
-        var offset = ((phase % period) + period) % period;
+        var offset = (phase % period + period) % period;
 
         using var brushA = dc.CreateSolidColorBrush(ProceduralImageHelper.ToColor4(ColorA));
         using var brushB = dc.CreateSolidColorBrush(ProceduralImageHelper.ToColor4(ColorB));
@@ -376,9 +479,7 @@ public class StripeTextureNode : NodeLogic
                 var startX = -diag * 0.5f - period + offset;
                 var count = Math.Min(512, (int)MathF.Ceiling((diag + period * 2f) / period));
                 for (var i = 0; i < count; i++)
-                {
                     ctx.FillRectangle(new Rect(startX + i * period, -diag * 0.5f, sw, diag), brushA);
-                }
             }
             finally
             {
@@ -401,7 +502,8 @@ public class StripeTextureNode : NodeLogic
     }
 }
 
-[Node(typeof(ImageSourceCategory), nameof(TextNode.GridTextureNode), nameof(TextNode.GridTextureNodeDescription), typeof(TextNode))]
+[Node(typeof(ImageSourceCategory), nameof(TextNode.GridTextureNode), nameof(TextNode.GridTextureNodeDescription),
+    typeof(TextNode))]
 public class GridTextureNode : NodeLogic
 {
     private ID2D1CommandList? _commandList;
@@ -409,36 +511,64 @@ public class GridTextureNode : NodeLogic
     [InputPort(nameof(TextNode.ShapeWidthLabel), nameof(TextNode.ShapeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Width { get => GetInput<float>(); set => SetInput(value); }
+    public float Width
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ShapeHeightLabel), nameof(TextNode.ShapeHeightDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Height { get => GetInput<float>(); set => SetInput(value); }
+    public float Height
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.CellSizeLabel), nameof(TextNode.CellSizeDescription), typeof(TextNode))]
     [NumberPortControl(Min = 8, Max = 2048, Default = 64f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float CellSize { get => GetInput<float>(); set => SetInput(value); }
+    public float CellSize
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StrokeWidthLabel), nameof(TextNode.StrokeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.5f, Max = 200, Default = 2f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float LineWidth { get => GetInput<float>(); set => SetInput(value); }
+    public float LineWidth
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorALabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor LineColor { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor LineColor
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorBLabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#00000000")]
     [PortColorSetting(nameof(MediaColors.Gold))]
-    public MediaColor BackgroundColor { get => GetInput<MediaColor>(); set => SetInput(value); }
+    public MediaColor BackgroundColor
+    {
+        get => GetInput<MediaColor>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutputImagePortLabel), nameof(TextNode.TextureOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.CornflowerBlue))]
-    public ImageWrapper? Output { get => GetOutput<ImageWrapper>(); set => SetOutput(value); }
+    public ImageWrapper? Output
+    {
+        get => GetOutput<ImageWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -471,6 +601,7 @@ public class GridTextureNode : NodeLogic
                     var x = left + c * cell;
                     ctx.DrawLine(new Vector2(x, top), new Vector2(x, top + h), lineBrush, lw);
                 }
+
                 for (var r = 0; r <= rows; r++)
                 {
                     var y = top + r * cell;
@@ -497,41 +628,66 @@ public class GridTextureNode : NodeLogic
     }
 }
 
-[Node(typeof(ImageSourceCategory), nameof(TextNode.NoiseTextureImageNode), nameof(TextNode.NoiseTextureImageNodeDescription), typeof(TextNode))]
+[Node(typeof(ImageSourceCategory), nameof(TextNode.NoiseTextureImageNode),
+    nameof(TextNode.NoiseTextureImageNodeDescription), typeof(TextNode))]
 public class NoiseTextureImageNode : NodeLogic
 {
-    private Turbulence? _turbulence;
     private Crop? _crop;
     private ID2D1Image? _output;
+    private Turbulence? _turbulence;
 
     [InputPort(nameof(TextNode.ShapeWidthLabel), nameof(TextNode.ShapeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Width { get => GetInput<float>(); set => SetInput(value); }
+    public float Width
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ShapeHeightLabel), nameof(TextNode.ShapeHeightDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8192, Digits = 0, Default = 512f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Height { get => GetInput<float>(); set => SetInput(value); }
+    public float Height
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FrequencyLabel), nameof(TextNode.FrequencyDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.0005f, Max = 0.5f, Digits = 4, Default = 0.01f)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public float Frequency { get => GetInput<float>(); set => SetInput(value); }
+    public float Frequency
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OctavesLabel), nameof(TextNode.OctavesDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8, Digits = 0, Default = 3)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public int Octaves { get => GetInput<int>(); set => SetInput(value); }
+    public int Octaves
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 10000, Digits = 0, Default = 0)]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutputImagePortLabel), nameof(TextNode.TextureOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.CornflowerBlue))]
-    public ImageWrapper? Output { get => GetOutput<ImageWrapper>(); set => SetOutput(value); }
+    public ImageWrapper? Output
+    {
+        get => GetOutput<ImageWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -552,7 +708,10 @@ public class NoiseTextureImageNode : NodeLogic
 
         _crop ??= new Crop(dc);
         using (var turbOutput = _turbulence.Output)
+        {
             _crop.SetInput(0, turbOutput, true);
+        }
+
         _crop.Rectangle = new Vector4(-w * 0.5f, -h * 0.5f, w * 0.5f, h * 0.5f);
 
         _output?.Dispose();

@@ -2,8 +2,8 @@ using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
-using Vortice.Mathematics;
 using Node.ValueTypes;
+using Vortice.Mathematics;
 
 namespace Node.Nodes.MathCalc;
 

@@ -62,6 +62,15 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
     public ArgumentsNode? InnerArguments { get; set; }
     public ReturnNode? InnerReturn { get; set; }
 
+    /// <summary>
+    ///     サブグラフの引数ノード・戻り値ノードの定義に合わせて、このノードの入力・出力端子を作り直す。
+    ///     名前と型が同じ端子は、入力値と接続を引き継ぐ。
+    /// </summary>
+    void ISubGraphPortNode.SyncPorts()
+    {
+        SyncPorts();
+    }
+
     public override void Dispose()
     {
         if (_graph != null)
@@ -94,12 +103,6 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
         InnerArguments = graph.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault();
         InnerReturn = graph.Nodes.Values.OfType<ReturnNode>().FirstOrDefault();
     }
-
-    /// <summary>
-    ///     サブグラフの引数ノード・戻り値ノードの定義に合わせて、このノードの入力・出力端子を作り直す。
-    ///     名前と型が同じ端子は、入力値と接続を引き継ぐ。
-    /// </summary>
-    void ISubGraphPortNode.SyncPorts() => SyncPorts();
 
     internal void SyncPorts()
     {

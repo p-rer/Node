@@ -21,13 +21,14 @@ public sealed class PortDefinitionSnapshot
     ///     端子ごとの追加設定（品詞の選択やUnicode範囲など）。古いスナップショットには存在せず、その場合は空。
     /// </summary>
     public string Settings { get; init; } = "";
+
     public PortContext? Context { get; init; }
 
     public PortDefinition ToDefinition()
     {
         var type = ResolveType();
         var defaultValue = PropertyValueTypeConverter.ConvertRestoredValue(type, DefaultValue);
-        return new PortDefinition(Name, type, Label, Description, defaultValue, IsCustom, Settings ?? "",
+        return new PortDefinition(Name, type, Label, Description, defaultValue, IsCustom, Settings,
             Context);
     }
 

@@ -315,14 +315,10 @@ public sealed class NodeGraph
         node.Initialize(portDefinitions);
 
         if (!node.DynamicPortsAreOutputs)
-        {
             foreach (var definition in portDefinitions)
-            {
                 if (oldValues.TryGetValue(definition.Name, out var value) && value != null &&
                     nodeLogic.Inputs.TryGetValue(definition.Name, out var input))
                     input.SetValue(value);
-            }
-        }
 
         foreach (var connection in connections)
         {
@@ -413,8 +409,8 @@ public sealed class NodeGraph
     private static bool ArePortTypesCompatible(OutputPort output, InputPort input)
     {
         return PortTypeCompatibility.Evaluate(
-            output.ValueType, input.ValueType, output.Context, input.Context) !=
-            PortCompatibility.Incompatible;
+                   output.ValueType, input.ValueType, output.Context, input.Context) !=
+               PortCompatibility.Incompatible;
     }
 
     /// <summary>

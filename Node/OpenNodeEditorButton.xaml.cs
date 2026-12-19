@@ -22,9 +22,9 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     private EventHandler<CommittedEventArgs>? _committedHandler;
     private IEditorInfo? _editorInfo;
     private EventHandler? _graphUpdatedHandler;
-    private object? _toolAreaViewModel;
     private NodeGraph? _subscribedGraph;
     private NodeEffect? _subscribedNodeEffect;
+    private object? _toolAreaViewModel;
 
     public OpenNodeEditorButton()
     {

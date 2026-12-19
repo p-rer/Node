@@ -1060,7 +1060,10 @@ public class VectorSeparateNode : NodeLogic, IPortDefinitionNode
 
     public DynamicPortKind DynamicPortKind => DynamicPortKind.VectorComponents;
 
-    public PortDefinition[] GetPortDefinitions() => _componentPorts;
+    public PortDefinition[] GetPortDefinitions()
+    {
+        return _componentPorts;
+    }
 
     public bool IsValidPortSet(PortDefinition[] definitions)
     {
@@ -1080,7 +1083,7 @@ public class VectorSeparateNode : NodeLogic, IPortDefinitionNode
     public void Initialize(PortDefinition[] definitions)
     {
         if (!IsValidPortSet(definitions))
-            throw new ArgumentException("The vector must contain between one and 64 uniquely named components.",
+            throw new ArgumentException(@"The vector must contain between one and 64 uniquely named components.",
                 nameof(definitions));
 
         foreach (var definition in _componentPorts)
@@ -1126,6 +1129,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
     public const int MaxComponentCount = 64;
 
     private PortDefinition[] _componentPorts = CreateDefaultComponents(VectorContextKind.Generic);
+
     private InputsContainer _components = VectorComponentContainerFactory.Create(
         CreateDefaultComponents(VectorContextKind.Generic));
 
@@ -1180,7 +1184,10 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
 
     public DynamicPortKind DynamicPortKind => DynamicPortKind.VectorComponents;
 
-    public PortDefinition[] GetPortDefinitions() => _componentPorts;
+    public PortDefinition[] GetPortDefinitions()
+    {
+        return _componentPorts;
+    }
 
     public bool IsValidPortSet(PortDefinition[] definitions)
     {
@@ -1204,12 +1211,22 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
             .Select(definition => definition with { Name = NormalizePortName(definition.Name) })
             .ToArray();
         if (!IsValidPortSet(normalizedDefinitions))
-            throw new ArgumentException("The vector must contain between one and 64 uniquely named numeric components.",
+            throw new ArgumentException(
+                @"The vector must contain between one and 64 uniquely named numeric components.",
                 nameof(definitions));
 
         _componentPorts = normalizedDefinitions;
         _components = VectorComponentContainerFactory.Create(normalizedDefinitions);
         SwapDynamicContainer(nameof(Components), _components);
+    }
+
+    public void NotifyPortDefinitionsChanged()
+    {
+        var kind = GetContextKind();
+        if (kind == VectorContextKind.Custom || HasDefaultComponents(kind)) return;
+
+        SetInput((int)VectorContextKind.Custom, nameof(ContextKind));
+        UpdateVectorContext(VectorContextKind.Custom);
     }
 
     internal static string NormalizePortName(string name)
@@ -1220,15 +1237,6 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
                name.StartsWith("Component_", StringComparison.Ordinal)
             ? prefix + name
             : name;
-    }
-
-    public void NotifyPortDefinitionsChanged()
-    {
-        var kind = GetContextKind();
-        if (kind == VectorContextKind.Custom || HasDefaultComponents(kind)) return;
-
-        SetInput((int)VectorContextKind.Custom, nameof(ContextKind));
-        UpdateVectorContext(VectorContextKind.Custom);
     }
 
     protected internal override void OnInputValueChanged(string portName, object? value)
@@ -1341,6 +1349,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
     {
         private static readonly Lock Sync = new();
         private static readonly Dictionary<string, Type> Types = new();
+
         private static readonly ModuleBuilder Module = AssemblyBuilder
             .DefineDynamicAssembly(new AssemblyName("Node.VectorComponentContainers"), AssemblyBuilderAccess.Run)
             .DefineDynamicModule("Node.VectorComponentContainers");
@@ -1351,7 +1360,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
             {
                 const string prefix = nameof(Components) + ".";
                 if (!definition.Name.StartsWith(prefix, StringComparison.Ordinal))
-                    throw new ArgumentException("A vector component name must include its container prefix.",
+                    throw new ArgumentException(@"A vector component name must include its container prefix.",
                         nameof(definitions));
                 return definition.Name[prefix.Length..];
             }).ToArray();
@@ -1429,8 +1438,7 @@ public class VectorComposeNode : NodeLogic, IPortDefinitionNode
             il.Emit(OpCodes.Call, baseConstructor);
             il.Emit(OpCodes.Ret);
 
-            return builder.CreateType()!;
+            return builder.CreateType();
         }
     }
-
 }

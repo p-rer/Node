@@ -17,22 +17,8 @@ using YukkuriMovieMaker.Plugin;
 
 namespace Node.Editor.ViewModel;
 
-public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
+public sealed class NodeEditorViewModel : IToolViewModel
 {
-    private sealed record SavedState(
-        int SelectedTabIndex,
-        GraphControlMode CurrentMode,
-        List<SavedTabState> Tabs);
-
-    private sealed record SavedTabState(
-        int GraphIndex,
-        string Title,
-        double Zoom,
-        double PanX,
-        double PanY,
-        Guid[] SelectedNodeIds);
-
-    private sealed record ProjectState(NodeGraph[] Graphs, IEditorInfo?[] EditorInfos);
     private readonly Dictionary<string, List<NodeTypeInfo>> _nodeCategories;
     private AddNodePopup? _addNodePopup;
 
@@ -94,7 +80,7 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
 
     public event EventHandler<CreateNewToolViewRequestedEventArgs>? CreateNewToolViewRequested;
 
-    public string? Title => Node.Localize.TextUi.Node;
+    public string? Title => TextUi.Node;
 
     public bool CanSuspend => true;
 
@@ -140,8 +126,6 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
                 continue;
 
             var graph = projectState.Graphs[tabState.GraphIndex];
-            if (graph is null)
-                continue;
 
             var editorInfo = tabState.GraphIndex < projectState.EditorInfos.Length
                 ? projectState.EditorInfos[tabState.GraphIndex]
@@ -467,4 +451,19 @@ public sealed class NodeEditorViewModel : IToolViewModel, INotifyPropertyChanged
         OnPropertyChanged(propertyName);
         return true;
     }
+
+    private sealed record SavedState(
+        int SelectedTabIndex,
+        GraphControlMode CurrentMode,
+        List<SavedTabState> Tabs);
+
+    private sealed record SavedTabState(
+        int GraphIndex,
+        string Title,
+        double Zoom,
+        double PanX,
+        double PanY,
+        Guid[] SelectedNodeIds);
+
+    private sealed record ProjectState(NodeGraph[] Graphs, IEditorInfo?[] EditorInfos);
 }

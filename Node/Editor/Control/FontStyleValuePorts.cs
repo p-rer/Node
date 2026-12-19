@@ -35,7 +35,9 @@ public sealed class FontWeightPort : PortControlBase
     }
 
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-        => ((FontWeightPort)d).UpdateEditor();
+    {
+        ((FontWeightPort)d).UpdateEditor();
+    }
 
     private void UpdateEditor()
     {

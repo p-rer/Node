@@ -1,7 +1,7 @@
 namespace Node.ValueTypes;
 
 /// <summary>
-/// VectorValue に対する次元固定・次元汎用の基本演算。
+///     VectorValue に対する次元固定・次元汎用の基本演算。
 /// </summary>
 public static class VectorValueMath
 {
@@ -75,22 +75,70 @@ public static class VectorValueMath
         return new VectorValue(components, names, value.Context.WithComponentCount(null));
     }
 
-    public static VectorValue Add(VectorValue a, VectorValue b) => Zip(a, b, (x, y) => x + y);
-    public static VectorValue Subtract(VectorValue a, VectorValue b) => Zip(a, b, (x, y) => x - y);
-    public static VectorValue Multiply(VectorValue a, VectorValue b) => Zip(a, b, (x, y) => x * y);
-    public static VectorValue Divide(VectorValue a, VectorValue b) => Zip(a, b, SafeDivide);
-    public static VectorValue Min(VectorValue a, VectorValue b) => Zip(a, b, Math.Min);
-    public static VectorValue Max(VectorValue a, VectorValue b) => Zip(a, b, Math.Max);
-    public static VectorValue Modulo(VectorValue a, VectorValue b) => Zip(a, b, SafeModulo);
-    public static VectorValue Snap(VectorValue a, VectorValue b) => Zip(a, b, SafeSnap);
+    public static VectorValue Add(VectorValue a, VectorValue b)
+    {
+        return Zip(a, b, (x, y) => x + y);
+    }
 
-    public static VectorValue Scale(VectorValue value, double scale) =>
-        Map(value, component => component * scale);
+    public static VectorValue Subtract(VectorValue a, VectorValue b)
+    {
+        return Zip(a, b, (x, y) => x - y);
+    }
 
-    public static VectorValue Floor(VectorValue value) => Map(value, Math.Floor);
-    public static VectorValue Ceiling(VectorValue value) => Map(value, Math.Ceiling);
-    public static VectorValue Fraction(VectorValue value) => Map(value, component => component - Math.Floor(component));
-    public static VectorValue Abs(VectorValue value) => Map(value, Math.Abs);
+    public static VectorValue Multiply(VectorValue a, VectorValue b)
+    {
+        return Zip(a, b, (x, y) => x * y);
+    }
+
+    public static VectorValue Divide(VectorValue a, VectorValue b)
+    {
+        return Zip(a, b, SafeDivide);
+    }
+
+    public static VectorValue Min(VectorValue a, VectorValue b)
+    {
+        return Zip(a, b, Math.Min);
+    }
+
+    public static VectorValue Max(VectorValue a, VectorValue b)
+    {
+        return Zip(a, b, Math.Max);
+    }
+
+    public static VectorValue Modulo(VectorValue a, VectorValue b)
+    {
+        return Zip(a, b, SafeModulo);
+    }
+
+    public static VectorValue Snap(VectorValue a, VectorValue b)
+    {
+        return Zip(a, b, SafeSnap);
+    }
+
+    public static VectorValue Scale(VectorValue value, double scale)
+    {
+        return Map(value, component => component * scale);
+    }
+
+    public static VectorValue Floor(VectorValue value)
+    {
+        return Map(value, Math.Floor);
+    }
+
+    public static VectorValue Ceiling(VectorValue value)
+    {
+        return Map(value, Math.Ceiling);
+    }
+
+    public static VectorValue Fraction(VectorValue value)
+    {
+        return Map(value, component => component - Math.Floor(component));
+    }
+
+    public static VectorValue Abs(VectorValue value)
+    {
+        return Map(value, Math.Abs);
+    }
 
     public static double Dot(VectorValue a, VectorValue b)
     {
@@ -101,14 +149,25 @@ public static class VectorValueMath
         return result;
     }
 
-    public static double LengthSquared(VectorValue value) => Dot(value, value);
-    public static double Length(VectorValue value) => Math.Sqrt(LengthSquared(value));
+    public static double LengthSquared(VectorValue value)
+    {
+        return Dot(value, value);
+    }
 
-    public static double DistanceSquared(VectorValue a, VectorValue b) =>
-        LengthSquared(Subtract(a, b));
+    public static double Length(VectorValue value)
+    {
+        return Math.Sqrt(LengthSquared(value));
+    }
 
-    public static double Distance(VectorValue a, VectorValue b) =>
-        Math.Sqrt(DistanceSquared(a, b));
+    public static double DistanceSquared(VectorValue a, VectorValue b)
+    {
+        return LengthSquared(Subtract(a, b));
+    }
+
+    public static double Distance(VectorValue a, VectorValue b)
+    {
+        return Math.Sqrt(DistanceSquared(a, b));
+    }
 
     public static VectorValue Normalize(VectorValue value)
     {
@@ -153,8 +212,10 @@ public static class VectorValueMath
         return left[0] * right[1] - left[1] * right[0];
     }
 
-    public static VectorValue Lerp(VectorValue a, VectorValue b, double amount) =>
-        Zip(a, b, (x, y) => x + (y - x) * amount);
+    public static VectorValue Lerp(VectorValue a, VectorValue b, double amount)
+    {
+        return Zip(a, b, (x, y) => x + (y - x) * amount);
+    }
 
     public static VectorValue Rotate2D(VectorValue value, VectorValue center, double degrees)
     {
@@ -190,6 +251,7 @@ public static class VectorValueMath
             axisComponents[1] /= axisLength;
             axisComponents[2] /= axisLength;
         }
+
         alignedAxis = Create(axisComponents, alignedAxis);
 
         var radians = degrees * (Math.PI / 180d);
@@ -238,8 +300,10 @@ public static class VectorValueMath
             new VectorValue(Resize(b, count, 0d).Components, names, context));
     }
 
-    private static double GetComponent(VectorValue value, int index) =>
-        index < value.Count ? value[index] : 0d;
+    private static double GetComponent(VectorValue value, int index)
+    {
+        return index < value.Count ? value[index] : 0d;
+    }
 
     private static VectorValue Map(VectorValue value, Func<double, double> operation)
     {
@@ -250,12 +314,25 @@ public static class VectorValueMath
         return Create(components, value);
     }
 
-    private static VectorValue ZeroLike(VectorValue value) =>
-        Create(new double[value.Count], value);
+    private static VectorValue ZeroLike(VectorValue value)
+    {
+        return Create(new double[value.Count], value);
+    }
 
-    private static double SafeDivide(double a, double b) => Math.Abs(b) < 1e-6 ? 0d : a / b;
-    private static double SafeModulo(double a, double b) => Math.Abs(b) < 1e-6 ? 0d : a % b;
-    private static double SafeSnap(double a, double b) => Math.Abs(b) < 1e-6 ? a : Math.Floor(a / b) * b;
+    private static double SafeDivide(double a, double b)
+    {
+        return Math.Abs(b) < 1e-6 ? 0d : a / b;
+    }
+
+    private static double SafeModulo(double a, double b)
+    {
+        return Math.Abs(b) < 1e-6 ? 0d : a % b;
+    }
+
+    private static double SafeSnap(double a, double b)
+    {
+        return Math.Abs(b) < 1e-6 ? a : Math.Floor(a / b) * b;
+    }
 
     private static void EnsureCompatible(VectorValue a, VectorValue b)
     {
@@ -264,5 +341,4 @@ public static class VectorValueMath
         if (!VectorContextCompatibility.HaveSameMeaning(a.Context, b.Context))
             throw new ArgumentException("Vector semantic contexts must match.");
     }
-
 }

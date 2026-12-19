@@ -9,11 +9,11 @@ namespace Node.Updater;
 
 internal sealed class UpdateNotificationWindow : Window
 {
-    private CancellationTokenSource? _cts;
     private readonly string _pluginDirectory;
     private readonly UpdateCheckResult _update;
     private bool _applyScheduled;
     private Button _cancelButton = null!;
+    private CancellationTokenSource? _cts;
     private bool _isBusy;
     private Button _laterButton = null!;
 

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 using Node.Graph.Port;
 
@@ -30,10 +31,15 @@ public sealed class ExpressionPortAdapter : IPortValueAdapter
     }
 
     public object? ConvertConnectedValue(object? value, Type sourceType, PortContext? sourceContext,
-        Type targetType, PortContext? targetContext) => ConvertValue(value, targetType);
+        Type targetType, PortContext? targetContext)
+    {
+        return ConvertValue(value, targetType);
+    }
 
     public object? ConvertLocalValue(object? value, Type targetType, PortContext? targetContext)
-        => ConvertValue(value, targetType);
+    {
+        return ConvertValue(value, targetType);
+    }
 
     private static object? ConvertValue(object? value, Type targetType)
     {
@@ -53,11 +59,11 @@ public sealed class ExpressionPortAdapter : IPortValueAdapter
                 decimal decimalValue => Expression.Rational(decimalValue),
                 float floatValue => Expression.Constant(floatValue),
                 double doubleValue => Expression.Constant(doubleValue),
-                _ => Expression.Constant(Convert.ToDouble(value, System.Globalization.CultureInfo.InvariantCulture))
+                _ => Expression.Constant(Convert.ToDouble(value, CultureInfo.InvariantCulture))
             };
         if (value is Expression symbolic)
             return ConvertEvaluated(symbolic.Evaluate(), targetType);
-        return Convert.ChangeType(value, targetType, System.Globalization.CultureInfo.InvariantCulture);
+        return Convert.ChangeType(value, targetType, CultureInfo.InvariantCulture);
     }
 
     private static object ConvertEvaluated(double value, Type targetType)

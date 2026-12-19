@@ -5,6 +5,7 @@ using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
+using Node.ValueTypes;
 
 namespace Node.Nodes.MathCalc;
 
@@ -45,7 +46,10 @@ internal static class ProceduralNoiseUtility
         return (Hash2D(x, y, seed) & 0x00FFFFFFu) / 16777215f;
     }
 
-    private static float Fade(float t) => t * t * t * (t * (t * 6f - 15f) + 10f);
+    private static float Fade(float t)
+    {
+        return t * t * t * (t * (t * 6f - 15f) + 10f);
+    }
 
     private static float Grad2D(int ix, int iy, float dx, float dy, int seed)
     {
@@ -87,6 +91,7 @@ internal static class ProceduralNoiseUtility
             amp *= roughness;
             freq *= 2f;
         }
+
         return norm > 0f ? sum / norm : 0.5f;
     }
 
@@ -104,46 +109,76 @@ internal static class ProceduralNoiseUtility
             amp *= gain;
             freq *= lacunarity;
         }
+
         return norm > 0f ? sum / norm : 0.5f;
     }
 }
 
-[Node(typeof(MathNoiseCategory), nameof(TextNode.PerlinNoise2DNode), nameof(TextNode.PerlinNoise2DNodeDescription), typeof(TextNode))]
+[Node(typeof(MathNoiseCategory), nameof(TextNode.PerlinNoise2DNode), nameof(TextNode.PerlinNoise2DNodeDescription),
+    typeof(TextNode))]
 public class PerlinNoise2DNode : NodeLogic
 {
     [InputPort(nameof(TextNode.XValue), nameof(TextNode.XValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float X { get => GetInput<float>(); set => SetInput(value); }
+    public float X
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.YValue), nameof(TextNode.YValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Y { get => GetInput<float>(); set => SetInput(value); }
+    public float Y
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ScaleLabel), nameof(TextNode.ScaleDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.0001f, Max = 10000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Scale { get => GetInput<float>(); set => SetInput(value); }
+    public float Scale
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OctavesLabel), nameof(TextNode.OctavesDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8, Digits = 0, Default = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Detail { get => GetInput<int>(); set => SetInput(value); }
+    public int Detail
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RoughnessLabel), nameof(TextNode.RoughnessDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 0.5f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Roughness { get => GetInput<float>(); set => SetInput(value); }
+    public float Roughness
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Result
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -152,90 +187,153 @@ public class PerlinNoise2DNode : NodeLogic
     }
 }
 
-[Node(typeof(MathNoiseCategory), nameof(TextNode.FbmNoise1DNode), nameof(TextNode.FbmNoise1DNodeDescription), typeof(TextNode))]
+[Node(typeof(MathNoiseCategory), nameof(TextNode.FbmNoise1DNode), nameof(TextNode.FbmNoise1DNodeDescription),
+    typeof(TextNode))]
 public class FbmNoise1DNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Parameter), nameof(TextNode.ParameterDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Parameter { get => GetInput<float>(); set => SetInput(value); }
+    public float Parameter
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ScaleLabel), nameof(TextNode.ScaleDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.0001f, Max = 10000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Scale { get => GetInput<float>(); set => SetInput(value); }
+    public float Scale
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OctavesLabel), nameof(TextNode.OctavesDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 8, Digits = 0, Default = 4)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Octaves { get => GetInput<int>(); set => SetInput(value); }
+    public int Octaves
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.LacunarityLabel), nameof(TextNode.LacunarityDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 6, Default = 2f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Lacunarity { get => GetInput<float>(); set => SetInput(value); }
+    public float Lacunarity
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RoughnessLabel), nameof(TextNode.RoughnessDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 0.5f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Gain { get => GetInput<float>(); set => SetInput(value); }
+    public float Gain
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Result
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
-        Result = ProceduralNoiseUtility.Fbm1D(Parameter * Scale, Seed, Octaves, MathF.Max(1f, Lacunarity), Math.Clamp(Gain, 0f, 1f));
+        Result = ProceduralNoiseUtility.Fbm1D(Parameter * Scale, Seed, Octaves, MathF.Max(1f, Lacunarity),
+            Math.Clamp(Gain, 0f, 1f));
         return Task.CompletedTask;
     }
 }
 
-[Node(typeof(MathNoiseCategory), nameof(TextNode.VoronoiNoise2DNode), nameof(TextNode.VoronoiNoise2DNodeDescription), typeof(TextNode))]
+[Node(typeof(MathNoiseCategory), nameof(TextNode.VoronoiNoise2DNode), nameof(TextNode.VoronoiNoise2DNodeDescription),
+    typeof(TextNode))]
 public class VoronoiNoise2DNode : NodeLogic
 {
     [InputPort(nameof(TextNode.XValue), nameof(TextNode.XValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float X { get => GetInput<float>(); set => SetInput(value); }
+    public float X
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.YValue), nameof(TextNode.YValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Y { get => GetInput<float>(); set => SetInput(value); }
+    public float Y
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ScaleLabel), nameof(TextNode.ScaleDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.0001f, Max = 10000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Scale { get => GetInput<float>(); set => SetInput(value); }
+    public float Scale
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RandomnessLabel), nameof(TextNode.RandomnessDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Randomness { get => GetInput<float>(); set => SetInput(value); }
+    public float Randomness
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.DistanceLabel), nameof(TextNode.DistanceDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Distance { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Distance
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.CellPositionLabel), nameof(TextNode.CellPositionDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic")]
-    public VectorValue CellPosition { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue CellPosition
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.CellIdLabel), nameof(TextNode.CellIdDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float CellId { get => GetOutput<float>(); set => SetOutput(value); }
+    public float CellId
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -250,22 +348,20 @@ public class VoronoiNoise2DNode : NodeLogic
         var bestId = 0f;
 
         for (var dy = -1; dy <= 1; dy++)
+        for (var dx = -1; dx <= 1; dx++)
         {
-            for (var dx = -1; dx <= 1; dx++)
+            var cx = ix + dx;
+            var cy = iy + dy;
+            var ox = ProceduralNoiseUtility.Hash2DFloat01(cx, cy, Seed) * rand;
+            var oy = ProceduralNoiseUtility.Hash2DFloat01(cx, cy, Seed + 31337) * rand;
+            var px = cx + ox;
+            var py = cy + oy;
+            var dist = MathF.Sqrt((px - sx) * (px - sx) + (py - sy) * (py - sy));
+            if (dist < minDist)
             {
-                var cx = ix + dx;
-                var cy = iy + dy;
-                var ox = ProceduralNoiseUtility.Hash2DFloat01(cx, cy, Seed) * rand;
-                var oy = ProceduralNoiseUtility.Hash2DFloat01(cx, cy, Seed + 31337) * rand;
-                var px = cx + ox;
-                var py = cy + oy;
-                var dist = MathF.Sqrt((px - sx) * (px - sx) + (py - sy) * (py - sy));
-                if (dist < minDist)
-                {
-                    minDist = dist;
-                    bestPos = new Vector2(px, py);
-                    bestId = ProceduralNoiseUtility.Hash2DFloat01(cx, cy, Seed + 99991);
-                }
+                minDist = dist;
+                bestPos = new Vector2(px, py);
+                bestId = ProceduralNoiseUtility.Hash2DFloat01(cx, cy, Seed + 99991);
             }
         }
 
@@ -276,27 +372,44 @@ public class VoronoiNoise2DNode : NodeLogic
     }
 }
 
-[Node(typeof(MathNoiseCategory), nameof(TextNode.WhiteNoise2DNode), nameof(TextNode.WhiteNoise2DNodeDescription), typeof(TextNode))]
+[Node(typeof(MathNoiseCategory), nameof(TextNode.WhiteNoise2DNode), nameof(TextNode.WhiteNoise2DNodeDescription),
+    typeof(TextNode))]
 public class WhiteNoise2DNode : NodeLogic
 {
     [InputPort(nameof(TextNode.XValue), nameof(TextNode.XValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float X { get => GetInput<float>(); set => SetInput(value); }
+    public float X
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.YValue), nameof(TextNode.YValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Y { get => GetInput<float>(); set => SetInput(value); }
+    public float Y
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Result
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -307,42 +420,71 @@ public class WhiteNoise2DNode : NodeLogic
     }
 }
 
-[Node(typeof(MathNoiseCategory), nameof(TextNode.WaveFunctionNode), nameof(TextNode.WaveFunctionNodeDescription), typeof(TextNode))]
+[Node(typeof(MathNoiseCategory), nameof(TextNode.WaveFunctionNode), nameof(TextNode.WaveFunctionNodeDescription),
+    typeof(TextNode))]
 public class WaveFunctionNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Parameter), nameof(TextNode.ParameterDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float T { get => GetInput<float>(); set => SetInput(value); }
+    public float T
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.WaveTypeLabel), nameof(TextNode.WaveTypeDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(WaveFunctionKind))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int WaveType { get => GetInput<int>(); set => SetInput(value); }
+    public int WaveType
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FrequencyLabel), nameof(TextNode.FrequencyDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Frequency { get => GetInput<float>(); set => SetInput(value); }
+    public float Frequency
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PhaseLabel), nameof(TextNode.PhaseDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1000, Max = 1000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Phase { get => GetInput<float>(); set => SetInput(value); }
+    public float Phase
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.AmplitudeLabel), nameof(TextNode.AmplitudeDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10000, Max = 10000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Amplitude { get => GetInput<float>(); set => SetInput(value); }
+    public float Amplitude
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OffsetLabel), nameof(TextNode.OffsetDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10000, Max = 10000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Offset { get => GetInput<float>(); set => SetInput(value); }
+    public float Offset
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Result
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -361,40 +503,69 @@ public class WaveFunctionNode : NodeLogic
     }
 }
 
-[Node(typeof(MathNoiseCategory), nameof(TextNode.RandomRangeNode), nameof(TextNode.RandomRangeNodeDescription), typeof(TextNode))]
+[Node(typeof(MathNoiseCategory), nameof(TextNode.RandomRangeNode), nameof(TextNode.RandomRangeNodeDescription),
+    typeof(TextNode))]
 public class RandomRangeNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Index), nameof(TextNode.IndexDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Index { get => GetInput<int>(); set => SetInput(value); }
+    public int Index
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Minimum), nameof(TextNode.MinimumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Min { get => GetInput<float>(); set => SetInput(value); }
+    public float Min
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Maximum), nameof(TextNode.MaximumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Max { get => GetInput<float>(); set => SetInput(value); }
+    public float Max
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Value
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.IntValueLabel), nameof(TextNode.IntValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int IntValue { get => GetOutput<int>(); set => SetOutput(value); }
+    public int IntValue
+    {
+        get => GetOutput<int>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.BoolValueLabel), nameof(TextNode.BoolValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool BoolValue { get => GetOutput<bool>(); set => SetOutput(value); }
+    public bool BoolValue
+    {
+        get => GetOutput<bool>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -406,43 +577,72 @@ public class RandomRangeNode : NodeLogic
     }
 }
 
-[Node(typeof(MathNoiseCategory), nameof(TextNode.RandomVector2Node), nameof(TextNode.RandomVector2NodeDescription), typeof(TextNode))]
+[Node(typeof(MathNoiseCategory), nameof(TextNode.RandomVector2Node), nameof(TextNode.RandomVector2NodeDescription),
+    typeof(TextNode))]
 public class RandomVector2Node : NodeLogic
 {
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Index), nameof(TextNode.IndexDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Index { get => GetInput<int>(); set => SetInput(value); }
+    public int Index
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MinXLabel), nameof(TextNode.MinimumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = -100f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float MinX { get => GetInput<float>(); set => SetInput(value); }
+    public float MinX
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MaxXLabel), nameof(TextNode.MaximumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 100f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float MaxX { get => GetInput<float>(); set => SetInput(value); }
+    public float MaxX
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MinYLabel), nameof(TextNode.MinimumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = -100f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float MinY { get => GetInput<float>(); set => SetInput(value); }
+    public float MinY
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MaxYLabel), nameof(TextNode.MaximumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 100f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float MaxY { get => GetInput<float>(); set => SetInput(value); }
+    public float MaxY
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.VectorPortLabel), nameof(TextNode.VectorPortDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic")]
-    public VectorValue Vector { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Vector
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -453,30 +653,48 @@ public class RandomVector2Node : NodeLogic
     }
 }
 
-[Node(typeof(MathNoiseCategory), nameof(TextNode.HashValueNode), nameof(TextNode.HashValueNodeDescription), typeof(TextNode))]
+[Node(typeof(MathNoiseCategory), nameof(TextNode.HashValueNode), nameof(TextNode.HashValueNodeDescription),
+    typeof(TextNode))]
 public class HashValueNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1000000, Max = 1000000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value { get => GetInput<float>(); set => SetInput(value); }
+    public float Value
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.IntValueLabel), nameof(TextNode.IntValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int IntHash { get => GetOutput<int>(); set => SetOutput(value); }
+    public int IntHash
+    {
+        get => GetOutput<int>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Float01 { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Float01
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
-        var h = ProceduralNoiseUtility.HashUint((uint)BitConverter.SingleToInt32Bits(Value) ^ ProceduralNoiseUtility.HashUint((uint)Seed));
+        var h = ProceduralNoiseUtility.HashUint((uint)BitConverter.SingleToInt32Bits(Value) ^
+                                                ProceduralNoiseUtility.HashUint((uint)Seed));
         IntHash = unchecked((int)h);
         Float01 = (h & 0x00FFFFFFu) / 16777215f;
         return Task.CompletedTask;

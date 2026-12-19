@@ -28,15 +28,15 @@ internal static class AngouriMathAdapter
                 .Replace(node => node.WithCodomain(Domain.Real));
             var variable = (Entity.Variable)MathS.Var(
                 GetOrAddVariableName(Expression.Variable(variableIdentifier), variables)).WithCodomain(Domain.Real);
-            var differentiated = input.Differentiate(variable).Simplify(2);
+            var differentiated = input.Differentiate(variable).Simplify();
             return TryFromEntity(differentiated, variables, out result);
         }
         catch (Exception exception) when (exception is AngouriMathBaseException
-                                          or ArgumentException
-                                          or InvalidOperationException
-                                          or FormatException
-                                          or NotSupportedException
-                                          or OverflowException)
+                                              or ArgumentException
+                                              or InvalidOperationException
+                                              or FormatException
+                                              or NotSupportedException
+                                              or OverflowException)
         {
             result = null!;
             return false;
@@ -61,11 +61,11 @@ internal static class AngouriMathAdapter
             return TryFromEntity(integrated, variables, out result);
         }
         catch (Exception exception) when (exception is AngouriMathBaseException
-                                          or ArgumentException
-                                          or InvalidOperationException
-                                          or FormatException
-                                          or NotSupportedException
-                                          or OverflowException)
+                                              or ArgumentException
+                                              or InvalidOperationException
+                                              or FormatException
+                                              or NotSupportedException
+                                              or OverflowException)
         {
             result = null!;
             return false;
@@ -87,7 +87,9 @@ internal static class AngouriMathAdapter
 
     // Pattern-based simplification is reserved for the explicit Expression.Simplify() operation.
     internal static bool TrySimplify(Expression expression, out Expression result)
-        => TrySimplifyCore(expression, aggressive: true, out result);
+    {
+        return TrySimplifyCore(expression, true, out result);
+    }
 
     // The eager operator path only uses the inexpensive pass for pure exact-rational arithmetic trees.
     internal static bool TrySimplifyFast(Expression expression, out Expression result)
@@ -97,7 +99,8 @@ internal static class AngouriMathAdapter
             result = null!;
             return false;
         }
-        return TrySimplifyCore(expression, aggressive: false, out result);
+
+        return TrySimplifyCore(expression, false, out result);
     }
 
     private static bool TrySimplifyCore(Expression expression, bool aggressive, out Expression result)
@@ -106,16 +109,16 @@ internal static class AngouriMathAdapter
         try
         {
             if (ContainsUndefinedExactOperation(expression) ||
-                aggressive && (ContainsApproximateConstant(expression) ||
-                               ContainsAmbiguousSquareRoot(expression) ||
-                               Expression.ContainsPotentialDomainRestriction(expression)))
+                (aggressive && (ContainsApproximateConstant(expression) ||
+                                ContainsAmbiguousSquareRoot(expression) ||
+                                Expression.ContainsPotentialDomainRestriction(expression))))
                 return false;
 
             var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
             // Constrain every node: WithCodomain on the root alone leaves child codomains unchanged.
             var input = ToEntity(expression, variables)
                 .Replace(node => node.WithCodomain(Domain.Real));
-            var simplified = aggressive ? input.Simplify(2) : input.InnerSimplified;
+            var simplified = aggressive ? input.Simplify() : input.InnerSimplified;
             if (simplified.Nodes.Any(node => node is Entity.Providedf))
                 return false;
             if (!TryFromEntity(simplified, variables, out result))
@@ -125,14 +128,15 @@ internal static class AngouriMathAdapter
                 result = null!;
                 return false;
             }
+
             return true;
         }
         catch (Exception exception) when (exception is AngouriMathBaseException
-                                          or ArgumentException
-                                          or InvalidOperationException
-                                          or FormatException
-                                          or NotSupportedException
-                                          or OverflowException)
+                                              or ArgumentException
+                                              or InvalidOperationException
+                                              or FormatException
+                                              or NotSupportedException
+                                              or OverflowException)
         {
             return false;
         }
@@ -186,11 +190,13 @@ internal static class AngouriMathAdapter
     }
 
     private static bool IsEvenIntegerPower(Expression expression)
-        => expression.Kind == ExpressionKind.Power &&
-           !expression.Left!.IsConstant &&
-           expression.Right!.ExactRationalValue is { } exponent &&
-           exponent.IsInteger &&
-           exponent.Numerator % 2 == BigInteger.Zero;
+    {
+        return expression.Kind == ExpressionKind.Power &&
+               !expression.Left!.IsConstant &&
+               expression.Right!.ExactRationalValue is { } exponent &&
+               exponent.IsInteger &&
+               exponent.Numerator % 2 == BigInteger.Zero;
+    }
 
     private static bool ContainsApproximateConstant(Expression expression)
     {
@@ -224,6 +230,7 @@ internal static class AngouriMathAdapter
                 expression.Arguments[1].ExactRationalValue is { IsZero: true })
                 return true;
         }
+
         if (expression.Left is not null && ContainsUndefinedExactOperation(expression.Left))
             return true;
         if (expression.Right is not null && ContainsUndefinedExactOperation(expression.Right))
@@ -314,7 +321,7 @@ internal static class AngouriMathAdapter
         var placeholders = arguments.Select((_, index) => MathS.Var(
             "nodearg_" + index.ToString(CultureInfo.InvariantCulture))).ToArray();
         var parsed = MathS.FromString(name + "(" +
-            string.Join(", ", placeholders.Select(variable => variable.Name)) + ")");
+                                      string.Join(", ", placeholders.Select(variable => variable.Name)) + ")");
         for (var i = 0; i < arguments.Length; i++)
             parsed = parsed.Substitute(placeholders[i], arguments[i]);
         return parsed;
@@ -341,11 +348,13 @@ internal static class AngouriMathAdapter
                     result = Expression.Pi();
                     return true;
                 }
+
                 if (constant.Name == "e")
                 {
                     result = Expression.Euler();
                     return true;
                 }
+
                 result = null!;
                 return false;
             case Entity.Variable variable:
@@ -354,16 +363,20 @@ internal static class AngouriMathAdapter
                     result = original;
                     return true;
                 }
+
                 result = null!;
                 return false;
             case Entity.Sumf sum:
                 return TryRestoreBinary(ExpressionKind.Add, sum.Augend, sum.Addend, variables, out result);
             case Entity.Minusf difference:
-                return TryRestoreBinary(ExpressionKind.Subtract, difference.Minuend, difference.Subtrahend, variables, out result);
+                return TryRestoreBinary(ExpressionKind.Subtract, difference.Minuend, difference.Subtrahend, variables,
+                    out result);
             case Entity.Mulf product:
-                return TryRestoreBinary(ExpressionKind.Multiply, product.Multiplier, product.Multiplicand, variables, out result);
+                return TryRestoreBinary(ExpressionKind.Multiply, product.Multiplier, product.Multiplicand, variables,
+                    out result);
             case Entity.Divf quotient:
-                return TryRestoreBinary(ExpressionKind.Divide, quotient.Dividend, quotient.Divisor, variables, out result);
+                return TryRestoreBinary(ExpressionKind.Divide, quotient.Dividend, quotient.Divisor, variables,
+                    out result);
             case Entity.Powf power:
                 if (power.Base is Entity.Constant { Name: "e" } &&
                     TryFromEntity(power.Exponent, variables, out var exponentialArgument))
@@ -372,22 +385,27 @@ internal static class AngouriMathAdapter
                         "Exp", [exponentialArgument]);
                     return true;
                 }
+
                 if (power.Exponent is Entity.Number.Rational exponent &&
                     exponent.ERational.Numerator.Equals(EInteger.One) &&
                     exponent.ERational.Denominator.Equals(EInteger.FromInt32(2)) &&
                     TryFromEntity(power.Base, variables, out var squareRootArgument))
                 {
-                    result = Expression.Restore(ExpressionKind.Function, 0, null, null, null, 0, false, "Sqrt", [squareRootArgument]);
+                    result = Expression.Restore(ExpressionKind.Function, 0, null, null, null, 0, false, "Sqrt",
+                        [squareRootArgument]);
                     return true;
                 }
+
                 if (power.Exponent is Entity.Number.Rational cubeRootExponent &&
                     cubeRootExponent.ERational.Numerator.Equals(EInteger.One) &&
                     cubeRootExponent.ERational.Denominator.Equals(EInteger.FromInt32(3)) &&
                     TryFromEntity(power.Base, variables, out var cubeRootArgument))
                 {
-                    result = Expression.Restore(ExpressionKind.Function, 0, null, null, null, 0, false, "Cbrt", [cubeRootArgument]);
+                    result = Expression.Restore(ExpressionKind.Function, 0, null, null, null, 0, false, "Cbrt",
+                        [cubeRootArgument]);
                     return true;
                 }
+
                 return TryRestoreBinary(ExpressionKind.Power, power.Base, power.Exponent, variables, out result);
             case Entity.Logf logarithm:
                 if (TryFromEntity(logarithm.Antilogarithm, variables, out var logArgument))
@@ -402,6 +420,7 @@ internal static class AngouriMathAdapter
                         return true;
                     }
                 }
+
                 result = null!;
                 return false;
             case Entity.Function function:
@@ -413,9 +432,11 @@ internal static class AngouriMathAdapter
     }
 
     private static bool IsRationalValue(Entity entity, int value)
-        => entity is Entity.Number.Rational rational &&
-           rational.ERational.Numerator.Equals(EInteger.FromInt32(value)) &&
-           rational.ERational.Denominator.Equals(EInteger.One);
+    {
+        return entity is Entity.Number.Rational rational &&
+               rational.ERational.Numerator.Equals(EInteger.FromInt32(value)) &&
+               rational.ERational.Denominator.Equals(EInteger.One);
+    }
 
     private static Expression FromRational(ERational value)
     {
@@ -433,6 +454,7 @@ internal static class AngouriMathAdapter
             result = Expression.Restore(kind, 0, null, convertedLeft, convertedRight, 0, false, null, null);
             return true;
         }
+
         result = null!;
         return false;
     }
@@ -446,6 +468,7 @@ internal static class AngouriMathAdapter
             result = null!;
             return false;
         }
+
         var name = typeName[..^1] switch
         {
             "Arcsin" => "Asin",
@@ -460,16 +483,16 @@ internal static class AngouriMathAdapter
             result = null!;
             return false;
         }
+
         var children = function.DirectChildren;
         var converted = new Expression[children.Count];
         for (var i = 0; i < children.Count; i++)
-        {
             if (!TryFromEntity(children[i], variables, out converted[i]!))
             {
                 result = null!;
                 return false;
             }
-        }
+
         result = Expression.Restore(ExpressionKind.Function, 0, null, null, null, 0, false, name, converted);
         return true;
     }

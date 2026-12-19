@@ -224,7 +224,7 @@ internal static class PluginUpdateChecker
         var stateFilePath = Path.Combine(pluginDirectory, PluginUpdateState.FileName);
         var script = BuildApplyScript(
             currentProcessId, stagingDir, destinationDirectory, stateFilePath, scriptPath);
-        File.WriteAllText(scriptPath, script, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        File.WriteAllText(scriptPath, script, new UTF8Encoding(true));
 
         var psi = new ProcessStartInfo
         {

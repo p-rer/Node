@@ -71,27 +71,44 @@ public enum IntegerMathOp
     Lcm
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.BooleanMathNode), nameof(TextNode.BooleanMathNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.BooleanMathNode), nameof(TextNode.BooleanMathNodeDescription),
+    typeof(TextNode))]
 public class BooleanMathNode : NodeLogic
 {
     [InputPort(nameof(TextNode.OperationLabel), nameof(TextNode.OperationDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(BooleanMathOp))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Operation { get => GetInput<int>(); set => SetInput(value); }
+    public int Operation
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.LeftOperand), nameof(TextNode.LeftOperandDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool A { get => GetInput<bool>(); set => SetInput(value); }
+    public bool A
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RightOperand), nameof(TextNode.RightOperandDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool B { get => GetInput<bool>(); set => SetInput(value); }
+    public bool B
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Result { get => GetOutput<bool>(); set => SetOutput(value); }
+    public bool Result
+    {
+        get => GetOutput<bool>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -112,27 +129,44 @@ public class BooleanMathNode : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchFloatNode), nameof(TextNode.SwitchFloatNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchFloatNode), nameof(TextNode.SwitchFloatNodeDescription),
+    typeof(TextNode))]
 public class SwitchFloatNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Condition), nameof(TextNode.ConditionDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Switch { get => GetInput<bool>(); set => SetInput(value); }
+    public bool Switch
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float FalseValue { get => GetInput<float>(); set => SetInput(value); }
+    public float FalseValue
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float TrueValue { get => GetInput<float>(); set => SetInput(value); }
+    public float TrueValue
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Result
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -141,27 +175,44 @@ public class SwitchFloatNode : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchIntNode), nameof(TextNode.SwitchIntNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchIntNode), nameof(TextNode.SwitchIntNodeDescription),
+    typeof(TextNode))]
 public class SwitchIntNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Condition), nameof(TextNode.ConditionDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Switch { get => GetInput<bool>(); set => SetInput(value); }
+    public bool Switch
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1000000, Max = 1000000, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int FalseValue { get => GetInput<int>(); set => SetInput(value); }
+    public int FalseValue
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1000000, Max = 1000000, Digits = 0, Default = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int TrueValue { get => GetInput<int>(); set => SetInput(value); }
+    public int TrueValue
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Result { get => GetOutput<int>(); set => SetOutput(value); }
+    public int Result
+    {
+        get => GetOutput<int>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -170,27 +221,44 @@ public class SwitchIntNode : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchStringNode), nameof(TextNode.SwitchStringNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchStringNode), nameof(TextNode.SwitchStringNodeDescription),
+    typeof(TextNode))]
 public class SwitchStringNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Condition), nameof(TextNode.ConditionDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Switch { get => GetInput<bool>(); set => SetInput(value); }
+    public bool Switch
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string FalseValue { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string FalseValue
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string TrueValue { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string TrueValue
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Result { get => GetOutput<string>() ?? ""; set => SetOutput(value); }
+    public string Result
+    {
+        get => GetOutput<string>() ?? "";
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -199,27 +267,44 @@ public class SwitchStringNode : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchColorNode), nameof(TextNode.SwitchColorNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchColorNode), nameof(TextNode.SwitchColorNodeDescription),
+    typeof(TextNode))]
 public class SwitchColorNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Condition), nameof(TextNode.ConditionDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Switch { get => GetInput<bool>(); set => SetInput(value); }
+    public bool Switch
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FF000000")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color FalseValue { get => GetInput<Color>(); set => SetInput(value); }
+    public Color FalseValue
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color TrueValue { get => GetInput<Color>(); set => SetInput(value); }
+    public Color TrueValue
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Result
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -228,28 +313,45 @@ public class SwitchColorNode : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchVector2Node), nameof(TextNode.SwitchVector2NodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchVector2Node), nameof(TextNode.SwitchVector2NodeDescription),
+    typeof(TextNode))]
 public class SwitchVector2Node : NodeLogic
 {
     [InputPort(nameof(TextNode.Condition), nameof(TextNode.ConditionDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Switch { get => GetInput<bool>(); set => SetInput(value); }
+    public bool Switch
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic")]
-    public VectorValue FalseValue { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue FalseValue
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic")]
-    public VectorValue TrueValue { get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetInput(value); }
+    public VectorValue TrueValue
+    {
+        get => GetInput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
     [VectorPortContext(VectorContextKind.Generic, "generic")]
-    public VectorValue Result { get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2); set => SetOutput(value); }
+    public VectorValue Result
+    {
+        get => GetOutput<VectorValue>() ?? VectorValueMath.Zero(2);
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -258,25 +360,42 @@ public class SwitchVector2Node : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchOutlineNode), nameof(TextNode.SwitchOutlineNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchOutlineNode), nameof(TextNode.SwitchOutlineNodeDescription),
+    typeof(TextNode))]
 public class SwitchOutlineNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Condition), nameof(TextNode.ConditionDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Switch { get => GetInput<bool>(); set => SetInput(value); }
+    public bool Switch
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? FalseValue { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? FalseValue
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? TrueValue { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? TrueValue
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Result { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Result
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -285,25 +404,42 @@ public class SwitchOutlineNode : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchImageNode), nameof(TextNode.SwitchImageNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.SwitchImageNode), nameof(TextNode.SwitchImageNodeDescription),
+    typeof(TextNode))]
 public class SwitchImageNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Condition), nameof(TextNode.ConditionDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Switch { get => GetInput<bool>(); set => SetInput(value); }
+    public bool Switch
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.CornflowerBlue))]
-    public ImageWrapper? FalseValue { get => GetInput<ImageWrapper>(); set => SetInput(value); }
+    public ImageWrapper? FalseValue
+    {
+        get => GetInput<ImageWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.CornflowerBlue))]
-    public ImageWrapper? TrueValue { get => GetInput<ImageWrapper>(); set => SetInput(value); }
+    public ImageWrapper? TrueValue
+    {
+        get => GetInput<ImageWrapper>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutputImagePortLabel), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.CornflowerBlue))]
-    public ImageWrapper? Result { get => GetOutput<ImageWrapper>(); set => SetOutput(value); }
+    public ImageWrapper? Result
+    {
+        get => GetOutput<ImageWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -312,37 +448,62 @@ public class SwitchImageNode : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.IndexSwitchFloatNode), nameof(TextNode.IndexSwitchFloatNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.IndexSwitchFloatNode),
+    nameof(TextNode.IndexSwitchFloatNodeDescription), typeof(TextNode))]
 public class IndexSwitchFloatNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Index), nameof(TextNode.IndexDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 3, Digits = 0, Default = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Index { get => GetInput<int>(); set => SetInput(value); }
+    public int Index
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Item0Label), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value0 { get => GetInput<float>(); set => SetInput(value); }
+    public float Value0
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Item1Label), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value1 { get => GetInput<float>(); set => SetInput(value); }
+    public float Value1
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Item2Label), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value2 { get => GetInput<float>(); set => SetInput(value); }
+    public float Value2
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Item3Label), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -100000, Max = 100000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value3 { get => GetInput<float>(); set => SetInput(value); }
+    public float Value3
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Result
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -357,27 +518,44 @@ public class IndexSwitchFloatNode : NodeLogic
     }
 }
 
-[Node(typeof(MathLogicCategory), nameof(TextNode.IntegerMathNode), nameof(TextNode.IntegerMathNodeDescription), typeof(TextNode))]
+[Node(typeof(MathLogicCategory), nameof(TextNode.IntegerMathNode), nameof(TextNode.IntegerMathNodeDescription),
+    typeof(TextNode))]
 public class IntegerMathNode : NodeLogic
 {
     [InputPort(nameof(TextNode.OperationLabel), nameof(TextNode.OperationDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(IntegerMathOp))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Operation { get => GetInput<int>(); set => SetInput(value); }
+    public int Operation
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.LeftOperand), nameof(TextNode.LeftOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1000000, Max = 1000000, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int A { get => GetInput<int>(); set => SetInput(value); }
+    public int A
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RightOperand), nameof(TextNode.RightOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1000000, Max = 1000000, Digits = 0, Default = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int B { get => GetInput<int>(); set => SetInput(value); }
+    public int B
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Result { get => GetOutput<int>(); set => SetOutput(value); }
+    public int Result
+    {
+        get => GetOutput<int>();
+        set => SetOutput(value);
+    }
 
     private static long GcdLong(long a, long b)
     {
@@ -389,10 +567,14 @@ public class IntegerMathNode : NodeLogic
             a = b;
             b = t;
         }
+
         return a;
     }
 
-    private static int SafeAbs(int v) => v == int.MinValue ? int.MaxValue : Math.Abs(v);
+    private static int SafeAbs(int v)
+    {
+        return v == int.MinValue ? int.MaxValue : Math.Abs(v);
+    }
 
     private static int SafeLcm(int a, int b)
     {
@@ -412,8 +594,8 @@ public class IntegerMathNode : NodeLogic
             IntegerMathOp.Add => A + B,
             IntegerMathOp.Subtract => A - B,
             IntegerMathOp.Multiply => A * B,
-            IntegerMathOp.Divide => B == 0 ? 0 : (A == int.MinValue && B == -1 ? int.MaxValue : A / B),
-            IntegerMathOp.Modulo => B == 0 ? 0 : (A == int.MinValue && B == -1 ? 0 : A % B),
+            IntegerMathOp.Divide => B == 0 ? 0 : A == int.MinValue && B == -1 ? int.MaxValue : A / B,
+            IntegerMathOp.Modulo => B == 0 ? 0 : A == int.MinValue && B == -1 ? 0 : A % B,
             IntegerMathOp.Min => Math.Min(A, B),
             IntegerMathOp.Max => Math.Max(A, B),
             IntegerMathOp.Abs => SafeAbs(A),

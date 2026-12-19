@@ -42,9 +42,23 @@ internal sealed class NodeBrushParameter : IBrushParameter
         return new NodeBrushSource(_brush);
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
-    public event PropertyChangingEventHandler? PropertyChanging { add { } remove { } }
-    public event EventHandler<UndoRedoEventArgs>? UndoRedoCommandCreated { add { } remove { } }
+    public event PropertyChangedEventHandler? PropertyChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public event PropertyChangingEventHandler? PropertyChanging
+    {
+        add { }
+        remove { }
+    }
+
+    public event EventHandler<UndoRedoEventArgs>? UndoRedoCommandCreated
+    {
+        add { }
+        remove { }
+    }
 
     public void BeginEdit()
     {

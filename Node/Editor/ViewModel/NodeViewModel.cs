@@ -233,7 +233,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 DynamicPortKind.UnicodeRange => PortEditOptions.UnicodeRanges,
                 DynamicPortKind.PartOfSpeech => PortEditOptions.PartsOfSpeech,
                 DynamicPortKind.VectorComponents when NodeLogic is IPortDefinitionNode
-                    { DynamicPortsAreOutputs: true } => PortEditOptions.VectorComponentOutputs,
+                {
+                    DynamicPortsAreOutputs: true
+                } => PortEditOptions.VectorComponentOutputs,
                 DynamicPortKind.VectorComponents => PortEditOptions.VectorComponents,
                 _ => null
             }
@@ -507,10 +509,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
             yield return new PortViewModel(
                 name,
-                isVectorComponentPort ? definition!.GetDisplayLabel() :
-                    portAttr?.GetLabel() ?? definition?.GetDisplayLabel() ?? name,
-                isVectorComponentPort ? TextNode.VectorComponentDescription :
-                    portAttr?.GetDescription() ?? (isTextPort ? TextNode.TextDescription :
+                isVectorComponentPort
+                    ? definition!.GetDisplayLabel()
+                    : portAttr?.GetLabel() ?? definition?.GetDisplayLabel() ?? name,
+                isVectorComponentPort
+                    ? TextNode.VectorComponentDescription
+                    : portAttr?.GetDescription() ?? (isTextPort ? TextNode.TextDescription :
                         isPartOfSpeechPort ? PartOfSpeechPortSettings.Describe(definition!) :
                         isUnicodeRangePort ? UnicodeRangePortSettings.Describe(definition!) : ""),
                 portColorAttr?.Color ?? (isTextPort || isPartOfSpeechPort || isVectorComponentPort

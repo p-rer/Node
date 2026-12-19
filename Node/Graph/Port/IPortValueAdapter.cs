@@ -1,20 +1,24 @@
 namespace Node.Graph.Port;
 
 /// <summary>
-/// Handles compatibility and value conversion for a family of port value types.
-/// Implementations own all type-specific interpretation of their contexts.
+///     Handles compatibility and value conversion for a family of port value types.
+///     Implementations own all type-specific interpretation of their contexts.
 /// </summary>
 public interface IPortValueAdapter
 {
     void ValidatePort(Type valueType, PortContext context);
-    PortCompatibility Evaluate(Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext);
+
+    PortCompatibility Evaluate(Type sourceType, Type targetType, PortContext? sourceContext,
+        PortContext? targetContext);
+
     object? ConvertConnectedValue(object? value, Type sourceType, PortContext? sourceContext,
         Type targetType, PortContext? targetContext);
+
     object? ConvertLocalValue(object? value, Type targetType, PortContext? targetContext);
 }
 
 /// <summary>
-/// Associates a value type with the adapter responsible for its specialized port semantics.
+///     Associates a value type with the adapter responsible for its specialized port semantics.
 /// </summary>
 [AttributeUsage(AttributeTargets.Class | AttributeTargets.Struct, Inherited = false)]
 public sealed class PortValueAdapterAttribute(Type adapterType) : Attribute
@@ -23,8 +27,8 @@ public sealed class PortValueAdapterAttribute(Type adapterType) : Attribute
 }
 
 /// <summary>
-/// Resolves specialized port behavior from value-type declarations.
-/// The graph layer never names or branches on individual value types.
+///     Resolves specialized port behavior from value-type declarations.
+///     The graph layer never names or branches on individual value types.
 /// </summary>
 public static class PortValueAdapterRegistry
 {
@@ -38,7 +42,9 @@ public static class PortValueAdapterRegistry
         ArgumentNullException.ThrowIfNull(valueType);
         ArgumentNullException.ThrowIfNull(adapter);
         lock (ValueAdapters)
+        {
             ValueAdapters[valueType] = adapter;
+        }
     }
 
     public static void RegisterContextProvider(string provider, IPortValueAdapter adapter)
@@ -46,25 +52,27 @@ public static class PortValueAdapterRegistry
         ArgumentException.ThrowIfNullOrWhiteSpace(provider);
         ArgumentNullException.ThrowIfNull(adapter);
         lock (ContextAdapters)
+        {
             ContextAdapters[provider] = adapter;
+        }
     }
 
     private static IPortValueAdapter? Resolve(
         Type sourceType, Type targetType, PortContext? sourceContext = null, PortContext? targetContext = null)
     {
         if (sourceContext is not null)
-        {
             lock (ContextAdapters)
+            {
                 if (ContextAdapters.TryGetValue(sourceContext.Provider, out var sourceAdapter))
                     return sourceAdapter;
-        }
+            }
 
         if (targetContext is not null)
-        {
             lock (ContextAdapters)
+            {
                 if (ContextAdapters.TryGetValue(targetContext.Provider, out var targetAdapter))
                     return targetAdapter;
-        }
+            }
 
         IPortValueAdapter? sourceValueAdapter;
         IPortValueAdapter? targetValueAdapter;
@@ -95,7 +103,7 @@ public static class PortValueAdapterRegistry
                 throw new InvalidOperationException($"{adapterType} must implement {nameof(IPortValueAdapter)}.");
 
             var adapter = (IPortValueAdapter?)Activator.CreateInstance(adapterType)
-                ?? throw new InvalidOperationException($"Could not create port adapter {adapterType}.");
+                          ?? throw new InvalidOperationException($"Could not create port adapter {adapterType}.");
             Adapters.Add(adapterType, adapter);
             return adapter;
         }
@@ -121,7 +129,8 @@ public static class PortValueAdapterRegistry
         if (context is null) return;
         var adapter = Resolve(valueType, valueType, null, context);
         if (adapter is null)
-            throw new InvalidOperationException($"No value adapter is registered for port context provider '{context.Provider}'.");
+            throw new InvalidOperationException(
+                $"No value adapter is registered for port context provider '{context.Provider}'.");
         adapter.ValidatePort(valueType, context);
     }
 

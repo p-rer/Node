@@ -29,18 +29,29 @@ public sealed class UnicodeTextStyleNode : NodeLogic, IPortDefinitionNode
     ///     端子の定義を返す。範囲を端子の設定として持たない古いグラフの端子は、
     ///     端子の値（UnicodeRangeStyle）に保存されていた開始・終了を範囲の設定へ引き継いで返す。
     /// </summary>
-    public PortDefinition[] GetPortDefinitions() => _rangeDefinitions.Select(MigrateLegacyRange).ToArray();
+    public PortDefinition[] GetPortDefinitions()
+    {
+        return _rangeDefinitions.Select(MigrateLegacyRange).ToArray();
+    }
 
-    bool IPortDefinitionNode.IsValidPortSet(PortDefinition[] definitions) =>
-        IsValidRangePortSet(definitions);
+    bool IPortDefinitionNode.IsValidPortSet(PortDefinition[] definitions)
+    {
+        return IsValidRangePortSet(definitions);
+    }
 
     bool IPortDefinitionNode.DynamicPortsAreOutputs => false;
 
     DynamicPortKind IPortDefinitionNode.DynamicPortKind => DynamicPortKind.UnicodeRange;
 
-    void IPortDefinitionNode.Initialize(PortDefinition[] definitions) => Initialize(definitions);
+    void IPortDefinitionNode.Initialize(PortDefinition[] definitions)
+    {
+        Initialize(definitions);
+    }
 
-    void IPortDefinitionNode.NotifyPortDefinitionsChanged() => NotifyPortDefinitionsChanged();
+    void IPortDefinitionNode.NotifyPortDefinitionsChanged()
+    {
+        NotifyPortDefinitionsChanged();
+    }
 
     public static bool IsValidRangePortSet(PortDefinition[] definitions)
     {

@@ -52,38 +52,61 @@ public class MixColorNode : NodeLogic
     [InputPort(nameof(TextNode.ColorALabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FF000000")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color ColorA { get => GetInput<Color>(); set => SetInput(value); }
+    public Color ColorA
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColorBLabel), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color ColorB { get => GetInput<Color>(); set => SetInput(value); }
+    public Color ColorB
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.InterpolationFactor), nameof(TextNode.InterpolationFactorDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 0.5f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Factor { get => GetInput<float>(); set => SetInput(value); }
+    public float Factor
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OperationLabel), nameof(TextNode.OperationDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(ColorMixMode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Mode { get => GetInput<int>(); set => SetInput(value); }
+    public int Mode
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
-
-    private static double BlendChannel(double a, double b, ColorMixMode mode) => mode switch
+    public Color Result
     {
-        ColorMixMode.Add => Math.Clamp(a + b, 0, 1),
-        ColorMixMode.Multiply => a * b,
-        ColorMixMode.Screen => 1 - (1 - a) * (1 - b),
-        ColorMixMode.Overlay => a < 0.5 ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b),
-        ColorMixMode.Difference => Math.Abs(a - b),
-        ColorMixMode.Darken => Math.Min(a, b),
-        ColorMixMode.Lighten => Math.Max(a, b),
-        _ => b
-    };
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
+
+    private static double BlendChannel(double a, double b, ColorMixMode mode)
+    {
+        return mode switch
+        {
+            ColorMixMode.Add => Math.Clamp(a + b, 0, 1),
+            ColorMixMode.Multiply => a * b,
+            ColorMixMode.Screen => 1 - (1 - a) * (1 - b),
+            ColorMixMode.Overlay => a < 0.5 ? 2 * a * b : 1 - 2 * (1 - a) * (1 - b),
+            ColorMixMode.Difference => Math.Abs(a - b),
+            ColorMixMode.Darken => Math.Min(a, b),
+            ColorMixMode.Lighten => Math.Max(a, b),
+            _ => b
+        };
+    }
 
     protected override Task Calculate()
     {
@@ -106,52 +129,90 @@ public class MixColorNode : NodeLogic
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.ColorRampNode), nameof(TextNode.ColorRampNodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.ColorRampNode), nameof(TextNode.ColorRampNodeDescription),
+    typeof(TextNode))]
 public class ColorRampNode : NodeLogic
 {
     [InputPort(nameof(TextNode.InterpolationFactor), nameof(TextNode.InterpolationFactorDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 0.5f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Factor { get => GetInput<float>(); set => SetInput(value); }
+    public float Factor
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Color0Label), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FF000000")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Color0 { get => GetInput<Color>(); set => SetInput(value); }
+    public Color Color0
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Pos0Label), nameof(TextNode.StopPositionDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Pos0 { get => GetInput<float>(); set => SetInput(value); }
+    public float Pos0
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Color1Label), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FF808080")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Color1 { get => GetInput<Color>(); set => SetInput(value); }
+    public Color Color1
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Pos1Label), nameof(TextNode.StopPositionDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 0.5f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Pos1 { get => GetInput<float>(); set => SetInput(value); }
+    public float Pos1
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Color2Label), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Color2 { get => GetInput<Color>(); set => SetInput(value); }
+    public Color Color2
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Pos2Label), nameof(TextNode.StopPositionDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Pos2 { get => GetInput<float>(); set => SetInput(value); }
+    public float Pos2
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
-    [InputPort(nameof(TextNode.InterpolationModeLabel), nameof(TextNode.InterpolationModeDescription), typeof(TextNode))]
+    [InputPort(nameof(TextNode.InterpolationModeLabel), nameof(TextNode.InterpolationModeDescription),
+        typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(ColorRampInterpolation))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Interpolation { get => GetInput<int>(); set => SetInput(value); }
+    public int Interpolation
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Result
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -169,6 +230,7 @@ public class ColorRampNode : NodeLogic
             Result = stops[0].col;
             return Task.CompletedTask;
         }
+
         if (f >= stops[2].pos)
         {
             Result = stops[2].col;
@@ -198,32 +260,53 @@ public class ColorRampNode : NodeLogic
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.CombineRGBANode), nameof(TextNode.CombineRGBANodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.CombineRGBANode), nameof(TextNode.CombineRGBANodeDescription),
+    typeof(TextNode))]
 public class CombineRGBANode : NodeLogic
 {
     [InputPort(nameof(TextNode.Red), nameof(TextNode.RedDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 255, Digits = 0, Default = 255)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float R { get => GetInput<float>(); set => SetInput(value); }
+    public float R
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Green), nameof(TextNode.GreenDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 255, Digits = 0, Default = 255)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float G { get => GetInput<float>(); set => SetInput(value); }
+    public float G
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Blue), nameof(TextNode.BlueDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 255, Digits = 0, Default = 255)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float B { get => GetInput<float>(); set => SetInput(value); }
+    public float B
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ChannelAlpha), nameof(TextNode.AlphaChannelDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 255, Digits = 0, Default = 255)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float A { get => GetInput<float>(); set => SetInput(value); }
+    public float A
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Result
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -236,29 +319,50 @@ public class CombineRGBANode : NodeLogic
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.SeparateRGBANode), nameof(TextNode.SeparateRGBANodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.SeparateRGBANode), nameof(TextNode.SeparateRGBANodeDescription),
+    typeof(TextNode))]
 public class SeparateRGBANode : NodeLogic
 {
     [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+    public Color Input
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Red), nameof(TextNode.RedDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float R { get => GetOutput<float>(); set => SetOutput(value); }
+    public float R
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Green), nameof(TextNode.GreenDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float G { get => GetOutput<float>(); set => SetOutput(value); }
+    public float G
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Blue), nameof(TextNode.BlueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float B { get => GetOutput<float>(); set => SetOutput(value); }
+    public float B
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.ChannelAlpha), nameof(TextNode.AlphaChannelDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float A { get => GetOutput<float>(); set => SetOutput(value); }
+    public float A
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -270,83 +374,138 @@ public class SeparateRGBANode : NodeLogic
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.HueSaturationValueNode), nameof(TextNode.HueSaturationValueNodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.HueSaturationValueNode),
+    nameof(TextNode.HueSaturationValueNodeDescription), typeof(TextNode))]
 public class HueSaturationValueNode : NodeLogic
 {
     [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+    public Color Input
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Hue), nameof(TextNode.HueShiftDescription), typeof(TextNode))]
     [NumberPortControl(Min = -360, Max = 360, Default = 0f, Unit = "°")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float HueShift { get => GetInput<float>(); set => SetInput(value); }
+    public float HueShift
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Saturation), nameof(TextNode.SaturationScaleDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 4, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float SatScale { get => GetInput<float>(); set => SetInput(value); }
+    public float SatScale
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Brightness), nameof(TextNode.BrightnessScaleDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 4, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float ValScale { get => GetInput<float>(); set => SetInput(value); }
+    public float ValScale
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Result
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
         var (h, s, v) = ColorConversionUtility.RgbToHsv(Input.R / 255.0, Input.G / 255.0, Input.B / 255.0);
-        var (r, g, b) = ColorConversionUtility.HsvToRgb(h + HueShift, Math.Clamp(s * SatScale, 0, 1), Math.Clamp(v * ValScale, 0, 1));
-        Result = Color.FromArgb(Input.A, ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g), ColorConversionUtility.ToByte(b));
+        var (r, g, b) = ColorConversionUtility.HsvToRgb(h + HueShift, Math.Clamp(s * SatScale, 0, 1),
+            Math.Clamp(v * ValScale, 0, 1));
+        Result = Color.FromArgb(Input.A, ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g),
+            ColorConversionUtility.ToByte(b));
         return Task.CompletedTask;
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.InvertColorValueNode), nameof(TextNode.InvertColorValueNodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.InvertColorValueNode), nameof(TextNode.InvertColorValueNodeDescription),
+    typeof(TextNode))]
 public class InvertColorValueNode : NodeLogic
 {
     [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+    public Color Input
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.InterpolationFactor), nameof(TextNode.InterpolationFactorDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Factor { get => GetInput<float>(); set => SetInput(value); }
+    public float Factor
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Result
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
         var t = Math.Clamp(Factor, 0f, 1f);
-        byte Lerp(byte a, byte b) => (byte)Math.Round(a + (b - a) * t);
-        Result = Color.FromArgb(Input.A, Lerp(Input.R, (byte)(255 - Input.R)), Lerp(Input.G, (byte)(255 - Input.G)), Lerp(Input.B, (byte)(255 - Input.B)));
+
+        byte Lerp(byte a, byte b)
+        {
+            return (byte)Math.Round(a + (b - a) * t);
+        }
+
+        Result = Color.FromArgb(Input.A, Lerp(Input.R, (byte)(255 - Input.R)), Lerp(Input.G, (byte)(255 - Input.G)),
+            Lerp(Input.B, (byte)(255 - Input.B)));
         return Task.CompletedTask;
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.ColorLuminanceNode), nameof(TextNode.ColorLuminanceNodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.ColorLuminanceNode), nameof(TextNode.ColorLuminanceNodeDescription),
+    typeof(TextNode))]
 public class ColorLuminanceNode : NodeLogic
 {
     [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FFFFFFFF")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+    public Color Input
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Luma), nameof(TextNode.LuminanceOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Luminance { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Luminance
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Grayscale { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Grayscale
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -358,17 +517,26 @@ public class ColorLuminanceNode : NodeLogic
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.BlackbodyColorNode), nameof(TextNode.BlackbodyColorNodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.BlackbodyColorNode), nameof(TextNode.BlackbodyColorNodeDescription),
+    typeof(TextNode))]
 public class BlackbodyColorNode : NodeLogic
 {
     [InputPort(nameof(TextNode.TemperatureLabel), nameof(TextNode.TemperatureKelvinDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1000, Max = 40000, Digits = 0, Default = 6500f, Unit = "K")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Temperature { get => GetInput<float>(); set => SetInput(value); }
+    public float Temperature
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Result
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -395,30 +563,62 @@ public class BlackbodyColorNode : NodeLogic
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.WavelengthColorNode), nameof(TextNode.WavelengthColorNodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.WavelengthColorNode), nameof(TextNode.WavelengthColorNodeDescription),
+    typeof(TextNode))]
 public class WavelengthColorNode : NodeLogic
 {
     [InputPort(nameof(TextNode.WavelengthLabel), nameof(TextNode.WavelengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 380, Max = 780, Digits = 0, Default = 550f, Unit = "nm")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Wavelength { get => GetInput<float>(); set => SetInput(value); }
+    public float Wavelength
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Result { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Result
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
         var wl = Wavelength;
         double r = 0, g = 0, b = 0;
-        if (wl is >= 380 and < 440) { r = -(wl - 440) / 60.0; b = 1.0; }
-        else if (wl is >= 440 and < 490) { g = (wl - 440) / 50.0; b = 1.0; }
-        else if (wl is >= 490 and < 510) { g = 1.0; b = -(wl - 510) / 20.0; }
-        else if (wl is >= 510 and < 580) { r = (wl - 510) / 70.0; g = 1.0; }
-        else if (wl is >= 580 and < 645) { r = 1.0; g = -(wl - 645) / 65.0; }
-        else if (wl is >= 645 and <= 780) { r = 1.0; }
+        if (wl is >= 380 and < 440)
+        {
+            r = -(wl - 440) / 60.0;
+            b = 1.0;
+        }
+        else if (wl is >= 440 and < 490)
+        {
+            g = (wl - 440) / 50.0;
+            b = 1.0;
+        }
+        else if (wl is >= 490 and < 510)
+        {
+            g = 1.0;
+            b = -(wl - 510) / 20.0;
+        }
+        else if (wl is >= 510 and < 580)
+        {
+            r = (wl - 510) / 70.0;
+            g = 1.0;
+        }
+        else if (wl is >= 580 and < 645)
+        {
+            r = 1.0;
+            g = -(wl - 645) / 65.0;
+        }
+        else if (wl is >= 645 and <= 780)
+        {
+            r = 1.0;
+        }
 
-        double factor = wl switch
+        var factor = wl switch
         {
             >= 380 and < 420 => 0.3 + 0.7 * (wl - 380) / 40.0,
             >= 420 and <= 700 => 1.0,
@@ -434,39 +634,65 @@ public class WavelengthColorNode : NodeLogic
     }
 }
 
-[Node(typeof(ColorCategory), nameof(TextNode.ColorHarmonyNode), nameof(TextNode.ColorHarmonyNodeDescription), typeof(TextNode))]
+[Node(typeof(ColorCategory), nameof(TextNode.ColorHarmonyNode), nameof(TextNode.ColorHarmonyNodeDescription),
+    typeof(TextNode))]
 public class ColorHarmonyNode : NodeLogic
 {
     [InputPort(nameof(TextNode.ColorValue), nameof(TextNode.ColorValueDescription), typeof(TextNode))]
     [ColorPortControl(DefaultColor = "#FF3388FF")]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Input { get => GetInput<Color>(); set => SetInput(value); }
+    public Color Input
+    {
+        get => GetInput<Color>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.ComplementaryLabel), nameof(TextNode.ComplementaryDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Complementary { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Complementary
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Analogous1Label), nameof(TextNode.AnalogousDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Analogous1 { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Analogous1
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Analogous2Label), nameof(TextNode.AnalogousDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Analogous2 { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Analogous2
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Triad1Label), nameof(TextNode.TriadDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Triad1 { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Triad1
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Triad2Label), nameof(TextNode.TriadDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Gold))]
-    public Color Triad2 { get => GetOutput<Color>(); set => SetOutput(value); }
+    public Color Triad2
+    {
+        get => GetOutput<Color>();
+        set => SetOutput(value);
+    }
 
     private static Color ShiftHue(Color c, double deltaDeg)
     {
         var (h, s, v) = ColorConversionUtility.RgbToHsv(c.R / 255.0, c.G / 255.0, c.B / 255.0);
         var (r, g, b) = ColorConversionUtility.HsvToRgb(h + deltaDeg, s, v);
-        return Color.FromArgb(c.A, ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g), ColorConversionUtility.ToByte(b));
+        return Color.FromArgb(c.A, ColorConversionUtility.ToByte(r), ColorConversionUtility.ToByte(g),
+            ColorConversionUtility.ToByte(b));
     }
 
     protected override Task Calculate()

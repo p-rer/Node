@@ -11,6 +11,7 @@ using Node.Localize;
 using Node.ValueTypes;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Controls;
+using Brush = YukkuriMovieMaker.Plugin.Brush.Brush;
 
 namespace Node.Nodes.Effect.DynamicLoaded;
 
@@ -25,7 +26,9 @@ public class ContainerFactory
     public static PortDefinition[] GetPortDefs(string name)
     {
         lock (Lock)
+        {
             return PortDefsRegistry.TryGetValue(name, out var d) ? d : [];
+        }
     }
 
     /// <summary>
@@ -202,7 +205,7 @@ public class ContainerFactory
                 DefaultValue = inst is Color c ? c : Colors.White
             };
 
-        if (prop.PropertyType == typeof(YukkuriMovieMaker.Plugin.Brush.Brush) ||
+        if (prop.PropertyType == typeof(Brush) ||
             prop.PropertyType == typeof(BrushWrapper))
             return new PortDefinition
             {

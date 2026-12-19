@@ -5,14 +5,14 @@ using Node.Graph.Port;
 namespace Node.ValueTypes;
 
 /// <summary>
-/// 任意次元の数値ベクトル。成分値・成分名と意味コンテキストを分離して保持する。
-/// インスタンスは不変であり、編集操作は新しいインスタンスを返す。
+///     任意次元の数値ベクトル。成分値・成分名と意味コンテキストを分離して保持する。
+///     インスタンスは不変であり、編集操作は新しいインスタンスを返す。
 /// </summary>
 [PortValueAdapter(typeof(VectorValuePortAdapter))]
 public sealed class VectorValue
 {
-    private readonly double[] _components;
     private readonly string[] _componentNames;
+    private readonly double[] _components;
 
     [JsonConstructor]
     public VectorValue(double[] components, string[]? componentNames = null, VectorContext? context = null)
@@ -50,10 +50,13 @@ public sealed class VectorValue
 
     public double this[int index] => _components[index];
 
-    public string GetComponentName(int index) => _componentNames[index];
+    public string GetComponentName(int index)
+    {
+        return _componentNames[index];
+    }
 
     /// <summary>
-    /// 成分値を変更せず、意味コンテキストを明示的に付け替えたベクトルを返します。
+    ///     成分値を変更せず、意味コンテキストを明示的に付け替えたベクトルを返します。
     /// </summary>
     public VectorValue WithContext(VectorContext context)
     {

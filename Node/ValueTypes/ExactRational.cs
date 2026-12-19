@@ -4,13 +4,13 @@ using System.Numerics;
 namespace Node.ValueTypes;
 
 /// <summary>
-/// An immutable, canonical arbitrary-precision rational number.
+///     An immutable, canonical arbitrary-precision rational number.
 /// </summary>
 public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<ExactRational>
 {
-    private readonly BigInteger _numerator;
     private readonly BigInteger _denominator;
-    public BigInteger Numerator => _numerator;
+    public BigInteger Numerator { get; }
+
     public BigInteger Denominator => _denominator.IsZero ? BigInteger.One : _denominator;
 
     public ExactRational(BigInteger numerator, BigInteger denominator)
@@ -21,23 +21,28 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
             numerator = BigInteger.Negate(numerator);
             denominator = BigInteger.Negate(denominator);
         }
+
         if (numerator.IsZero)
         {
-            _numerator = BigInteger.Zero;
+            Numerator = BigInteger.Zero;
             _denominator = BigInteger.One;
             return;
         }
+
         var gcd = BigInteger.GreatestCommonDivisor(BigInteger.Abs(numerator), denominator);
-        _numerator = numerator / gcd;
+        Numerator = numerator / gcd;
         _denominator = denominator / gcd;
     }
 
-    public ExactRational(BigInteger integer) : this(integer, BigInteger.One) { }
+    public ExactRational(BigInteger integer) : this(integer, BigInteger.One)
+    {
+    }
 
     public static ExactRational Zero => new(BigInteger.Zero, BigInteger.One);
     public static ExactRational One => new(BigInteger.One, BigInteger.One);
     public bool IsZero => Numerator.IsZero;
     public bool IsInteger => Denominator.IsOne;
+
     public double ToDouble()
     {
         if (Numerator.IsZero) return 0;
@@ -50,9 +55,9 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
 
         if (exponent >= 0)
         {
-            if (numerator < (denominator << exponent)) exponent--;
+            if (numerator < denominator << exponent) exponent--;
         }
-        else if ((numerator << -exponent) < denominator)
+        else if (numerator << -exponent < denominator)
         {
             exponent--;
         }
@@ -67,7 +72,7 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
             var subnormalSignificand = DivideRoundToEven(numerator << 1074, denominator);
             var subnormalBits = subnormalSignificand.IsZero
                 ? signBit
-                : subnormalSignificand >= (BigInteger.One << 52)
+                : subnormalSignificand >= BigInteger.One << 52
                     ? signBit | (1UL << 52)
                     : signBit | (ulong)subnormalSignificand;
             return BitConverter.Int64BitsToDouble(unchecked((long)subnormalBits));
@@ -77,7 +82,7 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
         var scaledNumerator = shift >= 0 ? numerator << shift : numerator;
         var scaledDenominator = shift >= 0 ? denominator : denominator << -shift;
         var significand = DivideRoundToEven(scaledNumerator, scaledDenominator);
-        if (significand == (BigInteger.One << 53))
+        if (significand == BigInteger.One << 53)
         {
             significand >>= 1;
             exponent++;
@@ -94,7 +99,7 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
     {
         var quotient = BigInteger.DivRem(numerator, denominator, out var remainder);
         var comparison = (remainder << 1).CompareTo(denominator);
-        if (comparison > 0 || comparison == 0 && !quotient.IsEven)
+        if (comparison > 0 || (comparison == 0 && !quotient.IsEven))
             quotient++;
         return quotient;
     }
@@ -150,8 +155,7 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
         var bits = BitConverter.DoubleToInt64Bits(value);
         var exponentBits = (int)((bits >> 52) & 0x7FF);
         var fraction = (ulong)(bits & 0x000F_FFFF_FFFF_FFFFL);
-        var significand = exponentBits == 0 ? new BigInteger(fraction) :
-            new BigInteger((1UL << 52) | fraction);
+        var significand = exponentBits == 0 ? new BigInteger(fraction) : new BigInteger((1UL << 52) | fraction);
         var exponent = exponentBits == 0 ? -1074 : exponentBits - 1023 - 52;
         if (bits < 0) significand = BigInteger.Negate(significand);
         return exponent >= 0
@@ -164,9 +168,9 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
         var bits = decimal.GetBits(value);
         var scale = (bits[3] >> 16) & 0x7F;
         var negative = (bits[3] & int.MinValue) != 0;
-        var numerator = (BigInteger)(uint)bits[0]
-            | ((BigInteger)(uint)bits[1] << 32)
-            | ((BigInteger)(uint)bits[2] << 64);
+        var numerator = (uint)bits[0]
+                        | ((BigInteger)(uint)bits[1] << 32)
+                        | ((BigInteger)(uint)bits[2] << 64);
         if (negative) numerator = BigInteger.Negate(numerator);
         return new ExactRational(numerator, BigInteger.Pow(10, scale));
     }
@@ -181,21 +185,29 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
             return new ExactRational(BigInteger.Pow(Denominator, -exponent),
                 BigInteger.Pow(Numerator, -exponent));
         }
+
         return new ExactRational(BigInteger.Pow(Numerator, exponent),
             BigInteger.Pow(Denominator, exponent));
     }
 
-    public bool TryGetExactSquareRoot(out ExactRational root) => TryGetExactRoot(2, out root);
+    public bool TryGetExactSquareRoot(out ExactRational root)
+    {
+        return TryGetExactRoot(2, out root);
+    }
 
-    public bool TryGetExactCubeRoot(out ExactRational root) => TryGetExactRoot(3, out root);
+    public bool TryGetExactCubeRoot(out ExactRational root)
+    {
+        return TryGetExactRoot(3, out root);
+    }
 
     public bool TryGetExactRoot(int degree, out ExactRational root)
     {
-        if (degree < 2 || degree > 1024 || Numerator.Sign < 0 && degree % 2 == 0)
+        if (degree < 2 || degree > 1024 || (Numerator.Sign < 0 && degree % 2 == 0))
         {
             root = default;
             return false;
         }
+
         var negative = Numerator.Sign < 0;
         var numeratorRoot = IntegerNthRoot(BigInteger.Abs(Numerator), degree);
         var denominatorRoot = IntegerNthRoot(Denominator, degree);
@@ -205,21 +217,25 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
             root = default;
             return false;
         }
+
         root = new ExactRational(negative ? BigInteger.Negate(numeratorRoot) : numeratorRoot, denominatorRoot);
         return true;
     }
 
     public bool TryExtractSquareFactor(out ExactRational coefficient, out BigInteger remainingRadicand)
-        => TryExtractPowerFactor(2, out coefficient, out remainingRadicand);
+    {
+        return TryExtractPowerFactor(2, out coefficient, out remainingRadicand);
+    }
 
     public bool TryExtractPowerFactor(int degree, out ExactRational coefficient, out BigInteger remainingRadicand)
     {
-        if (degree < 2 || degree > 1024 || Numerator.Sign < 0 && degree % 2 == 0)
+        if (degree < 2 || degree > 1024 || (Numerator.Sign < 0 && degree % 2 == 0))
         {
             coefficient = default;
             remainingRadicand = BigInteger.Zero;
             return false;
         }
+
         if (Numerator.IsZero)
         {
             coefficient = Zero;
@@ -239,6 +255,7 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
                 remaining /= prime;
                 count++;
             }
+
             if (count >= degree) outside *= BigInteger.Pow(prime, count / degree);
             var remainder = count % degree;
             if (remainder != 0) radical *= BigInteger.Pow(prime, remainder);
@@ -254,6 +271,7 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
         {
             radical *= remaining;
         }
+
         coefficient = new ExactRational(negative ? BigInteger.Negate(outside) : outside, Denominator);
         remainingRadicand = radical;
         return true;
@@ -272,43 +290,95 @@ public readonly struct ExactRational : IEquatable<ExactRational>, IComparable<Ex
             if (power <= value) low = middle;
             else high = middle;
         }
+
         return low;
     }
 
     public static ExactRational operator +(ExactRational left, ExactRational right)
-        => new(left.Numerator * right.Denominator + right.Numerator * left.Denominator,
+    {
+        return new ExactRational(left.Numerator * right.Denominator + right.Numerator * left.Denominator,
             left.Denominator * right.Denominator);
+    }
+
     public static ExactRational operator -(ExactRational left, ExactRational right)
-        => new(left.Numerator * right.Denominator - right.Numerator * left.Denominator,
+    {
+        return new ExactRational(left.Numerator * right.Denominator - right.Numerator * left.Denominator,
             left.Denominator * right.Denominator);
+    }
+
     public static ExactRational operator *(ExactRational left, ExactRational right)
     {
         var a = BigInteger.GreatestCommonDivisor(BigInteger.Abs(left.Numerator), right.Denominator);
         var b = BigInteger.GreatestCommonDivisor(BigInteger.Abs(right.Numerator), left.Denominator);
-        return new ExactRational((left.Numerator / a) * (right.Numerator / b),
-            (left.Denominator / b) * (right.Denominator / a));
+        return new ExactRational(left.Numerator / a * (right.Numerator / b),
+            left.Denominator / b * (right.Denominator / a));
     }
+
     public static ExactRational operator /(ExactRational left, ExactRational right)
     {
         if (right.IsZero) throw new DivideByZeroException();
         return left * new ExactRational(right.Denominator, right.Numerator);
     }
+
     public static ExactRational operator -(ExactRational value)
-        => new(BigInteger.Negate(value.Numerator), value.Denominator);
-    public static bool operator ==(ExactRational left, ExactRational right) => left.Equals(right);
-    public static bool operator !=(ExactRational left, ExactRational right) => !left.Equals(right);
-    public static bool operator <(ExactRational left, ExactRational right) => left.CompareTo(right) < 0;
-    public static bool operator >(ExactRational left, ExactRational right) => left.CompareTo(right) > 0;
-    public static bool operator <=(ExactRational left, ExactRational right) => left.CompareTo(right) <= 0;
-    public static bool operator >=(ExactRational left, ExactRational right) => left.CompareTo(right) >= 0;
+    {
+        return new ExactRational(BigInteger.Negate(value.Numerator), value.Denominator);
+    }
+
+    public static bool operator ==(ExactRational left, ExactRational right)
+    {
+        return left.Equals(right);
+    }
+
+    public static bool operator !=(ExactRational left, ExactRational right)
+    {
+        return !left.Equals(right);
+    }
+
+    public static bool operator <(ExactRational left, ExactRational right)
+    {
+        return left.CompareTo(right) < 0;
+    }
+
+    public static bool operator >(ExactRational left, ExactRational right)
+    {
+        return left.CompareTo(right) > 0;
+    }
+
+    public static bool operator <=(ExactRational left, ExactRational right)
+    {
+        return left.CompareTo(right) <= 0;
+    }
+
+    public static bool operator >=(ExactRational left, ExactRational right)
+    {
+        return left.CompareTo(right) >= 0;
+    }
 
     public int CompareTo(ExactRational other)
-        => (Numerator * other.Denominator).CompareTo(other.Numerator * Denominator);
+    {
+        return (Numerator * other.Denominator).CompareTo(other.Numerator * Denominator);
+    }
+
     public bool Equals(ExactRational other)
-        => Numerator.Equals(other.Numerator) && Denominator.Equals(other.Denominator);
-    public override bool Equals(object? obj) => obj is ExactRational other && Equals(other);
-    public override int GetHashCode() => HashCode.Combine(Numerator, Denominator);
-    public override string ToString() => Denominator.IsOne
-        ? Numerator.ToString(CultureInfo.InvariantCulture)
-        : $"{Numerator.ToString(CultureInfo.InvariantCulture)}/{Denominator.ToString(CultureInfo.InvariantCulture)}";
+    {
+        return Numerator.Equals(other.Numerator) && Denominator.Equals(other.Denominator);
+    }
+
+    public override bool Equals(object? obj)
+    {
+        return obj is ExactRational other && Equals(other);
+    }
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(Numerator, Denominator);
+    }
+
+    public override string ToString()
+    {
+        return Denominator.IsOne
+            ? Numerator.ToString(CultureInfo.InvariantCulture)
+            : $"{Numerator.ToString(CultureInfo.InvariantCulture)}/{Denominator.ToString(CultureInfo.InvariantCulture)}";
+    }
 }

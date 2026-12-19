@@ -4,8 +4,8 @@ using Node.Graph.Port;
 namespace Node.ValueTypes;
 
 /// <summary>
-/// VectorValue と既存の System.Numerics ベクトル型の接続可否・値変換を一元管理する。
-/// 接続時の判定と実行時変換は、同じ互換性規則を使用する。
+///     VectorValue と既存の System.Numerics ベクトル型の接続可否・値変換を一元管理する。
+///     接続時の判定と実行時変換は、同じ互換性規則を使用する。
 /// </summary>
 public static class VectorValueConversion
 {
@@ -31,9 +31,9 @@ public static class VectorValueConversion
     }
 
     /// <summary>
-    /// Checks only whether the two value representations can be converted without
-    /// violating their declared component dimensions or fixed-type requirements.
-    /// Semantic meaning is checked independently by VectorContextCompatibility.
+    ///     Checks only whether the two value representations can be converted without
+    ///     violating their declared component dimensions or fixed-type requirements.
+    ///     Semantic meaning is checked independently by VectorContextCompatibility.
     /// </summary>
     private static PortCompatibility EvaluateRepresentation(
         Type sourceType, Type targetType, VectorContext? sourceContext, VectorContext? targetContext)
@@ -115,7 +115,7 @@ public static class VectorValueConversion
 
             var vectorTargetCount = GetComponentCount(targetType, target);
             if (vectorTargetCount is -1 ||
-                vectorTargetCount is int requiredVectorCount && vector.Count != requiredVectorCount)
+                (vectorTargetCount is int requiredVectorCount && vector.Count != requiredVectorCount))
                 throw new InvalidOperationException("The vector value does not match its input port dimension.");
 
             if (targetType == typeof(VectorValue))
@@ -142,7 +142,7 @@ public static class VectorValueConversion
 
         var expectedTargetCount = GetComponentCount(targetType, target);
         if (expectedTargetCount is -1 ||
-            expectedTargetCount is int targetCount && components.Length != targetCount)
+            (expectedTargetCount is int targetCount && components.Length != targetCount))
             throw new InvalidOperationException("The vector value does not match its input port dimension.");
 
         if (targetType == typeof(VectorValue))

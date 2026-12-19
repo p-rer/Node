@@ -1,8 +1,8 @@
 namespace Node.ValueTypes;
 
 /// <summary>
-/// Symbolic differentiation, elementary indefinite integration, and substitution by stable variable identity.
-/// All operations preserve the expression tree and avoid numeric evaluation.
+///     Symbolic differentiation, elementary indefinite integration, and substitution by stable variable identity.
+///     All operations preserve the expression tree and avoid numeric evaluation.
 /// </summary>
 public static class ExpressionCalculus
 {
@@ -103,7 +103,8 @@ public static class ExpressionCalculus
         {
             if (arguments.All(argument => !ContainsVariable(argument, identifier)))
                 return Expression.Rational(0);
-            throw new NotSupportedException($"Differentiation of the multi-argument function '{name}' is not supported.");
+            throw new NotSupportedException(
+                $"Differentiation of the multi-argument function '{name}' is not supported.");
         }
 
         var u = arguments[0];
@@ -164,7 +165,8 @@ public static class ExpressionCalculus
                     return left * IntegrateCore(right, identifier);
                 if (!ContainsVariable(right, identifier))
                     return right * IntegrateCore(left, identifier);
-                throw new NotSupportedException("Integration of products with two variable-dependent factors is not supported.");
+                throw new NotSupportedException(
+                    "Integration of products with two variable-dependent factors is not supported.");
             }
             case ExpressionKind.Divide:
             {
@@ -190,9 +192,11 @@ public static class ExpressionCalculus
                                       (Expression.Rational(4) * trigSlope);
                     return trigName == "Sin" ? halfVariable - doubleAngle : halfVariable + doubleAngle;
                 }
+
                 if (ContainsVariable(exponent, identifier) ||
                     !TryGetAffine(basis, identifier, out var slope, out _) || IsZero(slope))
-                    throw new NotSupportedException("Only powers of an affine expression with a variable-independent exponent are supported.");
+                    throw new NotSupportedException(
+                        "Only powers of an affine expression with a variable-independent exponent are supported.");
                 var nextExponent = exponent + Expression.Rational(1);
                 if (IsZero(nextExponent))
                     return Expression.Apply("Log", Expression.Apply("Abs", basis)) / slope;
@@ -212,6 +216,7 @@ public static class ExpressionCalculus
     private static bool TryIntegrateTrigProduct(Expression expression, string identifier, out Expression result)
     {
         var factors = new List<Expression>();
+
         void Flatten(Expression value)
         {
             if (value.Kind == ExpressionKind.Multiply)
@@ -270,13 +275,13 @@ public static class ExpressionCalculus
     private static Expression IntegrateFunction(string name, IReadOnlyList<Expression> arguments, string identifier)
     {
         if (arguments.Count != 1)
-        {
-            throw new NotSupportedException($"Indefinite integration of the multi-argument function '{name}' is not supported.");
-        }
+            throw new NotSupportedException(
+                $"Indefinite integration of the multi-argument function '{name}' is not supported.");
 
         var argument = arguments[0];
         if (!TryGetAffine(argument, identifier, out var slope, out _) || IsZero(slope))
-            throw new NotSupportedException($"The argument of '{name}' must be a non-constant affine expression in the selected variable.");
+            throw new NotSupportedException(
+                $"The argument of '{name}' must be a non-constant affine expression in the selected variable.");
 
         var two = Expression.Rational(2);
         var three = Expression.Rational(3);
@@ -296,7 +301,8 @@ public static class ExpressionCalculus
     private static Expression IntegrateAffineFunction(string name, Expression argument, string identifier)
     {
         if (!TryGetAffine(argument, identifier, out var slope, out _) || IsZero(slope))
-            throw new NotSupportedException($"The argument of '{name}' must be a non-constant affine expression in the selected variable.");
+            throw new NotSupportedException(
+                $"The argument of '{name}' must be a non-constant affine expression in the selected variable.");
         return name == "Sin"
             ? -Expression.Apply("Cos", argument) / slope
             : Expression.Apply("Sin", argument) / slope;
@@ -344,6 +350,7 @@ public static class ExpressionCalculus
                 intercept = left * rightIntercept;
                 return true;
             }
+
             if (!ContainsVariable(right, identifier) &&
                 TryGetAffine(left, identifier, out var leftSlope, out var leftIntercept))
             {
@@ -405,6 +412,8 @@ public static class ExpressionCalculus
     }
 
     private static bool IsZero(Expression expression)
-        => expression.Kind == ExpressionKind.Constant &&
-           (expression.ExactRationalValue is { IsZero: true } || expression.ConstantValue == 0);
+    {
+        return expression.Kind == ExpressionKind.Constant &&
+               (expression.ExactRationalValue is { IsZero: true } || expression.ConstantValue == 0);
+    }
 }

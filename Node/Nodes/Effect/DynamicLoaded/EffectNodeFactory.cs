@@ -394,7 +394,7 @@ internal static class DynamicPropertyFlattener
         if (t == typeof(bool)) return true;
         if (t == typeof(float) || t == typeof(double) || t == typeof(int)) return true;
         if (t == typeof(Color)) return true;
-        if (t == typeof(YukkuriMovieMaker.Plugin.Brush.Brush) || t == typeof(BrushWrapper)) return true;
+        if (t == typeof(Brush) || t == typeof(BrushWrapper)) return true;
         if (prop.GetCustomAttributesData()
             .Any(ad => typeof(PropertyEditorAttribute2).IsAssignableFrom(ad.AttributeType)))
             return true;

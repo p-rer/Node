@@ -44,8 +44,6 @@ public sealed class NodeEffect : VideoEffectBase
 
     internal readonly Lock ProcessorInitializationLock = new();
 
-    private Dictionary<string, int> _argumentAnimationSlots = new();
-
     private string _argumentSignature = "";
 
     private volatile ArgumentValueCache _argumentValueCache = new("{}", new Dictionary<string, object?>());
@@ -81,11 +79,7 @@ public sealed class NodeEffect : VideoEffectBase
         set => Set(ref _argumentValues, value);
     }
 
-    public Dictionary<string, int> ArgumentAnimationSlots
-    {
-        get => _argumentAnimationSlots;
-        set => _argumentAnimationSlots = value;
-    }
+    public Dictionary<string, int> ArgumentAnimationSlots { get; set; } = new();
 
     public Animation ArgumentSlot00 => _argumentSlots[0];
     public Animation ArgumentSlot01 => _argumentSlots[1];
@@ -208,7 +202,8 @@ public sealed class NodeEffect : VideoEffectBase
         Dictionary<string, object?> values;
         try
         {
-            values = JsonConvert.DeserializeObject<Dictionary<string, object?>>(json) ?? new();
+            values = JsonConvert.DeserializeObject<Dictionary<string, object?>>(json) ??
+                     new Dictionary<string, object?>();
         }
         catch (JsonException)
         {
@@ -232,7 +227,7 @@ public sealed class NodeEffect : VideoEffectBase
 
     internal int? EnsureArgumentSlot(string name, IEnumerable<string> liveNames)
     {
-        var current = _argumentAnimationSlots;
+        var current = ArgumentAnimationSlots;
         if (current.TryGetValue(name, out var existing)) return existing;
 
         var live = liveNames.ToHashSet();
@@ -242,7 +237,7 @@ public sealed class NodeEffect : VideoEffectBase
             if (next.ContainsValue(index)) continue;
 
             next[name] = index;
-            _argumentAnimationSlots = next;
+            ArgumentAnimationSlots = next;
             return index;
         }
 
@@ -260,7 +255,7 @@ public sealed class NodeEffect : VideoEffectBase
 
         if (kind == ArgumentPortKind.Number)
         {
-            if (!_argumentAnimationSlots.TryGetValue(definition.Name, out var slot) ||
+            if (!ArgumentAnimationSlots.TryGetValue(definition.Name, out var slot) ||
                 slot < 0 || slot >= ArgumentSlotCount)
                 return ArgumentPortKinds.ToPortValue(kind, definition.DefaultValue);
 
@@ -299,7 +294,10 @@ public sealed class NodeEffect : VideoEffectBase
         InvokeGraphUpdated();
     }
 
-    internal SharedGraphUpdateState<GraphSnapshot>.Stamp CaptureGraphStamp() => _sharedUpdates.BeginSave();
+    internal SharedGraphUpdateState<GraphSnapshot>.Stamp CaptureGraphStamp()
+    {
+        return _sharedUpdates.BeginSave();
+    }
 
     internal bool TryCommitSnapshot(NodeGraph graph, SharedGraphUpdateState<GraphSnapshot>.Stamp stamp,
         GraphSnapshot snapshot)

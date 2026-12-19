@@ -7,7 +7,8 @@ using Vortice.Mathematics;
 
 namespace Node.Nodes.MathCalc;
 
-[Node(typeof(MathFunctionsCategory), nameof(TextNode.DefineVariableNode), nameof(TextNode.DefineVariableNodeDescription), typeof(TextNode))]
+[Node(typeof(MathFunctionsCategory), nameof(TextNode.DefineVariableNode),
+    nameof(TextNode.DefineVariableNodeDescription), typeof(TextNode))]
 public sealed class DefineExpressionVariableNode : NodeLogic
 {
     private Guid _fallbackIdentifier;
@@ -53,7 +54,8 @@ public sealed class DefineExpressionVariableNode : NodeLogic
     }
 }
 
-[Node(typeof(MathFunctionsCategory), nameof(TextNode.DifferentiateExpressionNode), nameof(TextNode.DifferentiateExpressionNodeDescription), typeof(TextNode))]
+[Node(typeof(MathFunctionsCategory), nameof(TextNode.DifferentiateExpressionNode),
+    nameof(TextNode.DifferentiateExpressionNodeDescription), typeof(TextNode))]
 public sealed class DifferentiateExpressionNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
@@ -87,7 +89,8 @@ public sealed class DifferentiateExpressionNode : NodeLogic
     }
 }
 
-[Node(typeof(MathFunctionsCategory), nameof(TextNode.IndefiniteIntegralNode), nameof(TextNode.IndefiniteIntegralNodeDescription), typeof(TextNode))]
+[Node(typeof(MathFunctionsCategory), nameof(TextNode.IndefiniteIntegralNode),
+    nameof(TextNode.IndefiniteIntegralNodeDescription), typeof(TextNode))]
 public sealed class IndefiniteIntegralExpressionNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
@@ -121,7 +124,8 @@ public sealed class IndefiniteIntegralExpressionNode : NodeLogic
     }
 }
 
-[Node(typeof(MathFunctionsCategory), nameof(TextNode.AssignExpressionVariableNode), nameof(TextNode.AssignExpressionVariableNodeDescription), typeof(TextNode))]
+[Node(typeof(MathFunctionsCategory), nameof(TextNode.AssignExpressionVariableNode),
+    nameof(TextNode.AssignExpressionVariableNodeDescription), typeof(TextNode))]
 public sealed class AssignExpressionVariableNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]

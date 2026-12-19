@@ -19,7 +19,7 @@ public static class PropertyValueTypeConverter
         if (effectiveType.IsEnum)
         {
             if (value is string enumName)
-                return Enum.Parse(effectiveType, enumName, ignoreCase: true);
+                return Enum.Parse(effectiveType, enumName, true);
 
             return Enum.ToObject(effectiveType, Convert.ToInt64(value, CultureInfo.InvariantCulture));
         }

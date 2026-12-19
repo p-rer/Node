@@ -1,5 +1,3 @@
-
-
 namespace Node.Graph.Port;
 
 public abstract class Port

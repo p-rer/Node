@@ -29,5 +29,9 @@ public sealed class UnicodeRangeStylePortControlAttribute : PropertyControlBaseA
 public sealed class FontWeightPortControlAttribute : PropertyControlBaseAttribute
 {
     public override Type ControlType => typeof(FontWeightPort);
-    public override object GetDefaultValue() => 400;
+
+    public override object GetDefaultValue()
+    {
+        return 400;
+    }
 }

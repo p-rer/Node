@@ -16,7 +16,6 @@ public sealed class PartOfSpeechPortSettings
     {
         var result = new List<JapanesePartOfSpeech>();
         if (!string.IsNullOrWhiteSpace(json))
-        {
             try
             {
                 foreach (var name in JsonConvert.DeserializeObject<List<string>>(json) ?? [])
@@ -28,7 +27,6 @@ public sealed class PartOfSpeechPortSettings
             {
                 // 壊れた設定は「品詞の指定なし」として扱う。
             }
-        }
 
         return new PartOfSpeechPortSettings { PartsOfSpeech = result };
     }
@@ -40,7 +38,10 @@ public sealed class PartOfSpeechPortSettings
         return JsonConvert.SerializeObject(names);
     }
 
-    public static string Create(params JapanesePartOfSpeech[] partsOfSpeech) => Serialize(partsOfSpeech);
+    public static string Create(params JapanesePartOfSpeech[] partsOfSpeech)
+    {
+        return Serialize(partsOfSpeech);
+    }
 
     /// <summary>ノード上のツールチップや編集ダイアログの一覧に表示する、対象品詞の要約。</summary>
     public static string Describe(PortDefinition definition)
@@ -82,10 +83,16 @@ public readonly record struct CodePointRange(int Start, int End)
         return Start == End ? FormatCodePoint(Start) : $"{FormatCodePoint(Start)}–{FormatCodePoint(End)}";
     }
 
-    public static string FormatCodePoint(int codePoint) => "U+" + FormatHex(codePoint);
+    public static string FormatCodePoint(int codePoint)
+    {
+        return "U+" + FormatHex(codePoint);
+    }
 
     /// <summary>「U+」なしの16進表記（最低4桁）。</summary>
-    public static string FormatHex(int codePoint) => codePoint.ToString("X4", CultureInfo.InvariantCulture);
+    public static string FormatHex(int codePoint)
+    {
+        return codePoint.ToString("X4", CultureInfo.InvariantCulture);
+    }
 
     /// <summary>「U+0041」「0x41」「41」のいずれの表記も16進のコードポイントとして読み取る。</summary>
     public static bool TryParseCodePoint(string? text, out int codePoint)
@@ -113,7 +120,6 @@ public sealed class UnicodeRangePortSettings
     {
         var result = new List<CodePointRange>();
         if (!string.IsNullOrWhiteSpace(json))
-        {
             try
             {
                 foreach (var pair in JsonConvert.DeserializeObject<List<int[]>>(json) ?? [])
@@ -127,7 +133,6 @@ public sealed class UnicodeRangePortSettings
             {
                 // 壊れた設定は「範囲の指定なし」として扱う。
             }
-        }
 
         return new UnicodeRangePortSettings { Ranges = result };
     }

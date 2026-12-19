@@ -39,17 +39,26 @@ public enum StringMatchMode
     Equals
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.StringLengthNode), nameof(TextNode.StringLengthNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.StringLengthNode), nameof(TextNode.StringLengthNodeDescription),
+    typeof(TextNode))]
 public class StringLengthNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Length), nameof(TextNode.StringLengthOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Length { get => GetOutput<int>(); set => SetOutput(value); }
+    public int Length
+    {
+        get => GetOutput<int>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -58,27 +67,44 @@ public class StringLengthNode : NodeLogic
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.SliceStringNode), nameof(TextNode.SliceStringNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.SliceStringNode), nameof(TextNode.SliceStringNodeDescription),
+    typeof(TextNode))]
 public class SliceStringNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StartIndexLabel), nameof(TextNode.StartIndexDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1000000, Digits = 0, Default = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Position { get => GetInput<int>(); set => SetInput(value); }
+    public int Position
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1000000, Digits = 0, Default = 10)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Length { get => GetInput<int>(); set => SetInput(value); }
+    public int Length
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Result { get => GetOutput<string>() ?? ""; set => SetOutput(value); }
+    public string Result
+    {
+        get => GetOutput<string>() ?? "";
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -91,27 +117,44 @@ public class SliceStringNode : NodeLogic
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.ReplaceStringNode), nameof(TextNode.ReplaceStringNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.ReplaceStringNode), nameof(TextNode.ReplaceStringNodeDescription),
+    typeof(TextNode))]
 public class ReplaceStringNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FindLabel), nameof(TextNode.FindDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Find { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Find
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ReplaceLabel), nameof(TextNode.ReplaceDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Replace { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Replace
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Result { get => GetOutput<string>() ?? ""; set => SetOutput(value); }
+    public string Result
+    {
+        get => GetOutput<string>() ?? "";
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -120,22 +163,35 @@ public class ReplaceStringNode : NodeLogic
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.StringCaseNode), nameof(TextNode.StringCaseNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.StringCaseNode), nameof(TextNode.StringCaseNodeDescription),
+    typeof(TextNode))]
 public class StringCaseNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OperationLabel), nameof(TextNode.OperationDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(StringCaseMode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Mode { get => GetInput<int>(); set => SetInput(value); }
+    public int Mode
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Result { get => GetOutput<string>() ?? ""; set => SetOutput(value); }
+    public string Result
+    {
+        get => GetOutput<string>() ?? "";
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -151,31 +207,52 @@ public class StringCaseNode : NodeLogic
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.StringContainsNode), nameof(TextNode.StringContainsNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.StringContainsNode), nameof(TextNode.StringContainsNodeDescription),
+    typeof(TextNode))]
 public class StringContainsNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FindLabel), nameof(TextNode.FindDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Pattern { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Pattern
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OperationLabel), nameof(TextNode.OperationDescription), typeof(TextNode))]
     [EnumPortControl(Default = 0, IsEditable = false, Items = typeof(StringMatchMode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Mode { get => GetInput<int>(); set => SetInput(value); }
+    public int Mode
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.BoolValueLabel), nameof(TextNode.BoolValueDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Matched { get => GetOutput<bool>(); set => SetOutput(value); }
+    public bool Matched
+    {
+        get => GetOutput<bool>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Index), nameof(TextNode.IndexDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Index { get => GetOutput<int>(); set => SetOutput(value); }
+    public int Index
+    {
+        get => GetOutput<int>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -192,27 +269,45 @@ public class StringContainsNode : NodeLogic
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.StringRepeatNode), nameof(TextNode.StringRepeatNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.StringRepeatNode), nameof(TextNode.StringRepeatNodeDescription),
+    typeof(TextNode))]
 public class StringRepeatNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.CountLabel), nameof(TextNode.CountDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1000, Digits = 0, Default = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Count { get => GetInput<int>(); set => SetInput(value); }
+    public int Count
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
-    [InputPort(nameof(TextNode.StringConcatSeparator), nameof(TextNode.StringConcatSeparatorDescription), typeof(TextNode))]
+    [InputPort(nameof(TextNode.StringConcatSeparator), nameof(TextNode.StringConcatSeparatorDescription),
+        typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Separator { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Separator
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Result { get => GetOutput<string>() ?? ""; set => SetOutput(value); }
+    public string Result
+    {
+        get => GetOutput<string>() ?? "";
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -222,43 +317,66 @@ public class StringRepeatNode : NodeLogic
             Result = "";
             return Task.CompletedTask;
         }
+
         var sb = new StringBuilder();
         for (var i = 0; i < count; i++)
         {
             if (i > 0) sb.Append(Separator);
             sb.Append(Text);
         }
+
         Result = sb.ToString();
         return Task.CompletedTask;
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.StringPadNode), nameof(TextNode.StringPadNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.StringPadNode), nameof(TextNode.StringPadNodeDescription),
+    typeof(TextNode))]
 public class StringPadNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ShapeWidthLabel), nameof(TextNode.AlignmentWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1000, Digits = 0, Default = 8)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Width { get => GetInput<int>(); set => SetInput(value); }
+    public int Width
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Character), nameof(TextNode.CharacterDescription), typeof(TextNode))]
     [TextPortControl(Default = "0")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string PadChar { get => GetInput<string>() ?? " "; set => SetInput(value); }
+    public string PadChar
+    {
+        get => GetInput<string>() ?? " ";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PadLeftLabel), nameof(TextNode.PadLeftDescription), typeof(TextNode))]
     [BoolPortControl(Default = true)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool PadLeft { get => GetInput<bool>(); set => SetInput(value); }
+    public bool PadLeft
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Result { get => GetOutput<string>() ?? ""; set => SetOutput(value); }
+    public string Result
+    {
+        get => GetOutput<string>() ?? "";
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -269,17 +387,26 @@ public class StringPadNode : NodeLogic
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.StringReverseNode), nameof(TextNode.StringReverseNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.StringReverseNode), nameof(TextNode.StringReverseNodeDescription),
+    typeof(TextNode))]
 public class StringReverseNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Result { get => GetOutput<string>() ?? ""; set => SetOutput(value); }
+    public string Result
+    {
+        get => GetOutput<string>() ?? "";
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -292,31 +419,53 @@ public class StringReverseNode : NodeLogic
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.StringSplitGetNode), nameof(TextNode.StringSplitGetNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.StringSplitGetNode), nameof(TextNode.StringSplitGetNodeDescription),
+    typeof(TextNode))]
 public class StringSplitGetNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "A,B,C")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
-    [InputPort(nameof(TextNode.StringConcatSeparator), nameof(TextNode.StringConcatSeparatorDescription), typeof(TextNode))]
+    [InputPort(nameof(TextNode.StringConcatSeparator), nameof(TextNode.StringConcatSeparatorDescription),
+        typeof(TextNode))]
     [TextPortControl(Default = ",")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Separator { get => GetInput<string>() ?? ","; set => SetInput(value); }
+    public string Separator
+    {
+        get => GetInput<string>() ?? ",";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Index), nameof(TextNode.IndexDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 10000, Digits = 0, Default = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Index { get => GetInput<int>(); set => SetInput(value); }
+    public int Index
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Part { get => GetOutput<string>() ?? ""; set => SetOutput(value); }
+    public string Part
+    {
+        get => GetOutput<string>() ?? "";
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.CountLabel), nameof(TextNode.CountDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Count { get => GetOutput<int>(); set => SetOutput(value); }
+    public int Count
+    {
+        get => GetOutput<int>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -327,26 +476,43 @@ public class StringSplitGetNode : NodeLogic
     }
 }
 
-[Node(typeof(StringCategory), nameof(TextNode.StringToNumberNode), nameof(TextNode.StringToNumberNodeDescription), typeof(TextNode))]
+[Node(typeof(StringCategory), nameof(TextNode.StringToNumberNode), nameof(TextNode.StringToNumberNodeDescription),
+    typeof(TextNode))]
 public class StringToNumberNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Text), nameof(TextNode.TextDescription), typeof(TextNode))]
     [TextPortControl(Default = "0")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public string Text { get => GetInput<string>() ?? ""; set => SetInput(value); }
+    public string Text
+    {
+        get => GetInput<string>() ?? "";
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FallbackLabel), nameof(TextNode.FallbackDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1000000, Max = 1000000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Fallback { get => GetInput<float>(); set => SetInput(value); }
+    public float Fallback
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Value
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.SuccessLabel), nameof(TextNode.SuccessDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Success { get => GetOutput<bool>(); set => SetOutput(value); }
+    public bool Success
+    {
+        get => GetOutput<bool>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -360,6 +526,7 @@ public class StringToNumberNode : NodeLogic
             Value = Fallback;
             Success = false;
         }
+
         return Task.CompletedTask;
     }
 }

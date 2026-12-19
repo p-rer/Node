@@ -331,14 +331,19 @@ public sealed partial class NumberPort
     }
 
     private float ParseValue(string text)
-        => Hexadecimal
-            ? int.Parse(text.Trim().TrimStart('+').Replace("U+", "", StringComparison.OrdinalIgnoreCase), NumberStyles.HexNumber, CultureInfo.InvariantCulture)
+    {
+        return Hexadecimal
+            ? int.Parse(text.Trim().TrimStart('+').Replace("U+", "", StringComparison.OrdinalIgnoreCase),
+                NumberStyles.HexNumber, CultureInfo.InvariantCulture)
             : float.Parse(text, CultureInfo.InvariantCulture);
+    }
 
     private string FormatValue(float value)
-        => Hexadecimal
+    {
+        return Hexadecimal
             ? ((int)Math.Clamp(MathF.Round(value), 0, 0x10FFFF)).ToString("X4", CultureInfo.InvariantCulture)
             : value.ToString("F" + Math.Clamp(Digits, 0, 15), CultureInfo.InvariantCulture);
+    }
 
     [GeneratedRegex("[^0-9.-]+")]
     private static partial Regex NumberRegex();

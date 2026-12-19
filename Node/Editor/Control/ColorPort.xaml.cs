@@ -62,6 +62,8 @@ public partial class ColorPort
             new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
                 OnHsvComponentChanged, CoerceValue));
 
+    private bool _isHexEditing;
+
     private bool _suppress;
 
     public ColorPort()
@@ -348,8 +350,6 @@ public partial class ColorPort
     {
         e.Handled = true;
     }
-
-    private bool _isHexEditing;
 
     private void HexTextBox_OnGotFocus(object sender, RoutedEventArgs e)
     {

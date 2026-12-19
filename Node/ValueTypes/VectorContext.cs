@@ -5,7 +5,7 @@ using Node.Localize;
 namespace Node.ValueTypes;
 
 /// <summary>
-/// ベクトル成分の意味を表すコンテキストの分類。
+///     ベクトル成分の意味を表すコンテキストの分類。
 /// </summary>
 public enum VectorContextKind
 {
@@ -29,9 +29,9 @@ public enum VectorContextKind
 }
 
 /// <summary>
-/// ベクトルの成分値とは独立して、その意味・単位・座標系・符号化方式などを表す。
-/// ComponentCount はポートで許容する次元数を制約するための任意情報であり、
-/// 未指定の場合は次元数を固定しない。
+///     ベクトルの成分値とは独立して、その意味・単位・座標系・符号化方式などを表す。
+///     ComponentCount はポートで許容する次元数を制約するための任意情報であり、
+///     未指定の場合は次元数を固定しない。
 /// </summary>
 public sealed record VectorContext
 {
@@ -53,7 +53,7 @@ public sealed record VectorContext
             throw new ArgumentOutOfRangeException(nameof(componentCount));
         if (kind == VectorContextKind.Angle && string.IsNullOrWhiteSpace(unit))
             throw new ArgumentException("An angle unit is required.", nameof(unit));
-        if ((kind is VectorContextKind.Position or VectorContextKind.Offset) &&
+        if (kind is VectorContextKind.Position or VectorContextKind.Offset &&
             (string.IsNullOrWhiteSpace(unit) || string.IsNullOrWhiteSpace(coordinateSystem)))
             throw new ArgumentException("A coordinate system and unit are required for positional vectors.");
 
@@ -120,7 +120,7 @@ public sealed record VectorContext
     }
 
     /// <summary>
-    /// 次元制約だけを変更した同一コンテキストを返す。
+    ///     次元制約だけを変更した同一コンテキストを返す。
     /// </summary>
     public VectorContext WithComponentCount(int? componentCount)
     {
@@ -129,8 +129,8 @@ public sealed record VectorContext
     }
 
     /// <summary>
-    /// 次元制約を除く意味情報が一致するかを判定する。
-    /// 次元数は接続判定側で別途比較する。
+    ///     次元制約を除く意味情報が一致するかを判定する。
+    ///     次元数は接続判定側で別途比較する。
     /// </summary>
     public bool HasSameMeaning(VectorContext? other)
     {

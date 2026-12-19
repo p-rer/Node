@@ -5,24 +5,25 @@ internal sealed class SharedGraphUpdateState<T>(Guid graphId) where T : class
 {
     private readonly Lock _gate = new();
     private Guid _graphId = graphId;
-    private long _revision;
     private T? _pending;
-
-    internal readonly record struct Stamp(Guid GraphId, long Revision);
+    private long _revision;
 
     public Stamp BeginSave()
     {
         lock (_gate)
         {
             // A graph awaiting a remote update must not publish its old live state.
-            if (_pending != null) return new(_graphId, -1);
-            return new(_graphId, ++_revision);
+            if (_pending != null) return new Stamp(_graphId, -1);
+            return new Stamp(_graphId, ++_revision);
         }
     }
 
     public bool IsCurrent(Stamp stamp)
     {
-        lock (_gate) return stamp == new Stamp(_graphId, _revision);
+        lock (_gate)
+        {
+            return stamp == new Stamp(_graphId, _revision);
+        }
     }
 
     public void Reset(Guid id)
@@ -56,4 +57,6 @@ internal sealed class SharedGraphUpdateState<T>(Guid graphId) where T : class
             return value;
         }
     }
+
+    internal readonly record struct Stamp(Guid GraphId, long Revision);
 }

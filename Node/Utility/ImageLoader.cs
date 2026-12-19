@@ -25,7 +25,8 @@ public static class ImageLoader
                 try
                 {
                     var size = source.Output.Size;
-                    dc.DrawImage(source.Output, new Vector2((int)((0f - size.Width) / 2f), (int)((0f - size.Height) / 2f)));
+                    dc.DrawImage(source.Output,
+                        new Vector2((int)((0f - size.Width) / 2f), (int)((0f - size.Height) / 2f)));
                 }
                 finally
                 {

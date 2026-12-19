@@ -1,4 +1,3 @@
-
 namespace Node.Graph.Port;
 
 /// <summary>
@@ -69,18 +68,25 @@ public static class PortTypeCompatibility
     /// </summary>
     /// <param name="outputType">接続元の出力ポートの値の型</param>
     /// <param name="inputType">接続先の入力ポートの値の型</param>
-    /// <param name="outputContext">接続元のポート固有のコンテキスト</param>
-    /// <param name="inputContext">接続先のポート固有コンテキスト</param>
     public static PortCompatibility Evaluate(Type outputType, Type inputType)
     {
         return Evaluate(outputType, inputType, null, null);
     }
 
+
+    /// <summary>
+    ///     出力ポートの型を入力ポートへ接続した場合の互換性を判定する。
+    ///     Incompatible 以外はすべて接続を許可する。
+    /// </summary>
+    /// <param name="outputType">接続元の出力ポートの値の型</param>
+    /// <param name="inputType">接続先の入力ポートの値の型</param>
+    /// <param name="outputContext">接続元のポート固有のコンテキスト</param>
+    /// <param name="inputContext">接続先のポート固有コンテキスト</param>
     public static PortCompatibility Evaluate(
         Type outputType,
         Type inputType,
         PortContext? outputContext,
-        PortContext? inputContext = null)
+        PortContext? inputContext)
     {
         var specialized = PortValueAdapterRegistry.Evaluate(outputType, inputType, outputContext, inputContext);
         if (specialized.HasValue) return specialized.Value;

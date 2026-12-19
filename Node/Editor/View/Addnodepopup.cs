@@ -18,8 +18,8 @@ public sealed class AddNodePopup : Popup
     private readonly Dictionary<string, List<NodeTypeInfo>> _nodeCategories;
     private readonly Action<Type> _onNodeSelected;
     private readonly List<Popup> _openSubmenus = [];
-    private readonly List<DispatcherTimer> _submenuCloseTimers = [];
     private readonly TextBox _searchBox;
+    private readonly List<DispatcherTimer> _submenuCloseTimers = [];
 
     public AddNodePopup(Dictionary<string, List<NodeTypeInfo>> nodeCategories, Action<Type> onNodeSelected)
     {
@@ -233,7 +233,7 @@ public sealed class AddNodePopup : Popup
         // Popups have separate visual trees. Their PlacementTarget identifies
         // which submenu owns them; close descendants before closing the parent.
         foreach (var child in _openSubmenus.Where(p => p.PlacementTarget is Visual target &&
-                     target.IsDescendantOf(popup.Child)).ToArray())
+                                                       target.IsDescendantOf(popup.Child)).ToArray())
             CloseSubmenu(child);
         _openSubmenus.Remove(popup);
         popup.IsOpen = false;
@@ -243,8 +243,8 @@ public sealed class AddNodePopup : Popup
     {
         var matches = _nodeCategories
             .SelectMany(c => c.Value)
-            .Where(n => (n.Label?.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) ?? false)
-                        || (n.Description?.Contains(keyword, StringComparison.CurrentCultureIgnoreCase) ?? false))
+            .Where(n => n.Label.Contains(keyword, StringComparison.CurrentCultureIgnoreCase)
+                        || n.Description.Contains(keyword, StringComparison.CurrentCultureIgnoreCase))
             .OrderBy(n => n.Category)
             .ThenBy(n => n.Label);
 

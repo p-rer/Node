@@ -30,16 +30,16 @@ public class VideoEffectsLoader : IDisposable
     private static readonly Lock ShaderRegistrationLock = new();
     private readonly IBrushParameter? _brushParameter;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
-    private ShaderEffect? _shaderEffect;
-    private ID2D1Image? _shaderOutput;
     private readonly Lock _stateLock = new();
     private readonly EffectType _type;
     private readonly IVideoEffect? _videoEffect;
+    private bool _disposed;
     private DrawDescriptionApplicator? _drawDescriptionApplicator;
     private IVideoEffectProcessor? _processor;
     private IGraphicsDevicesAndContext? _processorDevices;
+    private ShaderEffect? _shaderEffect;
+    private ID2D1Image? _shaderOutput;
     private IBrushSource? _source;
-    private bool _disposed;
 
     private VideoEffectsLoader(IVideoEffect? effect)
     {
@@ -624,6 +624,13 @@ public class VideoEffectsLoader : IDisposable
     {
         private static readonly Dictionary<string, Type> EffectTypeCache = new();
         private static readonly Lock EffectTypeCacheLock = new();
+
+#if !ASM_EXPORT
+        private static readonly ModuleBuilder SharedModuleBuilder =
+            AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("DynamicID2D1PropertiesAssembly"),
+                    AssemblyBuilderAccess.Run)
+                .DefineDynamicModule("MainModule");
+#endif
         private int _propertiesCount;
 
         public ShaderEffect(nint ptr) : base(ptr)
@@ -649,7 +656,8 @@ public class VideoEffectsLoader : IDisposable
 
         public void SetValueByIndex(int index, object? value)
         {
-            var properties = GetType().GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance);
+            var properties = GetType()
+                .GetProperties(BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.Instance);
 
             if (index < 0 || index >= properties.Length)
                 throw new IndexOutOfRangeException(TextUi.IndexOutOfRange);
@@ -706,13 +714,6 @@ public class VideoEffectsLoader : IDisposable
                 return generatedType;
             }
         }
-
-#if !ASM_EXPORT
-        private static readonly ModuleBuilder SharedModuleBuilder =
-            AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("DynamicID2D1PropertiesAssembly"),
-                    AssemblyBuilderAccess.Run)
-                .DefineDynamicModule("MainModule");
-#endif
 
         private static Type GenerateEffectTypeCore(string className, List<(Type, string)> properties,
             string shaderId, int inputImageNum)

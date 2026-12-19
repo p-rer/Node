@@ -29,6 +29,8 @@ public partial class BezierPort
 
     private bool _isApplyingValue;
 
+    private bool _isTextEditing;
+
     private bool _isWritingBackValue;
 
     private string _textBoxBuffer;
@@ -244,8 +246,6 @@ public partial class BezierPort
 
         EndTextEditIfNeeded();
     }
-
-    private bool _isTextEditing;
 
     private void EndTextEditIfNeeded()
     {

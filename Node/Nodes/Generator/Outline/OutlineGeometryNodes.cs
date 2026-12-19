@@ -41,7 +41,7 @@ internal static class PathSamplingUtility
     {
         var step = MathF.Max(1f, stepLength);
         using var builder = new SKPathBuilder();
-        using var measure = new SKPathMeasure(source, false);
+        using var measure = new SKPathMeasure(source);
         do
         {
             var len = measure.Length;
@@ -64,6 +64,7 @@ internal static class PathSamplingUtility
                     builder.LineTo(p);
                 }
             }
+
             if (closed && started) builder.Close();
         } while (measure.NextContour());
 
@@ -73,36 +74,61 @@ internal static class PathSamplingUtility
     public static float TotalLength(SKPath source)
     {
         var total = 0f;
-        using var measure = new SKPathMeasure(source, false);
-        do { total += measure.Length; } while (measure.NextContour());
+        using var measure = new SKPathMeasure(source);
+        do
+        {
+            total += measure.Length;
+        } while (measure.NextContour());
+
         return total;
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.JoinOutlineNode), nameof(TextNode.JoinOutlineNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.JoinOutlineNode), nameof(TextNode.JoinOutlineNodeDescription),
+    typeof(TextNode))]
 public class JoinOutlineNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.PathInput1Label), nameof(TextNode.PathInput1Description), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input1 { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input1
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PathInput2Label), nameof(TextNode.PathInput2Description), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input2 { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input2
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PathInput3Label), nameof(TextNode.PathInput1Description), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input3 { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input3
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PathInput4Label), nameof(TextNode.PathInput1Description), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input4 { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input4
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathCombineOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -126,28 +152,45 @@ public class JoinOutlineNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.TrimCurveNode), nameof(TextNode.TrimCurveNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.TrimCurveNode), nameof(TextNode.TrimCurveNodeDescription),
+    typeof(TextNode))]
 public class TrimCurveNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrimStartLabel), nameof(TextNode.TrimStartDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Start { get => GetInput<float>(); set => SetInput(value); }
+    public float Start
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.TrimEndLabel), nameof(TextNode.TrimEndDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float End { get => GetInput<float>(); set => SetInput(value); }
+    public float End
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -169,7 +212,7 @@ public class TrimCurveNode : NodeLogic
 
         using var builder = new SKPathBuilder();
         var cursor = 0f;
-        using var measure = new SKPathMeasure(Input.Path, false);
+        using var measure = new SKPathMeasure(Input.Path);
         do
         {
             var len = measure.Length;
@@ -193,23 +236,36 @@ public class TrimCurveNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.ResampleCurveNode), nameof(TextNode.ResampleCurveNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.ResampleCurveNode), nameof(TextNode.ResampleCurveNodeDescription),
+    typeof(TextNode))]
 public class ResampleCurveNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.CountLabel), nameof(TextNode.ResampleCountDescription), typeof(TextNode))]
     [NumberPortControl(Min = 2, Max = 2048, Digits = 0, Default = 64)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Count { get => GetInput<int>(); set => SetInput(value); }
+    public int Count
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -223,7 +279,7 @@ public class ResampleCurveNode : NodeLogic
 
         var count = Math.Clamp(Count, 2, 4096);
         using var builder = new SKPathBuilder();
-        using var measure = new SKPathMeasure(Input.Path, false);
+        using var measure = new SKPathMeasure(Input.Path);
         do
         {
             var len = measure.Length;
@@ -244,6 +300,7 @@ public class ResampleCurveNode : NodeLogic
                     builder.LineTo(pos);
                 }
             }
+
             if (closed && started) builder.Close();
         } while (measure.NextContour());
 
@@ -260,33 +317,58 @@ public class ResampleCurveNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.SampleCurveNode), nameof(TextNode.SampleCurveNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.SampleCurveNode), nameof(TextNode.SampleCurveNodeDescription),
+    typeof(TextNode))]
 public class SampleCurveNode : NodeLogic
 {
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.InterpolationFactor), nameof(TextNode.SampleCurveFactorDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1, Default = 0.5f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Factor { get => GetInput<float>(); set => SetInput(value); }
+    public float Factor
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.PositionLabel), nameof(TextNode.SamplePositionDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 Position { get => GetOutput<Vector2>(); set => SetOutput(value); }
+    public Vector2 Position
+    {
+        get => GetOutput<Vector2>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.TangentLabel), nameof(TextNode.SampleTangentDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 Tangent { get => GetOutput<Vector2>(); set => SetOutput(value); }
+    public Vector2 Tangent
+    {
+        get => GetOutput<Vector2>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float AngleDegrees { get => GetOutput<float>(); set => SetOutput(value); }
+    public float AngleDegrees
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float TotalLength { get => GetOutput<float>(); set => SetOutput(value); }
+    public float TotalLength
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -312,7 +394,7 @@ public class SampleCurveNode : NodeLogic
         var target = total * factor;
         var cursor = 0f;
 
-        using var measure = new SKPathMeasure(Input.Path, false);
+        using var measure = new SKPathMeasure(Input.Path);
         var hasLast = false;
         SKPoint lastPos = default;
         SKPoint lastTan = default;
@@ -353,32 +435,57 @@ public class SampleCurveNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.OutlineBoundsNode), nameof(TextNode.OutlineBoundsNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.OutlineBoundsNode), nameof(TextNode.OutlineBoundsNodeDescription),
+    typeof(TextNode))]
 public class OutlineBoundsNode : NodeLogic
 {
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.CenterVectorLabel), nameof(TextNode.CenterVectorDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 Center { get => GetOutput<Vector2>(); set => SetOutput(value); }
+    public Vector2 Center
+    {
+        get => GetOutput<Vector2>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.SizeVectorLabel), nameof(TextNode.SizeVectorDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumSlateBlue))]
-    public Vector2 Size { get => GetOutput<Vector2>(); set => SetOutput(value); }
+    public Vector2 Size
+    {
+        get => GetOutput<Vector2>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.ShapeWidthLabel), nameof(TextNode.ShapeWidthDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Width { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Width
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.ShapeHeightLabel), nameof(TextNode.ShapeHeightDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Height { get => GetOutput<float>(); set => SetOutput(value); }
+    public float Height
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     [OutputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float TotalLength { get => GetOutput<float>(); set => SetOutput(value); }
+    public float TotalLength
+    {
+        get => GetOutput<float>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -402,43 +509,72 @@ public class OutlineBoundsNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathLinearArrayNode), nameof(TextNode.PathLinearArrayNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathLinearArrayNode), nameof(TextNode.PathLinearArrayNodeDescription),
+    typeof(TextNode))]
 public class PathLinearArrayNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.CountLabel), nameof(TextNode.CountDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 200, Digits = 0, Default = 5)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Count { get => GetInput<int>(); set => SetInput(value); }
+    public int Count
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PathMoveXLabel), nameof(TextNode.PathMoveXDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10000, Max = 10000, Default = 60f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float OffsetX { get => GetInput<float>(); set => SetInput(value); }
+    public float OffsetX
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PathMoveYLabel), nameof(TextNode.PathMoveYDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10000, Max = 10000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float OffsetY { get => GetInput<float>(); set => SetInput(value); }
+    public float OffsetY
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RotationStepLabel), nameof(TextNode.RotationStepDescription), typeof(TextNode))]
     [NumberPortControl(Min = -360, Max = 360, Default = 0f, Unit = "°")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float RotationStep { get => GetInput<float>(); set => SetInput(value); }
+    public float RotationStep
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ScaleStepLabel), nameof(TextNode.ScaleStepDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.1f, Max = 3f, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float ScaleStep { get => GetInput<float>(); set => SetInput(value); }
+    public float ScaleStep
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -477,43 +613,72 @@ public class PathLinearArrayNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathCircularArrayNode), nameof(TextNode.PathCircularArrayNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathCircularArrayNode),
+    nameof(TextNode.PathCircularArrayNodeDescription), typeof(TextNode))]
 public class PathCircularArrayNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.CountLabel), nameof(TextNode.CountDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 200, Digits = 0, Default = 8)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Count { get => GetInput<int>(); set => SetInput(value); }
+    public int Count
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RadiusLabel), nameof(TextNode.RadiusDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 40000, Default = 150f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Radius { get => GetInput<float>(); set => SetInput(value); }
+    public float Radius
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StartAngleLabel), nameof(TextNode.StartAngleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -3600, Max = 3600, Default = 0f, Unit = "°")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float StartAngle { get => GetInput<float>(); set => SetInput(value); }
+    public float StartAngle
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.SweepAngleLabel), nameof(TextNode.SweepAngleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -360, Max = 360, Default = 360f, Unit = "°")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float TotalAngle { get => GetInput<float>(); set => SetInput(value); }
+    public float TotalAngle
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.AlignRotationLabel), nameof(TextNode.AlignRotationDescription), typeof(TextNode))]
     [BoolPortControl(Default = true)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool AlignRotation { get => GetInput<bool>(); set => SetInput(value); }
+    public bool AlignRotation
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -555,38 +720,63 @@ public class PathCircularArrayNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathGridArrayNode), nameof(TextNode.PathGridArrayNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathGridArrayNode), nameof(TextNode.PathGridArrayNodeDescription),
+    typeof(TextNode))]
 public class PathGridArrayNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.ColumnsLabel), nameof(TextNode.ColumnsDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 50, Digits = 0, Default = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Columns { get => GetInput<int>(); set => SetInput(value); }
+    public int Columns
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RowsLabel), nameof(TextNode.RowsDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 50, Digits = 0, Default = 3)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Rows { get => GetInput<int>(); set => SetInput(value); }
+    public int Rows
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.SpacingXLabel), nameof(TextNode.SpacingDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10000, Max = 10000, Default = 100f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float SpacingX { get => GetInput<float>(); set => SetInput(value); }
+    public float SpacingX
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.SpacingYLabel), nameof(TextNode.SpacingDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10000, Max = 10000, Default = 100f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float SpacingY { get => GetInput<float>(); set => SetInput(value); }
+    public float SpacingY
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -605,13 +795,11 @@ public class PathGridArrayNode : NodeLogic
         using var builder = new SKPathBuilder();
 
         for (var r = 0; r < rows; r++)
+        for (var c = 0; c < cols; c++)
         {
-            for (var c = 0; c < cols; c++)
-            {
-                using var copy = new SKPath(Input.Path);
-                copy.Transform(SKMatrix.CreateTranslation(c * SpacingX - ox, r * SpacingY - oy));
-                builder.AddPath(copy);
-            }
+            using var copy = new SKPath(Input.Path);
+            copy.Transform(SKMatrix.CreateTranslation(c * SpacingX - ox, r * SpacingY - oy));
+            builder.AddPath(copy);
         }
 
         _path = builder.Detach();
@@ -627,43 +815,72 @@ public class PathGridArrayNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathMirrorNode), nameof(TextNode.PathMirrorNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathMirrorNode), nameof(TextNode.PathMirrorNodeDescription),
+    typeof(TextNode))]
 public class PathMirrorNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MirrorXLabel), nameof(TextNode.MirrorXDescription), typeof(TextNode))]
     [BoolPortControl(Default = true)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool MirrorX { get => GetInput<bool>(); set => SetInput(value); }
+    public bool MirrorX
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.MirrorYLabel), nameof(TextNode.MirrorYDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool MirrorY { get => GetInput<bool>(); set => SetInput(value); }
+    public bool MirrorY
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.KeepOriginalLabel), nameof(TextNode.KeepOriginalDescription), typeof(TextNode))]
     [BoolPortControl(Default = true)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool KeepOriginal { get => GetInput<bool>(); set => SetInput(value); }
+    public bool KeepOriginal
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OriginXLabel), nameof(TextNode.OriginXDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float OriginX { get => GetInput<float>(); set => SetInput(value); }
+    public float OriginX
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OriginYLabel), nameof(TextNode.OriginYDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float OriginY { get => GetInput<float>(); set => SetInput(value); }
+    public float OriginY
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -700,38 +917,63 @@ public class PathMirrorNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathDisplaceNoiseNode), nameof(TextNode.PathDisplaceNoiseNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathDisplaceNoiseNode),
+    nameof(TextNode.PathDisplaceNoiseNodeDescription), typeof(TextNode))]
 public class PathDisplaceNoiseNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.AmplitudeLabel), nameof(TextNode.AmplitudeDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1000, Default = 15f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Amplitude { get => GetInput<float>(); set => SetInput(value); }
+    public float Amplitude
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.FrequencyLabel), nameof(TextNode.FrequencyDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.0001f, Max = 1f, Default = 0.02f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Frequency { get => GetInput<float>(); set => SetInput(value); }
+    public float Frequency
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Seed), nameof(TextNode.SeedDescription), typeof(TextNode))]
     [NumberPortControl(Min = int.MinValue, Max = int.MaxValue, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Seed { get => GetInput<int>(); set => SetInput(value); }
+    public int Seed
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StepLengthLabel), nameof(TextNode.StepLengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 500, Default = 8f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float StepLength { get => GetInput<float>(); set => SetInput(value); }
+    public float StepLength
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -761,43 +1003,72 @@ public class PathDisplaceNoiseNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathWaveDeformNode), nameof(TextNode.PathWaveDeformNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathWaveDeformNode), nameof(TextNode.PathWaveDeformNodeDescription),
+    typeof(TextNode))]
 public class PathWaveDeformNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.AmplitudeLabel), nameof(TextNode.AmplitudeDescription), typeof(TextNode))]
     [NumberPortControl(Min = -2000, Max = 2000, Default = 20f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Amplitude { get => GetInput<float>(); set => SetInput(value); }
+    public float Amplitude
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.WavelengthLabel), nameof(TextNode.WaveLengthPxDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 10000, Default = 100f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Wavelength { get => GetInput<float>(); set => SetInput(value); }
+    public float Wavelength
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PhaseLabel), nameof(TextNode.PhaseDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1000, Max = 1000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Phase { get => GetInput<float>(); set => SetInput(value); }
+    public float Phase
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.VerticalLabel), nameof(TextNode.VerticalWaveDescription), typeof(TextNode))]
     [BoolPortControl(Default = false)]
     [PortColorSetting(nameof(Colors.Green))]
-    public bool Vertical { get => GetInput<bool>(); set => SetInput(value); }
+    public bool Vertical
+    {
+        get => GetInput<bool>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StepLengthLabel), nameof(TextNode.StepLengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 500, Default = 6f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float StepLength { get => GetInput<float>(); set => SetInput(value); }
+    public float StepLength
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -817,6 +1088,7 @@ public class PathWaveDeformNode : NodeLogic
                 var dx = Amplitude * MathF.Sin((pos.Y / wl + Phase) * MathF.Tau);
                 return new SKPoint(pos.X + dx, pos.Y);
             }
+
             var dy = Amplitude * MathF.Sin((pos.X / wl + Phase) * MathF.Tau);
             return new SKPoint(pos.X, pos.Y + dy);
         });
@@ -832,43 +1104,72 @@ public class PathWaveDeformNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathTwistDeformNode), nameof(TextNode.PathTwistDeformNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathTwistDeformNode), nameof(TextNode.PathTwistDeformNodeDescription),
+    typeof(TextNode))]
 public class PathTwistDeformNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.Angle), nameof(TextNode.AngleDescription), typeof(TextNode))]
     [NumberPortControl(Min = -3600, Max = 3600, Default = 90f, Unit = "°")]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Angle { get => GetInput<float>(); set => SetInput(value); }
+    public float Angle
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.RadiusLabel), nameof(TextNode.RadiusDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 40000, Default = 200f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Radius { get => GetInput<float>(); set => SetInput(value); }
+    public float Radius
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OriginXLabel), nameof(TextNode.OriginXDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float CenterX { get => GetInput<float>(); set => SetInput(value); }
+    public float CenterX
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.OriginYLabel), nameof(TextNode.OriginYDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float CenterY { get => GetInput<float>(); set => SetInput(value); }
+    public float CenterY
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StepLengthLabel), nameof(TextNode.StepLengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 1, Max = 500, Default = 6f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float StepLength { get => GetInput<float>(); set => SetInput(value); }
+    public float StepLength
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -905,33 +1206,54 @@ public class PathTwistDeformNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathDashNode), nameof(TextNode.PathDashNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathDashNode), nameof(TextNode.PathDashNodeDescription),
+    typeof(TextNode))]
 public class PathDashNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.DashLengthLabel), nameof(TextNode.DashLengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.5f, Max = 5000, Default = 20f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float DashLength { get => GetInput<float>(); set => SetInput(value); }
+    public float DashLength
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.GapLengthLabel), nameof(TextNode.GapLengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.5f, Max = 5000, Default = 12f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float GapLength { get => GetInput<float>(); set => SetInput(value); }
+    public float GapLength
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.PhaseLabel), nameof(TextNode.PhaseDescription), typeof(TextNode))]
     [NumberPortControl(Min = -10000, Max = 10000, Default = 0f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Phase { get => GetInput<float>(); set => SetInput(value); }
+    public float Phase
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {
@@ -947,10 +1269,10 @@ public class PathDashNode : NodeLogic
         var gap = float.IsFinite(GapLength) ? MathF.Max(0.5f, GapLength) : 10f;
         var period = dash + gap;
         var phase = float.IsFinite(Phase) ? Phase : 0f;
-        var phaseMod = ((phase % period) + period) % period;
+        var phaseMod = (phase % period + period) % period;
 
         using var builder = new SKPathBuilder();
-        using var measure = new SKPathMeasure(Input.Path, false);
+        using var measure = new SKPathMeasure(Input.Path);
         const int maxDashesPerContour = 4096;
         do
         {
@@ -981,33 +1303,54 @@ public class PathDashNode : NodeLogic
     }
 }
 
-[Node(typeof(OutlineCategory), nameof(TextNode.PathOutlineStrokeNode), nameof(TextNode.PathOutlineStrokeNodeDescription), typeof(TextNode))]
+[Node(typeof(OutlineCategory), nameof(TextNode.PathOutlineStrokeNode),
+    nameof(TextNode.PathOutlineStrokeNodeDescription), typeof(TextNode))]
 public class PathOutlineStrokeNode : NodeLogic
 {
     private SKPath? _path;
 
     [InputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformInputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Input { get => GetInput<OutlineWrapper>(); set => SetInput(value); }
+    public OutlineWrapper? Input
+    {
+        get => GetInput<OutlineWrapper>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StrokeWidthLabel), nameof(TextNode.StrokeWidthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.5f, Max = 2000, Default = 10f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float StrokeWidth { get => GetInput<float>(); set => SetInput(value); }
+    public float StrokeWidth
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StrokeCapLabel), nameof(TextNode.StrokeCapDescription), typeof(TextNode))]
     [EnumPortControl(Default = 1, IsEditable = false, Items = typeof(StrokeCapKind))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Cap { get => GetInput<int>(); set => SetInput(value); }
+    public int Cap
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [InputPort(nameof(TextNode.StrokeJoinLabel), nameof(TextNode.StrokeJoinDescription), typeof(TextNode))]
     [EnumPortControl(Default = 1, IsEditable = false, Items = typeof(StrokeJoinKind))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public int Join { get => GetInput<int>(); set => SetInput(value); }
+    public int Join
+    {
+        get => GetInput<int>();
+        set => SetInput(value);
+    }
 
     [OutputPort(nameof(TextNode.OutlinePortLabel), nameof(TextNode.PathTransformOutputDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.MediumPurple))]
-    public OutlineWrapper? Output { get => GetOutput<OutlineWrapper>(); set => SetOutput(value); }
+    public OutlineWrapper? Output
+    {
+        get => GetOutput<OutlineWrapper>();
+        set => SetOutput(value);
+    }
 
     protected override Task Calculate()
     {

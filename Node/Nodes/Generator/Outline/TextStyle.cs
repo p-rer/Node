@@ -101,25 +101,31 @@ public sealed class TextStyle : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    public TextStyle CloneWithoutUnicodeMap() => new()
+    public TextStyle CloneWithoutUnicodeMap()
     {
-        FontFamily = FontFamily,
-        Size = Size,
-        Weight = Weight,
-        Slant = Slant,
-        ScaleX = ScaleX,
-        SkewX = SkewX
-    };
+        return new TextStyle
+        {
+            FontFamily = FontFamily,
+            Size = Size,
+            Weight = Weight,
+            Slant = Slant,
+            ScaleX = ScaleX,
+            SkewX = SkewX
+        };
+    }
 
-    public TextStyle Clone() => new()
+    public TextStyle Clone()
     {
-        FontFamily = FontFamily,
-        Size = Size,
-        Weight = Weight,
-        Slant = Slant,
-        ScaleX = ScaleX,
-        SkewX = SkewX
-    };
+        return new TextStyle
+        {
+            FontFamily = FontFamily,
+            Size = Size,
+            Weight = Weight,
+            Slant = Slant,
+            ScaleX = ScaleX,
+            SkewX = SkewX
+        };
+    }
 
     private void Set<T>(ref T field, T value,
         [CallerMemberName] string? propertyName = null)
