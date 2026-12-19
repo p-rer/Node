@@ -340,6 +340,15 @@ Check("the logarithm of a matching exponential base reduces to its exponent", ()
 });
 
 
+Check("symbolic arithmetic does not fold non-finite floating inputs through double operations", () =>
+{
+    var nonFinite = Expression.Constant(double.NaN);
+    Equal(ExpressionKind.Add, (nonFinite + Expression.Rational(1)).Kind);
+    Equal(ExpressionKind.Multiply, (nonFinite * Expression.Rational(2)).Kind);
+    Equal(ExpressionKind.Power, Expression.Pow(nonFinite, Expression.Rational(2)).Kind);
+    Equal(ExpressionKind.Negate, (-nonFinite).Kind);
+});
+
 Check("JSON numeric literals preserve integer and decimal precision when available", () =>
 {
     var largeInteger = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>("9007199254740993")!;
