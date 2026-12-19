@@ -372,7 +372,12 @@ Check("symbolic expressions simplify constants and trigonometric identities exac
     Equal(x, x + Expression.Constant(0));
     Equal(Expression.Constant(0), x * Expression.Constant(0));
     Equal(Expression.Rational(0), x * Expression.Rational(0));
-    Equal(Expression.Constant(1), Expression.Pow(x, Expression.Constant(0)));
+    var zeroPowerOfUnknown = Expression.Pow(x, Expression.Constant(0));
+    Equal(ExpressionKind.Power, zeroPowerOfUnknown.Kind);
+    Equal(Expression.Constant(0), zeroPowerOfUnknown.Right);
+    Equal(Expression.Rational(1), Expression.Pow(Expression.Rational(2), Expression.Rational(0)));
+    Equal(ExpressionKind.Power,
+        Expression.Pow(Expression.Rational(0), Expression.Rational(0)).Kind);
     Near(100_000, (Expression.Rational(1) / Expression.Constant(1e-5)).Evaluate());
     Near(100_000, (Expression.Variable("small-divisor-x", 1) /
         Expression.Variable("small-divisor-y", 1e-5)).Evaluate());
