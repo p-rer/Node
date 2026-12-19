@@ -1293,9 +1293,9 @@ public sealed class Expression : IEquatable<Expression>
             TryGetSumArguments(arguments[0], out var expLeft, out var expRight, out _))
             return Apply("Exp", expLeft) * Apply("Exp", expRight);
         if (name == "DegreesToRadians" && arguments.Length == 1)
-            return arguments[0] * Constant(Math.PI / 180);
+            return arguments[0] * Pi() / Rational(180);
         if (name == "RadiansToDegrees" && arguments.Length == 1)
-            return arguments[0] * Constant(180 / Math.PI);
+            return arguments[0] * Rational(180) / Pi();
         if (name == "Hypot" && arguments.Length == 2)
             return Apply("Sqrt", Pow(arguments[0], Rational((BigInteger)2)) +
                 Pow(arguments[1], Rational((BigInteger)2)));
@@ -1312,7 +1312,7 @@ public sealed class Expression : IEquatable<Expression>
                     return Apply(name, positive);
                 if (name == "Floor") return -Apply("Ceiling", positive);
                 if (name == "Ceiling") return -Apply("Floor", positive);
-                if (name == "Acos") return Constant(Math.PI) - Apply("Acos", positive);
+                if (name == "Acos") return Pi() - Apply("Acos", positive);
             }
             if (name == "Abs")
             {
