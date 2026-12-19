@@ -402,6 +402,16 @@ Check("floating-point inputs use exact binary rationals for supported arithmetic
     Equal(true, product.IsApproximate);
 });
 
+Check("approximate-origin rational values do not collapse after double rounding", () =>
+{
+    var one = Expression.Constant(1);
+    var roundedSum = one + Expression.Constant(double.Epsilon);
+    Equal(1d, roundedSum.Evaluate());
+    Equal(false, one.Equals(roundedSum));
+    Equal(2, new HashSet<Expression> { one, roundedSum }.Count);
+    Equal(1, new[] { one, roundedSum }.Distinct().Count() == 1 ? 1 : 0);
+});
+
 Check("roots of floating-point inputs preserve exact represented values", () =>
 {
     var exactRepresentedRoot = Expression.Apply("Sqrt", Expression.Constant(4));
