@@ -123,18 +123,27 @@ public sealed class Expression : IEquatable<Expression>
             if (HasUndefinedRealConstantInput(functionName, arguments))
                 return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
             if ((functionName is "Sqrt" or "Cbrt") && arguments.Length == 1 &&
-                arguments[0].IsExactRational && arguments[0].ExactRationalValue is { } radicand)
+                TryGetFiniteRationalValue(arguments[0], out var radicand))
             {
                 var degree = functionName == "Sqrt" ? 2 : 3;
-                if (radicand.TryGetExactRoot(degree, out var root)) return Rational(root.Numerator, root.Denominator);
+                if (radicand.TryGetExactRoot(degree, out var root))
+                    return arguments[0].IsApproximate
+                        ? ApproximateRational(root)
+                        : Rational(root.Numerator, root.Denominator);
                 if (radicand.TryExtractPowerFactor(degree, out var coefficient, out var radicalPart))
                 {
-                    if (radicalPart.IsOne) return Rational(coefficient.Numerator, coefficient.Denominator);
+                    if (radicalPart.IsOne)
+                        return arguments[0].IsApproximate
+                            ? ApproximateRational(coefficient)
+                            : Rational(coefficient.Numerator, coefficient.Denominator);
                     var radical = new Expression(ExpressionKind.Function, functionName: functionName,
-                        arguments: [Rational(radicalPart)]);
-                    return IsNumericOne(Rational(coefficient.Numerator, coefficient.Denominator))
+                        arguments: [arguments[0].IsApproximate ? ApproximateRational(radicalPart) : Rational(radicalPart)]);
+                    var coefficientExpression = arguments[0].IsApproximate
+                        ? ApproximateRational(coefficient)
+                        : Rational(coefficient.Numerator, coefficient.Denominator);
+                    return IsNumericOne(coefficientExpression)
                         ? radical
-                        : SimplifyMultiply(Rational(coefficient.Numerator, coefficient.Denominator), radical);
+                        : SimplifyMultiply(coefficientExpression, radical);
                 }
                 return new Expression(ExpressionKind.Function, functionName: functionName, arguments: arguments);
             }
