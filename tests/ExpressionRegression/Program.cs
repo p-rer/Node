@@ -386,6 +386,36 @@ Check("symbolic constants preserve pi and e without storing rounded doubles", ()
     Equal(pi.GetHashCode(), piRestored.GetHashCode());
 });
 
+Check("floating-point inputs use exact binary rationals for supported arithmetic", () =>
+{
+    var left = Expression.Constant(0.1);
+    var right = Expression.Constant(0.2);
+    var sum = left + right;
+    var expected = ExactRational.FromDoubleExact(0.1) + ExactRational.FromDoubleExact(0.2);
+    Equal(expected, sum.ExactRationalValue!.Value);
+    Equal(true, sum.IsApproximate);
+    Equal(0.1 + 0.2, sum.Evaluate());
+
+    var product = left * right;
+    Equal(ExactRational.FromDoubleExact(0.1) * ExactRational.FromDoubleExact(0.2),
+        product.ExactRationalValue!.Value);
+    Equal(true, product.IsApproximate);
+});
+
+Check("roots of floating-point inputs preserve exact represented values", () =>
+{
+    var exactRepresentedRoot = Expression.Apply("Sqrt", Expression.Constant(4));
+    Equal(true, exactRepresentedRoot.IsApproximate);
+    Equal(Expression.Rational(2), Expression.Rational(exactRepresentedRoot.ExactRationalValue!.Value.Numerator,
+        exactRepresentedRoot.ExactRationalValue.Value.Denominator));
+    Near(2, exactRepresentedRoot.Evaluate());
+
+    var irrationalRoot = Expression.Apply("Sqrt", Expression.Constant(2));
+    Equal(ExpressionKind.Function, irrationalRoot.Kind);
+    Equal(true, irrationalRoot.Arguments![0].IsApproximate);
+    Near(Math.Sqrt(2), irrationalRoot.Evaluate());
+});
+
 Check("elementary functions preserve rational special values exactly", () =>
 {
     Equal(Expression.Rational(0), Expression.Apply("Sin", Expression.Rational(0)));
