@@ -16,5 +16,7 @@
     <Compile Include="../../Node/Graph/Port/PortTypeCompatibility.cs" Link="Production/PortTypeCompatibility.cs" />
     <Compile Include="../../Node/Graph/Port/PortContext.cs" Link="Production/PortContext.cs" />
     <Reference Include="Newtonsoft.Json" HintPath="$(MSBuildSDKsPath)/../Newtonsoft.Json.dll" />
+      <Compile Include="../../Node/ValueTypes/ExpressionVariableContext.cs" Link="Production/ExpressionVariableContext.cs" />
+    <Compile Include="../../Node/ValueTypes/ExpressionCalculus.cs" Link="Production/ExpressionCalculus.cs" />
   </ItemGroup>
 </Project>
