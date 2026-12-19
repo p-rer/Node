@@ -3,6 +3,7 @@ using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
 using Vortice.Mathematics;
+using Node.ValueTypes;
 
 namespace Node.Nodes.MathCalc;
 
@@ -15,32 +16,32 @@ public class ModuloNode : NodeLogic
     [InputPort(nameof(TextNode.LeftOperand), nameof(TextNode.LeftOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Left
+    public Expression Left
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.RightOperand), nameof(TextNode.RightOperandDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Right
+    public Expression Right
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ModuloResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = MathF.Abs(Right) < 0.0001f ? 0f : Left % Right;
+        Result = Expression.Apply("Modulo", Left, Right);
         return Task.CompletedTask;
     }
 }
@@ -52,23 +53,23 @@ public class ReciprocalNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ReciprocalResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = MathF.Abs(Value) < 0.0001f ? 0f : 1f / Value;
+        Result = Expression.Apply("Reciprocal", Value);
         return Task.CompletedTask;
     }
 }
@@ -80,23 +81,23 @@ public class OneMinusNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.OneMinusResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = 1f - Value;
+        Result = Expression.Apply("OneMinus", Value);
         return Task.CompletedTask;
     }
 }
@@ -108,23 +109,23 @@ public class SaturateNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.SaturateResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = MathF.Min(MathF.Max(Value, 0f), 1f);
+        Result = Expression.Apply("Saturate", Value);
         return Task.CompletedTask;
     }
 }
@@ -140,42 +141,41 @@ public class InverseLerpNode : NodeLogic
     [InputPort(nameof(TextNode.StartValue), nameof(TextNode.StartValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float A
+    public Expression A
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.EndValue), nameof(TextNode.EndValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float B
+    public Expression B
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.InverseLerpResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        var d = B - A;
-        Result = MathF.Abs(d) < 0.0001f ? 0f : (Value - A) / d;
+        Result = Expression.Apply("InverseLerp", A, B, Value);
         return Task.CompletedTask;
     }
 }
@@ -187,43 +187,41 @@ public class SmoothStepNode : NodeLogic
     [InputPort(nameof(TextNode.StartValue), nameof(TextNode.StartValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float A
+    public Expression A
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.EndValue), nameof(TextNode.EndValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float B
+    public Expression B
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.InterpolationFactor), nameof(TextNode.InterpolationFactorDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0, Max = 1)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float T
+    public Expression T
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.SmoothStepResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        var t = MathF.Min(MathF.Max(T, 0f), 1f);
-        t = t * t * (3f - 2f * t);
-        Result = A + (B - A) * t;
+        Result = Expression.Apply("SmoothStep", A, B, T);
         return Task.CompletedTask;
     }
 }
@@ -234,32 +232,32 @@ public class StepNode : NodeLogic
     [InputPort(nameof(TextNode.Edge), nameof(TextNode.EdgeDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Edge
+    public Expression Edge
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.StepResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = Value < Edge ? 0f : 1f;
+        Result = Expression.Apply("Step", Edge, Value);
         return Task.CompletedTask;
     }
 }
@@ -275,38 +273,32 @@ public class RepeatNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.0001f, Max = 40000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Length
+    public Expression Length
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.RepeatResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        if (Length <= 0.0001f)
-        {
-            Result = 0;
-            return Task.CompletedTask;
-        }
-
-        Result = Value - MathF.Floor(Value / Length) * Length;
+        Result = Expression.Apply("Repeat", Value, Length);
         return Task.CompletedTask;
     }
 }
@@ -318,39 +310,32 @@ public class PingPongNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.Length), nameof(TextNode.LengthDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.0001f, Max = 40000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Length
+    public Expression Length
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.PingPongResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        if (Length <= 0.0001f)
-        {
-            Result = 0;
-            return Task.CompletedTask;
-        }
-
-        var t = Value - MathF.Floor(Value / (Length * 2f)) * (Length * 2f);
-        Result = Length - MathF.Abs(t - Length);
+        Result = Expression.Apply("PingPong", Value, Length);
         return Task.CompletedTask;
     }
 }
@@ -361,49 +346,41 @@ public class WrapNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.Minimum), nameof(TextNode.MinimumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Min
+    public Expression Min
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.Maximum), nameof(TextNode.MaximumDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000, Default = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Max
+    public Expression Max
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.WrapResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        var length = Max - Min;
-
-        if (length <= 0.0001f)
-        {
-            Result = Min;
-            return Task.CompletedTask;
-        }
-
-        Result = Value - MathF.Floor((Value - Min) / length) * length;
+        Result = Expression.Apply("Wrap", Value, Min, Max);
         return Task.CompletedTask;
     }
 }
@@ -418,23 +395,23 @@ public class ExpNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -80, Max = 80)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.ExpResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = MathF.Exp(Value);
+        Result = Expression.Apply("Exp", Value);
         return Task.CompletedTask;
     }
 }
@@ -445,23 +422,23 @@ public class Exp2Node : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -80, Max = 80)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.Exp2ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = MathF.Pow(2f, Value);
+        Result = Expression.Apply("Exp2", Value);
         return Task.CompletedTask;
     }
 }
@@ -472,23 +449,23 @@ public class LogNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.000001f, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.LogResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = Value <= 0 ? 0 : MathF.Log(Value);
+        Result = Expression.Apply("Log", Value);
         return Task.CompletedTask;
     }
 }
@@ -499,23 +476,23 @@ public class Log2Node : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.000001f, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.Log2ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = Value <= 0f ? 0f : MathF.Log2(Value);
+        Result = Expression.Apply("Log2", Value);
         return Task.CompletedTask;
     }
 }
@@ -527,23 +504,23 @@ public class Log10Node : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = 0.000001f, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.Log10ResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = Value <= 0f ? 0f : MathF.Log10(Value);
+        Result = Expression.Apply("Log10", Value);
         return Task.CompletedTask;
     }
 }
@@ -558,23 +535,23 @@ public class AsinNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1f, Max = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.AsinResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = MathF.Asin(MathF.Min(MathF.Max(Value, -1f), 1f));
+        Result = Expression.Apply("Asin", Value);
         return Task.CompletedTask;
     }
 }
@@ -585,23 +562,23 @@ public class AcosNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -1f, Max = 1f)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.AcosResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = MathF.Acos(MathF.Min(MathF.Max(Value, -1f), 1f));
+        Result = Expression.Apply("Acos", Value);
         return Task.CompletedTask;
     }
 }
@@ -612,23 +589,23 @@ public class AtanNode : NodeLogic
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Value
+    public Expression Value
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.AtanResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 
     protected override Task Calculate()
     {
-        Result = MathF.Atan(Value);
+        Result = Expression.Apply("Atan", Value);
         return Task.CompletedTask;
     }
 }
@@ -759,26 +736,26 @@ public class SelectNode : NodeLogic
     [InputPort(nameof(TextNode.TrueValue), nameof(TextNode.TrueValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float TrueValue
+    public Expression TrueValue
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [InputPort(nameof(TextNode.FalseValue), nameof(TextNode.FalseValueDescription), typeof(TextNode))]
     [NumberPortControl(Min = -40000, Max = 40000)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float FalseValue
+    public Expression FalseValue
     {
-        get => GetInput<float>();
+        get => GetInput<Expression>()!;
         set => SetInput(value);
     }
 
     [OutputPort(nameof(TextNode.Result), nameof(TextNode.SelectResultDescription), typeof(TextNode))]
     [PortColorSetting(nameof(Colors.DarkOrange))]
-    public float Result
+    public Expression Result
     {
-        get => GetOutput<float>();
+        get => GetOutput<Expression>()!;
         set => SetOutput(value);
     }
 

@@ -1,0 +1,491 @@
+using Node.ValueTypes;
+
+var passed = 0;
+
+void Check(string name, Action action)
+{
+    action();
+    Console.WriteLine($"PASS {name}");
+    passed++;
+}
+
+void Equal<T>(T expected, T actual)
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+        throw new Exception($"Expected {expected}; actual {actual}");
+}
+
+void Near(double expected, double actual, double tolerance = 1e-9)
+{
+    if (!double.IsFinite(expected) || !double.IsFinite(actual) ||
+        !double.IsFinite(tolerance) || tolerance < 0 ||
+        Math.Abs(expected - actual) > tolerance)
+        throw new Exception($"Expected approximately {expected}; actual {actual}");
+}
+
+Check("integer Rational overloads preserve exact values without overload ambiguity", () =>
+{
+    Equal(Expression.Rational(1), Expression.Rational((byte)1));
+    Equal(Expression.Rational(1), Expression.Rational((sbyte)1));
+    Equal(Expression.Rational(1), Expression.Rational((short)1));
+    Equal(Expression.Rational(1), Expression.Rational((ushort)1));
+    Equal(Expression.Rational(1), Expression.Rational(1));
+    Equal(Expression.Rational(1), Expression.Rational(1u));
+    Equal(Expression.Rational(1), Expression.Rational(1L));
+    Equal(Expression.Rational(1), Expression.Rational(1UL));
+    Equal(Expression.Rational(1), Expression.Rational(1m));
+});
+
+Check("exact rational addition is delegated without binary floating-point rounding", () =>
+{
+    var result = (Expression.Rational("1/3") + Expression.Rational("1/6")).Simplify();
+    Equal(true, result.IsExactRational);
+    Equal("1/2", result.ExactRationalValue!.Value.ToString());
+});
+
+Check("Pythagorean matching compares large exact coefficients without double rounding", () =>
+{
+    var x = Expression.Variable("large-coefficient-x");
+    var large = System.Numerics.BigInteger.Pow(10, 100);
+    var expression = Expression.Rational(large) +
+        Expression.Rational(-large + System.Numerics.BigInteger.One) *
+        Expression.Pow(Expression.Apply("Sin", x), Expression.Rational(2));
+    var incorrectlyMatched = Expression.Rational(large) *
+        Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2));
+    Equal(false, expression.Equals(incorrectlyMatched));
+
+    var mixedExpression = Expression.Rational(1, 10) +
+        Expression.Constant(-0.1) * Expression.Pow(Expression.Apply("Sin", x), Expression.Rational(2));
+    var mixedIncorrectlyMatched = Expression.Rational(1, 10) *
+        Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2));
+    Equal(false, mixedExpression.Equals(mixedIncorrectlyMatched));
+});
+
+Check("rational powers are simplified into exact algebraic radicals", () =>
+{
+    var result = Expression.Pow(Expression.Rational(8), Expression.Rational(1, 2)).Simplify();
+    Near(2 * Math.Sqrt(2), result.Evaluate());
+    Equal(true, result.ToString().Contains("Sqrt", StringComparison.Ordinal));
+});
+
+Check("products of radicals are normalized by the symbolic engine", () =>
+{
+    var result = (Expression.Apply("Sqrt", Expression.Rational(2)) *
+                  Expression.Apply("Sqrt", Expression.Rational(3))).Simplify();
+    Near(Math.Sqrt(6), result.Evaluate());
+    Equal(true, result.ToString().Contains("Sqrt", StringComparison.Ordinal));
+});
+
+Check("a squared sum of radicals is simplified exactly", () =>
+{
+    var sum = Expression.Apply("Sqrt", Expression.Rational(2)) +
+              Expression.Apply("Sqrt", Expression.Rational(3));
+    var result = Expression.Pow(sum, Expression.Rational(2)).Simplify();
+    Near(5 + 2 * Math.Sqrt(6), result.Evaluate());
+});
+
+Check("cancellation and zero identities retain nested real-domain restrictions", () =>
+{
+    var x = Expression.Variable("x");
+    var quotient = (x / Expression.Variable("x")).Simplify();
+    Equal(ExpressionKind.Divide, quotient.Kind);
+
+    var logarithm = Expression.Apply("Log", x);
+    var cancelledLogarithm = (logarithm - logarithm).Simplify();
+    Equal(ExpressionKind.Add, cancelledLogarithm.Kind);
+
+    var zeroTimesLogarithm = (Expression.Rational(0) * logarithm).Simplify();
+    Equal(ExpressionKind.Multiply, zeroTimesLogarithm.Kind);
+
+    var zeroPowerOfLogarithm = Expression.Pow(logarithm, Expression.Rational(0)).Simplify();
+    Equal(ExpressionKind.Power, zeroPowerOfLogarithm.Kind);
+    Equal(ExpressionKind.Power, Expression.Pow(logarithm, Expression.Rational(2)).Kind);
+    var squareRoot = Expression.Apply("Sqrt", x);
+    Equal(ExpressionKind.Power, Expression.Pow(squareRoot, Expression.Rational(2)).Kind);
+});
+
+Check("real rational powers preserve absolute-value branches for even symbolic powers", () =>
+{
+    var x = Expression.Variable("x");
+    var negativeValue = new Dictionary<string, double> { ["x"] = -2 };
+    var squareRoot = Expression.Apply("Sqrt", Expression.Pow(x, Expression.Rational(2))).Simplify();
+    var threeHalvesPower = Expression.Pow(
+        Expression.Pow(x, Expression.Rational(2)), Expression.Rational(3, 2)).Simplify();
+    var fourthRootPower = Expression.Pow(
+        Expression.Pow(x, Expression.Rational(2)), Expression.Rational(1, 4)).Simplify();
+
+    Near(2, squareRoot.Evaluate(negativeValue));
+    Near(8, threeHalvesPower.Evaluate(negativeValue));
+    Near(Math.Sqrt(2), fourthRootPower.Evaluate(negativeValue));
+});
+
+Check("variable values do not become symbolic simplification assumptions", () =>
+{
+    var left = Expression.Variable("x", 2);
+    var right = Expression.Variable("x", 3);
+    var result = (left + right).Simplify();
+    Equal(ExpressionKind.Add, result.Kind);
+});
+
+Check("approximate addition does not count its aggregated constant twice", () =>
+{
+    Near(2, (Expression.Constant(1) + Expression.Constant(1)).Evaluate());
+    Near(5, (Expression.Constant(2) + Expression.Constant(3)).Evaluate());
+    Near(30, (Expression.Constant(10) + Expression.Constant(20)).Evaluate());
+});
+
+Check("approximate subtraction preserves the negative right operand", () =>
+{
+    Near(5, (Expression.Constant(7) - Expression.Constant(2)).Evaluate());
+});
+
+Check("approximate addition handles zero operands", () =>
+{
+    Near(3, (Expression.Constant(0) + Expression.Constant(3)).Evaluate());
+    Near(3, (Expression.Constant(3) + Expression.Constant(0)).Evaluate());
+    Near(0, (Expression.Constant(0) + Expression.Constant(0)).Evaluate());
+});
+
+Check("a constant consumed by a Pythagorean identity is not retained", () =>
+{
+    var x = Expression.Variable("x");
+    var sin = Expression.Apply("Sin", x);
+    var result = Expression.Rational(1) - Expression.Pow(sin, Expression.Rational(2));
+    Near(Math.Pow(Math.Cos(0.4), 2), result.Evaluate(new Dictionary<string, double> { ["x"] = 0.4 }));
+});
+
+Check("JSON preserves exact and approximate provenance and restores legacy object constants", () =>
+{
+    var approximateFold = Expression.Constant(1) + Expression.Constant(1);
+    var approximateJson = Newtonsoft.Json.JsonConvert.SerializeObject(approximateFold);
+    var approximateRestored =
+        Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(approximateJson)!;
+    Equal(true, approximateFold.IsApproximate);
+    Equal(false, approximateFold.IsExactRational);
+    Equal(approximateFold, approximateRestored);
+    Equal(approximateFold.GetHashCode(), approximateRestored.GetHashCode());
+    Equal(false, Expression.Rational(2).Equals(approximateRestored));
+
+    var legacyObject = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(
+        "{\"Kind\":0,\"ConstantValue\":12.5}")!;
+    Equal(true, legacyObject.IsApproximate);
+    Equal(false, legacyObject.IsExactRational);
+    Near(12.5, legacyObject.Evaluate());
+});
+
+Check("integer powers of exact square roots reduce without recursion", () =>
+{
+    var sqrtTwo = Expression.Apply("Sqrt", Expression.Rational(2));
+    var sqrtEight = Expression.Apply("Sqrt", Expression.Rational(8));
+
+    Equal(Expression.Rational(2) * sqrtTwo, Expression.Pow(sqrtTwo, Expression.Rational(3)));
+    Equal(Expression.Rational(4) * sqrtTwo, Expression.Pow(sqrtTwo, Expression.Rational(5)));
+    Equal(Expression.Rational(16) * sqrtTwo, Expression.Pow(sqrtEight, Expression.Rational(3)));
+
+    Near(Math.Pow(Math.Sqrt(2), 3), Expression.Pow(sqrtTwo, Expression.Rational(3)).Evaluate());
+    Near(Math.Pow(Math.Sqrt(8), 3), Expression.Pow(sqrtEight, Expression.Rational(3)).Evaluate());
+});
+
+Check("cube-root powers use the integer quotient and remainder identities", () =>
+{
+    var x = Expression.Variable("cube-root-power-x");
+    var cubeRoot = Expression.Apply("Cbrt", x);
+    var squareOfCubeRoot = Expression.Apply("Cbrt", Expression.Pow(x, Expression.Rational(2)));
+    var fifthPowerOfCubeRoot = x * squareOfCubeRoot;
+    var fourthPowerOfCubeRoot = x * cubeRoot;
+    var approximateSquareOfCubeRoot =
+        Expression.Apply("Cbrt", Expression.Pow(x, Expression.Constant(2)));
+    var approximateFifthPowerOfCubeRoot = x * approximateSquareOfCubeRoot;
+
+    Equal(squareOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(2)));
+    Equal(fourthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(4)));
+    Equal(fifthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Rational(5)));
+
+    Equal(approximateSquareOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(2)));
+    Equal(fourthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(4)));
+    Equal(approximateFifthPowerOfCubeRoot, Expression.Pow(cubeRoot, Expression.Constant(5)));
+
+    var negativeEight = new Dictionary<string, double> { ["cube-root-power-x"] = -8 };
+    Near(4, Expression.Pow(cubeRoot, Expression.Rational(2)).Evaluate(negativeEight));
+    Near(16, Expression.Pow(cubeRoot, Expression.Rational(4)).Evaluate(negativeEight));
+    Near(-32, Expression.Pow(cubeRoot, Expression.Rational(5)).Evaluate(negativeEight));
+});
+
+Check("approximate constants remain approximate across delegated and local arithmetic", () =>
+{
+    var result = (Expression.Constant(0.1) + Expression.Rational(1)).Simplify();
+    Equal(false, result.IsExactRational);
+    Near(1.1, result.Evaluate());
+
+    var squared = Expression.Pow(result, Expression.Rational(2));
+    Equal(false, squared.IsExactRational);
+    Near(1.21, squared.Evaluate());
+
+    var approximateExponent = Expression.Pow(Expression.Rational(2), Expression.Constant(2));
+    Equal(false, approximateExponent.IsExactRational);
+    Near(4, approximateExponent.Evaluate());
+
+    var quotient = result / Expression.Rational(2);
+    Equal(false, quotient.IsExactRational);
+    Near(0.55, quotient.Evaluate());
+
+    var negated = -result;
+    Equal(false, negated.IsExactRational);
+    Near(-1.1, negated.Evaluate());
+
+    var absolute = Expression.Apply("Abs", result);
+    Equal(false, absolute.IsExactRational);
+    Near(1.1, absolute.Evaluate());
+});
+
+Check("constant real-domain restrictions are preserved for exact and approximate inputs", () =>
+{
+    var exactZero = Expression.Rational(0);
+    var approximateZero = Expression.Constant(0);
+    var exactNegative = Expression.Rational(-1);
+    var approximateNegative = Expression.Constant(-1);
+    var exactOutOfRange = Expression.Rational(2);
+    var approximateOutOfRange = Expression.Constant(2);
+
+    foreach (var zero in new[] { exactZero, approximateZero })
+    {
+        var reciprocal = Expression.Apply("Reciprocal", zero);
+        Equal(ExpressionKind.Function, reciprocal.Kind);
+        Equal(ExpressionKind.Divide, reciprocal.Simplify().Kind);
+
+        var modulo = Expression.Apply("Modulo", Expression.Rational(1), zero);
+        Equal(ExpressionKind.Function, modulo.Kind);
+        Equal(ExpressionKind.Function, modulo.Simplify().Kind);
+    }
+
+    foreach (var negative in new[] { exactNegative, approximateNegative })
+    {
+        var squareRoot = Expression.Apply("Sqrt", negative);
+        Equal(ExpressionKind.Function, squareRoot.Kind);
+        Equal(ExpressionKind.Function, squareRoot.Simplify().Kind);
+        var logarithm = Expression.Apply("Log", negative);
+        Equal(ExpressionKind.Function, logarithm.Kind);
+        Equal(ExpressionKind.Function, logarithm.Simplify().Kind);
+    }
+
+    foreach (var zero in new[] { exactZero, approximateZero })
+    {
+        var logarithm = Expression.Apply("Log", zero);
+        Equal(ExpressionKind.Function, logarithm.Kind);
+        Equal(ExpressionKind.Function, logarithm.Simplify().Kind);
+    }
+
+    foreach (var outsideDomain in new[] { exactOutOfRange, approximateOutOfRange })
+    {
+        var inverseSine = Expression.Apply("Asin", outsideDomain);
+        Equal(ExpressionKind.Function, inverseSine.Kind);
+        Equal(ExpressionKind.Function, inverseSine.Simplify().Kind);
+    }
+
+    var approximateHalf = Expression.Constant(0.5);
+    var negativeExactBase = Expression.Rational(-1);
+    var negativeApproximateBase = Expression.Constant(-1);
+    Equal(ExpressionKind.Power, Expression.Pow(negativeExactBase, approximateHalf).Kind);
+    Equal(ExpressionKind.Power, Expression.Pow(negativeApproximateBase, approximateHalf).Kind);
+    Equal(ExpressionKind.Power, Expression.Pow(negativeExactBase, approximateHalf).Simplify().Kind);
+    Equal(ExpressionKind.Power, Expression.Pow(Expression.Rational(0), Expression.Constant(-1)).Kind);
+
+    Near(-2, Expression.Pow(Expression.Constant(-8), Expression.Rational(1, 3)).Evaluate());
+    Near(4, Expression.Pow(Expression.Constant(-8), Expression.Rational(2, 3)).Evaluate());
+});
+
+Check("legacy numeric fallbacks remain confined to evaluation of undefined function nodes", () =>
+{
+    Near(0, Expression.Apply("Reciprocal", Expression.Constant(0)).Evaluate());
+    Near(0, Expression.Apply("Modulo", Expression.Constant(1), Expression.Constant(0)).Evaluate());
+    Near(0, Expression.Apply("Sqrt", Expression.Constant(-1)).Evaluate());
+    Near(0, Expression.Apply("Log", Expression.Constant(0)).Evaluate());
+    Near(Math.PI / 2, Expression.Apply("Asin", Expression.Constant(2)).Evaluate());
+});
+
+Check("division by exact zero remains structurally undefined", () =>
+{
+    var result = (Expression.Rational(1) / Expression.Rational(0)).Simplify();
+    Equal(ExpressionKind.Divide, result.Kind);
+});
+
+Check("zero divided by a symbolic denominator retains its excluded point", () =>
+{
+    var x = Expression.Variable("x");
+    var result = (Expression.Rational(0) / x).Simplify();
+    Equal(ExpressionKind.Divide, result.Kind);
+});
+
+Check("zero multiplication does not erase a symbolic denominator restriction", () =>
+{
+    var x = Expression.Variable("x");
+    var result = (Expression.Rational(0) * (Expression.Rational(1) / x)).Simplify();
+    Equal(ExpressionKind.Multiply, result.Kind);
+});
+
+Check("the existing exponential addition identity remains active", () =>
+{
+    var x = Expression.Variable("x");
+    var y = Expression.Variable("y");
+    var result = Expression.Apply("Exp", x + y).Simplify();
+    Near(Math.Exp(5), result.Evaluate(new Dictionary<string, double> { ["x"] = 2, ["y"] = 3 }));
+});
+
+Check("the logarithm of a matching exponential base reduces to its exponent", () =>
+{
+    var x = Expression.Variable("x");
+    var result = Expression.Apply("Log2", Expression.Pow(Expression.Rational(2), x)).Simplify();
+    Equal(ExpressionKind.Variable, result.Kind);
+    Equal("x", result.VariableName);
+});
+
+
+Check("symbolic arithmetic does not fold non-finite floating inputs through double operations", () =>
+{
+    var nonFinite = Expression.Constant(double.NaN);
+    Equal(ExpressionKind.Add, (nonFinite + Expression.Rational(1)).Kind);
+    Equal(ExpressionKind.Multiply, (nonFinite * Expression.Rational(2)).Kind);
+    Equal(ExpressionKind.Power, Expression.Pow(nonFinite, Expression.Rational(2)).Kind);
+    Equal(ExpressionKind.Negate, (-nonFinite).Kind);
+});
+
+Check("decimal text and decimal-typed inputs remain exact and distinct from doubles", () =>
+{
+    Equal(Expression.Rational(1, 10), Expression.Rational("0.1"));
+    Equal(Expression.Rational(1, 800), Expression.Rational("1.25e-3"));
+
+    Expression decimalInput = 0.1m;
+    var doubleInput = Expression.Constant(0.1);
+    Equal(Expression.Rational(1, 10), decimalInput);
+    Equal(false, decimalInput.IsApproximate);
+    Equal(true, doubleInput.IsApproximate);
+    Equal(false, decimalInput.Equals(doubleInput));
+});
+
+Check("JSON numeric literals preserve integer and decimal precision when available", () =>
+{
+    var largeInteger = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>("9007199254740993")!;
+    Equal(Expression.Rational(System.Numerics.BigInteger.Parse("9007199254740993")), largeInteger);
+    Equal(true, largeInteger.IsExactRational);
+
+    var decimalSettings = new Newtonsoft.Json.JsonSerializerSettings
+    {
+        FloatParseHandling = Newtonsoft.Json.FloatParseHandling.Decimal
+    };
+    var decimalLiteral = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>("0.1", decimalSettings)!;
+    Equal(Expression.Rational(1, 10), decimalLiteral);
+    Equal(false, decimalLiteral.IsApproximate);
+});
+
+Check("large exact rationals serialize without a non-finite JSON projection", () =>
+{
+    var huge = Expression.Rational(System.Numerics.BigInteger.Pow(10, 1000));
+    var json = Newtonsoft.Json.JsonConvert.SerializeObject(huge);
+    var restored = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(json)!;
+    Equal(huge, restored);
+    Equal(huge.ExactRationalValue, restored.ExactRationalValue);
+});
+
+Check("symbolic constants preserve pi and e without storing rounded doubles", () =>
+{
+    var pi = Expression.Pi();
+    var e = Expression.Euler();
+    Equal(ExpressionKind.SymbolicConstant, pi.Kind);
+    Equal(ExpressionKind.SymbolicConstant, e.Kind);
+    Equal("π", pi.ToString());
+    Equal("e", e.ToString());
+    Near(Math.PI, pi.Evaluate());
+    Near(Math.E, e.Evaluate());
+
+    var piRestored = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(
+        Newtonsoft.Json.JsonConvert.SerializeObject(pi))!;
+    var eRestored = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(
+        Newtonsoft.Json.JsonConvert.SerializeObject(e))!;
+    Equal(pi, piRestored);
+    Equal(e, eRestored);
+    Equal(pi, pi.Simplify());
+    Equal(e, e.Simplify());
+    Equal(Expression.Rational(1), Expression.Pow(pi, Expression.Rational(0)));
+    Equal(Expression.Rational(1), Expression.Pow(e, Expression.Rational(0)));
+    Equal(pi.GetHashCode(), piRestored.GetHashCode());
+});
+
+Check("floating-point inputs use exact binary rationals for supported arithmetic", () =>
+{
+    var left = Expression.Constant(0.1);
+    var right = Expression.Constant(0.2);
+    var sum = left + right;
+    var expected = ExactRational.FromDoubleExact(0.1) + ExactRational.FromDoubleExact(0.2);
+    Equal(expected, sum.ExactRationalValue!.Value);
+    Equal(true, sum.IsApproximate);
+    Equal(0.1 + 0.2, sum.Evaluate());
+
+    var product = left * right;
+    Equal(ExactRational.FromDoubleExact(0.1) * ExactRational.FromDoubleExact(0.2),
+        product.ExactRationalValue!.Value);
+    Equal(true, product.IsApproximate);
+});
+
+Check("approximate-origin rational values do not collapse after double rounding", () =>
+{
+    var one = Expression.Constant(1);
+    var roundedSum = one + Expression.Constant(double.Epsilon);
+    Equal(1d, roundedSum.Evaluate());
+    Equal(false, one.Equals(roundedSum));
+    Equal(2, new HashSet<Expression> { one, roundedSum }.Count);
+    Equal(2, new[] { one, roundedSum }.Distinct().Count());
+});
+
+Check("roots of floating-point inputs preserve exact represented values", () =>
+{
+    var exactRepresentedRoot = Expression.Apply("Sqrt", Expression.Constant(4));
+    Equal(true, exactRepresentedRoot.IsApproximate);
+    Equal(Expression.Rational(2), Expression.Rational(exactRepresentedRoot.ExactRationalValue!.Value.Numerator,
+        exactRepresentedRoot.ExactRationalValue.Value.Denominator));
+    Near(2, exactRepresentedRoot.Evaluate());
+
+    var irrationalRoot = Expression.Apply("Sqrt", Expression.Constant(2));
+    Equal(ExpressionKind.Function, irrationalRoot.Kind);
+    Equal(true, irrationalRoot.Arguments![0].IsApproximate);
+    Near(Math.Sqrt(2), irrationalRoot.Evaluate());
+});
+
+Check("elementary functions preserve rational special values exactly", () =>
+{
+    Equal(Expression.Rational(0), Expression.Apply("Sin", Expression.Rational(0)));
+    Equal(Expression.Rational(1), Expression.Apply("Cos", Expression.Rational(0)));
+    Equal(Expression.Rational(0), Expression.Apply("Tan", Expression.Rational(0)));
+    Equal(Expression.Rational(1), Expression.Apply("Exp", Expression.Rational(0)));
+    Equal(Expression.Rational(1), Expression.Apply("Exp2", Expression.Rational(0)));
+    Equal(Expression.Rational(0), Expression.Apply("Log", Expression.Rational(1)));
+    Equal(Expression.Rational(1), Expression.Apply("Log2", Expression.Rational(2)));
+    Equal(Expression.Rational(1), Expression.Apply("Log10", Expression.Rational(10)));
+});
+
+Check("non-rational constant function results remain symbolic until evaluation", () =>
+{
+    var sine = Expression.Apply("Sin", Expression.Rational(1));
+    var exponential = Expression.Apply("Exp", Expression.Rational(1));
+    Equal(ExpressionKind.Function, sine.Kind);
+    Equal(ExpressionKind.Function, exponential.Kind);
+    Equal(ExpressionKind.Function, sine.Simplify().Kind);
+    Near(Math.Sin(1), sine.Evaluate());
+    Near(Math.E, exponential.Evaluate());
+
+    var squareRoot = Expression.Apply("Sqrt", Expression.Rational(2));
+    Equal(ExpressionKind.Function, squareRoot.Kind);
+    Near(Math.Sqrt(2), squareRoot.Evaluate());
+});
+
+Check("angle conversions use symbolic pi rather than a rounded pi coefficient", () =>
+{
+    var x = Expression.Variable("symbolic-angle-x");
+    var degrees = Expression.Apply("DegreesToRadians", x);
+    var radians = Expression.Apply("RadiansToDegrees", x);
+    Equal(x * Expression.Pi() / Expression.Rational(180), degrees);
+    Equal(x * Expression.Rational(180) / Expression.Pi(), radians);
+    Equal(Expression.Pi(), Expression.Apply("DegreesToRadians", Expression.Rational(180)));
+    Near(180, Expression.Apply("RadiansToDegrees", Expression.Pi()).Evaluate());
+});
+
+Console.WriteLine($"Completed {passed} expression regression checks.");
