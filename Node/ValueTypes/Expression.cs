@@ -8,7 +8,6 @@ namespace Node.ValueTypes;
 public enum ExpressionKind
 {
     Constant,
-    SymbolicConstant,
     Variable,
     Add,
     Subtract,
@@ -18,7 +17,8 @@ public enum ExpressionKind
     Sin,
     Cos,
     Negate,
-    Function
+    Function,
+    SymbolicConstant
 }
 
 [JsonConverter(typeof(ExpressionJsonConverter))]
