@@ -390,6 +390,8 @@ Check("symbolic constants preserve pi and e without storing rounded doubles", ()
         Newtonsoft.Json.JsonConvert.SerializeObject(e))!;
     Equal(pi, piRestored);
     Equal(e, eRestored);
+    Equal(pi, pi.Simplify());
+    Equal(e, e.Simplify());
     Equal(Expression.Rational(1), Expression.Pow(pi, Expression.Rational(0)));
     Equal(Expression.Rational(1), Expression.Pow(e, Expression.Rational(0)));
     Equal(pi.GetHashCode(), piRestored.GetHashCode());
