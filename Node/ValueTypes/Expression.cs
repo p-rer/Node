@@ -541,7 +541,7 @@ public sealed class Expression : IEquatable<Expression>
     private static double SmoothMinMax(double a, double b, double smoothness, bool isMax)
     {
         var k = Math.Max(0, smoothness);
-        if (k < 1e-6) return isMax ? Math.Max(a, b) : Math.Min(a, b);
+        if (k == 0) return isMax ? Math.Max(a, b) : Math.Min(a, b);
         var h = Math.Max(k - Math.Abs(a - b), 0) / k;
         return isMax ? Math.Max(a, b) + h * h * k * 0.25 : Math.Min(a, b) - h * h * k * 0.25;
     }
