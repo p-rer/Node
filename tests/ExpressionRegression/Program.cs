@@ -488,4 +488,82 @@ Check("angle conversions use symbolic pi rather than a rounded pi coefficient", 
     Near(180, Expression.Apply("RadiansToDegrees", Expression.Pi()).Evaluate());
 });
 
+
+Check("GUID variable contexts distinguish same-name variables and substitute only the selected identity", () =>
+{
+    var first = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var second = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x1 = Expression.Variable(first.Identifier);
+    var x2 = Expression.Variable(second.Identifier);
+    Equal(false, x1.Equals(x2));
+
+    var expression = Expression.Pow(x1, Expression.Rational(2)) + x2;
+    var substituted = ExpressionCalculus.Substitute(expression, first, Expression.Rational(3));
+    Near(11, substituted.Evaluate(new Dictionary<string, double> { [second.Identifier] = 2 }));
+});
+
+Check("GUID variable differentiation applies polynomial and chain rules", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x = Expression.Variable(context.Identifier);
+    var expression = Expression.Pow(x, Expression.Rational(3)) + Expression.Rational(2) * x;
+    var derivative = ExpressionCalculus.Differentiate(expression, context);
+    Near(14, derivative.Evaluate(new Dictionary<string, double> { [context.Identifier] = 2 }));
+});
+
+Check("indefinite integration handles polynomial powers and affine trigonometric functions", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x = Expression.Variable(context.Identifier);
+    var polynomialIntegral = ExpressionCalculus.Integrate(Expression.Pow(x, Expression.Rational(2)), context);
+    Near(8d / 3d, polynomialIntegral.Evaluate(new Dictionary<string, double> { [context.Identifier] = 2 }));
+
+    var sineIntegral = ExpressionCalculus.Integrate(
+        Expression.Apply("Sin", Expression.Rational(2) * x + Expression.Rational(1)), context);
+    var derivative = ExpressionCalculus.Differentiate(sineIntegral, context);
+    Near(Math.Sin(5), derivative.Evaluate(new Dictionary<string, double> { [context.Identifier] = 2 }));
+});
+
+Check("unassigned GUID variables fail numeric evaluation until substituted", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var expression = Expression.Variable(context.Identifier) + Expression.Rational(1);
+    var threw = false;
+    try
+    {
+        _ = expression.Evaluate();
+    }
+    catch (InvalidOperationException)
+    {
+        threw = true;
+    }
+    Equal(true, threw);
+    Near(5, ExpressionCalculus.Substitute(expression, context, Expression.Rational(4)).Evaluate());
+});
+
+
+Check("variable context equality depends on GUID rather than the editable display name", () =>
+{
+    var id = Guid.NewGuid();
+    var original = new ExpressionVariableContext(id, "x");
+    var renamed = new ExpressionVariableContext(id, "position");
+    Equal(original, renamed);
+    Equal(original.Identifier, renamed.Identifier);
+});
+
+
+Check("trigonometric product expansion remains integrable after expression normalization", () =>
+{
+    var context = new ExpressionVariableContext(Guid.NewGuid(), "x");
+    var x = Expression.Variable(context.Identifier);
+    var sineCosine = Expression.Apply("Sin", x) * Expression.Apply("Cos", x);
+    var cosineSquare = Expression.Pow(Expression.Apply("Cos", x), Expression.Rational(2));
+
+    var productIntegral = ExpressionCalculus.Integrate(sineCosine, context);
+    var squareIntegral = ExpressionCalculus.Integrate(cosineSquare, context);
+    var values = new Dictionary<string, double> { [context.Identifier] = 0.7 };
+    Near(Math.Sin(0.7) * Math.Cos(0.7), ExpressionCalculus.Differentiate(productIntegral, context).Evaluate(values));
+    Near(Math.Cos(0.7) * Math.Cos(0.7), ExpressionCalculus.Differentiate(squareIntegral, context).Evaluate(values));
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");
