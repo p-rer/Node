@@ -364,6 +364,15 @@ Check("JSON numeric literals preserve integer and decimal precision when availab
     Equal(false, decimalLiteral.IsApproximate);
 });
 
+Check("large exact rationals serialize without a non-finite JSON projection", () =>
+{
+    var huge = Expression.Rational(System.Numerics.BigInteger.Pow(10, 1000));
+    var json = Newtonsoft.Json.JsonConvert.SerializeObject(huge);
+    var restored = Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(json)!;
+    Equal(huge, restored);
+    Equal(huge.ExactRationalValue, restored.ExactRationalValue);
+});
+
 Check("symbolic constants preserve pi and e without storing rounded doubles", () =>
 {
     var pi = Expression.Pi();
