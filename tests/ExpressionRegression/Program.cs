@@ -409,7 +409,7 @@ Check("approximate-origin rational values do not collapse after double rounding"
     Equal(1d, roundedSum.Evaluate());
     Equal(false, one.Equals(roundedSum));
     Equal(2, new HashSet<Expression> { one, roundedSum }.Count);
-    Equal(1, new[] { one, roundedSum }.Distinct().Count() == 1 ? 1 : 0);
+    Equal(2, new[] { one, roundedSum }.Distinct().Count());
 });
 
 Check("roots of floating-point inputs preserve exact represented values", () =>
