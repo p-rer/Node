@@ -1068,12 +1068,14 @@ public sealed class Expression : IEquatable<Expression>
             {
                 if (expression.Right!.ExactRationalValue is not { } exponent)
                 {
-                    // An approximate nonnegative integer exponent is still defined for every real base.
-                    if (!TryGetNonnegativeIntegerConstant(expression.Right, out _))
+                    if (!TryGetNonnegativeIntegerConstant(expression.Right, out var approximateInteger) ||
+                        approximateInteger.IsZero && !IsProvablyNonZero(expression.Left!))
                         return true;
                     break;
                 }
                 var basis = expression.Left!.ExactRationalValue;
+                if (exponent.IsZero && !IsProvablyNonZero(expression.Left!))
+                    return true;
                 if (exponent.Numerator.Sign < 0 && (basis is null || basis.Value.IsZero))
                     return true;
                 if (exponent.Denominator % 2 == BigInteger.Zero &&
