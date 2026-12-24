@@ -723,6 +723,24 @@ Check("decimal formatting refines precision when subtraction cancels leading dig
     Equal(expected, ExpressionDecimalFormatter.Format(expression, 110));
 });
 
+Check("power(sin(mul(div(7,24), pi())), 2) matches its exact algebraic value", () =>
+{
+    var angle = Expression.Rational(7, 24) * Expression.Pi();
+    var expression = Expression.Pow(Expression.Sin(angle), Expression.Rational(2));
+    var exactEquivalent =
+        (Expression.Rational(4) -
+         Expression.Apply("Sqrt", Expression.Rational(2)) +
+         Expression.Apply("Sqrt", Expression.Rational(6))) / Expression.Rational(8);
+
+    Equal("0.6294095225512603811744494188120241641745344506599652569070016036575284873744009984611839873471248328",
+        ExpressionDecimalFormatter.Format(expression, 100));
+    Equal("0.62940952255126038117444941881202416417453445065996525690700160365752848737440099846118398734712483276044759437446273651249175367549837751612270780676716784017696126020002137231147876934621987352036373",
+        ExpressionDecimalFormatter.Format(expression, 200));
+    Equal(
+        ExpressionDecimalFormatter.Format(exactEquivalent, 200),
+        ExpressionDecimalFormatter.Format(expression, 200));
+});
+
 Check("math constants node values retain symbolic and algebraic precision through an Expression port", () =>
 {
     var adapter = new ExpressionPortAdapter();
