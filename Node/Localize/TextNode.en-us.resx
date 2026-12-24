@@ -625,6 +625,8 @@
 <data name="AlignmentRight" xml:space="preserve"><value>Right</value></data>
 <data name="MinIntegerDigits" xml:space="preserve"><value>Minimum Integer Digits</value></data>
 <data name="MinIntegerDigitsDescription" xml:space="preserve"><value>The minimum number of integer digits.</value></data>
+<data name="FractionDigits" xml:space="preserve"><value>Fraction Digits</value></data>
+<data name="FractionDigitsDescription" xml:space="preserve"><value>The number of digits after the decimal point.</value></data>
 <data name="IntegerPadding" xml:space="preserve"><value>Integer Padding</value></data>
 <data name="IntegerPaddingDescription" xml:space="preserve"><value>The character used to fill missing integer digits.</value></data>
 <data name="IntegerPaddingZero" xml:space="preserve"><value>Zero</value></data>
@@ -1488,6 +1490,4 @@
 <data name="PiToStringNodeDescription" xml:space="preserve"><value>Formats pi with the requested number of fractional digits.</value></data>
 <data name="EToStringNode" xml:space="preserve"><value>E to String</value></data>
 <data name="EToStringNodeDescription" xml:space="preserve"><value>Formats Euler's number with the requested number of fractional digits.</value></data>
-<data name="FractionDigits" xml:space="preserve"><value>Fraction Digits</value></data>
-<data name="FractionDigitsDescription" xml:space="preserve"><value>The number of digits after the decimal point.</value></data>
 </root>

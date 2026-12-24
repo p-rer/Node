@@ -625,6 +625,8 @@
 <data name="AlignmentRight" xml:space="preserve"><value>右揃え</value></data>
 <data name="MinIntegerDigits" xml:space="preserve"><value>最小整数桁数</value></data>
 <data name="MinIntegerDigitsDescription" xml:space="preserve"><value>整数部の最小桁数。</value></data>
+<data name="FractionDigits" xml:space="preserve"><value>小数桁数</value></data>
+<data name="FractionDigitsDescription" xml:space="preserve"><value>小数点以下の桁数。</value></data>
 <data name="IntegerPadding" xml:space="preserve"><value>整数部の埋め</value></data>
 <data name="IntegerPaddingDescription" xml:space="preserve"><value>整数部の不足桁を埋める文字。</value></data>
 <data name="IntegerPaddingZero" xml:space="preserve"><value>0埋め</value></data>
@@ -1488,6 +1490,4 @@
 <data name="PiToStringNodeDescription" xml:space="preserve"><value>円周率を指定した小数桁数で文字列化します。</value></data>
 <data name="EToStringNode" xml:space="preserve"><value>ネイピア数から文字列</value></data>
 <data name="EToStringNodeDescription" xml:space="preserve"><value>ネイピア数を指定した小数桁数で文字列化します。</value></data>
-<data name="FractionDigits" xml:space="preserve"><value>小数桁数</value></data>
-<data name="FractionDigitsDescription" xml:space="preserve"><value>小数点以下の桁数。</value></data>
 </root>
