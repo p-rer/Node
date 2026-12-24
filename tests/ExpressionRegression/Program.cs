@@ -642,6 +642,13 @@ Check("AngouriMath formatter evaluates function powers and assigned variables", 
     Equal("9.0000000000", ExpressionDecimalFormatter.Format(assignedExponent, 10));
 });
 
+Check("AngouriMath formatter preserves exact binary32 input values", () =>
+{
+    var input = (Expression)new ExpressionPortAdapter()
+        .ConvertLocalValue(0.1f, typeof(Expression), null)!;
+    Equal("0.100000001490116119384765625", ExpressionDecimalFormatter.Format(input, 27));
+});
+
 Check("AngouriMath formatter preserves exact binary64 input values", () =>
 {
     Equal("0.1000000000000000055511151",
