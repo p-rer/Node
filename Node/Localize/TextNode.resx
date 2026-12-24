@@ -1483,7 +1483,7 @@
 <data name="AssignedValue" xml:space="preserve"><value>代入値</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>選択した変数に代入する式です。</value></data>
 <data name="ExpressionToStringNode" xml:space="preserve"><value>式から高精度文字列</value></data>
-<data name="ExpressionToStringNodeDescription" xml:space="preserve"><value>π・e、有理数およびそれらの対応する算術式を浮動小数点数へ評価せずに指定桁数で文字列化します。</value></data>
+<data name="ExpressionToStringNodeDescription" xml:space="preserve"><value>π・e、有理数およびそれらの四則演算・整数乗を浮動小数点数へ評価せずに指定桁数で文字列化します。</value></data>
 <data name="PiExpressionNode" xml:space="preserve"><value>円周率</value></data>
 <data name="PiExpressionNodeDescription" xml:space="preserve"><value>記号式として円周率を出力します。</value></data>
 <data name="EulerExpressionNode" xml:space="preserve"><value>ネイピア数</value></data>

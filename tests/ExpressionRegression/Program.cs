@@ -421,6 +421,15 @@ Check("expression decimal formatting preserves exact binary input values", () =>
         ExpressionDecimalFormatter.Format(input, 28));
 });
 
+
+Check("float ports converted to expressions retain their exact binary32 value", () =>
+{
+    var adapter = new ExpressionPortAdapter();
+    var expression = (Expression)adapter.ConvertLocalValue(0.1f, typeof(Expression), null)!;
+    Equal("0.100000001490116119384765625",
+        ExpressionDecimalFormatter.Format(expression, 27));
+});
+
 Check("expression decimal formatting rejects unsupported functions instead of silently using double", () =>
 {
     var threw = false;
