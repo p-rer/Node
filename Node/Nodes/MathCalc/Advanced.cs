@@ -2,6 +2,7 @@ using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
+using Node.Utility;
 using Vortice.Mathematics;
 
 namespace Node.Nodes.MathCalc;
@@ -681,7 +682,7 @@ public class EqualNode : ComparisonNodeBase
 {
     protected override Task Calculate()
     {
-        Result = MathF.Abs(Left - Right) <= Tolerance;
+        Result = ExactFloatMath.IsEqualWithinTolerance(Left, Right, Tolerance);
         return Task.CompletedTask;
     }
 }
@@ -692,7 +693,7 @@ public class NotEqualNode : ComparisonNodeBase
 {
     protected override Task Calculate()
     {
-        Result = MathF.Abs(Left - Right) > Tolerance;
+        Result = ExactFloatMath.IsNotEqualBeyondTolerance(Left, Right, Tolerance);
         return Task.CompletedTask;
     }
 }
@@ -703,7 +704,7 @@ public class GreaterNode : ComparisonNodeBase
 {
     protected override Task Calculate()
     {
-        Result = Left > Right + Tolerance;
+        Result = ExactFloatMath.IsGreaterBeyondTolerance(Left, Right, Tolerance);
         return Task.CompletedTask;
     }
 }
@@ -714,7 +715,7 @@ public class GreaterEqualNode : ComparisonNodeBase
 {
     protected override Task Calculate()
     {
-        Result = Left >= Right - Tolerance;
+        Result = ExactFloatMath.IsGreaterOrEqualWithinTolerance(Left, Right, Tolerance);
         return Task.CompletedTask;
     }
 }
@@ -724,7 +725,7 @@ public class LessNode : ComparisonNodeBase
 {
     protected override Task Calculate()
     {
-        Result = Left < Right - Tolerance;
+        Result = ExactFloatMath.IsLessBeyondTolerance(Left, Right, Tolerance);
         return Task.CompletedTask;
     }
 }
@@ -735,7 +736,7 @@ public class LessEqualNode : ComparisonNodeBase
 {
     protected override Task Calculate()
     {
-        Result = Left <= Right + Tolerance;
+        Result = ExactFloatMath.IsLessOrEqualWithinTolerance(Left, Right, Tolerance);
         return Task.CompletedTask;
     }
 }
