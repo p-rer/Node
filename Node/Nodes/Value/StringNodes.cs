@@ -269,7 +269,7 @@ public class StringDecodeNode : NodeLogic
 public class NumberToStringNode : NodeLogic
 {
     [InputPort(nameof(TextNode.Value), nameof(TextNode.ValueDescription), typeof(TextNode))]
-    [NumberPortControl(Min = -1000000, Max = 1000000)]
+    [NumberPortControl(Min = -float.MaxValue, Max = float.MaxValue)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public float Value
     {
