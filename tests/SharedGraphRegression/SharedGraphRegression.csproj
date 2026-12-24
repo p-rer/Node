@@ -10,6 +10,7 @@
   <ItemGroup>
     <Compile Include="../../Node/Editor/ViewModel/NodeEditorViewModel.cs" Link="Production/NodeEditorViewModel.cs" />
     <Compile Include="../../Node/Editor/NodeTypeInfo.cs" Link="Production/NodeTypeInfo.cs" />
+    <Compile Include="../../Node/Utility/ExactFloatMath.cs" Link="Production/ExactFloatMath.cs" />
     <Compile Include="../../Node/Graph/SharedGraphUpdateState.cs" Link="Production/SharedGraphUpdateState.cs" />
     <Compile Include="../../Node/Graph/Snapshot/NamedGraphSnapshot.cs" Link="Production/NamedGraphSnapshot.cs" />
     <Compile Include="../../Node/Editor/ViewModel/TabViewModel.cs" Link="Production/TabViewModel.cs" />
