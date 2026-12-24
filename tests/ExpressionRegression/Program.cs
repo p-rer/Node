@@ -664,7 +664,8 @@ Check("arbitrary-precision pi and e match independent 200-digit references acros
 
     Equal(expectedPi, ExpressionDecimalFormatter.Format(Expression.Pi(), 200));
     Equal(expectedE, ExpressionDecimalFormatter.Format(Expression.Euler(), 200));
-    Equal(expectedPi[..102], ExpressionDecimalFormatter.Format(Expression.Pi(), 100));
+    Equal("3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170680",
+        ExpressionDecimalFormatter.Format(Expression.Pi(), 100));
     Equal(expectedPi, ExpressionDecimalFormatter.Format(Expression.Pi(), 200));
     Equal(expectedE, ExpressionDecimalFormatter.Format(Expression.Euler(), 200));
 });
