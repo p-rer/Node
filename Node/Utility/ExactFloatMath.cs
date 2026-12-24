@@ -138,6 +138,9 @@ public static class ExactFloatMath
         var significand = exponentBits == 0
             ? new BigInteger(fractionBits)
             : new BigInteger((1 << 23) | fractionBits);
+        if ((bits & int.MinValue) != 0)
+            significand = -significand;
+
         var exponent = exponentBits == 0 ? -149 : exponentBits - 127 - 23;
 
         if (exponent >= 0)
