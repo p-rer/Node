@@ -366,7 +366,7 @@ public class ShapeOutlineNode : NodeLogic
         var points = new SKPoint[vertexCount];
         for (var i = 0; i < vertexCount; i++)
         {
-            var angle = MathF.PI / 2f + i * (2f * MathF.PI / vertexCount);
+            var angle = (float)(HighPrecisionConstants.PiAsDoubleValue / 2d + i * (2d * HighPrecisionConstants.PiAsDoubleValue / vertexCount));
             var useOuter = i % 2 == 0;
             var rx = useOuter ? outerRx : innerRx;
             var ry = useOuter ? outerRy : innerRy;
