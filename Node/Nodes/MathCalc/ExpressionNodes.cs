@@ -42,3 +42,41 @@ public sealed class ExpressionVariableNode : NodeLogic
         return Task.CompletedTask;
     }
 }
+
+[Node(typeof(MathFunctionsCategory), nameof(TextNode.PiExpressionNode),
+    nameof(TextNode.PiExpressionNodeDescription), typeof(TextNode))]
+public sealed class PiExpressionNode : NodeLogic
+{
+    [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public Expression Result
+    {
+        get => GetOutput<Expression>()!;
+        set => SetOutput(value);
+    }
+
+    protected override Task Calculate()
+    {
+        Result = Expression.Pi();
+        return Task.CompletedTask;
+    }
+}
+
+[Node(typeof(MathFunctionsCategory), nameof(TextNode.EulerExpressionNode),
+    nameof(TextNode.EulerExpressionNodeDescription), typeof(TextNode))]
+public sealed class EulerExpressionNode : NodeLogic
+{
+    [OutputPort(nameof(TextNode.Result), nameof(TextNode.ResultDescription), typeof(TextNode))]
+    [PortColorSetting(nameof(Colors.DarkOrange))]
+    public Expression Result
+    {
+        get => GetOutput<Expression>()!;
+        set => SetOutput(value);
+    }
+
+    protected override Task Calculate()
+    {
+        Result = Expression.Euler();
+        return Task.CompletedTask;
+    }
+}
