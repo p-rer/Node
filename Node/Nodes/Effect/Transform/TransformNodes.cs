@@ -4,6 +4,7 @@ using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
+using Node.Utility;
 using Node.ValueTypes;
 using Vortice.Direct2D1;
 using Vortice.Direct2D1.Effects;
