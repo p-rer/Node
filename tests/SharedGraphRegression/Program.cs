@@ -179,6 +179,8 @@ Check("exact comparison handles negative values and tolerance boundaries", () =>
     Equal(false, Node.Utility.ExactFloatMath.IsNotEqualBeyondTolerance(0.1f, 0.1f, 0f));
     Equal(true, Node.Utility.ExactFloatMath.IsLessBeyondTolerance(-1.0000002f, -1f, 1e-7f));
     Equal(true, Node.Utility.ExactFloatMath.IsLessOrEqualWithinTolerance(1f, 1f, 0f));
+    Equal(true, Node.Utility.ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, 1f, 0f));
+    Equal(false, Node.Utility.ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, MathF.BitIncrement(1f), 1e-7f));
 });
 Check("exact comparison preserves NaN and infinity behavior", () =>
 {
