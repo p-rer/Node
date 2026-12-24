@@ -79,6 +79,27 @@ Check("exact formatter rejects precision above the explicit resource limit", () 
     Equal(true, threw);
 });
 
+Check("pi is rounded from a certified interval at several precisions", () =>
+{
+    Equal("3", HighPrecisionConstants.FormatPi(0));
+    Equal("3.1415926536", HighPrecisionConstants.FormatPi(10));
+    Equal("3.14159265358979323846264338327950288419716939937511", HighPrecisionConstants.FormatPi(50));
+});
+Check("e is rounded from a certified interval at several precisions", () =>
+{
+    Equal("3", HighPrecisionConstants.FormatE(0));
+    Equal("2.7182818285", HighPrecisionConstants.FormatE(10));
+    Equal("2.71828182845904523536028747135266249775724709369996", HighPrecisionConstants.FormatE(50));
+});
+Check("constant formatting validates precision and rounding", () =>
+{
+    Equal("3.2", HighPrecisionConstants.FormatPi(1, MidpointRounding.AwayFromZero));
+    var threw = false;
+    try { HighPrecisionConstants.FormatE(HighPrecisionConstants.MaximumDigits + 1); }
+    catch (ArgumentOutOfRangeException) { threw = true; }
+    Equal(true, threw);
+});
+
 Check("all production C# files parse with the configured language version", () =>
 {
     var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
