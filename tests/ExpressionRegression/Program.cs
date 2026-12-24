@@ -637,6 +637,10 @@ Check("high-precision formatter evaluates rational powers with certified interva
     var approximateIntegerExponent = Expression.Restore(ExpressionKind.Power, 0, null,
         Expression.Variable("x", 3), Expression.Constant(2.0), 0, false, null, null);
     Equal("9.0000000000", ExpressionDecimalFormatter.Format(approximateIntegerExponent, 10));
+
+    var assignedExponent = Expression.Restore(ExpressionKind.Power, 0, null,
+        Expression.Variable("x", 3), Expression.Variable("exponent", 2), 0, false, null, null);
+    Equal("9.0000000000", ExpressionDecimalFormatter.Format(assignedExponent, 10));
 });
 
 Console.WriteLine($"Completed {passed} expression regression checks.");

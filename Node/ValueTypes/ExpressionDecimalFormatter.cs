@@ -143,10 +143,18 @@ public static class ExpressionDecimalFormatter
         if (exponentExpression.Kind != ExpressionKind.Constant)
             throw new NotSupportedException("High-precision powers require a constant rational exponent.");
 
-        var exponent = exponentExpression.ExactRationalValue ??
-            (double.IsFinite(exponentExpression.ConstantValue)
-                ? ExactRational.FromDoubleExact(exponentExpression.ConstantValue)
-                : throw new NotSupportedException("High-precision powers require a finite exponent."));
+        ExactRational exponent;
+        if (exponentExpression.ExactRationalValue is { } exactExponent)
+            exponent = exactExponent;
+        else if (exponentExpression.Kind == ExpressionKind.Constant &&
+                 double.IsFinite(exponentExpression.ConstantValue))
+            exponent = ExactRational.FromDoubleExact(exponentExpression.ConstantValue);
+        else if (exponentExpression.Kind == ExpressionKind.Variable &&
+                 exponentExpression.HasVariableValue && double.IsFinite(exponentExpression.VariableValue))
+            exponent = ExactRational.FromDoubleExact(exponentExpression.VariableValue);
+        else
+            throw new NotSupportedException(
+                "High-precision powers require a finite, assigned rational exponent.");
 
         if (exponent.Numerator < int.MinValue || exponent.Numerator > int.MaxValue ||
             exponent.Denominator > 16)
