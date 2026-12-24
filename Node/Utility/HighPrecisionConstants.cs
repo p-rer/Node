@@ -21,7 +21,13 @@ public static class HighPrecisionConstants
     public static string FormatE(int fractionDigits, MidpointRounding rounding = MidpointRounding.ToEven) =>
         Format(Constant.E, fractionDigits, rounding);
 
-    public static float DegreesToRadians(float degrees) => (float)((double)degrees * PiAsDouble.Value / 180d);\n\n    public static float RadiansToDegrees(float radians) => (float)((double)radians * 180d / PiAsDouble.Value);\n\n    public static double PiAsDoubleValue => PiAsDouble.Value;\n\n    private static string Format(Constant constant, int fractionDigits, MidpointRounding rounding)
+    public static float DegreesToRadians(float degrees) => (float)((double)degrees * PiAsDouble.Value / 180d);
+
+    public static float RadiansToDegrees(float radians) => (float)((double)radians * 180d / PiAsDouble.Value);
+
+    public static double PiAsDoubleValue => PiAsDouble.Value;
+
+    private static string Format(Constant constant, int fractionDigits, MidpointRounding rounding)
     {
         if (fractionDigits is < 0 or > MaximumDigits)
             throw new ArgumentOutOfRangeException(nameof(fractionDigits));
