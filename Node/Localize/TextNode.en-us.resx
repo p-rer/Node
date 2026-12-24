@@ -635,4 +635,8 @@
 <data name="ZeroFormatDescription" xml:space="preserve"><value>Whether to display the leading zero when displaying a fractional value less than 1.</value></data>
 <data name="ZeroFormatInclude" xml:space="preserve"><value>Include Zero</value></data>
 <data name="ZeroFormatOmit" xml:space="preserve"><value>Omit Zero</value></data>
+<data name="PiToStringNode" xml:space="preserve"><value>Pi to String</value></data>
+<data name="PiToStringNodeDescription" xml:space="preserve"><value>Formats pi as a string with the requested number of fractional digits.</value></data>
+<data name="EToStringNode" xml:space="preserve"><value>E to String</value></data>
+<data name="EToStringNodeDescription" xml:space="preserve"><value>Formats Euler's number as a string with the requested number of fractional digits.</value></data>
 </root>

@@ -635,4 +635,8 @@
 <data name="ZeroFormatDescription" xml:space="preserve"><value>0未満の小数を表示する際に整数部の0を表示するかどうか。</value></data>
 <data name="ZeroFormatInclude" xml:space="preserve"><value>0を表示</value></data>
 <data name="ZeroFormatOmit" xml:space="preserve"><value>0を省略</value></data>
+<data name="PiToStringNode" xml:space="preserve"><value>円周率から文字列</value></data>
+<data name="PiToStringNodeDescription" xml:space="preserve"><value>円周率を指定した小数桁数で文字列化します。</value></data>
+<data name="EToStringNode" xml:space="preserve"><value>ネイピア数から文字列</value></data>
+<data name="EToStringNodeDescription" xml:space="preserve"><value>ネイピア数を指定した小数桁数で文字列化します。</value></data>
 </root>

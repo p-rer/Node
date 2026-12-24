@@ -4,6 +4,7 @@ using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
+using Node.Utility;
 using Node.ValueTypes;
 using Vortice.Direct2D1;
 using Vortice.Direct2D1.Effects;
@@ -205,7 +206,7 @@ public class RotateNode : NodeLogic
         _effect ??= new AffineTransform2D(EvaluationContext.Devices.DeviceContext);
 
         _effect.SetInput(0, Input.Image, false);
-        _effect.TransformMatrix = Matrix3x2.CreateRotation(MathF.PI / 180 * Angle);
+        _effect.TransformMatrix = Matrix3x2.CreateRotation(HighPrecisionConstants.DegreesToRadians(Angle));
 
         _effectOutput?.Dispose();
         _effectOutput = _effect.Output;

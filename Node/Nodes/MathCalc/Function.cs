@@ -543,7 +543,7 @@ public class DegreesToRadiansNode : NodeLogic
 
     protected override Task Calculate()
     {
-        Result = Value * (MathF.PI / 180f);
+        Result = Node.Utility.HighPrecisionConstants.DegreesToRadians(Value);
         return Task.CompletedTask;
     }
 }
@@ -571,7 +571,7 @@ public class RadiansToDegreesNode : NodeLogic
 
     protected override Task Calculate()
     {
-        Result = Value * (180f / MathF.PI);
+        Result = Node.Utility.HighPrecisionConstants.RadiansToDegrees(Value);
         return Task.CompletedTask;
     }
 }

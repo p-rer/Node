@@ -10,5 +10,6 @@
     <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.dll" />
     <Reference Include="Microsoft.CodeAnalysis.CSharp" HintPath="$(MSBuildSDKsPath)/../Roslyn/bincore/Microsoft.CodeAnalysis.CSharp.dll" />
     <Compile Include="../../Node/Utility/ExactFloatMath.cs" Link="Production/ExactFloatMath.cs" />
+    <Compile Include="../../Node/Utility/HighPrecisionConstants.cs" Link="Production/HighPrecisionConstants.cs" />
   </ItemGroup>
 </Project>
