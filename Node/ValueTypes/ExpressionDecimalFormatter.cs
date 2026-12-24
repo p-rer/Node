@@ -8,14 +8,14 @@ namespace Node.ValueTypes;
 /// </summary>
 public static class ExpressionDecimalFormatter
 {
-    public const int MaximumFractionDigits = 10000;
-
     public static string Format(Expression expression, int fractionDigits)
     {
         ArgumentNullException.ThrowIfNull(expression);
-        if (fractionDigits is < 0 or > MaximumFractionDigits)
+        if (fractionDigits < 0)
             throw new ArgumentOutOfRangeException(nameof(fractionDigits));
 
+        // The requested scale is bounded only by the integer representation and available resources.
+        // Guard digits keep the final quantization from rounding an intermediate approximation.
         var precision = Math.Max(100, checked(fractionDigits + 64));
         var value = AngouriMathAdapter.EvaluateDecimal(expression, precision);
         if (!value.IsFinite)

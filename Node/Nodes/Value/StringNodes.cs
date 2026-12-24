@@ -282,7 +282,7 @@ public class NumberToStringNode : NodeLogic
     }
 
     [InputPort(nameof(TextNode.MinIntegerDigits), nameof(TextNode.MinIntegerDigitsDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 1, Max = 20, Digits = 0)]
+    [NumberPortControl(Min = 1, Max = 2147483520, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public int MinIntegerDigits
     {
@@ -291,7 +291,7 @@ public class NumberToStringNode : NodeLogic
     }
 
     [InputPort(nameof(TextNode.FractionDigits), nameof(TextNode.FractionDigitsDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 20, Digits = 0)]
+    [NumberPortControl(Min = 0, Max = 2147483520, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public int FractionDigits
     {
@@ -327,8 +327,8 @@ public class NumberToStringNode : NodeLogic
 
     protected override Task Calculate()
     {
-        var minIntegerDigits = Math.Clamp(MinIntegerDigits, 1, 100);
-        var fractionDigits = Math.Clamp(FractionDigits, 0, 100);
+        var minIntegerDigits = Math.Max(MinIntegerDigits, 1);
+        var fractionDigits = Math.Max(FractionDigits, 0);
         var result = Value.Kind == ExpressionKind.Constant && Value.IsApproximate &&
                      !double.IsFinite(Value.ConstantValue)
             ? Value.ConstantValue.ToString(CultureInfo.InvariantCulture)

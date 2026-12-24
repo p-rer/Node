@@ -655,14 +655,47 @@ Check("AngouriMath formatter preserves exact binary64 input values", () =>
         ExpressionDecimalFormatter.Format(Expression.Constant(0.1), 25));
 });
 
-Check("AngouriMath formatter supports the existing symbolic constants and functions", () =>
+Check("arbitrary-precision pi and e match independent 200-digit references across precision changes", () =>
 {
-    Equal("3.1415926535897932384626433833",
-        ExpressionDecimalFormatter.Format(Expression.Pi(), 28));
-    Equal("2.7182818284590452353602874714",
-        ExpressionDecimalFormatter.Format(Expression.Euler(), 28));
-    Equal("0.4794255386",
-        ExpressionDecimalFormatter.Format(Expression.Apply("Sin", Expression.Variable("x", 0.5)), 10));
+    const string expectedPi =
+        "3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196";
+    const string expectedE =
+        "2.71828182845904523536028747135266249775724709369995957496696762772407663035354759457138217852516642742746639193200305992181741359662904357290033429526059563073813232862794349076323382988075319525101901";
+
+    Equal(expectedPi, ExpressionDecimalFormatter.Format(Expression.Pi(), 200));
+    Equal(expectedE, ExpressionDecimalFormatter.Format(Expression.Euler(), 200));
+    Equal(expectedPi[..102], ExpressionDecimalFormatter.Format(Expression.Pi(), 100));
+    Equal(expectedPi, ExpressionDecimalFormatter.Format(Expression.Pi(), 200));
+    Equal(expectedE, ExpressionDecimalFormatter.Format(Expression.Euler(), 200));
+});
+
+Check("arbitrary-precision square root matches an independent 100-digit reference", () =>
+{
+    Equal("1.4142135623730950488016887242096980785696718753769480731766797379907324784621070388503875343276415727",
+        ExpressionDecimalFormatter.Format(
+            Expression.Apply("Sqrt", Expression.Rational(2)), 100));
+});
+
+Check("number-to-string formatting exceeds the former 10000-digit limit", () =>
+{
+    const int digits = 12000;
+    var result = ExpressionDecimalFormatter.Format(Expression.Rational(1, 7), digits);
+    Equal(digits + 2, result.Length);
+    Equal("0." + string.Concat(Enumerable.Repeat("142857", digits / 6)), result);
+});
+
+Check("number-to-string formatting preserves values at very small decimal scales", () =>
+{
+    var denominator = System.Numerics.BigInteger.Pow(10, 200);
+    var result = ExpressionDecimalFormatter.Format(Expression.Rational(1, denominator), 210);
+    Equal("0." + new string('0', 199) + "1" + new string('0', 10), result);
+});
+
+Check("number-to-string formatting supports integer parts beyond 100 digits", () =>
+{
+    var integer = System.Numerics.BigInteger.Pow(10, 150) + 123;
+    Equal(integer.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ExpressionDecimalFormatter.Format(Expression.Rational(integer), 0));
 });
 
 Console.WriteLine($"Completed {passed} expression regression checks.");
