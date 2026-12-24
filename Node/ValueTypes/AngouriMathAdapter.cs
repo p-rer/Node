@@ -243,12 +243,12 @@ internal static class AngouriMathAdapter
         ArgumentNullException.ThrowIfNull(expression);
         if (precision < 16) throw new ArgumentOutOfRangeException(nameof(precision));
 
-        var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
-        var input = ToEntity(expression, variables, resolveAssignedVariables: true)
-            .Replace(node => node.WithCodomain(Domain.Real));
         var context = new EContext(precision, ERounding.HalfEven, -200000, 200000, false);
         using var precisionScope = MathS.Settings.DecimalPrecisionContext.Set(context);
         using var downcastingScope = MathS.Settings.DowncastingEnabled.Set(false);
+        var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
+        var input = ToEntity(expression, variables, resolveAssignedVariables: true)
+            .Replace(node => node.WithCodomain(Domain.Real));
         var evaluated = input.EvalNumerical();
         if (evaluated is not Entity.Number.Complex complex ||
             !complex.ImaginaryPart.EDecimal.IsZero)
