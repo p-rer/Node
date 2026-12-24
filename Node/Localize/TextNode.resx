@@ -1488,4 +1488,6 @@
 <data name="PiToStringNodeDescription" xml:space="preserve"><value>円周率を指定した小数桁数で文字列化します。</value></data>
 <data name="EToStringNode" xml:space="preserve"><value>ネイピア数から文字列</value></data>
 <data name="EToStringNodeDescription" xml:space="preserve"><value>ネイピア数を指定した小数桁数で文字列化します。</value></data>
+<data name="FractionDigits" xml:space="preserve"><value>小数桁数</value></data>
+<data name="FractionDigitsDescription" xml:space="preserve"><value>小数点以下の桁数。</value></data>
 </root>

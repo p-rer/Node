@@ -1488,4 +1488,6 @@
 <data name="PiToStringNodeDescription" xml:space="preserve"><value>Formats pi with the requested number of fractional digits.</value></data>
 <data name="EToStringNode" xml:space="preserve"><value>E to String</value></data>
 <data name="EToStringNodeDescription" xml:space="preserve"><value>Formats Euler's number with the requested number of fractional digits.</value></data>
+<data name="FractionDigits" xml:space="preserve"><value>Fraction Digits</value></data>
+<data name="FractionDigitsDescription" xml:space="preserve"><value>The number of digits after the decimal point.</value></data>
 </root>
