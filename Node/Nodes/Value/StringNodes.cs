@@ -277,7 +277,7 @@ public class NumberToStringNode : NodeLogic
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public Expression Value
     {
-        get => GetInput<Expression>()!;
+        get => GetInput<Expression>() ?? Expression.Rational(0);
         set => SetInput(value);
     }
 
