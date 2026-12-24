@@ -140,17 +140,42 @@ public static class ExpressionDecimalFormatter
 
     private static Interval Power(Expression valueExpression, Expression exponentExpression, BigInteger scale)
     {
-        if (exponentExpression.Kind != ExpressionKind.Constant ||
-            exponentExpression.ExactRationalValue is not { IsInteger: true } exponent ||
-            exponent.Numerator < int.MinValue || exponent.Numerator > int.MaxValue)
-            throw new NotSupportedException("High-precision powers require an integer exponent.");
+        if (exponentExpression.Kind != ExpressionKind.Constant)
+            throw new NotSupportedException("High-precision powers require a constant rational exponent.");
 
-        var power = (int)exponent.Numerator;
-        if (power == 0) return new Interval(scale, scale);
-        if (power == int.MinValue || Math.Abs((long)power) > 10000)
-            throw new ArgumentOutOfRangeException(nameof(exponentExpression), "The integer exponent is outside the supported range.");
+        var exponent = exponentExpression.ExactRationalValue ??
+            (double.IsFinite(exponentExpression.ConstantValue)
+                ? ExactRational.FromDoubleExact(exponentExpression.ConstantValue)
+                : throw new NotSupportedException("High-precision powers require a finite exponent."));
+
+        if (exponent.Numerator < int.MinValue || exponent.Numerator > int.MaxValue ||
+            exponent.Denominator > 1024)
+            throw new NotSupportedException("The rational exponent is outside the supported range.");
+
+        var numerator = (int)exponent.Numerator;
+        var degree = (int)exponent.Denominator;
+        if (numerator == 0) return new Interval(scale, scale);
 
         var value = Evaluate(valueExpression, scale);
+        if (degree == 1)
+            return PowerInteger(value, numerator, scale);
+
+        if ((degree & 1) == 0 && value.Lower < 0)
+            throw new ArithmeticException("An even root requires a non-negative base.");
+
+        var rootScale = BigInteger.Pow(scale, degree - 1);
+        var lower = RootBound(value.Lower * rootScale, degree, roundUp: false);
+        var upper = RootBound(value.Upper * rootScale, degree, roundUp: true);
+        var root = new Interval(lower, upper);
+        return PowerInteger(root, numerator, scale);
+    }
+
+    private static Interval PowerInteger(Interval value, int power, BigInteger scale)
+    {
+        if (power == 0) return new Interval(scale, scale);
+        if (power == int.MinValue || Math.Abs((long)power) > 10000)
+            throw new ArgumentOutOfRangeException(nameof(power), "The integer exponent is outside the supported range.");
+
         var result = new Interval(scale, scale);
         var factor = value;
         var remaining = Math.Abs(power);
@@ -164,6 +189,35 @@ public static class ExpressionDecimalFormatter
         }
 
         return power < 0 ? Divide(new Interval(scale, scale), result, scale) : result;
+    }
+
+    private static BigInteger RootBound(BigInteger value, int degree, bool roundUp)
+    {
+        if (value.Sign < 0)
+        {
+            if ((degree & 1) == 0)
+                throw new ArithmeticException("An even root requires a non-negative value.");
+            var positive = RootBound(BigInteger.Abs(value), degree, !roundUp);
+            return -positive;
+        }
+
+        if (value.IsZero || value.IsOne || degree == 1) return value;
+        var bitLength = value.GetBitLength();
+        var estimateBits = (int)((bitLength + degree - 1) / degree);
+        var current = BigInteger.One << estimateBits;
+        var degreeMinusOne = degree - 1;
+        while (true)
+        {
+            var divisor = BigInteger.Pow(current, degreeMinusOne);
+            var next = (degreeMinusOne * current + value / divisor) / degree;
+            if (next >= current) break;
+            current = next;
+        }
+
+        while (BigInteger.Pow(current, degree) > value) current--;
+        while (BigInteger.Pow(current + BigInteger.One, degree) <= value) current++;
+        if (roundUp && BigInteger.Pow(current, degree) != value) current++;
+        return current;
     }
 
     private static Interval ComputePiInterval(BigInteger scale)
