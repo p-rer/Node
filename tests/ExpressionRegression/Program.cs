@@ -23,6 +23,49 @@ void Near(double expected, double actual, double tolerance = 1e-9)
         throw new Exception($"Expected approximately {expected}; actual {actual}");
 }
 
+Check("symbolic pi and Euler constants remain exact expression nodes", () =>
+{
+    var pi = Expression.Pi();
+    var e = Expression.Euler();
+    Equal(ExpressionKind.SymbolicConstant, pi.Kind);
+    Equal(ExpressionKind.SymbolicConstant, e.Kind);
+    Equal("π", pi.ToString());
+    Equal("e", e.ToString());
+    Equal(pi, Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(
+        Newtonsoft.Json.JsonConvert.SerializeObject(pi)));
+    Equal(e, Newtonsoft.Json.JsonConvert.DeserializeObject<Expression>(
+        Newtonsoft.Json.JsonConvert.SerializeObject(e)));
+    Equal(true, (pi * Expression.Rational(2)).ToString().Contains("π", StringComparison.Ordinal));
+});
+
+Check("pi and Euler decimal strings are certified and correctly rounded", () =>
+{
+    Equal("3.1415926536", HighPrecisionConstants.FormatPi(10));
+    Equal("3.14159265358979323846264338327950288419716939937511",
+        HighPrecisionConstants.FormatPi(50));
+    Equal("2.7182818285", HighPrecisionConstants.FormatE(10));
+    Equal("2.71828182845904523536028747135266249775724709369996",
+        HighPrecisionConstants.FormatE(50));
+    Equal("3", HighPrecisionConstants.FormatPi(0, MidpointRounding.AwayFromZero));
+    Equal("4", HighPrecisionConstants.FormatPi(0, MidpointRounding.ToPositiveInfinity));
+    Equal("3", HighPrecisionConstants.FormatPi(0, MidpointRounding.ToNegativeInfinity));
+    var threw = false;
+    try { HighPrecisionConstants.FormatE(HighPrecisionConstants.MaximumDigits + 1); }
+    catch (ArgumentOutOfRangeException) { threw = true; }
+    Equal(true, threw);
+});
+
+Check("symbolic angle conversions retain pi in the expression tree", () =>
+{
+    var x = Expression.Variable("angle");
+    var radians = Expression.Apply("DegreesToRadians", x);
+    var degrees = Expression.Apply("RadiansToDegrees", x);
+    Equal(true, radians.ToString().Contains("π", StringComparison.Ordinal));
+    Equal(true, degrees.ToString().Contains("π", StringComparison.Ordinal));
+    Near(Math.PI, Expression.Apply("DegreesToRadians", Expression.Rational(180)).Evaluate());
+    Near(180, Expression.Apply("RadiansToDegrees", Expression.Pi()).Evaluate());
+});
+
 Check("integer Rational overloads preserve exact values without overload ambiguity", () =>
 {
     Equal(Expression.Rational(1), Expression.Rational((byte)1));

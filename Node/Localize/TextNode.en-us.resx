@@ -1482,4 +1482,14 @@
 <data name="VariableContextDescription" xml:space="preserve"><value>Identity context that uniquely selects a variable.</value></data>
 <data name="AssignedValue" xml:space="preserve"><value>Assigned value</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>Expression to substitute for the selected variable.</value></data>
+<data name="PiExpressionNode" xml:space="preserve"><value>Pi</value></data>
+<data name="PiExpressionNodeDescription" xml:space="preserve"><value>Outputs pi as a symbolic expression.</value></data>
+<data name="EulerExpressionNode" xml:space="preserve"><value>Euler's number</value></data>
+<data name="EulerExpressionNodeDescription" xml:space="preserve"><value>Outputs Euler's number as a symbolic expression.</value></data>
+<data name="PiToStringNode" xml:space="preserve"><value>Pi to String</value></data>
+<data name="PiToStringNodeDescription" xml:space="preserve"><value>Formats pi with the requested number of fractional digits.</value></data>
+<data name="EToStringNode" xml:space="preserve"><value>E to String</value></data>
+<data name="EToStringNodeDescription" xml:space="preserve"><value>Formats Euler's number with the requested number of fractional digits.</value></data>
+<data name="FractionDigits" xml:space="preserve"><value>Fraction digits</value></data>
+<data name="FractionDigitsDescription" xml:space="preserve"><value>Number of fractional digits to output.</value></data>
 </root>

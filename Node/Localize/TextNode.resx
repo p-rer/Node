@@ -1482,4 +1482,14 @@
 <data name="VariableContextDescription" xml:space="preserve"><value>変数を一意に指定する識別情報です。</value></data>
 <data name="AssignedValue" xml:space="preserve"><value>代入値</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>選択した変数に代入する式です。</value></data>
+<data name="PiExpressionNode" xml:space="preserve"><value>円周率</value></data>
+<data name="PiExpressionNodeDescription" xml:space="preserve"><value>記号式として円周率を出力します。</value></data>
+<data name="EulerExpressionNode" xml:space="preserve"><value>ネイピア数</value></data>
+<data name="EulerExpressionNodeDescription" xml:space="preserve"><value>記号式としてネイピア数を出力します。</value></data>
+<data name="PiToStringNode" xml:space="preserve"><value>円周率から文字列</value></data>
+<data name="PiToStringNodeDescription" xml:space="preserve"><value>円周率を指定した小数桁数で文字列化します。</value></data>
+<data name="EToStringNode" xml:space="preserve"><value>ネイピア数から文字列</value></data>
+<data name="EToStringNodeDescription" xml:space="preserve"><value>ネイピア数を指定した小数桁数で文字列化します。</value></data>
+<data name="FractionDigits" xml:space="preserve"><value>小数桁数</value></data>
+<data name="FractionDigitsDescription" xml:space="preserve"><value>出力する小数部の桁数です。</value></data>
 </root>
