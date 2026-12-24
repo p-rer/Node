@@ -238,7 +238,27 @@ internal static class AngouriMathAdapter
         return expression.Arguments?.Any(ContainsUndefinedExactOperation) == true;
     }
 
-    private static Entity ToEntity(Expression expression, Dictionary<string, Expression> variables)
+    internal static EDecimal EvaluateDecimal(Expression expression, int precision)
+    {
+        ArgumentNullException.ThrowIfNull(expression);
+        if (precision < 16) throw new ArgumentOutOfRangeException(nameof(precision));
+
+        var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
+        var input = ToEntity(expression, variables, resolveAssignedVariables: true)
+            .Replace(node => node.WithCodomain(Domain.Real));
+        var context = new EContext(precision, ERounding.HalfEven, -200000, 200000, false);
+        using var precisionScope = MathS.Settings.DecimalPrecisionContext.Set(context);
+        using var downcastingScope = MathS.Settings.DowncastingEnabled.Set(false);
+        var evaluated = input.EvalNumerical();
+        if (evaluated is not Entity.Number.Complex complex ||
+            !complex.ImaginaryPart.EDecimal.IsZero)
+            throw new ArithmeticException("The expression does not evaluate to a finite real number.");
+
+        return complex.RealPart.EDecimal;
+    }
+
+    private static Entity ToEntity(Expression expression, Dictionary<string, Expression> variables,
+        bool resolveAssignedVariables = false)
     {
         switch (expression.Kind)
         {
@@ -247,7 +267,8 @@ internal static class AngouriMathAdapter
                     return MathS.Numbers.CreateRational(
                         EInteger.FromString(exact.Numerator.ToString(CultureInfo.InvariantCulture)),
                         EInteger.FromString(exact.Denominator.ToString(CultureInfo.InvariantCulture)));
-                return MathS.Numbers.Create(expression.ConstantValue);
+                return MathS.Numbers.Create(
+                    EDecimal.FromDoubleBits(BitConverter.DoubleToInt64Bits(expression.ConstantValue)));
             case ExpressionKind.SymbolicConstant:
                 return expression.SymbolName switch
                 {
@@ -256,34 +277,47 @@ internal static class AngouriMathAdapter
                     _ => throw new NotSupportedException($"Unsupported symbolic constant: {expression.SymbolName}.")
                 };
             case ExpressionKind.Variable:
+                if (resolveAssignedVariables && expression.HasVariableValue)
+                {
+                    if (!double.IsFinite(expression.VariableValue))
+                        throw new ArithmeticException($"The variable '{expression.VariableName}' is not finite.");
+                    return MathS.Numbers.Create(
+                        EDecimal.FromDoubleBits(BitConverter.DoubleToInt64Bits(expression.VariableValue)));
+                }
                 return MathS.Var(GetOrAddVariableName(expression, variables));
             case ExpressionKind.Add:
-                return ToEntity(expression.Left!, variables) + ToEntity(expression.Right!, variables);
+                return ToEntity(expression.Left!, variables, resolveAssignedVariables) +
+                       ToEntity(expression.Right!, variables, resolveAssignedVariables);
             case ExpressionKind.Subtract:
-                return ToEntity(expression.Left!, variables) - ToEntity(expression.Right!, variables);
+                return ToEntity(expression.Left!, variables, resolveAssignedVariables) -
+                       ToEntity(expression.Right!, variables, resolveAssignedVariables);
             case ExpressionKind.Multiply:
-                return ToEntity(expression.Left!, variables) * ToEntity(expression.Right!, variables);
+                return ToEntity(expression.Left!, variables, resolveAssignedVariables) *
+                       ToEntity(expression.Right!, variables, resolveAssignedVariables);
             case ExpressionKind.Divide:
-                return ToEntity(expression.Left!, variables) / ToEntity(expression.Right!, variables);
+                return ToEntity(expression.Left!, variables, resolveAssignedVariables) /
+                       ToEntity(expression.Right!, variables, resolveAssignedVariables);
             case ExpressionKind.Power:
-                return MathS.Pow(ToEntity(expression.Left!, variables), ToEntity(expression.Right!, variables));
+                return MathS.Pow(ToEntity(expression.Left!, variables, resolveAssignedVariables),
+                    ToEntity(expression.Right!, variables, resolveAssignedVariables));
             case ExpressionKind.Sin:
-                return MathS.Sin(ToEntity(expression.Left!, variables));
+                return MathS.Sin(ToEntity(expression.Left!, variables, resolveAssignedVariables));
             case ExpressionKind.Cos:
-                return MathS.Cos(ToEntity(expression.Left!, variables));
+                return MathS.Cos(ToEntity(expression.Left!, variables, resolveAssignedVariables));
             case ExpressionKind.Negate:
-                return -ToEntity(expression.Left!, variables);
+                return -ToEntity(expression.Left!, variables, resolveAssignedVariables);
             case ExpressionKind.Function:
-                return ToFunction(expression.FunctionName!, expression.Arguments!, variables);
+                return ToFunction(expression.FunctionName!, expression.Arguments!, variables, resolveAssignedVariables);
             default:
                 throw new NotSupportedException($"Unsupported expression kind: {expression.Kind}.");
         }
     }
 
     private static Entity ToFunction(string name, IReadOnlyList<Expression> arguments,
-        Dictionary<string, Expression> variables)
+        Dictionary<string, Expression> variables, bool resolveAssignedVariables = false)
     {
-        var values = arguments.Select(argument => ToEntity(argument, variables)).ToArray();
+        var values = arguments.Select(argument =>
+            ToEntity(argument, variables, resolveAssignedVariables)).ToArray();
         if (name == "OneMinus" && values.Length == 1)
             return 1 - values[0];
         if (name == "Reciprocal" && values.Length == 1)
