@@ -278,7 +278,7 @@ public class NumberToStringNode : NodeLogic
     }
 
     [InputPort(nameof(TextNode.MinIntegerDigits), nameof(TextNode.MinIntegerDigitsDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 1, Max = 20, Digits = 0)]
+    [NumberPortControl(Min = 1, Max = 10000, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public int MinIntegerDigits
     {
@@ -287,7 +287,7 @@ public class NumberToStringNode : NodeLogic
     }
 
     [InputPort(nameof(TextNode.FractionDigits), nameof(TextNode.FractionDigitsDescription), typeof(TextNode))]
-    [NumberPortControl(Min = 0, Max = 20, Digits = 0)]
+    [NumberPortControl(Min = 0, Max = 10000, Digits = 0)]
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public int FractionDigits
     {
@@ -323,60 +323,32 @@ public class NumberToStringNode : NodeLogic
 
     protected override Task Calculate()
     {
-        var minIntegerDigits = Math.Max(1, MinIntegerDigits);
-        var fractionDigits = Math.Max(0, FractionDigits);
+        var minIntegerDigits = Math.Clamp(MinIntegerDigits, 1, ExactFloatMath.MaximumFormattingDigits);
+        var fractionDigits = Math.Clamp(FractionDigits, 0, ExactFloatMath.MaximumFormattingDigits);
+        var result = ExactFloatMath.FormatFixed(Value, fractionDigits);
 
-        var integerFormat = IntegerPadding switch
+        if (float.IsFinite(Value))
         {
-            NumberIntegerPaddingKind.Zero =>
-                new string('0', minIntegerDigits),
-
-            // '#' だけだと有効桁が無い場合（0 など）に最下位桁まで省略されてしまうため、
-            // 最下位桁だけは '0' プレースホルダーにして必ず 1 桁は出力されるようにする。
-            // 不足する上位桁は後段のロジックで空白に置き換える。
-            NumberIntegerPaddingKind.Space =>
-                new string('#', minIntegerDigits - 1) + "0",
-
-            _ =>
-                new string('0', minIntegerDigits)
-        };
-
-        var fractionFormat = fractionDigits > 0
-            ? "." + new string('0', fractionDigits)
-            : "";
-
-        var format = integerFormat + fractionFormat;
-
-        var result = Value.ToString(
-            format,
-            CultureInfo.InvariantCulture);
-
-        if (IntegerPadding == NumberIntegerPaddingKind.Space)
-        {
-            var signLength = result.StartsWith('-')
-                ? 1
-                : 0;
+            var signLength = result.StartsWith('-', StringComparison.Ordinal) ? 1 : 0;
             var integerEnd = result.IndexOf('.');
             if (integerEnd < 0)
                 integerEnd = result.Length;
 
             var integerLength = integerEnd - signLength;
-            if (integerLength < minIntegerDigits)
+            var paddingLength = Math.Max(0, minIntegerDigits - integerLength);
+            if (paddingLength > 0)
             {
-                var paddingLength =
-                    minIntegerDigits - integerLength;
-
-                result = result.Insert(
-                    signLength,
-                    new string(' ', paddingLength));
+                var padding = IntegerPadding == NumberIntegerPaddingKind.Space ? ' ' : '0';
+                result = result.Insert(signLength, new string(padding, paddingLength));
             }
-        }
 
-        if (ZeroFormat == NumberZeroFormatKind.Omit)
-        {
-            if (result.StartsWith("0.", StringComparison.Ordinal))
-                result = result[1..];
-            else if (result.StartsWith("-0.", StringComparison.Ordinal)) result = "-" + result[2..];
+            if (ZeroFormat == NumberZeroFormatKind.Omit)
+            {
+                if (result.StartsWith("0.", StringComparison.Ordinal))
+                    result = result[1..];
+                else if (result.StartsWith("-0.", StringComparison.Ordinal))
+                    result = "-" + result[2..];
+            }
         }
 
         Result = result;
