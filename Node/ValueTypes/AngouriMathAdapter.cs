@@ -267,8 +267,10 @@ internal static class AngouriMathAdapter
                     return MathS.Numbers.CreateRational(
                         EInteger.FromString(exact.Numerator.ToString(CultureInfo.InvariantCulture)),
                         EInteger.FromString(exact.Denominator.ToString(CultureInfo.InvariantCulture)));
-                return MathS.Numbers.Create(
-                    EDecimal.FromDoubleBits(BitConverter.DoubleToInt64Bits(expression.ConstantValue)));
+                return resolveAssignedVariables
+                    ? MathS.Numbers.Create(
+                        EDecimal.FromDoubleBits(BitConverter.DoubleToInt64Bits(expression.ConstantValue)))
+                    : MathS.Numbers.Create(expression.ConstantValue);
             case ExpressionKind.SymbolicConstant:
                 return expression.SymbolName switch
                 {

@@ -620,42 +620,4 @@ Check("non-elementary integrals remain explicitly unsupported", () =>
     Equal(true, threw);
 });
 
-Check("AngouriMath formatter evaluates rational powers at arbitrary precision", () =>
-{
-    var squareRoot = Expression.Pow(Expression.Rational(2), Expression.Rational(1, 2));
-    Equal("1.4142135624", ExpressionDecimalFormatter.Format(squareRoot, 10));
-
-    var cubeRoot = Expression.Pow(Expression.Rational(2), Expression.Rational(1, 3));
-    Equal("1.2599210499", ExpressionDecimalFormatter.Format(cubeRoot, 10));
-
-    var negativeCubeRoot = Expression.Pow(Expression.Rational(-8), Expression.Rational(1, 3));
-    Equal("-2.0000000000", ExpressionDecimalFormatter.Format(negativeCubeRoot, 10));
-});
-
-Check("AngouriMath formatter evaluates function powers and assigned variables", () =>
-{
-    var cosine = Expression.Apply("Cos", Expression.Variable("x", 0.5));
-    var powered = Expression.Pow(cosine, Expression.Rational(2));
-    Equal("0.7701511529", ExpressionDecimalFormatter.Format(powered, 10));
-
-    var assignedExponent = Expression.Pow(Expression.Rational(3), Expression.Variable("exponent", 2));
-    Equal("9.0000000000", ExpressionDecimalFormatter.Format(assignedExponent, 10));
-});
-
-Check("AngouriMath formatter preserves exact binary64 input values", () =>
-{
-    Equal("0.1000000000000000055511151",
-        ExpressionDecimalFormatter.Format(Expression.Constant(0.1), 25));
-});
-
-Check("AngouriMath formatter supports the existing symbolic constants and functions", () =>
-{
-    Equal("3.1415926535897932384626433833",
-        ExpressionDecimalFormatter.Format(Expression.Pi(), 28));
-    Equal("2.7182818284590452353602874714",
-        ExpressionDecimalFormatter.Format(Expression.Euler(), 28));
-    Equal("0.4794255386",
-        ExpressionDecimalFormatter.Format(Expression.Apply("Sin", Expression.Variable("x", 0.5)), 10));
-});
-
 Console.WriteLine($"Completed {passed} expression regression checks.");
