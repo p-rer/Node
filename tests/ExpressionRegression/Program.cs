@@ -386,6 +386,77 @@ Check("large exact rationals serialize without a non-finite JSON projection", ()
     Equal(huge.ExactRationalValue, restored.ExactRationalValue);
 });
 
+
+Check("expression decimal formatting preserves symbolic pi and e without float conversion", () =>
+{
+    Equal("3.1415926536", ExpressionDecimalFormatter.Format(Expression.Pi(), 10));
+    Equal("2.7182818285", ExpressionDecimalFormatter.Format(Expression.Euler(), 10));
+    Equal("3.14159265358979323846264338327950288419716939937511",
+        ExpressionDecimalFormatter.Format(Expression.Pi(), 50));
+    Equal("2.71828182845904523536028747135266249775724709369996",
+        ExpressionDecimalFormatter.Format(Expression.Euler(), 50));
+});
+
+Check("expression decimal formatting evaluates exact arithmetic over symbolic constants", () =>
+{
+    Equal("4.1415926536",
+        ExpressionDecimalFormatter.Format(Expression.Pi() + Expression.Rational(1), 10));
+    Equal("6.2831853072",
+        ExpressionDecimalFormatter.Format(Expression.Pi() * Expression.Rational(2), 10));
+    Equal("1.5707963268",
+        ExpressionDecimalFormatter.Format(Expression.Pi() / Expression.Rational(2), 10));
+    Equal("-3.1415926536",
+        ExpressionDecimalFormatter.Format(-Expression.Pi(), 10));
+    Equal("0.125", ExpressionDecimalFormatter.Format(Expression.Rational(1, 8), 3));
+});
+
+Check("expression decimal formatting preserves exact binary input values", () =>
+{
+    var input = Expression.Constant(0.1);
+    Equal("0.1000000000000000055511151231",
+        ExpressionDecimalFormatter.Format(input, 28));
+});
+
+Check("expression decimal formatting rejects unsupported functions instead of silently using double", () =>
+{
+    var threw = false;
+    try
+    {
+        _ = ExpressionDecimalFormatter.Format(Expression.Apply("Sin", Expression.Pi()), 20);
+    }
+    catch (NotSupportedException)
+    {
+        threw = true;
+    }
+    Equal(true, threw);
+});
+
+Check("expression decimal formatting rejects unassigned variables and invalid precision", () =>
+{
+    var unassignedThrew = false;
+    try
+    {
+        _ = ExpressionDecimalFormatter.Format(Expression.Variable("x"), 10);
+    }
+    catch (InvalidOperationException)
+    {
+        unassignedThrew = true;
+    }
+    Equal(true, unassignedThrew);
+
+    var precisionThrew = false;
+    try
+    {
+        _ = ExpressionDecimalFormatter.Format(Expression.Pi(),
+            ExpressionDecimalFormatter.MaximumFractionDigits + 1);
+    }
+    catch (ArgumentOutOfRangeException)
+    {
+        precisionThrew = true;
+    }
+    Equal(true, precisionThrew);
+});
+
 Check("symbolic constants preserve pi and e without storing rounded doubles", () =>
 {
     var pi = Expression.Pi();

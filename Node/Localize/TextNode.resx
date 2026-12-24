@@ -1482,4 +1482,6 @@
 <data name="VariableContextDescription" xml:space="preserve"><value>変数を一意に指定する識別情報です。</value></data>
 <data name="AssignedValue" xml:space="preserve"><value>代入値</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>選択した変数に代入する式です。</value></data>
+<data name="ExpressionToStringNode" xml:space="preserve"><value>式から高精度文字列</value></data>
+<data name="ExpressionToStringNodeDescription" xml:space="preserve"><value>式を浮動小数点数へ評価せずに指定した小数桁数で文字列化します。</value></data>
 </root>

@@ -107,8 +107,9 @@ public static class ExpressionDecimalFormatter
             left.Upper * right.Lower,
             left.Upper * right.Upper
         };
-        return new Interval(products.Min() is var minimum ? FloorDivide(minimum, scale) : BigInteger.Zero,
-            products.Max() is var maximum ? CeilingDivide(maximum, scale) : BigInteger.Zero);
+        var minimum = products.Min();
+        var maximum = products.Max();
+        return new Interval(FloorDivide(minimum, scale), CeilingDivide(maximum, scale));
     }
 
     private static Interval Divide(Interval numerator, Interval denominator, BigInteger scale)
