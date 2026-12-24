@@ -649,6 +649,14 @@ Check("AngouriMath formatter preserves exact binary32 input values", () =>
     Equal("0.100000001490116119384765625", ExpressionDecimalFormatter.Format(input, 27));
 });
 
+Check("symbolic pi remains distinct from the binary32 approximation of pi", () =>
+{
+    var floatPi = (Expression)new ExpressionPortAdapter()
+        .ConvertLocalValue(MathF.PI, typeof(Expression), null)!;
+    Equal("3.1415927410125732421875", ExpressionDecimalFormatter.Format(floatPi, 22));
+    Equal("3.1415926535897932384626", ExpressionDecimalFormatter.Format(Expression.Pi(), 22));
+});
+
 Check("AngouriMath formatter preserves exact binary64 input values", () =>
 {
     Equal("0.1000000000000000055511151",
