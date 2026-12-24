@@ -405,6 +405,10 @@ Check("expression decimal formatting evaluates exact arithmetic over symbolic co
         ExpressionDecimalFormatter.Format(Expression.Pi() * Expression.Rational(2), 10));
     Equal("1.5707963268",
         ExpressionDecimalFormatter.Format(Expression.Pi() / Expression.Rational(2), 10));
+    Equal("0.3183098862",
+        ExpressionDecimalFormatter.Format(Expression.Rational(1) / Expression.Pi(), 10));
+    Equal("9.8696044011",
+        ExpressionDecimalFormatter.Format(Expression.Pi() * Expression.Pi(), 10));
     Equal("-3.1415926536",
         ExpressionDecimalFormatter.Format(-Expression.Pi(), 10));
     Equal("0.125", ExpressionDecimalFormatter.Format(Expression.Rational(1, 8), 3));

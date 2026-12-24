@@ -1483,5 +1483,9 @@
 <data name="AssignedValue" xml:space="preserve"><value>Assigned value</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>Expression to substitute for the selected variable.</value></data>
 <data name="ExpressionToStringNode" xml:space="preserve"><value>Expression to String</value></data>
-<data name="ExpressionToStringNodeDescription" xml:space="preserve"><value>Formats an expression to the requested decimal precision without evaluating through floating-point arithmetic.</value></data>
+<data name="ExpressionToStringNodeDescription" xml:space="preserve"><value>Formats supported arithmetic expressions to the requested decimal precision without floating-point evaluation.</value></data>
+<data name="PiExpressionNode" xml:space="preserve"><value>Pi</value></data>
+<data name="PiExpressionNodeDescription" xml:space="preserve"><value>Outputs pi as a symbolic expression.</value></data>
+<data name="EulerExpressionNode" xml:space="preserve"><value>Euler's number</value></data>
+<data name="EulerExpressionNodeDescription" xml:space="preserve"><value>Outputs Euler's number as a symbolic expression.</value></data>
 </root>
