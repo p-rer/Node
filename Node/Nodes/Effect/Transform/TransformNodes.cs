@@ -205,7 +205,7 @@ public class RotateNode : NodeLogic
         _effect ??= new AffineTransform2D(EvaluationContext.Devices.DeviceContext);
 
         _effect.SetInput(0, Input.Image, false);
-        _effect.TransformMatrix = Matrix3x2.CreateRotation(MathF.PI / 180 * Angle);
+        _effect.TransformMatrix = Matrix3x2.CreateRotation(HighPrecisionConstants.DegreesToRadians(Angle));
 
         _effectOutput?.Dispose();
         _effectOutput = _effect.Output;
