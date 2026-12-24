@@ -121,7 +121,7 @@ Check("VectorValue narrows to Vector2 only when the dimension is declared", () =
 {
     var context = VectorContext.Generic.WithComponentCount(2);
     Equal(PortCompatibility.ValueMayChange,
-        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(Vector2), VectorValuePortAdapter.Encode(context)));
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(Vector2), VectorValuePortAdapter.Encode(context), null));
     var converted = (Vector2)VectorValueConversion.ConvertConnectedValue(
         new VectorValue([1.5d, 2.5d], context: context),
         typeof(VectorValue), context, typeof(Vector2), null)!;
