@@ -13,6 +13,7 @@ public static class HighPrecisionConstants
     public const int MaximumDigits = 10000;
     private const int InitialGuardDigits = 24;
     private const int MaximumGuardDigits = 384;
+    private static readonly Lazy<double> PiAsDouble = new(() => double.Parse(FormatPi(32), CultureInfo.InvariantCulture));
 
     public static string FormatPi(int fractionDigits, MidpointRounding rounding = MidpointRounding.ToEven) =>
         Format(Constant.Pi, fractionDigits, rounding);
@@ -20,7 +21,7 @@ public static class HighPrecisionConstants
     public static string FormatE(int fractionDigits, MidpointRounding rounding = MidpointRounding.ToEven) =>
         Format(Constant.E, fractionDigits, rounding);
 
-    private static string Format(Constant constant, int fractionDigits, MidpointRounding rounding)
+    public static float DegreesToRadians(float degrees) => (float)((double)degrees * PiAsDouble.Value / 180d);\n\n    public static float RadiansToDegrees(float radians) => (float)((double)radians * 180d / PiAsDouble.Value);\n\n    public static double PiAsDoubleValue => PiAsDouble.Value;\n\n    private static string Format(Constant constant, int fractionDigits, MidpointRounding rounding)
     {
         if (fractionDigits is < 0 or > MaximumDigits)
             throw new ArgumentOutOfRangeException(nameof(fractionDigits));
