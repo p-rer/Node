@@ -14,30 +14,46 @@ public static class ExpressionDecimalFormatter
         if (fractionDigits < 0)
             throw new ArgumentOutOfRangeException(nameof(fractionDigits));
 
-        // The requested scale is bounded only by the integer representation and available resources.
-        // Guard digits keep the final quantization from rounding an intermediate approximation.
-        var precision = Math.Max(100, checked(fractionDigits + 64));
-        var value = AngouriMathAdapter.EvaluateDecimal(expression, precision);
-        if (!value.IsFinite)
-            return value.ToPlainString();
-
         // Decimal precision counts significant digits, not digits after the decimal point.
-        // Re-evaluate when the integer part needs more significant digits than the initial guard.
-        var integerDigits = CountIntegerDigits(value);
-        var requiredPrecision = checked(integerDigits + fractionDigits + 64);
-        if (requiredPrecision > precision)
+        // Re-evaluate at increasing precision until the requested rounded result stabilizes.
+        var precision = Math.Max(100, checked(fractionDigits + 64));
+        string? previousResult = null;
+        var stableEvaluations = 0;
+
+        while (true)
         {
-            precision = requiredPrecision;
-            value = AngouriMathAdapter.EvaluateDecimal(expression, precision);
+            var value = AngouriMathAdapter.EvaluateDecimal(expression, precision);
             if (!value.IsFinite)
                 return value.ToPlainString();
+
+            var integerDigits = CountIntegerDigits(value);
+            var requiredPrecision = checked(integerDigits + fractionDigits + 64);
+            if (requiredPrecision > precision)
+            {
+                precision = requiredPrecision;
+                previousResult = null;
+                stableEvaluations = 0;
+                continue;
+            }
+
+            var rounded = value.Quantize(-fractionDigits, ERounding.HalfEven);
+            if (!rounded.IsFinite)
+                throw new ArithmeticException("The formatted value is outside the supported decimal range.");
+
+            var result = rounded.ToPlainString();
+            if (string.Equals(result, previousResult, StringComparison.Ordinal))
+                stableEvaluations++;
+            else
+                stableEvaluations = 0;
+
+            // Two consecutive matching refinements (three evaluations total) reduce the risk
+            // of accepting a value corrupted by cancellation at the initial guard precision.
+            if (stableEvaluations >= 2)
+                return result;
+
+            previousResult = result;
+            precision = checked(precision * 2);
         }
-
-        var rounded = value.Quantize(-fractionDigits, ERounding.HalfEven);
-        if (!rounded.IsFinite)
-            throw new ArithmeticException("The formatted value is outside the supported decimal range.");
-
-        return rounded.ToPlainString();
     }
 
     private static int CountIntegerDigits(EDecimal value)

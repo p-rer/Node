@@ -714,6 +714,15 @@ Check("number-to-string formatting supports integer parts beyond 100 digits", ()
         Expression.Rational(integer) + Expression.Pi(), 20));
 });
 
+Check("decimal formatting refines precision when subtraction cancels leading digits", () =>
+{
+    var large = Expression.Rational(System.Numerics.BigInteger.Pow(10, 200));
+    var expression = Expression.Apply("Sqrt", large + Expression.Rational(1)) -
+                     Expression.Apply("Sqrt", large);
+    var expected = "0." + new string('0', 100) + "5" + new string('0', 9);
+    Equal(expected, ExpressionDecimalFormatter.Format(expression, 110));
+});
+
 Check("math constants node values retain symbolic and algebraic precision through an Expression port", () =>
 {
     var adapter = new ExpressionPortAdapter();
