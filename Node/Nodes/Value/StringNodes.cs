@@ -329,7 +329,7 @@ public class NumberToStringNode : NodeLogic
 
         if (float.IsFinite(Value))
         {
-            var signLength = result.StartsWith('-', StringComparison.Ordinal) ? 1 : 0;
+            var signLength = result.StartsWith("-", StringComparison.Ordinal) ? 1 : 0;
             var integerEnd = result.IndexOf('.');
             if (integerEnd < 0)
                 integerEnd = result.Length;
