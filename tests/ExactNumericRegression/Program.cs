@@ -100,6 +100,13 @@ Check("constant formatting validates precision and rounding", () =>
     Equal(true, threw);
 });
 
+Check("high precision pi is used through the final float angle conversion", () =>
+{
+    Equal(MathF.PI, HighPrecisionConstants.DegreesToRadians(180f));
+    Equal(180f, HighPrecisionConstants.RadiansToDegrees(MathF.PI));
+    Equal(0f, HighPrecisionConstants.DegreesToRadians(0f));
+});
+
 Check("all production C# files parse with the configured language version", () =>
 {
     var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
