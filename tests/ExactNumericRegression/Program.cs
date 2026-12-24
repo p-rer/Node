@@ -1,3 +1,5 @@
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Node.Utility;
 
 var passed = 0;
@@ -75,4 +77,15 @@ Check("exact formatter rejects precision above the explicit resource limit", () 
     Equal(true, threw);
 });
 
+Check("all production C# files parse with the configured language version", () =>
+{
+    var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
+    foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "Node"), "*.cs", SearchOption.AllDirectories))
+    {
+        var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(LanguageVersion.Preview), file);
+        var errors = tree.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+        if (errors.Length != 0)
+            throw new Exception(string.Join(Environment.NewLine, errors.Select(error => error.ToString())));
+    }
+});
 Console.WriteLine($"{passed} exact numeric regression checks passed.");
