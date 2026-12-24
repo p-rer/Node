@@ -620,4 +620,15 @@ Check("non-elementary integrals remain explicitly unsupported", () =>
     Equal(true, threw);
 });
 
+Check("existing number-to-string formatter handles expressions and exact numeric inputs", () =>
+{
+    Equal("3.1415926536", ExpressionDecimalFormatter.Format(Expression.Pi(), 10));
+    Equal("4.1415926536", ExpressionDecimalFormatter.Format(
+        Expression.Pi() + Expression.Rational(1), 10));
+    Equal("0.100000001490116119384765625", ExpressionDecimalFormatter.Format(
+        (Expression)new ExpressionPortAdapter().ConvertLocalValue(0.1f, typeof(Expression), null)!, 27));
+    Equal("0.1000000000000000055511151231",
+        ExpressionDecimalFormatter.Format(Expression.Constant(0.1), 28));
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");
