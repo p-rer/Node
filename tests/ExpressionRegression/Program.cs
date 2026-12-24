@@ -696,6 +696,11 @@ Check("number-to-string formatting supports integer parts beyond 100 digits", ()
     var integer = System.Numerics.BigInteger.Pow(10, 150) + 123;
     Equal(integer.ToString(System.Globalization.CultureInfo.InvariantCulture),
         ExpressionDecimalFormatter.Format(Expression.Rational(integer), 0));
+
+    var expected = (System.Numerics.BigInteger.Pow(10, 150) + 126)
+        .ToString(System.Globalization.CultureInfo.InvariantCulture) + ".14159265358979323846";
+    Equal(expected, ExpressionDecimalFormatter.Format(
+        Expression.Rational(integer) + Expression.Pi(), 20));
 });
 
 Console.WriteLine($"Completed {passed} expression regression checks.");
