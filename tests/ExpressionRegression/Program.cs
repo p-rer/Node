@@ -620,4 +620,23 @@ Check("non-elementary integrals remain explicitly unsupported", () =>
     Equal(true, threw);
 });
 
+Check("high-precision formatter evaluates rational powers with certified intervals", () =>
+{
+    var squareRoot = Expression.Restore(ExpressionKind.Power, 0, null,
+        Expression.Variable("x", 2), Expression.Rational(1, 2), 0, false, null, null);
+    Equal("1.4142135624", ExpressionDecimalFormatter.Format(squareRoot, 10));
+
+    var cubeRoot = Expression.Restore(ExpressionKind.Power, 0, null,
+        Expression.Variable("x", 2), Expression.Rational(1, 3), 0, false, null, null);
+    Equal("1.2599210499", ExpressionDecimalFormatter.Format(cubeRoot, 10));
+
+    var negativeCubeRoot = Expression.Restore(ExpressionKind.Power, 0, null,
+        Expression.Variable("x", -8), Expression.Rational(1, 3), 0, false, null, null);
+    Equal("-2.0000000000", ExpressionDecimalFormatter.Format(negativeCubeRoot, 10));
+
+    var approximateIntegerExponent = Expression.Restore(ExpressionKind.Power, 0, null,
+        Expression.Variable("x", 3), Expression.Constant(2.0), 0, false, null, null);
+    Equal("9.0000000000", ExpressionDecimalFormatter.Format(approximateIntegerExponent, 10));
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");

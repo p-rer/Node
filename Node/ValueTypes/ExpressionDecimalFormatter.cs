@@ -149,7 +149,7 @@ public static class ExpressionDecimalFormatter
                 : throw new NotSupportedException("High-precision powers require a finite exponent."));
 
         if (exponent.Numerator < int.MinValue || exponent.Numerator > int.MaxValue ||
-            exponent.Denominator > 1024)
+            exponent.Denominator > 16)
             throw new NotSupportedException("The rational exponent is outside the supported range.");
 
         var numerator = (int)exponent.Numerator;
