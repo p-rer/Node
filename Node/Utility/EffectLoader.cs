@@ -1357,9 +1357,9 @@ internal sealed class DrawDescriptionApplicator : IDisposable
 
     private static Matrix3x2 BuildMatrix(DrawDescription desc)
     {
-        var rx = desc.Rotation.X * MathF.PI / 180f;
-        var ry = desc.Rotation.Y * MathF.PI / 180f;
-        var rz = desc.Rotation.Z * MathF.PI / 180f;
+        var rx = HighPrecisionConstants.DegreesToRadians(desc.Rotation.X);
+        var ry = HighPrecisionConstants.DegreesToRadians(desc.Rotation.Y);
+        var rz = HighPrecisionConstants.DegreesToRadians(desc.Rotation.Z);
 
         var r3D = Matrix4x4.CreateRotationX(rx)
                   * Matrix4x4.CreateRotationY(ry)
