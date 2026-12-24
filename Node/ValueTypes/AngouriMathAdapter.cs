@@ -324,6 +324,8 @@ internal static class AngouriMathAdapter
             return 1 - values[0];
         if (name == "Reciprocal" && values.Length == 1)
             return 1 / values[0];
+        if (name == "Sqrt" && values.Length == 1)
+            return MathS.Sqrt(values[0]);
         if (name == "Exp" && values.Length == 1)
             return MathS.Pow(MathS.e, values[0]);
         if (name == "Exp2" && values.Length == 1)
