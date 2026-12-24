@@ -93,7 +93,9 @@ Check("e is rounded from a certified interval at several precisions", () =>
 });
 Check("constant formatting validates precision and rounding", () =>
 {
-    Equal("4", HighPrecisionConstants.FormatPi(0, MidpointRounding.AwayFromZero));
+    Equal("3", HighPrecisionConstants.FormatPi(0, MidpointRounding.AwayFromZero));
+    Equal("4", HighPrecisionConstants.FormatPi(0, MidpointRounding.ToPositiveInfinity));
+    Equal("3", HighPrecisionConstants.FormatPi(0, MidpointRounding.ToNegativeInfinity));
     var threw = false;
     try { HighPrecisionConstants.FormatE(HighPrecisionConstants.MaximumDigits + 1); }
     catch (ArgumentOutOfRangeException) { threw = true; }
