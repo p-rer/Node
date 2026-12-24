@@ -60,7 +60,9 @@ Check("exact comparison handles negative values and tolerance boundaries", () =>
     Equal(true, ExactFloatMath.IsLessBeyondTolerance(-1.0000002f, -1f, 1e-7f));
     Equal(true, ExactFloatMath.IsLessOrEqualWithinTolerance(1f, 1f, 0f));
     Equal(true, ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, 1f, 0f));
-    Equal(false, ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, MathF.BitIncrement(1f), 1e-7f));
+    var next = MathF.BitIncrement(1f);
+    Equal(true, 1f >= next - 1e-7f);
+    Equal(false, ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, next, 1e-7f));
 });
 Check("exact comparison preserves NaN and infinity behavior", () =>
 {
