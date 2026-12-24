@@ -277,7 +277,7 @@ public class NumberToStringNode : NodeLogic
     [PortColorSetting(nameof(Colors.DarkOrange))]
     public Expression Value
     {
-        get => GetInput<Expression>()!;
+        get => GetInput<Expression>() ?? Expression.Rational(0);
         set => SetInput(value);
     }
 
@@ -327,8 +327,8 @@ public class NumberToStringNode : NodeLogic
 
     protected override Task Calculate()
     {
-        var minIntegerDigits = Math.Clamp(MinIntegerDigits, 1, ExpressionDecimalFormatter.MaximumFractionDigits);
-        var fractionDigits = Math.Clamp(FractionDigits, 0, ExpressionDecimalFormatter.MaximumFractionDigits);
+        var minIntegerDigits = Math.Clamp(MinIntegerDigits, 1, 100);
+        var fractionDigits = Math.Clamp(FractionDigits, 0, 100);
         var result = Value.Kind == ExpressionKind.Constant && Value.IsApproximate &&
                      !double.IsFinite(Value.ConstantValue)
             ? Value.ConstantValue.ToString(CultureInfo.InvariantCulture)

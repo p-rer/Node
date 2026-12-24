@@ -16,7 +16,7 @@ public static class ExpressionDecimalFormatter
         if (fractionDigits is < 0 or > MaximumFractionDigits)
             throw new ArgumentOutOfRangeException(nameof(fractionDigits));
 
-        var precision = checked(fractionDigits + 128);
+        var precision = checked(fractionDigits + 228);
         var value = AngouriMathAdapter.EvaluateDecimal(expression, precision);
         if (!value.IsFinite)
             return value.ToPlainString();

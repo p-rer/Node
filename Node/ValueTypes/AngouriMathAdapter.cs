@@ -12,7 +12,7 @@ internal static class AngouriMathAdapter
     private static readonly HashSet<string> SupportedFunctions =
     [
         "Abs", "Sqrt", "Sin", "Cos", "Tan", "Asin", "Acos", "Atan", "Exp", "Log",
-        "Floor", "Ceiling", "Round", "Min", "Max"
+        "Floor", "Ceiling", "Round", "Min", "Max", "Cbrt"
     ];
 
     internal static bool TryDifferentiate(Expression expression, string variableIdentifier, out Expression result)
@@ -334,6 +334,8 @@ internal static class AngouriMathAdapter
             return MathS.Log(10, values[0]);
         if (name == "Hypot" && values.Length == 2)
             return MathS.Sqrt(MathS.Pow(values[0], 2) + MathS.Pow(values[1], 2));
+        if (name == "Cbrt" && values.Length == 1)
+            return MathS.Pow(values[0], MathS.Numbers.CreateRational(EInteger.One, EInteger.FromInt32(3)));
         if (name == "DegreesToRadians" && values.Length == 1)
             return MathS.pi * values[0] / 180;
         if (name == "RadiansToDegrees" && values.Length == 1)
