@@ -620,4 +620,145 @@ Check("non-elementary integrals remain explicitly unsupported", () =>
     Equal(true, threw);
 });
 
+Check("AngouriMath formatter evaluates rational powers at arbitrary precision", () =>
+{
+    var squareRoot = Expression.Pow(Expression.Rational(2), Expression.Rational(1, 2));
+    Equal("1.4142135624", ExpressionDecimalFormatter.Format(squareRoot, 10));
+
+    var cubeRoot = Expression.Pow(Expression.Rational(2), Expression.Rational(1, 3));
+    Equal("1.2599210499", ExpressionDecimalFormatter.Format(cubeRoot, 10));
+
+    var negativeCubeRoot = Expression.Pow(Expression.Rational(-8), Expression.Rational(1, 3));
+    Equal("-2.0000000000", ExpressionDecimalFormatter.Format(negativeCubeRoot, 10));
+});
+
+Check("AngouriMath formatter evaluates function powers and assigned variables", () =>
+{
+    var cosine = Expression.Apply("Cos", Expression.Variable("x", 0.5));
+    var powered = Expression.Pow(cosine, Expression.Rational(2));
+    Equal("0.7701511529", ExpressionDecimalFormatter.Format(powered, 10));
+
+    var assignedExponent = Expression.Pow(Expression.Rational(3), Expression.Variable("exponent", 2));
+    Equal("9.0000000000", ExpressionDecimalFormatter.Format(assignedExponent, 10));
+});
+
+Check("AngouriMath formatter preserves exact binary32 input values", () =>
+{
+    var input = (Expression)new ExpressionPortAdapter()
+        .ConvertLocalValue(0.1f, typeof(Expression), null)!;
+    Equal("0.100000001490116119384765625", ExpressionDecimalFormatter.Format(input, 27));
+});
+
+Check("symbolic pi remains distinct from the binary32 approximation of pi", () =>
+{
+    var floatPi = (Expression)new ExpressionPortAdapter()
+        .ConvertLocalValue(MathF.PI, typeof(Expression), null)!;
+    Equal("3.1415927410125732421875", ExpressionDecimalFormatter.Format(floatPi, 22));
+    Equal("3.1415926535897932384626", ExpressionDecimalFormatter.Format(Expression.Pi(), 22));
+});
+
+Check("AngouriMath formatter preserves exact binary64 input values", () =>
+{
+    Equal("0.1000000000000000055511151",
+        ExpressionDecimalFormatter.Format(Expression.Constant(0.1), 25));
+});
+
+Check("arbitrary-precision pi and e match independent 200-digit references across precision changes", () =>
+{
+    const string expectedPi =
+        "3.14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651328230664709384460955058223172535940812848111745028410270193852110555964462294895493038196";
+    const string expectedE =
+        "2.71828182845904523536028747135266249775724709369995957496696762772407663035354759457138217852516642742746639193200305992181741359662904357290033429526059563073813232862794349076323382988075319525101901";
+
+    Equal(expectedPi, ExpressionDecimalFormatter.Format(Expression.Pi(), 200));
+    Equal(expectedE, ExpressionDecimalFormatter.Format(Expression.Euler(), 200));
+    Equal("3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170680",
+        ExpressionDecimalFormatter.Format(Expression.Pi(), 100));
+    Equal("2.7182818284590452353602874713526624977572470936999595749669676277240766303535475945713821785251664274",
+        ExpressionDecimalFormatter.Format(Expression.Euler(), 100));
+    Equal(expectedPi, ExpressionDecimalFormatter.Format(Expression.Pi(), 200));
+    Equal(expectedE, ExpressionDecimalFormatter.Format(Expression.Euler(), 200));
+});
+
+Check("arbitrary-precision square root matches an independent 100-digit reference", () =>
+{
+    Equal("1.4142135623730950488016887242096980785696718753769480731766797379907324784621070388503875343276415727",
+        ExpressionDecimalFormatter.Format(
+            Expression.Apply("Sqrt", Expression.Rational(2)), 100));
+});
+
+Check("number-to-string formatting exceeds the former 10000-digit limit", () =>
+{
+    const int digits = 12000;
+    var result = ExpressionDecimalFormatter.Format(Expression.Rational(1, 7), digits);
+    Equal(digits + 2, result.Length);
+    Equal("0." + string.Concat(Enumerable.Repeat("142857", digits / 6)), result);
+});
+
+Check("number-to-string formatting preserves values at very small decimal scales", () =>
+{
+    var denominator = System.Numerics.BigInteger.Pow(10, 200);
+    var result = ExpressionDecimalFormatter.Format(Expression.Rational(1, denominator), 210);
+    Equal("0." + new string('0', 199) + "1" + new string('0', 10), result);
+});
+
+Check("number-to-string formatting supports integer parts beyond 100 digits", () =>
+{
+    var integer = System.Numerics.BigInteger.Pow(10, 150) + 123;
+    Equal(integer.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ExpressionDecimalFormatter.Format(Expression.Rational(integer), 0));
+
+    var expected = (System.Numerics.BigInteger.Pow(10, 150) + 126)
+        .ToString(System.Globalization.CultureInfo.InvariantCulture) + ".14159265358979323846";
+    Equal(expected, ExpressionDecimalFormatter.Format(
+        Expression.Rational(integer) + Expression.Pi(), 20));
+});
+
+Check("decimal formatting refines precision when subtraction cancels leading digits", () =>
+{
+    var large = Expression.Rational(System.Numerics.BigInteger.Pow(10, 200));
+    var expression = Expression.Apply("Sqrt", large + Expression.Rational(1)) -
+                     Expression.Apply("Sqrt", large);
+    var expected = "0." + new string('0', 100) + "5" + new string('0', 9);
+    Equal(expected, ExpressionDecimalFormatter.Format(expression, 110));
+});
+
+Check("power(sin(mul(div(7,24), pi())), 2) matches its exact algebraic value", () =>
+{
+    var angle = Expression.Rational(7, 24) * Expression.Pi();
+    var expression = Expression.Pow(Expression.Sin(angle), Expression.Rational(2));
+    var exactEquivalent =
+        (Expression.Rational(4) -
+         Expression.Apply("Sqrt", Expression.Rational(2)) +
+         Expression.Apply("Sqrt", Expression.Rational(6))) / Expression.Rational(8);
+
+    Equal("0.6294095225512603811744494188120241641745344506599652569070016036575284873744009984611839873471248328",
+        ExpressionDecimalFormatter.Format(expression, 100));
+    Equal("0.62940952255126038117444941881202416417453445065996525690700160365752848737440099846118398734712483276044759437446273651249175367549837751612270780676716784017696126020002137231147876934621987352036373",
+        ExpressionDecimalFormatter.Format(expression, 200));
+    Equal(
+        ExpressionDecimalFormatter.Format(exactEquivalent, 200),
+        ExpressionDecimalFormatter.Format(expression, 200));
+});
+
+Check("math constants node values retain symbolic and algebraic precision through an Expression port", () =>
+{
+    var adapter = new ExpressionPortAdapter();
+    Expression Connect(Expression value) =>
+        (Expression)adapter.ConvertConnectedValue(value, typeof(Expression), null, typeof(Expression), null)!;
+
+    Equal("3.1415926535897932384626433832795028841971693993751058209749445923078164062862089986280348253421170680",
+        ExpressionDecimalFormatter.Format(Connect(MathematicalConstants.Pi), 100));
+    Equal("6.2831853071795864769252867665590057683943387987502116419498891846156328125724179972560696506842341360",
+        ExpressionDecimalFormatter.Format(Connect(MathematicalConstants.Tau), 100));
+    Equal("2.7182818284590452353602874713526624977572470936999595749669676277240766303535475945713821785251664274",
+        ExpressionDecimalFormatter.Format(Connect(MathematicalConstants.E), 100));
+    Equal("1.6180339887498948482045868343656381177203091798057628621354486227052604628189024497072072041893911375",
+        ExpressionDecimalFormatter.Format(Connect(MathematicalConstants.Phi), 100));
+    Equal("1.4142135623730950488016887242096980785696718753769480731766797379907324784621070388503875343276415727",
+        ExpressionDecimalFormatter.Format(Connect(MathematicalConstants.Sqrt2), 100));
+    Equal(ExpressionKind.SymbolicConstant, MathematicalConstants.Pi.Kind);
+    Equal(ExpressionKind.SymbolicConstant, MathematicalConstants.E.Kind);
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");

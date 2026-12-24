@@ -470,11 +470,11 @@ public class MathConstantsNode : NodeLogic
 
     protected override Task Calculate()
     {
-        Pi = Expression.Constant(Math.PI);
-        Tau = Expression.Constant(Math.Tau);
-        E = Expression.Constant(Math.E);
-        Phi = Expression.Constant(1.61803398875);
-        Sqrt2 = Expression.Constant(Math.Sqrt(2));
+        Pi = MathematicalConstants.Pi;
+        Tau = MathematicalConstants.Tau;
+        E = MathematicalConstants.E;
+        Phi = MathematicalConstants.Phi;
+        Sqrt2 = MathematicalConstants.Sqrt2;
         return Task.CompletedTask;
     }
 }
