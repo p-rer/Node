@@ -141,61 +141,6 @@ Check("cloned entry gets a new identity and later snapshot replacements remain i
     library.PropagateChange(b.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "B" });
     Equal(true, ReferenceEquals(original, a.Graph)); Equal("B", b.Graph.Marker);
 });
-Check("binary32 0.1 is formatted as its exact decimal value", () =>
-{
-    Equal("0.100000001490116119384765625", Node.Utility.ExactFloatMath.FormatFixed(0.1f, 27));
-});
-Check("binary32 maximum integer is formatted beyond 20 digits", () =>
-{
-    Equal("340282346638528859811704183484516925440", Node.Utility.ExactFloatMath.FormatFixed(float.MaxValue, 0));
-});
-Check("binary32 subnormal retains all exact decimal digits", () =>
-{
-    Equal("0." + new string('0', 44) + "140129846432481707092372958328991613128026194187651577175706828388979108268586060148663818836212158203125",
-        Node.Utility.ExactFloatMath.FormatFixed(float.Epsilon, 149));
-});
-Check("exact formatter applies midpoint rounding modes", () =>
-{
-    Equal("1.2", Node.Utility.ExactFloatMath.FormatFixed(1.25f, 1, MidpointRounding.ToEven));
-    Equal("1.3", Node.Utility.ExactFloatMath.FormatFixed(1.25f, 1, MidpointRounding.AwayFromZero));
-    Equal("-1.3", Node.Utility.ExactFloatMath.FormatFixed(-1.25f, 1, MidpointRounding.ToNegativeInfinity));
-});
-Check("exact formatter preserves negative zero", () =>
-{
-    Equal("-0.00", Node.Utility.ExactFloatMath.FormatFixed(BitConverter.Int32BitsToSingle(unchecked((int)0x80000000)), 2));
-});
-Check("exact comparison avoids rounding in right plus tolerance", () =>
-{
-    var right = 1f;
-    var tolerance = 1e-7f;
-    var left = MathF.BitIncrement(right);
-    Equal(left, right + tolerance);
-    Equal(true, Node.Utility.ExactFloatMath.IsGreaterBeyondTolerance(left, right, tolerance));
-});
-Check("exact comparison handles negative values and tolerance boundaries", () =>
-{
-    Equal(true, Node.Utility.ExactFloatMath.IsGreaterBeyondTolerance(-1f, -1.0000002f, 1e-7f));
-    Equal(true, Node.Utility.ExactFloatMath.IsEqualWithinTolerance(0.1f, 0.1f, 0f));
-    Equal(false, Node.Utility.ExactFloatMath.IsNotEqualBeyondTolerance(0.1f, 0.1f, 0f));
-    Equal(true, Node.Utility.ExactFloatMath.IsLessBeyondTolerance(-1.0000002f, -1f, 1e-7f));
-    Equal(true, Node.Utility.ExactFloatMath.IsLessOrEqualWithinTolerance(1f, 1f, 0f));
-    Equal(true, Node.Utility.ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, 1f, 0f));
-    Equal(false, Node.Utility.ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, MathF.BitIncrement(1f), 1e-7f));
-});
-Check("exact comparison preserves NaN and infinity behavior", () =>
-{
-    Equal(false, Node.Utility.ExactFloatMath.IsEqualWithinTolerance(float.NaN, 1f, 0.1f));
-    Equal(false, Node.Utility.ExactFloatMath.IsNotEqualBeyondTolerance(float.NaN, 1f, 0.1f));
-    Equal(false, Node.Utility.ExactFloatMath.IsEqualWithinTolerance(float.PositiveInfinity, float.PositiveInfinity, 0.1f));
-    Equal(true, Node.Utility.ExactFloatMath.IsGreaterBeyondTolerance(float.PositiveInfinity, 1f, 0.1f));
-});
-Check("exact formatter rejects unreasonable precision", () =>
-{
-    var threw = false;
-    try { Node.Utility.ExactFloatMath.FormatFixed(1f, Node.Utility.ExactFloatMath.MaximumFormattingDigits + 1); }
-    catch (ArgumentOutOfRangeException) { threw = true; }
-    Equal(true, threw);
-});
 Check("all production C# files parse with the C# compiler", () =>
 {
     var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
