@@ -1,0 +1,78 @@
+using Node.Utility;
+
+var passed = 0;
+void Check(string name, Action test)
+{
+    test();
+    Console.WriteLine($"PASS {name}");
+    passed++;
+}
+void Equal<T>(T expected, T actual)
+{
+    if (!EqualityComparer<T>.Default.Equals(expected, actual))
+        throw new Exception($"Expected {expected}; actual {actual}");
+}
+
+Check("binary32 0.1 is formatted as its exact decimal value", () =>
+{
+    Equal("0.100000001490116119384765625", ExactFloatMath.FormatFixed(0.1f, 27));
+    Equal("-0.100000001490116119384765625", ExactFloatMath.FormatFixed(-0.1f, 27));
+});
+Check("binary32 maximum integer is formatted beyond 20 digits", () =>
+{
+    Equal("340282346638528859811704183484516925440", ExactFloatMath.FormatFixed(float.MaxValue, 0));
+});
+Check("binary32 subnormal retains all exact decimal digits", () =>
+{
+    Equal("0." + new string('0', 44) + "140129846432481707092372958328991613128026194187651577175706828388979108268586060148663818836212158203125",
+        ExactFloatMath.FormatFixed(float.Epsilon, 149));
+});
+Check("exact formatter applies midpoint rounding modes", () =>
+{
+    Equal("1.2", ExactFloatMath.FormatFixed(1.25f, 1, MidpointRounding.ToEven));
+    Equal("1.3", ExactFloatMath.FormatFixed(1.25f, 1, MidpointRounding.AwayFromZero));
+    Equal("-1.3", ExactFloatMath.FormatFixed(-1.25f, 1, MidpointRounding.ToNegativeInfinity));
+    Equal("1.2", ExactFloatMath.FormatFixed(1.25f, 1, MidpointRounding.ToNegativeInfinity));
+});
+Check("exact formatter preserves negative zero and special values", () =>
+{
+    var negativeZero = BitConverter.Int32BitsToSingle(unchecked((int)0x80000000));
+    Equal("-0.00", ExactFloatMath.FormatFixed(negativeZero, 2));
+    Equal("NaN", ExactFloatMath.FormatFixed(float.NaN, 2));
+    Equal("Infinity", ExactFloatMath.FormatFixed(float.PositiveInfinity, 2));
+    Equal("-Infinity", ExactFloatMath.FormatFixed(float.NegativeInfinity, 2));
+});
+Check("exact comparison avoids rounding in right plus tolerance", () =>
+{
+    var right = 1f;
+    var tolerance = 1e-7f;
+    var left = MathF.BitIncrement(right);
+    Equal(left, right + tolerance);
+    Equal(true, ExactFloatMath.IsGreaterBeyondTolerance(left, right, tolerance));
+});
+Check("exact comparison handles negative values and tolerance boundaries", () =>
+{
+    Equal(true, ExactFloatMath.IsGreaterBeyondTolerance(-1f, -1.0000002f, 1e-7f));
+    Equal(true, ExactFloatMath.IsEqualWithinTolerance(0.1f, 0.1f, 0f));
+    Equal(false, ExactFloatMath.IsNotEqualBeyondTolerance(0.1f, 0.1f, 0f));
+    Equal(true, ExactFloatMath.IsLessBeyondTolerance(-1.0000002f, -1f, 1e-7f));
+    Equal(true, ExactFloatMath.IsLessOrEqualWithinTolerance(1f, 1f, 0f));
+    Equal(true, ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, 1f, 0f));
+    Equal(false, ExactFloatMath.IsGreaterOrEqualWithinTolerance(1f, MathF.BitIncrement(1f), 1e-7f));
+});
+Check("exact comparison preserves NaN and infinity behavior", () =>
+{
+    Equal(false, ExactFloatMath.IsEqualWithinTolerance(float.NaN, 1f, 0.1f));
+    Equal(false, ExactFloatMath.IsNotEqualBeyondTolerance(float.NaN, 1f, 0.1f));
+    Equal(false, ExactFloatMath.IsEqualWithinTolerance(float.PositiveInfinity, float.PositiveInfinity, 0.1f));
+    Equal(true, ExactFloatMath.IsGreaterBeyondTolerance(float.PositiveInfinity, 1f, 0.1f));
+});
+Check("exact formatter rejects precision above the explicit resource limit", () =>
+{
+    var threw = false;
+    try { ExactFloatMath.FormatFixed(1f, ExactFloatMath.MaximumFormattingDigits + 1); }
+    catch (ArgumentOutOfRangeException) { threw = true; }
+    Equal(true, threw);
+});
+
+Console.WriteLine($"{passed} exact numeric regression checks passed.");
