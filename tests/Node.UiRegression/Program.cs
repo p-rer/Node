@@ -22,6 +22,31 @@ internal static class Program
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
     private static readonly List<(string Name, Action<Fixture> Test)> Tests =
     [
+        ("text editor shortcuts take precedence over matching editor gestures", f =>
+        {
+            Check(ControlShortcutDetector.IsTextEditingAction(Key.C, ModifierKeys.Control), "Ctrl+C was not recognized");
+            Check(ControlShortcutDetector.IsTextEditingAction(Key.A, ModifierKeys.Control), "Ctrl+A was not recognized");
+            Check(ControlShortcutDetector.IsTextEditingAction(Key.Delete, ModifierKeys.None), "Delete was not recognized");
+            Check(ControlShortcutDetector.IsTextEditingAction(Key.Back, ModifierKeys.None), "Backspace was not recognized");
+            Check(!ControlShortcutDetector.IsTextEditingAction(Key.Add, ModifierKeys.Control), "unrelated shortcut was claimed");
+            Check(!ControlShortcutDetector.IsTextEditingAction(Key.C, ModifierKeys.None), "unmodified character key was claimed");
+        }),
+        ("focused control input bindings are detected before editor shortcuts", f =>
+        {
+            var editor = new UserControl();
+            var parent = new StackPanel();
+            var control = new Button();
+            parent.Children.Add(control);
+            editor.Content = parent;
+            parent.InputBindings.Add(new KeyBinding(new TestCommand(_ => { }), new KeyGesture(Key.F12)));
+            editor.InputBindings.Add(new KeyBinding(new TestCommand(_ => { }), new KeyGesture(Key.F11)));
+            var args = new KeyEventArgs(Keyboard.PrimaryDevice, null, Environment.TickCount, Key.F12)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(ControlShortcutDetector.HasMatchingAction(control, editor, args), "ancestor input binding was not detected");
+            var editorGestureArgs = new KeyEventArgs(Keyboard.PrimaryDevice, null, Environment.TickCount, Key.F11)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(!ControlShortcutDetector.HasMatchingAction(control, editor, editorGestureArgs), "editor input binding was treated as a control action");
+        }),
         ("localizers use generated classes and production CSV resources", f =>
         {
             var uiCulture = Node.Localize.TextUi.Culture;

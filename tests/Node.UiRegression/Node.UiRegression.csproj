@@ -22,6 +22,7 @@
     <Compile Include="../../Node/Editor/View/Addnodepopup.cs" Link="Addnodepopup.cs" />
     <Compile Include="../../Node/Editor/NodeTypeInfo.cs" Link="NodeTypeInfo.cs" />
     <Compile Include="../../Node/Editor/Converters/ColorToBrushConverter.cs" Link="ColorToBrushConverter.cs" />
+    <Compile Include="../../Node/Editor/View/ControlShortcutDetector.cs" Link="ControlShortcutDetector.cs" />
     <Compile Include="../../Node/Editor/View/GraphView.xaml.cs" Link="GraphView.xaml.cs" />
     <Compile Include="../../Node/Editor/View/PortView.xaml.cs" Link="PortView.xaml.cs" />
     <Compile Include="../../Node/Editor/View/NodeView.xaml.cs" Link="NodeView.xaml.cs" />
