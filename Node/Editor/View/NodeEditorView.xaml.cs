@@ -1,8 +1,8 @@
+using System.Diagnostics;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Media3D;
 using System.Windows.Threading;
 using Node.Editor.ViewModel;
 
@@ -19,7 +19,8 @@ public partial class NodeEditorView
 #if DEBUG
         DebugKeyTrace.Install();
         Loaded +=
- (_, _) => Debug.WriteLine($"[NodeEditorView] Loaded. Focusable={Focusable} DataContext={DataContext?.GetType().Name}");
+            (_, _) => Debug.WriteLine(
+                $"[NodeEditorView] Loaded. Focusable={Focusable} DataContext={DataContext?.GetType().Name}");
         Unloaded += (_, _) => Debug.WriteLine("[NodeEditorView] Unloaded");
         GotKeyboardFocus += (_, e) => Debug.WriteLine($"[NodeEditorView] GotKeyboardFocus new={e.NewFocus}");
 #endif
@@ -159,8 +160,8 @@ internal static class DebugKeyTrace
         while (d != null)
         {
             if (d is NodeEditorView) return true;
-            d = d is System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D
-                ? System.Windows.Media.VisualTreeHelper.GetParent(d)
+            d = d is Visual or Visual3D
+                ? VisualTreeHelper.GetParent(d)
                 : LogicalTreeHelper.GetParent(d);
         }
 
