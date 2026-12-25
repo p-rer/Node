@@ -88,9 +88,13 @@ public partial class NodeEditorView
             routed != Keyboard.PreviewKeyDownEvent) return;
         if (keyArgs.Handled || !IsVisible) return;
 
-        // フォーカス中のコントロールに同じジェスチャーの実行可能な操作がある場合は、
-        // コントロール本来の入力処理へ委ねる。該当操作がなければエディター側へ進む。
-        if (ControlShortcutDetector.HasMatchingAction(Keyboard.FocusedElement, this, keyArgs)) return;
+        // ホスト側がルーティング前にキーを消費するため、コントロールの操作はここで実行して入力を終了する。
+        if (ControlShortcutDetector.TryExecuteAction(Keyboard.FocusedElement, this, keyArgs))
+        {
+            keyArgs.Handled = true;
+            e.Cancel();
+            return;
+        }
 
         // フォーカス位置は、ノードの再描画やAvalonDockの動作で不意に外れるため、それだけには頼らない。
         // マウスがノードエディタの上にあるときも、操作対象とみなす。
