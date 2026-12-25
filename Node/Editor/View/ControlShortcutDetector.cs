@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
@@ -20,12 +21,19 @@ internal static class ControlShortcutDetector
             if (current is UIElement ui && TryExecuteBinding(ui.InputBindings, focusedElement, keyArgs)) return true;
             if (current is ContentElement content && TryExecuteBinding(content.InputBindings, focusedElement, keyArgs)) return true;
 
+            if (activeModifiers == ModifierKeys.Control && keyArgs.Key == Key.A)
+            {
+                // SelectAll is exposed directly by both WPF text input controls.
+                if (current is TextBoxBase textBox) textBox.SelectAll();
+                else if (current is PasswordBox passwordBox) passwordBox.SelectAll();
+                else continue;
+                return true;
+            }
+
             if (current is TextBoxBase or PasswordBox &&
                 TryGetTextEditingCommand(keyArgs.Key, activeModifiers) is { } command)
             {
-                // TextBox commands are normally translated later during routed input.
-                // The host may consume the key earlier in InputManager.PreProcessInput,
-                // so execute the focused control's routed command here and cancel further input.
+                // The host may consume the key before WPF's normal routed command translation.
                 if (command.CanExecute(null, focusedElement))
                     command.Execute(null, focusedElement);
                 return true;
@@ -41,7 +49,6 @@ internal static class ControlShortcutDetector
         {
             return key switch
             {
-                Key.A => ApplicationCommands.SelectAll,
                 Key.C => ApplicationCommands.Copy,
                 Key.X => ApplicationCommands.Cut,
                 Key.V => ApplicationCommands.Paste,
