@@ -22,6 +22,61 @@ internal static class Program
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
     private static readonly List<(string Name, Action<Fixture> Test)> Tests =
     [
+        ("focused text control executes Ctrl+A before editor shortcuts", f =>
+        {
+            var numberPort = new NumberPort { Text = "12345" };
+            f.Add(numberPort);
+            var textBox = Find<TextBox>(numberPort) ?? throw new InvalidOperationException("numeric text box missing");
+            numberPort.IsFocusable = true;
+            Keyboard.Focus(textBox);
+            Pump();
+            var focused = Keyboard.FocusedElement ?? throw new InvalidOperationException("numeric text box did not receive keyboard focus");
+            textBox.Text = "12345";
+            textBox.CaretIndex = 2;
+            var source = PresentationSource.FromVisual(textBox) ?? throw new InvalidOperationException("numeric text box has no presentation source");
+            var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.A)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(ControlShortcutDetector.TryExecuteAction(focused, f.Graph, args, ModifierKeys.Control),
+                "Ctrl+A was not handled by the focused text control");
+            Check(textBox.SelectionStart == 0 && textBox.SelectionLength == textBox.Text.Length,
+                "Ctrl+A did not select the text in the focused numeric input");
+
+            textBox.Text = "12345";
+            textBox.CaretIndex = 2;
+            var backspaceArgs = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Back)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(ControlShortcutDetector.TryExecuteAction(focused, f.Graph, backspaceArgs, ModifierKeys.None),
+                "Backspace was not handled by the focused text control");
+            Check(textBox.Text == "1345", "Backspace did not delete the character before the caret");
+
+            textBox.Text = "12345";
+            textBox.CaretIndex = 2;
+            var deleteArgs = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Delete)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(ControlShortcutDetector.TryExecuteAction(focused, f.Graph, deleteArgs, ModifierKeys.None),
+                "Delete was not handled by the focused text control");
+            Check(textBox.Text == "1245", "Delete did not delete the character after the caret");
+        }),
+        ("focused ancestor input binding executes before editor shortcuts", f =>
+        {
+            var editor = f.Graph;
+            var parent = new StackPanel();
+            var control = new Button();
+            parent.Children.Add(control);
+            ((Grid)f.Graph.FindName("RootGrid")).Children.Add(parent);
+            Pump();
+            int executed = 0;
+            parent.InputBindings.Add(new KeyBinding(new TestCommand(_ => executed++), new KeyGesture(Key.F12)));
+            editor.InputBindings.Add(new KeyBinding(new TestCommand(_ => { }), new KeyGesture(Key.F11)));
+            var source = PresentationSource.FromVisual(control) ?? throw new InvalidOperationException("control has no presentation source");
+            var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.F12)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(ControlShortcutDetector.TryExecuteAction(control, editor, args), "ancestor input binding was not handled");
+            Check(executed == 1, "ancestor input binding command was not executed");
+            var editorGestureArgs = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.F11)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(!ControlShortcutDetector.TryExecuteAction(control, editor, editorGestureArgs), "editor input binding was treated as a control action");
+        }),
         ("localizers use generated classes and production CSV resources", f =>
         {
             var uiCulture = Node.Localize.TextUi.Culture;
@@ -163,6 +218,24 @@ internal static class Program
             var n = f.Node(); n.DataContext = a; Check(a.SubscriberCount == 1, "missing subscriber");
             n.DataContext = b; Check(a.SubscriberCount == 0 && b.SubscriberCount == 1, "old subscriber retained");
             f.Overlay.Children.Remove(n); Pump(); Check(b.SubscriberCount == 0, "unloaded subscriber retained");
+        }),
+        ("numeric text editing preserves native mouse caret placement", f =>
+        {
+            var n = new NumberPort();
+            f.Add(n);
+            var box = Find<TextBox>(n) ?? throw new InvalidOperationException("numeric textbox missing");
+
+            Set(n, "_isEditing", true);
+            var editingArgs = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+            Call(n, "Box_PreviewMouseDown", box, editingArgs);
+            Check(!editingArgs.Handled, "editing mode consumed the TextBox preview mouse event");
+
+            Set(n, "_isEditing", false);
+            var dragArgs = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+            Call(n, "Box_PreviewMouseDown", box, dragArgs);
+            Check(dragArgs.Handled, "non-editing numeric drag mode no longer consumes the preview mouse event");
         }),
         ("numeric capture theft restores cursor and ends edit once", f =>
         {

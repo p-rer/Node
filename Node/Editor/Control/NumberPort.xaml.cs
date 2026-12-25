@@ -214,6 +214,8 @@ public sealed partial class NumberPort
 
     private void Box_PreviewMouseDown(object _, MouseButtonEventArgs e)
     {
+        // Editing mode must retain the TextBox's native mouse selection and caret placement.
+        if (_isEditing) return;
         e.Handled = true;
     }
 

@@ -88,8 +88,13 @@ public partial class NodeEditorView
             routed != Keyboard.PreviewKeyDownEvent) return;
         if (keyArgs.Handled || !IsVisible) return;
 
-        // テキスト入力中は、コピー・貼り付け・削除などを入力欄本来の動作に任せる。
-        if (Keyboard.FocusedElement is TextBoxBase or PasswordBox) return;
+        // ホスト側がルーティング前にキーを消費するため、コントロールの操作はここで実行して入力を終了する。
+        if (ControlShortcutDetector.TryExecuteAction(Keyboard.FocusedElement, this, keyArgs))
+        {
+            keyArgs.Handled = true;
+            e.Cancel();
+            return;
+        }
 
         // フォーカス位置は、ノードの再描画やAvalonDockの動作で不意に外れるため、それだけには頼らない。
         // マウスがノードエディタの上にあるときも、操作対象とみなす。
