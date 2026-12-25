@@ -22,31 +22,26 @@ internal static class Program
     [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
     private static readonly List<(string Name, Action<Fixture> Test)> Tests =
     [
-        ("text editor shortcuts take precedence over matching editor gestures", f =>
+        ("focused text control executes Ctrl+A before editor shortcuts", f =>
         {
-            Check(ControlShortcutDetector.IsTextEditingAction(Key.C, ModifierKeys.Control), "Ctrl+C was not recognized");
-            Check(ControlShortcutDetector.IsTextEditingAction(Key.A, ModifierKeys.Control), "Ctrl+A was not recognized");
-            Check(ControlShortcutDetector.IsTextEditingAction(Key.Delete, ModifierKeys.None), "Delete was not recognized");
-            Check(ControlShortcutDetector.IsTextEditingAction(Key.Back, ModifierKeys.None), "Backspace was not recognized");
-            Check(!ControlShortcutDetector.IsTextEditingAction(Key.Add, ModifierKeys.Control), "unrelated shortcut was claimed");
-            Check(!ControlShortcutDetector.IsTextEditingAction(Key.C, ModifierKeys.None), "unmodified character key was claimed");
-        }),
-        ("composite numeric text input retains Ctrl+A for text selection", f =>
-        {
-            var numberPort = new NumberPort();
+            var numberPort = new NumberPort { Text = "12345" };
             f.Add(numberPort);
             var textBox = Find<TextBox>(numberPort) ?? throw new InvalidOperationException("numeric text box missing");
             numberPort.IsFocusable = true;
             Keyboard.Focus(textBox);
             Pump();
             var focused = Keyboard.FocusedElement ?? throw new InvalidOperationException("numeric text box did not receive keyboard focus");
+            textBox.Text = "12345";
+            textBox.CaretIndex = 2;
             var source = PresentationSource.FromVisual(textBox) ?? throw new InvalidOperationException("numeric text box has no presentation source");
             var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.A)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-            Check(ControlShortcutDetector.HasMatchingAction(focused, f.Graph, args, ModifierKeys.Control),
-                "Ctrl+A was not assigned to the focused composite text input");
+            Check(ControlShortcutDetector.TryExecuteAction(focused, f.Graph, args, ModifierKeys.Control),
+                "Ctrl+A was not handled by the focused text control");
+            Check(textBox.SelectionStart == 0 && textBox.SelectionLength == textBox.Text.Length,
+                "Ctrl+A did not select the text in the focused numeric input");
         }),
-        ("focused control input bindings are detected before editor shortcuts", f =>
+        ("focused ancestor input binding executes before editor shortcuts", f =>
         {
             var editor = f.Graph;
             var parent = new StackPanel();
@@ -54,15 +49,17 @@ internal static class Program
             parent.Children.Add(control);
             ((Grid)f.Graph.FindName("RootGrid")).Children.Add(parent);
             Pump();
-            parent.InputBindings.Add(new KeyBinding(new TestCommand(_ => { }), new KeyGesture(Key.F12)));
+            int executed = 0;
+            parent.InputBindings.Add(new KeyBinding(new TestCommand(_ => executed++), new KeyGesture(Key.F12)));
             editor.InputBindings.Add(new KeyBinding(new TestCommand(_ => { }), new KeyGesture(Key.F11)));
             var source = PresentationSource.FromVisual(control) ?? throw new InvalidOperationException("control has no presentation source");
             var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.F12)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-            Check(ControlShortcutDetector.HasMatchingAction(control, editor, args), "ancestor input binding was not detected");
+            Check(ControlShortcutDetector.TryExecuteAction(control, editor, args), "ancestor input binding was not handled");
+            Check(executed == 1, "ancestor input binding command was not executed");
             var editorGestureArgs = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.F11)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent };
-            Check(!ControlShortcutDetector.HasMatchingAction(control, editor, editorGestureArgs), "editor input binding was treated as a control action");
+            Check(!ControlShortcutDetector.TryExecuteAction(control, editor, editorGestureArgs), "editor input binding was treated as a control action");
         }),
         ("localizers use generated classes and production CSV resources", f =>
         {
