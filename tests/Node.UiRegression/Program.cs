@@ -219,6 +219,24 @@ internal static class Program
             n.DataContext = b; Check(a.SubscriberCount == 0 && b.SubscriberCount == 1, "old subscriber retained");
             f.Overlay.Children.Remove(n); Pump(); Check(b.SubscriberCount == 0, "unloaded subscriber retained");
         }),
+        ("numeric text editing preserves native mouse caret placement", f =>
+        {
+            var n = new NumberPort();
+            f.Add(n);
+            var box = Find<TextBox>(n) ?? throw new InvalidOperationException("numeric textbox missing");
+
+            Set(n, "_isEditing", true);
+            var editingArgs = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+            Call(n, "Box_PreviewMouseDown", box, editingArgs);
+            Check(!editingArgs.Handled, "editing mode consumed the TextBox preview mouse event");
+
+            Set(n, "_isEditing", false);
+            var dragArgs = new MouseButtonEventArgs(Mouse.PrimaryDevice, Environment.TickCount, MouseButton.Left)
+            { RoutedEvent = Mouse.PreviewMouseDownEvent };
+            Call(n, "Box_PreviewMouseDown", box, dragArgs);
+            Check(dragArgs.Handled, "non-editing numeric drag mode no longer consumes the preview mouse event");
+        }),
         ("numeric capture theft restores cursor and ends edit once", f =>
         {
             int begin = 0, end = 0;
