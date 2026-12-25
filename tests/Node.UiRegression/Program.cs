@@ -31,6 +31,21 @@ internal static class Program
             Check(!ControlShortcutDetector.IsTextEditingAction(Key.Add, ModifierKeys.Control), "unrelated shortcut was claimed");
             Check(!ControlShortcutDetector.IsTextEditingAction(Key.C, ModifierKeys.None), "unmodified character key was claimed");
         }),
+        ("composite numeric text input retains Ctrl+A for text selection", f =>
+        {
+            var numberPort = new NumberPort();
+            f.Add(numberPort);
+            var textBox = Find<TextBox>(numberPort) ?? throw new InvalidOperationException("numeric text box missing");
+            numberPort.IsFocusable = true;
+            Keyboard.Focus(textBox);
+            Pump();
+            var focused = Keyboard.FocusedElement ?? throw new InvalidOperationException("numeric text box did not receive keyboard focus");
+            var source = PresentationSource.FromVisual(textBox) ?? throw new InvalidOperationException("numeric text box has no presentation source");
+            var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.A)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(ControlShortcutDetector.HasMatchingAction(focused, f.Graph, args, ModifierKeys.Control),
+                "Ctrl+A was not assigned to the focused composite text input");
+        }),
         ("focused control input bindings are detected before editor shortcuts", f =>
         {
             var editor = f.Graph;

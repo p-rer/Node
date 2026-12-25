@@ -9,16 +9,18 @@ namespace Node.Editor.View;
 
 internal static class ControlShortcutDetector
 {
-    public static bool HasMatchingAction(IInputElement? focusedElement, UIElement editor, KeyEventArgs keyArgs)
+    public static bool HasMatchingAction(IInputElement? focusedElement, UIElement editor, KeyEventArgs keyArgs,
+        ModifierKeys? modifiers = null)
     {
         if (focusedElement is not DependencyObject focused) return false;
 
-        // Text editors handle these gestures through WPF class handlers rather than instance InputBindings.
-        if ((focused is TextBoxBase or PasswordBox) && IsTextEditingAction(keyArgs.Key, Keyboard.Modifiers))
-            return true;
-
+        var activeModifiers = modifiers ?? keyArgs.KeyboardDevice.Modifiers;
         for (DependencyObject? current = focused; current != null && !ReferenceEquals(current, editor); current = GetParent(current))
         {
+            // Composite inputs can focus an internal visual rather than the text control itself.
+            // Walk the focus ancestry so the control's class-level keyboard behavior is respected.
+            if ((current is TextBoxBase or PasswordBox) && IsTextEditingAction(keyArgs.Key, activeModifiers))
+                return true;
             if (current is UIElement ui && HasMatchingBinding(ui.InputBindings, focusedElement, keyArgs)) return true;
             if (current is ContentElement content && HasMatchingBinding(content.InputBindings, focusedElement, keyArgs)) return true;
         }
