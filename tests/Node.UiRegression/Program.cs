@@ -33,17 +33,19 @@ internal static class Program
         }),
         ("focused control input bindings are detected before editor shortcuts", f =>
         {
-            var editor = new UserControl();
+            var editor = f.Graph;
             var parent = new StackPanel();
             var control = new Button();
             parent.Children.Add(control);
-            editor.Content = parent;
+            ((Grid)f.Graph.FindName("RootGrid")).Children.Add(parent);
+            Pump();
             parent.InputBindings.Add(new KeyBinding(new TestCommand(_ => { }), new KeyGesture(Key.F12)));
             editor.InputBindings.Add(new KeyBinding(new TestCommand(_ => { }), new KeyGesture(Key.F11)));
-            var args = new KeyEventArgs(Keyboard.PrimaryDevice, null, Environment.TickCount, Key.F12)
+            var source = PresentationSource.FromVisual(control) ?? throw new InvalidOperationException("control has no presentation source");
+            var args = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.F12)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent };
             Check(ControlShortcutDetector.HasMatchingAction(control, editor, args), "ancestor input binding was not detected");
-            var editorGestureArgs = new KeyEventArgs(Keyboard.PrimaryDevice, null, Environment.TickCount, Key.F11)
+            var editorGestureArgs = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.F11)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent };
             Check(!ControlShortcutDetector.HasMatchingAction(control, editor, editorGestureArgs), "editor input binding was treated as a control action");
         }),
