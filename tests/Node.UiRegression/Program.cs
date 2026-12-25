@@ -40,6 +40,22 @@ internal static class Program
                 "Ctrl+A was not handled by the focused text control");
             Check(textBox.SelectionStart == 0 && textBox.SelectionLength == textBox.Text.Length,
                 "Ctrl+A did not select the text in the focused numeric input");
+
+            textBox.Text = "12345";
+            textBox.CaretIndex = 2;
+            var backspaceArgs = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Back)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(ControlShortcutDetector.TryExecuteAction(focused, f.Graph, backspaceArgs, ModifierKeys.None),
+                "Backspace was not handled by the focused text control");
+            Check(textBox.Text == "1345", "Backspace did not delete the character before the caret");
+
+            textBox.Text = "12345";
+            textBox.CaretIndex = 2;
+            var deleteArgs = new KeyEventArgs(Keyboard.PrimaryDevice, source, Environment.TickCount, Key.Delete)
+            { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+            Check(ControlShortcutDetector.TryExecuteAction(focused, f.Graph, deleteArgs, ModifierKeys.None),
+                "Delete was not handled by the focused text control");
+            Check(textBox.Text == "1245", "Delete did not delete the character after the caret");
         }),
         ("focused ancestor input binding executes before editor shortcuts", f =>
         {
