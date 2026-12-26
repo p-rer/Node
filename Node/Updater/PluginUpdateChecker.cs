@@ -152,8 +152,7 @@ internal static class PluginUpdateChecker
     }
 
     internal static async Task<string> DownloadAndStageUpdateAsync(
-        UpdateCheckResult update,
-        CancellationToken cancellationToken)
+        UpdateCheckResult update, CancellationToken cancellationToken, IProgress<UpdateProgress>? progress = null)
     {
         if (string.IsNullOrEmpty(update.DownloadUrl))
             throw new InvalidOperationException("ダウンロード対象が見つかりませんでした。");
@@ -166,24 +165,15 @@ internal static class PluginUpdateChecker
         Directory.CreateDirectory(stagingDir);
 
         var zipPath = Path.Combine(Path.GetTempPath(), $"node-update-{Guid.NewGuid():N}.zip");
+
         try
         {
-            using (var response = await HttpClient
-                       .GetAsync(update.DownloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
-                       .ConfigureAwait(false))
-            {
-                response.EnsureSuccessStatusCode();
-
-                await using var httpStream =
-                    await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-                await using var fileStream =
-                    new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None);
-                await httpStream.CopyToAsync(fileStream, cancellationToken).ConfigureAwait(false);
-            }
+            await DownloadUpdateArchiveAsync(update.DownloadUrl, zipPath, cancellationToken, progress)
+                .ConfigureAwait(false);
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            await ZipFile.ExtractToDirectoryAsync(zipPath, stagingDir, true, cancellationToken);
+            await ExtractUpdateArchiveAsync(zipPath, stagingDir, cancellationToken, progress).ConfigureAwait(false);
         }
         catch
         {
@@ -211,6 +201,137 @@ internal static class PluginUpdateChecker
         }
 
         return stagingDir;
+    }
+
+    private static async Task DownloadUpdateArchiveAsync(
+        string downloadUrl, string zipPath, CancellationToken cancellationToken, IProgress<UpdateProgress>? progress)
+    {
+        using var response = await HttpClient
+            .GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
+            .ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        var totalBytes = response.Content.Headers.ContentLength;
+
+        await using var httpStream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+        await using var fileStream = new FileStream(
+            zipPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        var buffer = new byte[81920];
+        long completedBytes = 0;
+        var lastReportTime = Stopwatch.GetTimestamp();
+        ReportProgress();
+
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var bytesRead = await httpStream.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            if (bytesRead == 0) break;
+            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken).ConfigureAwait(false);
+            completedBytes += bytesRead;
+
+            var now = Stopwatch.GetTimestamp();
+            if (Stopwatch.GetElapsedTime(lastReportTime) >= TimeSpan.FromMilliseconds(150))
+            {
+                ReportProgress();
+                lastReportTime = now;
+            }
+        }
+
+        await fileStream.FlushAsync(cancellationToken).ConfigureAwait(false);
+        ReportProgress();
+
+        void ReportProgress()
+        {
+            progress?.Report(new UpdateProgress(UpdateStage.Downloading, completedBytes, totalBytes, 0, 0, null));
+        }
+    }
+
+    private static async Task ExtractUpdateArchiveAsync(
+        string zipPath, string stagingDir, CancellationToken cancellationToken, IProgress<UpdateProgress>? progress)
+    {
+        await using var zipStream = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.Read, 81920,
+            FileOptions.Asynchronous | FileOptions.SequentialScan);
+        await using var archive = new ZipArchive(zipStream, ZipArchiveMode.Read);
+
+        var entries = archive.Entries
+            .Where(entry => !string.IsNullOrEmpty(entry.Name))
+            .ToArray();
+
+        var totalBytes = entries.Sum(entry => entry.Length);
+        var totalFiles = entries.Length;
+        long completedBytes = 0;
+        var completedFiles = 0;
+        var lastReportTime = Stopwatch.GetTimestamp();
+        var stagingRoot = Path.GetFullPath(stagingDir);
+
+        if (!stagingRoot.EndsWith(Path.DirectorySeparatorChar)) stagingRoot += Path.DirectorySeparatorChar;
+
+        progress?.Report(
+            new UpdateProgress(UpdateStage.Extracting, completedBytes, totalBytes, completedFiles, totalFiles, null));
+
+        foreach (var entry in archive.Entries)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var relativePath = entry.FullName
+                .Replace('/', Path.DirectorySeparatorChar)
+                .Replace('\\', Path.DirectorySeparatorChar);
+            var destinationPath = Path.GetFullPath(Path.Combine(stagingDir, relativePath));
+            if (!destinationPath.StartsWith(stagingRoot, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("ZIPファイルに不正なパスが含まれています。");
+
+            if (string.IsNullOrEmpty(entry.Name))
+            {
+                Directory.CreateDirectory(destinationPath);
+                continue;
+            }
+
+            var destinationDirectory = Path.GetDirectoryName(destinationPath);
+            if (!string.IsNullOrEmpty(destinationDirectory))
+                Directory.CreateDirectory(destinationDirectory);
+
+            await using var entryStream = await entry.OpenAsync(cancellationToken);
+            await using var outputStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write,
+                FileShare.None, 81920,
+                FileOptions.Asynchronous | FileOptions.SequentialScan);
+            var buffer = new byte[81920];
+
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var bytesRead = await entryStream
+                    .ReadAsync(buffer, cancellationToken)
+                    .ConfigureAwait(false);
+                if (bytesRead == 0) break;
+
+                await outputStream.WriteAsync(buffer.AsMemory(0, bytesRead), cancellationToken)
+                    .ConfigureAwait(false);
+                completedBytes += bytesRead;
+
+                var now = Stopwatch.GetTimestamp();
+                if (Stopwatch.GetElapsedTime(lastReportTime) >= TimeSpan.FromMilliseconds(150))
+                {
+                    ReportProgress(entry.FullName);
+                    lastReportTime = now;
+                }
+            }
+
+            await outputStream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            completedFiles++;
+
+            ReportProgress(entry.FullName);
+        }
+
+        progress?.Report(
+            new UpdateProgress(UpdateStage.Extracting, completedBytes, totalBytes, completedFiles, totalFiles, null));
+
+        void ReportProgress(string? currentFile)
+        {
+            progress?.Report(
+                new UpdateProgress(UpdateStage.Extracting, completedBytes, totalBytes, completedFiles, totalFiles,
+                    currentFile));
+        }
     }
 
     internal static void ScheduleApplyOnNextExit(UpdateCheckResult update, string stagingDir)
@@ -345,3 +466,18 @@ internal sealed record UpdateCheckResult(
     string? ReleasePageUrl,
     string? DownloadUrl,
     string? ReleaseNotes);
+
+internal enum UpdateStage
+{
+    Downloading,
+    Extracting,
+    PreparingApply
+}
+
+internal sealed record UpdateProgress(
+    UpdateStage Stage,
+    long CompletedBytes,
+    long? TotalBytes,
+    int CompletedFiles,
+    int TotalFiles,
+    string? CurrentFile);

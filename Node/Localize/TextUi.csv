@@ -117,3 +117,35 @@ PartOfSpeechPortNoneSelected,品詞が未選択の場合のメッセージ,品�
 UnicodeRangePortKindLabel,Unicode範囲端子の種類設定ラベル,対象のUnicode範囲,Unicode Ranges,目标 Unicode 范围,目標 Unicode 範圍,대상 유니코드 범위,Rangos Unicode,نطاقات Unicode,Rentang Unicode
 UnicodeRangeAddLabel,Unicode範囲の追加ボタン,範囲を追加,Add Range,添加范围,新增範圍,범위 추가,Añadir rango,إضافة نطاق,Tambah Rentang
 UnicodeRangeInvalid,Unicode範囲が不正な場合のメッセージ,範囲は16進数のコードポイント（0～10FFFF）で、開始が終了以下になるよう入力してください。,Enter each range as hexadecimal code points (0 to 10FFFF) with the start not greater than the end.,请以十六进制码位（0～10FFFF）输入范围，且起始值不大于结束值。,請以十六進位碼位（0～10FFFF）輸入範圍，且起始值不大於結束值。,각 범위를 16진수 코드 포인트(0~10FFFF)로 입력하고 시작값이 끝값보다 크지 않게 하세요.,Introduce cada rango como puntos de código hexadecimales (0 a 10FFFF) con el inicio no mayor que el final.,أدخل كل نطاق كنقاط ترميز سداسية عشرية (من 0 إلى 10FFFF) بحيث لا تكون البداية أكبر من النهاية.,Masukkan setiap rentang sebagai titik kode heksadesimal (0 hingga 10FFFF) dengan awal tidak lebih besar dari akhir.
+UpdateWindowTitle,更新通知ウィンドウのタイトル,ノード プラグインの更新,Node Plugin Update,节点插件更新,節點外掛程式更新,노드 플러그인 업데이트,Actualización del complemento Node,تحديث إضافة Node,Pembaruan Plugin Node
+UpdateAvailable,更新通知（0番目にバージョン番号が入る）,新しいバージョン {0} が利用可能です。,Version {0} is available.,现已推出新版本 {0}。,已有新版本 {0} 可用。,새 버전 {0}을(를) 사용할 수 있습니다.,La versión {0} está disponible.,الإصدار {0} متاح الآن.,Versi {0} tersedia.
+OpenReleasePage,リリースページを開くリンク,リリースページを開く,Open release page,打开发行页面,開啟發行頁面,릴리스 페이지 열기,Abrir página de versiones,فتح صفحة الإصدارات,Buka halaman rilis
+UpdatePackageNotFound,自動更新用ファイルが見つからない場合のメッセージ,自動更新用のファイルが見つかりませんでした。リリースページから手動でご確認ください。,The update package could not be found. Please check the release page manually.,找不到自动更新所需的文件。请前往发行页面手动检查。,找不到自動更新所需的檔案。請前往發行頁面手動檢查。,자동 업데이트 파일을 찾을 수 없습니다. 릴리스 페이지에서 직접 확인하세요.,No se encontró el archivo de actualización. Consulte la página de versiones manualmente.,تعذر العثور على ملف التحديث. يُرجى مراجعة صفحة الإصدارات يدويًا.,File pembaruan tidak ditemukan. Silakan periksa halaman rilis secara manual.
+UpdateCancel,更新処理のキャンセルボタン,キャンセル,Cancel,取消,取消,취소,Cancelar,إلغاء,Batal
+UpdateLater,更新を後回しにするボタン,後で,Later,稍后,稍後,나중에,Más tarde,لاحقًا,Nanti
+UpdateNow,更新開始ボタン,今すぐ更新,Update now,立即更新,立即更新,지금 업데이트,Actualizar ahora,التحديث الآن,Perbarui sekarang
+UpdateClose,更新準備完了後の閉じるボタン,閉じる,Close,关闭,關閉,닫기,Cerrar,إغلاق,Tutup
+UpdateDownloading,ダウンロード開始時の状態表示,ダウンロード中...,Downloading...,正在下载...,正在下載...,다운로드 중...,Descargando...,جارٍ التنزيل...,Mengunduh...
+UpdateDownloadingDetails,ダウンロード進捗の表示（0番目に進捗詳細が入る）,ダウンロード中...（{0}）,Downloading... ({0}),正在下载...（{0}）,正在下載...（{0}）,다운로드 중... ({0}),Descargando... ({0}),جارٍ التنزيل... ({0}),Mengunduh... ({0})
+UpdateDownloadingUnknownSize,総容量不明時のダウンロード進捗（0番目に受信済み容量と速度が入る）,ダウンロード中...（{0}・総容量不明）,Downloading... ({0}・total size unknown),正在下载...（{0}・总大小未知）,正在下載...（{0}・總大小未知）,다운로드 중... ({0}・전체 크기 알 수 없음),Descargando... ({0}・tamaño total desconocido),جارٍ التنزيل... ({0}・الحجم الإجمالي غير معروف),Mengunduh... ({0}・ukuran total tidak diketahui）
+UpdateDownloadProgress,ダウンロード進捗の容量と割合（0番目に受信済み容量、1番目に総容量、2番目に進捗率が入る）,{0} / {1}（{2:F1}%） ,{0} / {1} ({2:F1}%),{0} / {1}（{2:F1}%）,{0} / {1}（{2:F1}%）,{0} / {1} ({2:F1}%),{0} / {1} ({2:F1}%),{0} / {1} ({2:F1}%),{0} / {1} ({2:F1}%)
+UpdateProgressSpeedSuffix,進捗表示に付加する転送速度（0番目に速度が入る）,・{0},・{0},・{0},・{0},・{0},・{0},・{0},・{0}
+UpdateProgressRemainingSuffix,進捗表示に付加する残り時間（0番目に残り時間が入る）,・残り約{0},・about {0} remaining,・预计剩余 {0},・預計剩餘 {0},・약 {0} 남음,・quedan aproximadamente {0},・متبقي حوالي {0},・tersisa sekitar {0}
+UpdateExtractingDetails,ZIP展開中の状態表示（0番目に展開進捗詳細が入る）,展開中...（{0}）,Extracting... ({0}),正在解压...（{0}）,正在解壓縮...（{0}）,압축 해제 중... ({0}),Extrayendo... ({0}),جارٍ فك الضغط... ({0}),Mengekstrak... ({0})
+UpdateExtractingFileCount,ZIP展開済みファイル数（0番目に完了数、1番目に総数が入る）,{0} / {1} ファイル,{0} / {1} files,{0} / {1} 个文件,{0} / {1} 個檔案,{0} / {1}개 파일,{0} / {1} archivos,{0} / {1} ملف,{0} / {1} file
+UpdateExtractingByteProgress,ZIP展開済み容量と割合（0番目に完了容量、1番目に総容量、2番目に割合が入る）,・{0} / {1}（{2:F1}%）,・{0} / {1} ({2:F1}%),・{0} / {1}（{2:F1}%）,・{0} / {1}（{2:F1}%）,・{0} / {1} ({2:F1}%),・{0} / {1} ({2:F1}%),・{0} / {1} ({2:F1}%),・{0} / {1} ({2:F1}%)
+UpdateExtractingCurrentFile,ZIP展開中の対象ファイル名（0番目にファイル名が入る）,・{0},・{0},・{0},・{0},・{0},・{0},・{0},・{0}
+UpdatePreparingApply,更新適用予約中の状態表示,適用を予約しています...,Scheduling update...,正在安排更新...,正在安排更新...,업데이트 적용 예약 중...,Programando la aplicación de la actualización...,جارٍ جدولة تطبيق التحديث...,Menjadwalkan penerapan pembaruan...
+UpdateCanceled,更新処理のキャンセル完了メッセージ,キャンセルしました。,Canceled.,已取消。,已取消。,취소되었습니다.,Cancelado.,تم الإلغاء.,Dibatalkan.
+UpdateDownloadOrExtractFailed,ダウンロードまたはZIP展開失敗時のメッセージ,更新ファイルの取得または展開に失敗しました。,Failed to download or extract the update package.,下载或解压更新文件失败。,下載或解壓縮更新檔案失敗。,업데이트 파일을 다운로드하거나 압축을 해제하지 못했습니다.,No se pudo descargar o extraer el archivo de actualización.,فشل تنزيل ملف التحديث أو فك ضغطه.,Gagal mengunduh atau mengekstrak file pembaruan.
+UpdateApplyScheduled,更新適用予約完了メッセージ,更新の準備が完了しました。次にYMM4を終了すると自動的に適用されます。,The update is ready. It will be applied automatically when you next exit YMM4.,更新准备已完成。下次退出 YMM4 时将自动应用更新。,更新準備已完成。下次結束 YMM4 時將自動套用更新。,업데이트 준비가 완료되었습니다. 다음에 YMM4를 종료하면 자동으로 적용됩니다.,La actualización está lista. Se aplicará automáticamente al cerrar YMM4.,اكتمل إعداد التحديث. سيتم تطبيقه تلقائيًا عند إغلاق YMM4 في المرة القادمة.,Pembaruan siap. Pembaruan akan diterapkan secara otomatis saat YMM4 ditutup berikutnya.
+UpdateApplyScheduleFailed,更新適用予約失敗時のメッセージ,更新の適用予約に失敗しました。,Failed to schedule the update.,安排更新失败。,安排更新失敗。,업데이트 적용 예약에 실패했습니다.,No se pudo programar la actualización.,فشلت جدولة التحديث.,Gagal menjadwalkan pembaruan.
+UpdateBytesFormat,バイト数の表示書式（0番目にバイト数が入る）,{0} B,{0} B,{0} B,{0} B,{0} B,{0} B,{0} B,{0} B
+UpdateScaledBytesFormat,KB以上の容量表示書式（0番目に数値、1番目に単位が入る）,{0:F1} {1},{0:F1} {1},{0:F1} {1},{0:F1} {1},{0:F1} {1},{0:F1} {1},{0:F1} {1},{0:F1} {1}
+UpdateKilobytesUnit,容量単位KB,KB,KB,KB,KB,KB,KB,KB,KB
+UpdateMegabytesUnit,容量単位MB,MB,MB,MB,MB,MB,MB,MB,MB
+UpdateGigabytesUnit,容量単位GB,GB,GB,GB,GB,GB,GB,GB,GB
+UpdateTerabytesUnit,容量単位TB,TB,TB,TB,TB,TB,TB,TB,TB
+UpdateTransferSpeedFormat,転送速度表示（0番目に容量が入る）,{0}/秒,{0}/s,{0}/秒,{0}/秒,{0}/초,{0}/s,{0}/ثانية,{0}/detik
+UpdateRemainingMinutesSeconds,残り時間の分秒表示（0番目に分、1番目に秒が入る）,{0}分{1}秒,{0}m {1}s,{0}分{1}秒,{0}分{1}秒,{0}분 {1}초,{0} min {1} s,{0} دقيقة و{1} ثانية,{0} m {1} dtk
+UpdateRemainingSeconds,残り時間の秒表示（0番目に秒が入る）,{0}秒,{0}s,{0}秒,{0}秒,{0}초,{0} s,{0} ثانية,{0} dtk

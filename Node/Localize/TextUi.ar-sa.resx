@@ -177,4 +177,36 @@
 <data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>نطاقات Unicode</value></data>
 <data name="UnicodeRangeAddLabel" xml:space="preserve"><value>إضافة نطاق</value></data>
 <data name="UnicodeRangeInvalid" xml:space="preserve"><value>أدخل كل نطاق كنقاط ترميز سداسية عشرية (من 0 إلى 10FFFF) بحيث لا تكون البداية أكبر من النهاية.</value></data>
+<data name="UpdateWindowTitle" xml:space="preserve"><value>تحديث إضافة Node</value></data>
+<data name="UpdateAvailable" xml:space="preserve"><value>الإصدار {0} متاح الآن.</value></data>
+<data name="OpenReleasePage" xml:space="preserve"><value>فتح صفحة الإصدارات</value></data>
+<data name="UpdatePackageNotFound" xml:space="preserve"><value>تعذر العثور على ملف التحديث. يُرجى مراجعة صفحة الإصدارات يدويًا.</value></data>
+<data name="UpdateCancel" xml:space="preserve"><value>إلغاء</value></data>
+<data name="UpdateLater" xml:space="preserve"><value>لاحقًا</value></data>
+<data name="UpdateNow" xml:space="preserve"><value>التحديث الآن</value></data>
+<data name="UpdateClose" xml:space="preserve"><value>إغلاق</value></data>
+<data name="UpdateDownloading" xml:space="preserve"><value>جارٍ التنزيل...</value></data>
+<data name="UpdateDownloadingDetails" xml:space="preserve"><value>جارٍ التنزيل... ({0})</value></data>
+<data name="UpdateDownloadingUnknownSize" xml:space="preserve"><value>جارٍ التنزيل... ({0}・الحجم الإجمالي غير معروف)</value></data>
+<data name="UpdateDownloadProgress" xml:space="preserve"><value>{0} / {1} ({2:F1}%)</value></data>
+<data name="UpdateProgressSpeedSuffix" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdateProgressRemainingSuffix" xml:space="preserve"><value>・متبقي حوالي {0}</value></data>
+<data name="UpdateExtractingDetails" xml:space="preserve"><value>جارٍ فك الضغط... ({0})</value></data>
+<data name="UpdateExtractingFileCount" xml:space="preserve"><value>{0} / {1} ملف</value></data>
+<data name="UpdateExtractingByteProgress" xml:space="preserve"><value>・{0} / {1} ({2:F1}%)</value></data>
+<data name="UpdateExtractingCurrentFile" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdatePreparingApply" xml:space="preserve"><value>جارٍ جدولة تطبيق التحديث...</value></data>
+<data name="UpdateCanceled" xml:space="preserve"><value>تم الإلغاء.</value></data>
+<data name="UpdateDownloadOrExtractFailed" xml:space="preserve"><value>فشل تنزيل ملف التحديث أو فك ضغطه.</value></data>
+<data name="UpdateApplyScheduled" xml:space="preserve"><value>اكتمل إعداد التحديث. سيتم تطبيقه تلقائيًا عند إغلاق YMM4 في المرة القادمة.</value></data>
+<data name="UpdateApplyScheduleFailed" xml:space="preserve"><value>فشلت جدولة التحديث.</value></data>
+<data name="UpdateBytesFormat" xml:space="preserve"><value>{0} B</value></data>
+<data name="UpdateScaledBytesFormat" xml:space="preserve"><value>{0:F1} {1}</value></data>
+<data name="UpdateKilobytesUnit" xml:space="preserve"><value>KB</value></data>
+<data name="UpdateMegabytesUnit" xml:space="preserve"><value>MB</value></data>
+<data name="UpdateGigabytesUnit" xml:space="preserve"><value>GB</value></data>
+<data name="UpdateTerabytesUnit" xml:space="preserve"><value>TB</value></data>
+<data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/ثانية</value></data>
+<data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0} دقيقة و{1} ثانية</value></data>
+<data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0} ثانية</value></data>
 </root>

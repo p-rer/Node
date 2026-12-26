@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using Node.Localize;
 
 namespace Node.Updater;
 
@@ -15,9 +16,13 @@ internal sealed class UpdateNotificationWindow : Window
     private Button _cancelButton = null!;
     private CancellationTokenSource? _cts;
     private bool _isBusy;
+    private long _lastProgressBytes;
     private Button _laterButton = null!;
 
     private ProgressBar _progressBar = null!;
+
+    private Stopwatch? _progressStopwatch;
+    private double _smoothedBytesPerSecond;
     private TextBlock _statusText = null!;
     private Button _updateButton = null!;
 
@@ -26,7 +31,7 @@ internal sealed class UpdateNotificationWindow : Window
         _update = update;
         _pluginDirectory = pluginDirectory;
 
-        Title = "ノード プラグインの更新";
+        Title = TextUi.UpdateWindowTitle;
         Width = 420;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize;
@@ -53,7 +58,7 @@ internal sealed class UpdateNotificationWindow : Window
 
         root.Children.Add(new TextBlock
         {
-            Text = $"新しいバージョン {_update.LatestVersion} が利用可能です。",
+            Text = string.Format(TextUi.UpdateAvailable, _update.LatestVersion),
             FontWeight = FontWeights.Bold,
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 8)
@@ -74,7 +79,7 @@ internal sealed class UpdateNotificationWindow : Window
 
         if (!string.IsNullOrWhiteSpace(_update.ReleasePageUrl))
         {
-            var link = new Hyperlink(new Run("リリースページを開く"));
+            var link = new Hyperlink(new Run(TextUi.OpenReleasePage));
             link.Click += (_, _) => OpenUrl(_update.ReleasePageUrl!);
             var linkText = new TextBlock { Margin = new Thickness(0, 0, 0, 8) };
             linkText.Inlines.Add(link);
@@ -83,9 +88,7 @@ internal sealed class UpdateNotificationWindow : Window
 
         _statusText = new TextBlock
         {
-            Text = string.IsNullOrEmpty(_update.DownloadUrl)
-                ? "自動更新用のファイルが見つかりませんでした。リリースページから手動でご確認ください。"
-                : "",
+            Text = string.IsNullOrEmpty(_update.DownloadUrl) ? TextUi.UpdatePackageNotFound : "",
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brushes.Gray,
             Margin = new Thickness(0, 0, 0, 8)
@@ -95,6 +98,8 @@ internal sealed class UpdateNotificationWindow : Window
         _progressBar = new ProgressBar
         {
             IsIndeterminate = true,
+            Minimum = 0,
+            Maximum = 100,
             Height = 4,
             Visibility = Visibility.Collapsed,
             Margin = new Thickness(0, 0, 0, 8)
@@ -109,7 +114,7 @@ internal sealed class UpdateNotificationWindow : Window
 
         _cancelButton = new Button
         {
-            Content = "キャンセル",
+            Content = TextUi.UpdateCancel,
             Margin = new Thickness(0, 0, 8, 0),
             Padding = new Thickness(12, 4, 12, 4),
             Visibility = Visibility.Collapsed
@@ -118,7 +123,7 @@ internal sealed class UpdateNotificationWindow : Window
 
         _laterButton = new Button
         {
-            Content = "後で",
+            Content = TextUi.UpdateLater,
             Margin = new Thickness(0, 0, 8, 0),
             Padding = new Thickness(12, 4, 12, 4)
         };
@@ -126,7 +131,7 @@ internal sealed class UpdateNotificationWindow : Window
 
         _updateButton = new Button
         {
-            Content = "今すぐ更新",
+            Content = TextUi.UpdateNow,
             Padding = new Thickness(12, 4, 12, 4),
             IsEnabled = !string.IsNullOrEmpty(_update.DownloadUrl)
         };
@@ -149,36 +154,43 @@ internal sealed class UpdateNotificationWindow : Window
         _laterButton.IsEnabled = false;
         _cancelButton.Visibility = Visibility.Visible;
         _progressBar.Visibility = Visibility.Visible;
-        _statusText.Text = "ダウンロード中...";
+        _progressBar.IsIndeterminate = true;
+        _progressBar.Value = 0;
+
+        ResetProgressStatistics();
+        _statusText.Text = TextUi.UpdateDownloading;
 
         _cts?.Dispose();
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
 
+        var progress = new Progress<UpdateProgress>(UpdateProgressDisplay);
+
         string stagingDir;
         try
         {
             stagingDir = await PluginUpdateChecker
-                .DownloadAndStageUpdateAsync(_update, token)
+                .DownloadAndStageUpdateAsync(_update, token, progress)
                 .ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
-            _statusText.Text = "キャンセルしました。";
+            _statusText.Text = TextUi.UpdateCanceled;
             ResetToIdle();
             _isBusy = false;
             return;
         }
         catch (Exception)
         {
-            _statusText.Text = "更新のダウンロードに失敗しました。";
+            _statusText.Text = TextUi.UpdateDownloadOrExtractFailed;
             ResetToIdle();
             _isBusy = false;
             return;
         }
 
         _cancelButton.Visibility = Visibility.Collapsed;
-        _statusText.Text = "適用を予約しています...";
+        _progressBar.IsIndeterminate = true;
+        _statusText.Text = TextUi.UpdatePreparingApply;
 
         try
         {
@@ -186,13 +198,13 @@ internal sealed class UpdateNotificationWindow : Window
             _applyScheduled = true;
 
             _progressBar.Visibility = Visibility.Collapsed;
-            _statusText.Text = "更新の準備が完了しました。次にYMM4を終了すると自動的に適用されます。";
-            _laterButton.Content = "閉じる";
+            _statusText.Text = TextUi.UpdateApplyScheduled;
+            _laterButton.Content = TextUi.UpdateClose;
             _laterButton.IsEnabled = true;
         }
         catch (Exception)
         {
-            _statusText.Text = "更新の適用予約に失敗しました。";
+            _statusText.Text = TextUi.UpdateApplyScheduleFailed;
             ResetToIdle();
         }
         finally
@@ -201,10 +213,165 @@ internal sealed class UpdateNotificationWindow : Window
         }
     }
 
+    private void UpdateProgressDisplay(UpdateProgress progress)
+    {
+        if (!_isBusy) return;
+
+        switch (progress.Stage)
+        {
+            case UpdateStage.Downloading:
+                UpdateTransferStatistics(progress.CompletedBytes);
+                if (progress.TotalBytes is > 0)
+                {
+                    var percentage = Math.Clamp(progress.CompletedBytes * 100.0 / progress.TotalBytes.Value, 0, 100);
+
+                    _progressBar.IsIndeterminate = false;
+                    _progressBar.Value = percentage;
+
+                    var details =
+                        string.Format(TextUi.UpdateDownloadProgress, FormatBytes(progress.CompletedBytes),
+                            FormatBytes(progress.TotalBytes.Value), percentage);
+
+                    var speed = FormatTransferSpeed(_smoothedBytesPerSecond);
+                    if (speed != null)
+                        details += string.Format(TextUi.UpdateProgressSpeedSuffix, speed);
+
+                    var remaining = FormatRemainingTime(progress.TotalBytes.Value - progress.CompletedBytes,
+                        _smoothedBytesPerSecond);
+                    if (remaining != null) details += string.Format(TextUi.UpdateProgressRemainingSuffix, remaining);
+                    _statusText.Text = string.Format(TextUi.UpdateDownloadingDetails, details);
+                }
+                else
+                {
+                    _progressBar.IsIndeterminate = true;
+                    var details = FormatBytes(progress.CompletedBytes);
+                    var speed = FormatTransferSpeed(_smoothedBytesPerSecond);
+                    if (speed != null)
+                        details += string.Format(TextUi.UpdateProgressSpeedSuffix, speed);
+
+                    _statusText.Text = string.Format(TextUi.UpdateDownloadingUnknownSize, details);
+                }
+
+                break;
+
+            case UpdateStage.Extracting:
+                if (progress.TotalBytes > 0)
+                {
+                    var percentage = Math.Clamp(progress.CompletedBytes * 100.0 / progress.TotalBytes.Value, 0, 100);
+
+                    _progressBar.IsIndeterminate = false;
+                    _progressBar.Value = percentage;
+                }
+                else
+                {
+                    _progressBar.IsIndeterminate = true;
+                }
+
+                var fileDetails = string.Format(TextUi.UpdateExtractingFileCount, progress.CompletedFiles,
+                    progress.TotalFiles);
+                if (progress.TotalBytes > 0)
+                {
+                    var percentage = progress.CompletedBytes * 100.0 / progress.TotalBytes.Value;
+                    fileDetails +=
+                        string.Format(TextUi.UpdateExtractingByteProgress, FormatBytes(progress.CompletedBytes),
+                            FormatBytes(progress.TotalBytes.Value), percentage);
+                }
+
+                if (!string.IsNullOrEmpty(progress.CurrentFile))
+                    fileDetails += string.Format(TextUi.UpdateExtractingCurrentFile,
+                        Truncate(progress.CurrentFile, 48));
+                _statusText.Text = string.Format(TextUi.UpdateExtractingDetails, fileDetails);
+                break;
+
+            case UpdateStage.PreparingApply:
+                _progressBar.IsIndeterminate = true;
+                _statusText.Text = TextUi.UpdatePreparingApply;
+                break;
+        }
+    }
+
+    private void UpdateTransferStatistics(long completedBytes)
+    {
+        Stopwatch.GetTimestamp();
+
+        if (_progressStopwatch == null)
+        {
+            _progressStopwatch = Stopwatch.StartNew();
+            _lastProgressBytes = completedBytes;
+            return;
+        }
+
+        var elapsed = _progressStopwatch.Elapsed.TotalSeconds;
+        if (elapsed <= 0)
+            return;
+
+        var deltaBytes = completedBytes - _lastProgressBytes;
+        if (deltaBytes > 0)
+        {
+            var currentSpeed = deltaBytes / elapsed;
+
+            _smoothedBytesPerSecond = _smoothedBytesPerSecond <= 0
+                ? currentSpeed
+                : _smoothedBytesPerSecond * 0.7 + currentSpeed * 0.3;
+
+            _lastProgressBytes = completedBytes;
+            _progressStopwatch.Restart();
+        }
+    }
+
+    private void ResetProgressStatistics()
+    {
+        _progressStopwatch = null;
+        _lastProgressBytes = 0;
+        _smoothedBytesPerSecond = 0;
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        const double unit = 1024;
+        if (bytes < unit)
+            return string.Format(TextUi.UpdateBytesFormat, bytes);
+
+        var value = (double)bytes;
+        var units = new[] { "KB", "MB", "GB", "TB" };
+        var index = -1;
+
+        do
+        {
+            value /= unit;
+            index++;
+        } while (value >= unit && index < units.Length - 1);
+
+        return string.Format(TextUi.UpdateScaledBytesFormat, value, units[index]);
+    }
+
+    private static string? FormatTransferSpeed(double bytesPerSecond)
+    {
+        if (bytesPerSecond <= 0 || double.IsNaN(bytesPerSecond) || double.IsInfinity(bytesPerSecond)) return null;
+        return string.Format(TextUi.UpdateTransferSpeedFormat, FormatBytes((long)bytesPerSecond));
+    }
+
+    private static string? FormatRemainingTime(long remainingBytes, double bytesPerSecond)
+    {
+        if (remainingBytes <= 0 || bytesPerSecond <= 0 ||
+            double.IsNaN(bytesPerSecond) || double.IsInfinity(bytesPerSecond))
+            return null;
+
+        var seconds = remainingBytes / bytesPerSecond;
+        if (seconds > 24 * 60 * 60) return null;
+
+        var time = TimeSpan.FromSeconds(seconds);
+        if (time.TotalMinutes >= 1)
+            return string.Format(TextUi.UpdateRemainingMinutesSeconds, (int)time.TotalMinutes, time.Seconds);
+        return string.Format(TextUi.UpdateRemainingSeconds, Math.Max(1, time.Seconds));
+    }
+
     private void ResetToIdle()
     {
         _cancelButton.Visibility = Visibility.Collapsed;
         _progressBar.Visibility = Visibility.Collapsed;
+        _progressBar.IsIndeterminate = true;
+        _progressBar.Value = 0;
         _updateButton.IsEnabled = !string.IsNullOrEmpty(_update.DownloadUrl);
         _laterButton.IsEnabled = true;
     }

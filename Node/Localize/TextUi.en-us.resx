@@ -177,4 +177,36 @@
 <data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>Unicode Ranges</value></data>
 <data name="UnicodeRangeAddLabel" xml:space="preserve"><value>Add Range</value></data>
 <data name="UnicodeRangeInvalid" xml:space="preserve"><value>Enter each range as hexadecimal code points (0 to 10FFFF) with the start not greater than the end.</value></data>
+<data name="UpdateWindowTitle" xml:space="preserve"><value>Node Plugin Update</value></data>
+<data name="UpdateAvailable" xml:space="preserve"><value>Version {0} is available.</value></data>
+<data name="OpenReleasePage" xml:space="preserve"><value>Open release page</value></data>
+<data name="UpdatePackageNotFound" xml:space="preserve"><value>The update package could not be found. Please check the release page manually.</value></data>
+<data name="UpdateCancel" xml:space="preserve"><value>Cancel</value></data>
+<data name="UpdateLater" xml:space="preserve"><value>Later</value></data>
+<data name="UpdateNow" xml:space="preserve"><value>Update now</value></data>
+<data name="UpdateClose" xml:space="preserve"><value>Close</value></data>
+<data name="UpdateDownloading" xml:space="preserve"><value>Downloading...</value></data>
+<data name="UpdateDownloadingDetails" xml:space="preserve"><value>Downloading... ({0})</value></data>
+<data name="UpdateDownloadingUnknownSize" xml:space="preserve"><value>Downloading... ({0}・total size unknown)</value></data>
+<data name="UpdateDownloadProgress" xml:space="preserve"><value>{0} / {1} ({2:F1}%)</value></data>
+<data name="UpdateProgressSpeedSuffix" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdateProgressRemainingSuffix" xml:space="preserve"><value>・about {0} remaining</value></data>
+<data name="UpdateExtractingDetails" xml:space="preserve"><value>Extracting... ({0})</value></data>
+<data name="UpdateExtractingFileCount" xml:space="preserve"><value>{0} / {1} files</value></data>
+<data name="UpdateExtractingByteProgress" xml:space="preserve"><value>・{0} / {1} ({2:F1}%)</value></data>
+<data name="UpdateExtractingCurrentFile" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdatePreparingApply" xml:space="preserve"><value>Scheduling update...</value></data>
+<data name="UpdateCanceled" xml:space="preserve"><value>Canceled.</value></data>
+<data name="UpdateDownloadOrExtractFailed" xml:space="preserve"><value>Failed to download or extract the update package.</value></data>
+<data name="UpdateApplyScheduled" xml:space="preserve"><value>The update is ready. It will be applied automatically when you next exit YMM4.</value></data>
+<data name="UpdateApplyScheduleFailed" xml:space="preserve"><value>Failed to schedule the update.</value></data>
+<data name="UpdateBytesFormat" xml:space="preserve"><value>{0} B</value></data>
+<data name="UpdateScaledBytesFormat" xml:space="preserve"><value>{0:F1} {1}</value></data>
+<data name="UpdateKilobytesUnit" xml:space="preserve"><value>KB</value></data>
+<data name="UpdateMegabytesUnit" xml:space="preserve"><value>MB</value></data>
+<data name="UpdateGigabytesUnit" xml:space="preserve"><value>GB</value></data>
+<data name="UpdateTerabytesUnit" xml:space="preserve"><value>TB</value></data>
+<data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/s</value></data>
+<data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0}m {1}s</value></data>
+<data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0}s</value></data>
 </root>

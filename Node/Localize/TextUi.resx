@@ -177,4 +177,36 @@
 <data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>対象のUnicode範囲</value></data>
 <data name="UnicodeRangeAddLabel" xml:space="preserve"><value>範囲を追加</value></data>
 <data name="UnicodeRangeInvalid" xml:space="preserve"><value>範囲は16進数のコードポイント（0～10FFFF）で、開始が終了以下になるよう入力してください。</value></data>
+<data name="UpdateWindowTitle" xml:space="preserve"><value>ノード プラグインの更新</value></data>
+<data name="UpdateAvailable" xml:space="preserve"><value>新しいバージョン {0} が利用可能です。</value></data>
+<data name="OpenReleasePage" xml:space="preserve"><value>リリースページを開く</value></data>
+<data name="UpdatePackageNotFound" xml:space="preserve"><value>自動更新用のファイルが見つかりませんでした。リリースページから手動でご確認ください。</value></data>
+<data name="UpdateCancel" xml:space="preserve"><value>キャンセル</value></data>
+<data name="UpdateLater" xml:space="preserve"><value>後で</value></data>
+<data name="UpdateNow" xml:space="preserve"><value>今すぐ更新</value></data>
+<data name="UpdateClose" xml:space="preserve"><value>閉じる</value></data>
+<data name="UpdateDownloading" xml:space="preserve"><value>ダウンロード中...</value></data>
+<data name="UpdateDownloadingDetails" xml:space="preserve"><value>ダウンロード中...（{0}）</value></data>
+<data name="UpdateDownloadingUnknownSize" xml:space="preserve"><value>ダウンロード中...（{0}・総容量不明）</value></data>
+<data name="UpdateDownloadProgress" xml:space="preserve"><value>{0} / {1}（{2:F1}%）</value></data>
+<data name="UpdateProgressSpeedSuffix" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdateProgressRemainingSuffix" xml:space="preserve"><value>・残り約{0}</value></data>
+<data name="UpdateExtractingDetails" xml:space="preserve"><value>展開中...（{0}）</value></data>
+<data name="UpdateExtractingFileCount" xml:space="preserve"><value>{0} / {1} ファイル</value></data>
+<data name="UpdateExtractingByteProgress" xml:space="preserve"><value>・{0} / {1}（{2:F1}%）</value></data>
+<data name="UpdateExtractingCurrentFile" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdatePreparingApply" xml:space="preserve"><value>適用を予約しています...</value></data>
+<data name="UpdateCanceled" xml:space="preserve"><value>キャンセルしました。</value></data>
+<data name="UpdateDownloadOrExtractFailed" xml:space="preserve"><value>更新ファイルの取得または展開に失敗しました。</value></data>
+<data name="UpdateApplyScheduled" xml:space="preserve"><value>更新の準備が完了しました。次にYMM4を終了すると自動的に適用されます。</value></data>
+<data name="UpdateApplyScheduleFailed" xml:space="preserve"><value>更新の適用予約に失敗しました。</value></data>
+<data name="UpdateBytesFormat" xml:space="preserve"><value>{0} B</value></data>
+<data name="UpdateScaledBytesFormat" xml:space="preserve"><value>{0:F1} {1}</value></data>
+<data name="UpdateKilobytesUnit" xml:space="preserve"><value>KB</value></data>
+<data name="UpdateMegabytesUnit" xml:space="preserve"><value>MB</value></data>
+<data name="UpdateGigabytesUnit" xml:space="preserve"><value>GB</value></data>
+<data name="UpdateTerabytesUnit" xml:space="preserve"><value>TB</value></data>
+<data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/秒</value></data>
+<data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0}分{1}秒</value></data>
+<data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0}秒</value></data>
 </root>

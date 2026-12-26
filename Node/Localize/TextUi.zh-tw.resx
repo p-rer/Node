@@ -177,4 +177,36 @@
 <data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>目標 Unicode 範圍</value></data>
 <data name="UnicodeRangeAddLabel" xml:space="preserve"><value>新增範圍</value></data>
 <data name="UnicodeRangeInvalid" xml:space="preserve"><value>請以十六進位碼位（0～10FFFF）輸入範圍，且起始值不大於結束值。</value></data>
+<data name="UpdateWindowTitle" xml:space="preserve"><value>節點外掛程式更新</value></data>
+<data name="UpdateAvailable" xml:space="preserve"><value>已有新版本 {0} 可用。</value></data>
+<data name="OpenReleasePage" xml:space="preserve"><value>開啟發行頁面</value></data>
+<data name="UpdatePackageNotFound" xml:space="preserve"><value>找不到自動更新所需的檔案。請前往發行頁面手動檢查。</value></data>
+<data name="UpdateCancel" xml:space="preserve"><value>取消</value></data>
+<data name="UpdateLater" xml:space="preserve"><value>稍後</value></data>
+<data name="UpdateNow" xml:space="preserve"><value>立即更新</value></data>
+<data name="UpdateClose" xml:space="preserve"><value>關閉</value></data>
+<data name="UpdateDownloading" xml:space="preserve"><value>正在下載...</value></data>
+<data name="UpdateDownloadingDetails" xml:space="preserve"><value>正在下載...（{0}）</value></data>
+<data name="UpdateDownloadingUnknownSize" xml:space="preserve"><value>正在下載...（{0}・總大小未知）</value></data>
+<data name="UpdateDownloadProgress" xml:space="preserve"><value>{0} / {1}（{2:F1}%）</value></data>
+<data name="UpdateProgressSpeedSuffix" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdateProgressRemainingSuffix" xml:space="preserve"><value>・預計剩餘 {0}</value></data>
+<data name="UpdateExtractingDetails" xml:space="preserve"><value>正在解壓縮...（{0}）</value></data>
+<data name="UpdateExtractingFileCount" xml:space="preserve"><value>{0} / {1} 個檔案</value></data>
+<data name="UpdateExtractingByteProgress" xml:space="preserve"><value>・{0} / {1}（{2:F1}%）</value></data>
+<data name="UpdateExtractingCurrentFile" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdatePreparingApply" xml:space="preserve"><value>正在安排更新...</value></data>
+<data name="UpdateCanceled" xml:space="preserve"><value>已取消。</value></data>
+<data name="UpdateDownloadOrExtractFailed" xml:space="preserve"><value>下載或解壓縮更新檔案失敗。</value></data>
+<data name="UpdateApplyScheduled" xml:space="preserve"><value>更新準備已完成。下次結束 YMM4 時將自動套用更新。</value></data>
+<data name="UpdateApplyScheduleFailed" xml:space="preserve"><value>安排更新失敗。</value></data>
+<data name="UpdateBytesFormat" xml:space="preserve"><value>{0} B</value></data>
+<data name="UpdateScaledBytesFormat" xml:space="preserve"><value>{0:F1} {1}</value></data>
+<data name="UpdateKilobytesUnit" xml:space="preserve"><value>KB</value></data>
+<data name="UpdateMegabytesUnit" xml:space="preserve"><value>MB</value></data>
+<data name="UpdateGigabytesUnit" xml:space="preserve"><value>GB</value></data>
+<data name="UpdateTerabytesUnit" xml:space="preserve"><value>TB</value></data>
+<data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/秒</value></data>
+<data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0}分{1}秒</value></data>
+<data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0}秒</value></data>
 </root>

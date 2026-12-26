@@ -177,4 +177,36 @@
 <data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>Rangos Unicode</value></data>
 <data name="UnicodeRangeAddLabel" xml:space="preserve"><value>Añadir rango</value></data>
 <data name="UnicodeRangeInvalid" xml:space="preserve"><value>Introduce cada rango como puntos de código hexadecimales (0 a 10FFFF) con el inicio no mayor que el final.</value></data>
+<data name="UpdateWindowTitle" xml:space="preserve"><value>Actualización del complemento Node</value></data>
+<data name="UpdateAvailable" xml:space="preserve"><value>La versión {0} está disponible.</value></data>
+<data name="OpenReleasePage" xml:space="preserve"><value>Abrir página de versiones</value></data>
+<data name="UpdatePackageNotFound" xml:space="preserve"><value>No se encontró el archivo de actualización. Consulte la página de versiones manualmente.</value></data>
+<data name="UpdateCancel" xml:space="preserve"><value>Cancelar</value></data>
+<data name="UpdateLater" xml:space="preserve"><value>Más tarde</value></data>
+<data name="UpdateNow" xml:space="preserve"><value>Actualizar ahora</value></data>
+<data name="UpdateClose" xml:space="preserve"><value>Cerrar</value></data>
+<data name="UpdateDownloading" xml:space="preserve"><value>Descargando...</value></data>
+<data name="UpdateDownloadingDetails" xml:space="preserve"><value>Descargando... ({0})</value></data>
+<data name="UpdateDownloadingUnknownSize" xml:space="preserve"><value>Descargando... ({0}・tamaño total desconocido)</value></data>
+<data name="UpdateDownloadProgress" xml:space="preserve"><value>{0} / {1} ({2:F1}%)</value></data>
+<data name="UpdateProgressSpeedSuffix" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdateProgressRemainingSuffix" xml:space="preserve"><value>・quedan aproximadamente {0}</value></data>
+<data name="UpdateExtractingDetails" xml:space="preserve"><value>Extrayendo... ({0})</value></data>
+<data name="UpdateExtractingFileCount" xml:space="preserve"><value>{0} / {1} archivos</value></data>
+<data name="UpdateExtractingByteProgress" xml:space="preserve"><value>・{0} / {1} ({2:F1}%)</value></data>
+<data name="UpdateExtractingCurrentFile" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdatePreparingApply" xml:space="preserve"><value>Programando la aplicación de la actualización...</value></data>
+<data name="UpdateCanceled" xml:space="preserve"><value>Cancelado.</value></data>
+<data name="UpdateDownloadOrExtractFailed" xml:space="preserve"><value>No se pudo descargar o extraer el archivo de actualización.</value></data>
+<data name="UpdateApplyScheduled" xml:space="preserve"><value>La actualización está lista. Se aplicará automáticamente al cerrar YMM4.</value></data>
+<data name="UpdateApplyScheduleFailed" xml:space="preserve"><value>No se pudo programar la actualización.</value></data>
+<data name="UpdateBytesFormat" xml:space="preserve"><value>{0} B</value></data>
+<data name="UpdateScaledBytesFormat" xml:space="preserve"><value>{0:F1} {1}</value></data>
+<data name="UpdateKilobytesUnit" xml:space="preserve"><value>KB</value></data>
+<data name="UpdateMegabytesUnit" xml:space="preserve"><value>MB</value></data>
+<data name="UpdateGigabytesUnit" xml:space="preserve"><value>GB</value></data>
+<data name="UpdateTerabytesUnit" xml:space="preserve"><value>TB</value></data>
+<data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/s</value></data>
+<data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0} min {1} s</value></data>
+<data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0} s</value></data>
 </root>

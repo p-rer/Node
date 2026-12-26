@@ -177,4 +177,36 @@
 <data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>Rentang Unicode</value></data>
 <data name="UnicodeRangeAddLabel" xml:space="preserve"><value>Tambah Rentang</value></data>
 <data name="UnicodeRangeInvalid" xml:space="preserve"><value>Masukkan setiap rentang sebagai titik kode heksadesimal (0 hingga 10FFFF) dengan awal tidak lebih besar dari akhir.</value></data>
+<data name="UpdateWindowTitle" xml:space="preserve"><value>Pembaruan Plugin Node</value></data>
+<data name="UpdateAvailable" xml:space="preserve"><value>Versi {0} tersedia.</value></data>
+<data name="OpenReleasePage" xml:space="preserve"><value>Buka halaman rilis</value></data>
+<data name="UpdatePackageNotFound" xml:space="preserve"><value>File pembaruan tidak ditemukan. Silakan periksa halaman rilis secara manual.</value></data>
+<data name="UpdateCancel" xml:space="preserve"><value>Batal</value></data>
+<data name="UpdateLater" xml:space="preserve"><value>Nanti</value></data>
+<data name="UpdateNow" xml:space="preserve"><value>Perbarui sekarang</value></data>
+<data name="UpdateClose" xml:space="preserve"><value>Tutup</value></data>
+<data name="UpdateDownloading" xml:space="preserve"><value>Mengunduh...</value></data>
+<data name="UpdateDownloadingDetails" xml:space="preserve"><value>Mengunduh... ({0})</value></data>
+<data name="UpdateDownloadingUnknownSize" xml:space="preserve"><value>Mengunduh... ({0}・ukuran total tidak diketahui）</value></data>
+<data name="UpdateDownloadProgress" xml:space="preserve"><value>{0} / {1} ({2:F1}%)</value></data>
+<data name="UpdateProgressSpeedSuffix" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdateProgressRemainingSuffix" xml:space="preserve"><value>・tersisa sekitar {0}</value></data>
+<data name="UpdateExtractingDetails" xml:space="preserve"><value>Mengekstrak... ({0})</value></data>
+<data name="UpdateExtractingFileCount" xml:space="preserve"><value>{0} / {1} file</value></data>
+<data name="UpdateExtractingByteProgress" xml:space="preserve"><value>・{0} / {1} ({2:F1}%)</value></data>
+<data name="UpdateExtractingCurrentFile" xml:space="preserve"><value>・{0}</value></data>
+<data name="UpdatePreparingApply" xml:space="preserve"><value>Menjadwalkan penerapan pembaruan...</value></data>
+<data name="UpdateCanceled" xml:space="preserve"><value>Dibatalkan.</value></data>
+<data name="UpdateDownloadOrExtractFailed" xml:space="preserve"><value>Gagal mengunduh atau mengekstrak file pembaruan.</value></data>
+<data name="UpdateApplyScheduled" xml:space="preserve"><value>Pembaruan siap. Pembaruan akan diterapkan secara otomatis saat YMM4 ditutup berikutnya.</value></data>
+<data name="UpdateApplyScheduleFailed" xml:space="preserve"><value>Gagal menjadwalkan pembaruan.</value></data>
+<data name="UpdateBytesFormat" xml:space="preserve"><value>{0} B</value></data>
+<data name="UpdateScaledBytesFormat" xml:space="preserve"><value>{0:F1} {1}</value></data>
+<data name="UpdateKilobytesUnit" xml:space="preserve"><value>KB</value></data>
+<data name="UpdateMegabytesUnit" xml:space="preserve"><value>MB</value></data>
+<data name="UpdateGigabytesUnit" xml:space="preserve"><value>GB</value></data>
+<data name="UpdateTerabytesUnit" xml:space="preserve"><value>TB</value></data>
+<data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/detik</value></data>
+<data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0} m {1} dtk</value></data>
+<data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0} dtk</value></data>
 </root>
