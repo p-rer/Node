@@ -85,11 +85,11 @@ var publishers = Enumerable.Range(0, publisherCount)
 using (var barrier = new Barrier(publisherCount))
 {
     var results = new System.Collections.Concurrent.ConcurrentBag<SharedGraphPublishResult>();
-    var tasks = publishers.Select((publisher, index) => Task.Run(() =>
+    var tasks = publishers.Select((publisher, index) => Task.Factory.StartNew(() =>
     {
         barrier.SignalAndWait();
         results.Add(publisher.Publish(Bytes($"writer-{index}"), 0));
-    })).ToArray();
+    }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default)).ToArray();
     await Task.WhenAll(tasks);
 
     Assert(results.Count(result => result == SharedGraphPublishResult.Applied) == 1,
