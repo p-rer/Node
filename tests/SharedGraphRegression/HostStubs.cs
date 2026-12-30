@@ -44,6 +44,13 @@ namespace Node
         public int? GraphOrder { get; private set; }
         public Node.Coordinator.ProjectSessionId? ActiveSession { get; set; }
         public List<(Guid Id, GraphSnapshot Snapshot)> Received { get; } = [];
+        public int DetachCount { get; private set; }
+        public void DetachProjectSession(Node.Coordinator.ProjectSessionId session)
+        {
+            if (ActiveSession != session) return;
+            ActiveSession = null;
+            DetachCount++;
+        }
         public void ApplyExternalGraphUpdate(Guid id, GraphSnapshot snapshot) => Received.Add((id, snapshot));
         public void ApplyLibraryMetadata(
             string? name, int? order, Node.Coordinator.ProjectSessionId? sourceSession = null)

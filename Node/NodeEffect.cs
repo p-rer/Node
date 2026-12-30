@@ -458,6 +458,26 @@ public sealed class NodeEffect : VideoEffectBase
         return ProjectSessionResolver.TryGetProjectSession((Window?)null, out session);
     }
 
+    internal void DetachProjectSession(ProjectSessionId session)
+    {
+        if (!_uiDispatcher.CheckAccess())
+        {
+            _uiDispatcher.Invoke(() => DetachProjectSession(session));
+            return;
+        }
+
+        if (_coordinatorProjectSession != session)
+            return;
+
+        var library = _projectLibrary;
+        _projectLibrary = null;
+        library?.Unsubscribe(GraphId, this);
+        ReleaseCoordinatorSubscription();
+        _coordinatorProjectSession = null;
+        _coordinatorRevision = -1;
+        _coordinatorContentHash = null;
+    }
+
     private void BindProjectSession(ProjectSessionId session)
     {
         var bindingChanged = _coordinatorProjectSession != session;

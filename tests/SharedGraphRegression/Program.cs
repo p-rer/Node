@@ -166,6 +166,27 @@ Check("project session affinity rejects stale effects after a project switch", (
     Equal(true, affinity.TryGetSession(out var rebound));
     Equal(sessionB, rebound);
 });
+Check("releasing a project session detaches every live participant", () =>
+{
+    var session = Node.Coordinator.ProjectSessionId.Create();
+    var library = GraphLibraryViewModel.ForProjectSession(session);
+    var entry = library.CreateNew("session graph");
+    var first = new Node.NodeEffect { ActiveSession = session };
+    var second = new Node.NodeEffect { ActiveSession = session };
+    library.Subscribe(entry.Id, first);
+    library.Subscribe(entry.Id, second);
+
+    GraphLibraryViewModel.ReleaseProjectSession(session);
+
+    Equal(1, first.DetachCount);
+    Equal(1, second.DetachCount);
+    Equal<Node.Coordinator.ProjectSessionId?>(null, first.ActiveSession);
+    Equal<Node.Coordinator.ProjectSessionId?>(null, second.ActiveSession);
+
+    var recreated = GraphLibraryViewModel.ForProjectSession(session);
+    Equal(0, recreated.Entries.Count);
+});
+
 Check("library state and subscribers are isolated by project session", () =>
 {
     var library = new GraphLibraryViewModel();

@@ -74,4 +74,33 @@ first.Dispose();
 second.Dispose();
 Assert(first.Publish(Bytes("after dispose"), 2) == SharedGraphPublishResult.Disposed, "Disposed subscription must reject publishing.");
 
+var concurrentCoordinator = new SharedGraphCoordinator();
+var concurrentProject = ProjectSessionId.Create();
+var concurrentGraph = Guid.NewGuid();
+const int publisherCount = 8;
+var publishers = Enumerable.Range(0, publisherCount)
+    .Select(_ => concurrentCoordinator.Register(
+        concurrentProject, concurrentGraph, new SharedGraphSnapshot(0, Bytes("seed"))))
+    .ToArray();
+using (var barrier = new Barrier(publisherCount))
+{
+    var results = new System.Collections.Concurrent.ConcurrentBag<SharedGraphPublishResult>();
+    var tasks = publishers.Select((publisher, index) => Task.Run(() =>
+    {
+        barrier.SignalAndWait();
+        results.Add(publisher.Publish(Bytes($"writer-{index}"), 0));
+    })).ToArray();
+    await Task.WhenAll(tasks);
+
+    Assert(results.Count(result => result == SharedGraphPublishResult.Applied) == 1,
+        "Exactly one concurrent publish may advance a shared revision.");
+    Assert(results.Count(result => result == SharedGraphPublishResult.Conflict) == publisherCount - 1,
+        "All concurrent publishers with the stale expected revision must conflict.");
+    Assert(publishers.All(publisher => publisher.Snapshot.Revision == 1),
+        "Every concurrent participant must converge to the winning revision.");
+    Assert(publishers.Select(publisher => publisher.Snapshot.ContentHash).Distinct().Count() == 1,
+        "Concurrent participants must converge to identical content.");
+}
+foreach (var publisher in publishers) publisher.Dispose();
+
 Console.WriteLine("Coordinator regression checks passed.");

@@ -95,11 +95,32 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     internal static void ReleaseProjectSession(ProjectSessionId session)
     {
+        LibraryState? state;
         lock (_registryLock)
         {
             SessionViews.Remove(session);
-            SessionStates.Remove(session);
+            SessionStates.Remove(session, out state);
         }
+
+        if (state == null) return;
+
+        NodeEffect[] participants;
+        lock (state.Gate)
+        {
+            participants = state.Subscribers.Values
+                .SelectMany(subscribers => subscribers)
+                .Select(reference => reference.TryGetTarget(out var effect) ? effect : null)
+                .Where(effect => effect != null)
+                .Cast<NodeEffect>()
+                .Distinct(ReferenceEqualityComparer.Instance)
+                .ToArray();
+            state.Subscribers.Clear();
+        }
+
+        // Do not retain old-session subscriptions through effects that remain
+        // alive after the main view model has switched projects.
+        foreach (var effect in participants)
+            effect.DetachProjectSession(session);
     }
 
     internal static GraphLibraryViewModel ForProjectSession(ProjectSessionId session)
