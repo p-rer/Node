@@ -462,7 +462,16 @@ public sealed class NodeEffect : VideoEffectBase
     {
         if (!_uiDispatcher.CheckAccess())
         {
-            _uiDispatcher.Invoke(() => DetachProjectSession(session));
+            // SessionState can be finalized on the GC thread. Never block that
+            // thread waiting for WPF's dispatcher during last-resort cleanup.
+            try
+            {
+                _uiDispatcher.BeginInvoke(() => DetachProjectSession(session));
+            }
+            catch (InvalidOperationException ex)
+            {
+                Debug.WriteLine($"[Node] Could not schedule project-session cleanup: {ex.Message}");
+            }
             return;
         }
 
