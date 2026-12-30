@@ -1,0 +1,52 @@
+using Node.Coordinator;
+
+static void Assert(bool condition, string message)
+{
+    if (!condition) throw new InvalidOperationException(message);
+}
+
+static byte[] Bytes(string value) => System.Text.Encoding.UTF8.GetBytes(value);
+
+var coordinator = new SharedGraphCoordinator();
+var projectA = ProjectSessionId.Create();
+var projectB = ProjectSessionId.Create();
+var graphId = Guid.NewGuid();
+
+using var first = coordinator.Register(projectA, graphId, new SharedGraphSnapshot(0, Bytes("initial")));
+using var second = coordinator.Register(projectA, graphId, new SharedGraphSnapshot(0, Bytes("initial")));
+using var isolated = coordinator.Register(projectB, graphId, new SharedGraphSnapshot(0, Bytes("other project")));
+
+var received = 0;
+second.SnapshotReceived += snapshot =>
+{
+    Assert(snapshot.Revision == 1, "Subscriber received an unexpected revision.");
+    Assert(System.Text.Encoding.UTF8.GetString(snapshot.Payload.Span) == "edited", "Subscriber received the wrong payload.");
+    received++;
+};
+
+Assert(first.Publish(Bytes("edited"), 0) == SharedGraphPublishResult.Applied, "First publish should apply.");
+Assert(second.Snapshot.Revision == 1, "Same-project participant was not synchronized.");
+Assert(received == 1, "Subscriber should receive exactly one update.");
+Assert(isolated.Snapshot.Revision == 0, "Different project session was incorrectly synchronized.");
+Assert(first.Publish(Bytes("stale"), 0) == SharedGraphPublishResult.Conflict, "Stale publish should conflict.");
+Assert(first.Publish(Bytes("edited"), 1) == SharedGraphPublishResult.Unchanged, "Identical payload should be a no-op.");
+
+var conflictThrown = false;
+try
+{
+    using var conflicting = coordinator.Register(projectA, graphId, new SharedGraphSnapshot(1, Bytes("different")));
+}
+catch (SharedGraphConflictException)
+{
+    conflictThrown = true;
+}
+Assert(conflictThrown, "Equal-revision divergent snapshots must be rejected.");
+
+var later = coordinator.Register(projectA, graphId, new SharedGraphSnapshot(2, Bytes("later")));
+Assert(first.Snapshot.Revision == 2 && second.Snapshot.Revision == 2, "Higher-revision registration did not reconcile existing participants.");
+later.Dispose();
+first.Dispose();
+second.Dispose();
+Assert(first.Publish(Bytes("after dispose"), 2) == SharedGraphPublishResult.Disposed, "Disposed subscription must reject publishing.");
+
+Console.WriteLine("Coordinator regression checks passed.");

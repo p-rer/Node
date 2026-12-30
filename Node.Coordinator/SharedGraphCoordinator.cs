@@ -1,0 +1,123 @@
+using System.Diagnostics;
+
+namespace Node.Coordinator;
+
+/// <summary>
+/// Coordinates immutable graph snapshots for participants with the same
+/// (project session, shared graph ID) pair. No effect-instance ID is stored.
+/// </summary>
+public sealed class SharedGraphCoordinator
+{
+    private readonly object _gate = new();
+    private readonly Dictionary<GroupKey, Group> _groups = new();
+
+    public SharedGraphSubscription Register(ProjectSessionId projectSession, Guid sharedGraphId, SharedGraphSnapshot initialSnapshot)
+    {
+        ArgumentNullException.ThrowIfNull(initialSnapshot);
+        if (sharedGraphId == Guid.Empty)
+            throw new ArgumentException("A shared graph identifier cannot be empty.", nameof(sharedGraphId));
+
+        var subscription = new SharedGraphSubscription(this, projectSession, sharedGraphId, initialSnapshot);
+        SharedGraphSnapshot? snapshotToDeliver = null;
+        List<SharedGraphSubscription>? recipients = null;
+
+        lock (_gate)
+        {
+            var key = new GroupKey(projectSession, sharedGraphId);
+            if (!_groups.TryGetValue(key, out var group))
+            {
+                group = new Group(initialSnapshot);
+                _groups.Add(key, group);
+            }
+            else if (initialSnapshot.Revision > group.Snapshot.Revision)
+            {
+                group.Snapshot = initialSnapshot;
+                recipients = group.Subscriptions.ToList();
+                snapshotToDeliver = initialSnapshot;
+            }
+            else if (initialSnapshot.Revision == group.Snapshot.Revision)
+            {
+                if (!initialSnapshot.HasSameContent(group.Snapshot))
+                    throw new SharedGraphConflictException(sharedGraphId, initialSnapshot.Revision);
+            }
+            else
+            {
+                snapshotToDeliver = group.Snapshot;
+            }
+
+            group.Subscriptions.Add(subscription);
+        }
+
+        if (snapshotToDeliver is not null)
+        {
+            if (recipients is null)
+                subscription.Deliver(snapshotToDeliver);
+            else
+                DeliverTo(recipients, snapshotToDeliver, except: subscription);
+        }
+
+        return subscription;
+    }
+
+    internal SharedGraphPublishResult Publish(SharedGraphSubscription source, ReadOnlySpan<byte> payload, long expectedRevision)
+    {
+        List<SharedGraphSubscription> recipients;
+        SharedGraphSnapshot next;
+
+        lock (_gate)
+        {
+            if (source.IsDisposed)
+                return SharedGraphPublishResult.Disposed;
+
+            var key = new GroupKey(source.ProjectSession, source.SharedGraphId);
+            if (!_groups.TryGetValue(key, out var group) || !group.Subscriptions.Contains(source))
+                return SharedGraphPublishResult.Disposed;
+
+            if (group.Snapshot.Revision != expectedRevision)
+                return SharedGraphPublishResult.Conflict;
+
+            var candidate = new SharedGraphSnapshot(expectedRevision, payload);
+            if (candidate.HasSameContent(group.Snapshot))
+                return SharedGraphPublishResult.Unchanged;
+
+            next = new SharedGraphSnapshot(checked(expectedRevision + 1), payload);
+            group.Snapshot = next;
+            recipients = group.Subscriptions.ToList();
+        }
+
+        DeliverTo(recipients, next, except: source);
+        source.Deliver(next);
+        return SharedGraphPublishResult.Applied;
+    }
+
+    internal void Unregister(SharedGraphSubscription subscription)
+    {
+        lock (_gate)
+        {
+            var key = new GroupKey(subscription.ProjectSession, subscription.SharedGraphId);
+            if (!_groups.TryGetValue(key, out var group))
+                return;
+
+            group.Subscriptions.Remove(subscription);
+            if (group.Subscriptions.Count == 0)
+                _groups.Remove(key);
+        }
+    }
+
+    private static void DeliverTo(IEnumerable<SharedGraphSubscription> subscriptions, SharedGraphSnapshot snapshot, SharedGraphSubscription? except)
+    {
+        foreach (var subscription in subscriptions)
+        {
+            if (!ReferenceEquals(subscription, except))
+                subscription.Deliver(snapshot);
+        }
+    }
+
+    private readonly record struct GroupKey(ProjectSessionId ProjectSession, Guid SharedGraphId);
+
+    private sealed class Group(SharedGraphSnapshot snapshot)
+    {
+        public SharedGraphSnapshot Snapshot { get; set; } = snapshot;
+        public HashSet<SharedGraphSubscription> Subscriptions { get; } = [];
+    }
+}

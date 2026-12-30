@@ -2,8 +2,7 @@ namespace Node.Coordinator;
 
 /// <summary>
 /// Process-wide lifetime boundary for coordinator services.
-/// Shared-graph registration and synchronization are intentionally added in a
-/// later stage; this bootstrap currently has no dependency on Node or project APIs.
+/// The coordinator is independent of Node's editor and effect assemblies.
 /// </summary>
 public sealed class CoordinatorHost
 {
@@ -12,10 +11,10 @@ public sealed class CoordinatorHost
 
     private CoordinatorHost()
     {
+        SharedGraphs = new SharedGraphCoordinator();
     }
 
-    /// <summary>
-    /// Gets the single coordinator host for the current YMM4 process.
-    /// </summary>
     public static CoordinatorHost Current => InstanceHolder.Value;
+
+    public SharedGraphCoordinator SharedGraphs { get; }
 }
