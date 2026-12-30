@@ -179,6 +179,19 @@ Check("unscoped graph-library state moves into the resolved project session", ()
     Equal(restored.Id, viewModel.Entries[0].Id);
     Equal("restored before owner resolution", GraphLibraryViewModel.ForProjectSession(session).Entries[0].Name);
 });
+Check("released project session clears the global tool view when no replacement exists", () =>
+{
+    var session = Node.Coordinator.ProjectSessionId.Create();
+    var toolView = new GraphLibraryViewModel();
+    toolView.UseProjectSession(session);
+    toolView.CreateNew("old project entry");
+
+    GraphLibraryViewModel.ReleaseProjectSession(session);
+
+    Equal<Node.Coordinator.ProjectSessionId?>(null, GraphLibraryViewModel.CurrentProjectSession);
+    Equal(0, toolView.Entries.Count);
+    Equal(0, GraphLibraryViewModel.ForProjectSession(session).Entries.Count);
+});
 Check("releasing a project session detaches every live participant", () =>
 {
     var session = Node.Coordinator.ProjectSessionId.Create();

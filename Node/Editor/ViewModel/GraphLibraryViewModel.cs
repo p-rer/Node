@@ -133,10 +133,15 @@ public sealed class GraphLibraryViewModel : IToolViewModel
                 effect.DetachProjectSession(session);
         }
 
-        // Rebind only the global tool view which actually represented the
-        // session being replaced. Other main windows retain their own facade.
-        if (replacementSession is { } next && current?._projectSession == session)
-            current.UseProjectSession(next);
+        // Rebind or clear only the global tool view which actually represented
+        // the released session. Never leave it holding a removed session state.
+        if (current?._projectSession == session)
+        {
+            if (replacementSession is { } nextSession)
+                current.UseProjectSession(nextSession);
+            else
+                current.UseUnscopedState();
+        }
     }
 
     internal static GraphLibraryViewModel ForProjectSession(ProjectSessionId session)
