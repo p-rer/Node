@@ -122,6 +122,33 @@ Check("propagation carries graph identity and excludes origin", () =>
     library.Unsubscribe(a.Id, peer); library.PropagateChange(a.Id, origin, snapshot);
     Equal(1, peer.Received.Count);
 });
+Check("project session identity survives temporary timeline gaps and tracks real replacements", () =>
+{
+    var tracker = new Node.Coordinator.ProjectSessionIdentityTracker();
+    var timelineA = new object();
+    var timelineB = new object();
+
+    Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A.ymmp", out var sessionA));
+    Equal(true, tracker.TryResolve(null, @"C:\Projects\A.ymmp", out var duringGap));
+    Equal(sessionA, duringGap);
+    Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A.ymmp", out var resumed));
+    Equal(sessionA, resumed);
+    Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A-copy.ymmp", out var afterSaveAs));
+    Equal(sessionA, afterSaveAs);
+
+    Equal(true, tracker.TryResolve(timelineB, @"C:\Projects\A-copy.ymmp", out var sessionB));
+    Equal(false, sessionA == sessionB);
+
+    Equal(true, tracker.TryResolve(null, @"C:\Projects\A-copy.ymmp", out var fallbackGap));
+    Equal(sessionB, fallbackGap);
+    Equal(true, tracker.TryResolve(null, @"C:\Projects\B.ymmp", out var sessionC));
+    Equal(false, sessionB == sessionC);
+    Equal(true, tracker.TryResolve(null, @"c:\projects\b.ymmp", out var samePath));
+    Equal(sessionC, samePath);
+    Equal(true, tracker.TryResolve(timelineB, @"C:\Projects\B.ymmp", out var restored));
+    Equal(sessionC, restored);
+    Equal(false, tracker.TryResolve(null, null, out _));
+});
 Check("project session affinity rejects stale effects after a project switch", () =>
 {
     var affinity = new Node.Coordinator.ProjectSessionAffinity();

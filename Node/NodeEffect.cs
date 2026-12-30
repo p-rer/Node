@@ -71,6 +71,14 @@ public sealed class NodeEffect : VideoEffectBase
         _sharedUpdates = new SharedGraphUpdateState<GraphSnapshot>(_graphId);
     }
 
+    ~NodeEffect()
+    {
+        // The coordinator subscription holds only a weak reference to this
+        // effect. Release its group even when YMM4 provides no explicit
+        // disposal callback for effect model objects.
+        ReleaseCoordinatorSubscription();
+    }
+
     internal int LiveGraphRevision { get; private set; }
 
     public override string Label => TextUi.Node;
@@ -501,10 +509,8 @@ public sealed class NodeEffect : VideoEffectBase
 
     private void ReleaseCoordinatorSubscription()
     {
-        var subscription = _sharedSubscription;
-        var handler = _coordinatorSnapshotHandler;
-        _sharedSubscription = null;
-        _coordinatorSnapshotHandler = null;
+        var subscription = Interlocked.Exchange(ref _sharedSubscription, null);
+        var handler = Interlocked.Exchange(ref _coordinatorSnapshotHandler, null);
         if (subscription == null) return;
         if (handler != null) subscription.SnapshotReceived -= handler;
         subscription.Dispose();

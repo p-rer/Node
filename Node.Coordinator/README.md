@@ -58,7 +58,7 @@ The Node plugin now connects its persisted shared-graph identity to this coordin
 
 ### Project-session identity
 
-YMM4 does not currently expose a documented project-session token to third-party plugins. Node resolves the main view model and uses its active timeline object identity as the primary runtime discriminator. The project path is used only when the timeline object is unavailable. A timeline identity change, or a project-path change while timeline identity is unavailable, creates a new session token. If neither can be obtained, Coordinator synchronization is disabled rather than using a process-wide scope.
+YMM4 does not currently expose a documented project-session token to third-party plugins. Node resolves the main view model and uses its active timeline object identity as the primary runtime discriminator. The project path is used only when the timeline object is unavailable. A temporary gap in the timeline reference preserves the last known timeline identity; a changed timeline reference creates a new session. When no timeline identity has ever been available, the project path is the fallback. If neither can be obtained, Coordinator synchronization is disabled rather than using a process-wide scope.
 
 Each Node effect is pinned to the first project session it joins. If the active session later changes, that effect releases its Coordinator subscription and becomes detached. It cannot silently migrate its old graph into the newly opened project. A newly deserialized effect or an explicit project-context rebind can attach to the new session. The token is runtime-only and is never serialized into effects; it is not an effect-instance ID.
 
@@ -72,7 +72,7 @@ Coordinator rejects stale revisions. When a local publish conflicts, Node pulls 
 
 ### Assembly loading
 
-Node references the same `Node.Coordinator` project used by the standalone plugin entry point. The standalone entry point and Node dependency are deployed as copies of the same build. YMM4's public plugin documentation describes assembly discovery but does not specify whether third-party plugin assemblies are loaded into one `AssemblyLoadContext` or isolated contexts. The static `CoordinatorHost` is shared only when both entry points resolve to the same loaded `Node.Coordinator` assembly identity. This remains an explicit runtime verification item; the repository must not treat the host as proven process-wide until confirmed in YMM4.
+Node references the same `Node.Coordinator` project used by the standalone plugin entry point. The standalone entry point and Node dependency are deployed as copies of the same build. A current third-party analysis of YMM4's `PluginAssemblyLoader` reports that it calls `Assembly.LoadFrom` into the default `AssemblyLoadContext`, and that an assembly with an already-loaded identity is reused rather than loaded again (see [YMM4-Telemetry's loader analysis](https://git.routersys.com/routersys/YMM4-Telemetry)). This indicates that the two identical `Node.Coordinator.dll` copies should resolve to one loaded assembly and therefore one `CoordinatorHost` static instance. This behavior is not stated in YMM4's official public plugin documentation, so the runtime identity still needs a simple smoke test. Both deployed copies must be from the same build; the loader's first-match behavior makes stale duplicate DLLs unsafe.
 
 ## Build and regression checks
 

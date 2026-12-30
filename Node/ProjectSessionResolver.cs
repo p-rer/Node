@@ -35,22 +35,7 @@ internal static class ProjectSessionResolver
         }
 
         var state = Sessions.GetValue(viewModel, _ => new SessionState());
-        lock (state.Gate)
-        {
-            var hasTimelineIdentity = timeline != null || state.Timeline != null;
-            var changed = !state.Initialized ||
-                          (hasTimelineIdentity
-                              ? !ReferenceEquals(timeline, state.Timeline)
-                              : !string.Equals(projectPath, state.ProjectPath,
-                                  StringComparison.OrdinalIgnoreCase));
-
-            if (changed) state.Id = ProjectSessionId.Create();
-            state.Timeline = timeline;
-            state.ProjectPath = projectPath;
-            state.Initialized = true;
-            session = state.Id;
-            return true;
-        }
+        return state.Tracker.TryResolve(timeline, projectPath, out session);
     }
 
     private static object? FindMainViewModel(Window? ownerWindow)
@@ -89,10 +74,6 @@ internal static class ProjectSessionResolver
 
     private sealed class SessionState
     {
-        public readonly object Gate = new();
-        public ProjectSessionId Id;
-        public object? Timeline;
-        public string? ProjectPath;
-        public bool Initialized;
+        public ProjectSessionIdentityTracker Tracker { get; } = new();
     }
 }
