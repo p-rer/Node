@@ -47,6 +47,15 @@ public sealed class SharedGraphSubscription : IDisposable
         return _coordinator.Publish(this, payload, expectedRevision);
     }
 
+    internal void Advance(SharedGraphSnapshot snapshot)
+    {
+        lock (_gate)
+        {
+            if (!_disposed && snapshot.Revision >= _snapshot.Revision)
+                _snapshot = snapshot;
+        }
+    }
+
     internal void Deliver(SharedGraphSnapshot snapshot)
     {
         Action<SharedGraphSnapshot>? handlers;

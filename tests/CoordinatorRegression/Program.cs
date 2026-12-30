@@ -17,6 +17,8 @@ using var second = coordinator.Register(projectA, graphId, new SharedGraphSnapsh
 using var isolated = coordinator.Register(projectB, graphId, new SharedGraphSnapshot(0, Bytes("other project")));
 
 var received = 0;
+var originReceived = 0;
+first.SnapshotReceived += _ => originReceived++;
 second.SnapshotReceived += snapshot =>
 {
     Assert(snapshot.Revision == 1, "Subscriber received an unexpected revision.");
@@ -27,6 +29,7 @@ second.SnapshotReceived += snapshot =>
 Assert(first.Publish(Bytes("edited"), 0) == SharedGraphPublishResult.Applied, "First publish should apply.");
 Assert(second.Snapshot.Revision == 1, "Same-project participant was not synchronized.");
 Assert(received == 1, "Subscriber should receive exactly one update.");
+Assert(originReceived == 0, "Publishing participant must not receive its own update event.");
 Assert(isolated.Snapshot.Revision == 0, "Different project session was incorrectly synchronized.");
 Assert(first.Publish(Bytes("stale"), 0) == SharedGraphPublishResult.Conflict, "Stale publish should conflict.");
 Assert(first.Publish(Bytes("edited"), 1) == SharedGraphPublishResult.Unchanged, "Identical payload should be a no-op.");

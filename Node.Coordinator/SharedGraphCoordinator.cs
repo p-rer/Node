@@ -86,7 +86,7 @@ public sealed class SharedGraphCoordinator
         }
 
         DeliverTo(recipients, next, except: source);
-        source.Deliver(next);
+        source.Advance(next);
         return SharedGraphPublishResult.Applied;
     }
 
