@@ -70,7 +70,7 @@ Check("tab rebinding follows B renames and ignores A renames", () =>
 {
     var library = new GraphLibraryViewModel();
     var a = library.CreateNew("A"); var b = library.CreateNew("B");
-    using var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id);
+    using var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id, library: library);
     tab.SetGraphIdentity(b.Id, "B");
     library.Rename(b.Id, "B2"); Equal("B2", tab.Title);
     library.Rename(a.Id, "A2"); Equal("B2", tab.Title);
@@ -79,7 +79,7 @@ Check("reused editor tab is rebound when the graph identity changes", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("A"); var b = library.CreateNew("B");
     var editor = new NodeEditorViewModel(); var graph = new NodeGraph();
-    editor.OpenGraph(graph, "A", graphId: a.Id); editor.OpenGraph(graph, "B", graphId: b.Id);
+    editor.OpenGraph(graph, "A", graphId: a.Id, library: library); editor.OpenGraph(graph, "B", graphId: b.Id, library: library);
     Equal(1, editor.Tabs.Count); library.Rename(b.Id, "B2"); Equal("B2", editor.Tabs[0].Title);
     library.Rename(a.Id, "A2"); Equal("B2", editor.Tabs[0].Title);
 });
@@ -96,7 +96,7 @@ Check("shared refresh does not steal the selected tab or reopen closed tabs", ()
 Check("disposed tabs unsubscribe from rename notifications", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("A");
-    var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id);
+    var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id, library: library);
     tab.Dispose(); library.Rename(a.Id, "A2"); Equal("A", tab.Title);
     Equal(true, tab.GraphViewModel.Disposed);
 });
@@ -195,6 +195,12 @@ Check("library state and subscribers are isolated by project session", () =>
     Equal(false, ReferenceEquals(library, isolatedFacade));
     Equal(1, isolatedFacade.Entries.Count);
     Equal("B update", isolatedFacade.Entries[0].Graph.Marker);
+
+    var subscriberB = new Node.NodeEffect();
+    isolatedFacade.Subscribe(entryA.Id, subscriberB);
+    isolatedFacade.Rename(entryA.Id, "B renamed");
+    Equal("A only", subscriberA.GraphName);
+    Equal("B renamed", subscriberB.GraphName);
 });
 Check("duplicate display names retain separate graph identities", () =>
 {

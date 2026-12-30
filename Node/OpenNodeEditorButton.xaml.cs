@@ -160,7 +160,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
             library?.Subscribe(pluginItem.GraphId, pluginItem);
             if (pluginItem.InternalGraph is { } graph && library != null &&
                 library.TryGetEntry(pluginItem.GraphId, out var entry))
-                _lastResolvedViewModel?.UpdateGraphIdentity(graph, entry.Name, pluginItem.GraphId);
+                _lastResolvedViewModel?.UpdateGraphIdentity(graph, entry.Name, pluginItem.GraphId, library);
         }
         finally
         {
@@ -410,7 +410,9 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
             ? entry.Name
             : "Main";
 
-        vm?.OpenGraph(pluginItem.InternalGraph!, title, _editorInfo, pluginItem.GraphId);
+        vm?.OpenGraph(
+            pluginItem.InternalGraph!, title, _editorInfo, pluginItem.GraphId,
+            pluginItem.GetProjectLibrary());
 
         if (vm != null)
         {
@@ -483,7 +485,9 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                     ? newEntry.Name
                     : "Main";
 
-                vm?.RefreshGraph(newGraph, newTitle, _editorInfo, pluginItem.GraphId);
+                vm?.RefreshGraph(
+                    newGraph, newTitle, _editorInfo, pluginItem.GraphId,
+                    pluginItem.GetProjectLibrary());
 
                 SyncComboBox();
             }

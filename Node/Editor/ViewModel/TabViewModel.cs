@@ -13,6 +13,7 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
     private readonly Action<TabViewModel>? _closeAction;
     private PropertyChangedEventHandler? _entryPropertyChangedHandler;
     private NamedGraphSnapshot? _subscribedEntry;
+    private GraphLibraryViewModel? _library;
     private string _title;
 
     public TabViewModel(
@@ -21,7 +22,8 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
         NodeEditorViewModel nodeEditorViewModel,
         Action<TabViewModel>? closeAction = null,
         IEditorInfo? editorInfo = null,
-        Guid? graphId = null)
+        Guid? graphId = null,
+        GraphLibraryViewModel? library = null)
     {
         Graph = graph;
         _title = title;
@@ -30,19 +32,21 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
 
         CloseCommand = new RelayCommand(Close, () => _closeAction != null);
 
-        SetGraphIdentity(graphId, title);
+        SetGraphIdentity(graphId, title, library);
     }
 
-    internal void SetGraphIdentity(Guid? graphId, string title)
+    internal void SetGraphIdentity(
+        Guid? graphId, string title, GraphLibraryViewModel? library = null)
     {
         if (_subscribedEntry != null && _entryPropertyChangedHandler != null)
             _subscribedEntry.PropertyChanged -= _entryPropertyChangedHandler;
         _subscribedEntry = null;
         _entryPropertyChangedHandler = null;
         Title = title;
+        _library = library;
 
-        if (graphId is { } id && GraphLibraryViewModel.Current is { } library &&
-            library.TryGetEntry(id, out var entry))
+        if (graphId is { } id && _library is { } scopedLibrary &&
+            scopedLibrary.TryGetEntry(id, out var entry))
         {
             _subscribedEntry = entry;
             _entryPropertyChangedHandler = (_, args) =>

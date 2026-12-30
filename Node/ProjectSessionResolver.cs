@@ -58,16 +58,23 @@ internal static class ProjectSessionResolver
         static bool IsMain(object? value) =>
             value != null && value.GetType().GetInterfaces().Any(type => type.Name == "IMainViewModel");
 
-        if (IsMain(ownerWindow?.DataContext))
-            return ownerWindow!.DataContext;
+        if (ownerWindow != null)
+        {
+            for (var current = ownerWindow; current != null; current = current.Owner)
+                if (IsMain(current.DataContext))
+                    return current.DataContext;
+        }
 
-        var windows = Application.Current?.Windows.OfType<Window>().ToArray()
-                      ?? Array.Empty<Window>();
-        var mainWindow = Application.Current?.MainWindow;
-        if (mainWindow != null && IsMain(mainWindow.DataContext))
-            return mainWindow.DataContext;
+        var candidates = Application.Current?.Windows.OfType<Window>()
+            .Select(window => window.DataContext)
+            .Where(IsMain)
+            .Distinct(ReferenceEqualityComparer.Instance)
+            .ToArray() ?? Array.Empty<object>();
 
-        return windows.Select(window => window.DataContext).FirstOrDefault(IsMain);
+        // With multiple YMM main windows, choosing MainWindow or the first
+        // enumerated window can bind an effect to the wrong project. Require
+        // an owner-window association in that case.
+        return candidates.Length == 1 ? candidates[0] : null;
     }
 
     private static object? GetMember(object? instance, string name)
