@@ -447,8 +447,8 @@ public sealed class NodeEffect : VideoEffectBase
 
     private void BindProjectSession(ProjectSessionId session)
     {
-        _sessionAffinity.Bind(session);
-        if (_coordinatorProjectSession != session)
+        var bindingChanged = _coordinatorProjectSession != session;
+        if (bindingChanged)
         {
             ReleaseCoordinatorSubscription();
             _coordinatorProjectSession = session;
@@ -459,8 +459,15 @@ public sealed class NodeEffect : VideoEffectBase
         // This is the point where the static library is assigned to this session.
         // Do not call GetProjectLibrary here: it expects the assignment to have happened.
         var library = GraphLibraryViewModel.Current;
-        library?.UseProjectSession(session);
-        library?.Subscribe(GraphId, this);
+        var librarySessionChanged = GraphLibraryViewModel.CurrentProjectSession != session;
+        if (librarySessionChanged)
+            library?.UseProjectSession(session);
+
+        // Avoid taking the subscriber lock and rebuilding its weak-reference entry
+        // on every unchanged Fetch.
+        if (bindingChanged || librarySessionChanged)
+            library?.Subscribe(GraphId, this);
+
         if (!string.IsNullOrEmpty(_graphName) || _graphOrder is not null)
             library?.RestoreEntryMetadata(GraphId, _graphName, _graphOrder);
     }
@@ -501,7 +508,8 @@ public sealed class NodeEffect : VideoEffectBase
         if (!_sessionAffinity.TryGetSession(out var session))
             return null;
 
-        if (_coordinatorProjectSession != session)
+        if (_coordinatorProjectSession != session ||
+            GraphLibraryViewModel.CurrentProjectSession != session)
             BindProjectSession(session);
 
         return GraphLibraryViewModel.CurrentProjectSession == session
@@ -638,6 +646,12 @@ public sealed class NodeEffect : VideoEffectBase
 
     private void PublishGraphSnapshot(GraphSnapshot snapshot)
     {
+        if (!_uiDispatcher.CheckAccess())
+        {
+            _uiDispatcher.Invoke(() => PublishGraphSnapshot(snapshot));
+            return;
+        }
+
         if (!ValidateProjectSession())
             return;
 
