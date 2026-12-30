@@ -223,7 +223,9 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             return;
         }
 
-        if (_projectSession is null) return;
+        // Each LoadState call represents a fresh serialized tool state. When
+        // the owner window is not yet resolvable, isolate it in a new temporary
+        // state rather than appending another window's data to a previous one.
         _state = new LibraryState(null);
         _projectSession = null;
         OnPropertyChanged(nameof(Entries));

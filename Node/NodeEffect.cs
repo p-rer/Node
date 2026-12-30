@@ -466,7 +466,7 @@ public sealed class NodeEffect : VideoEffectBase
             // thread waiting for WPF's dispatcher during last-resort cleanup.
             try
             {
-                _uiDispatcher.BeginInvoke(() => DetachProjectSession(session));
+                _uiDispatcher.BeginInvoke(new Action(() => DetachProjectSession(session)));
             }
             catch (InvalidOperationException ex)
             {
