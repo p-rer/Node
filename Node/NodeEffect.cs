@@ -508,15 +508,6 @@ public sealed class NodeEffect : VideoEffectBase
         return GraphLibraryViewModel.ForProjectSession(session);
     }
 
-    internal void DetachFromProjectSession(ProjectSessionId activeSession)
-    {
-        if (_sessionAffinity.TryValidate(activeSession))
-            return;
-
-        ReleaseCoordinatorSubscription();
-        Debug.WriteLine($"[Node] Effect {GraphId} detached from its previous project session.");
-    }
-
     private void ReleaseCoordinatorSubscription()
     {
         var subscription = Interlocked.Exchange(ref _sharedSubscription, null);

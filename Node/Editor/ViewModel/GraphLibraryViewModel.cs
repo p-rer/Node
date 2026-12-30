@@ -14,9 +14,8 @@ namespace Node.Editor.ViewModel;
 
 public sealed class GraphLibraryViewModel : IToolViewModel
 {
-    // YMM4はツールの表示中だけViewModelを生成し、非表示になると破棄する（ToolAreaViewModel.UpdateViewModelLifecycle）。
-    // ライブラリ本体をインスタンスに持つと、ツールが未表示の間はエフェクトから参照できず、
-    // 表示するたびに空のライブラリから始まるため、全インスタンスで共有する静的な状態として保持する。
+    // YMM4のツールViewModelは表示中だけ生成されるため、実データはプロジェクトセッションごとの
+    // 静的なLibraryStateに保持し、各NodeEffect/タブは該当セッションのFacadeを参照する。
     private static readonly Lock _registryLock = new();
     private static readonly Dictionary<ProjectSessionId, LibraryState> SessionStates = new();
     private static readonly Dictionary<ProjectSessionId, GraphLibraryViewModel> SessionViews = new();
@@ -81,11 +80,6 @@ public sealed class GraphLibraryViewModel : IToolViewModel
                 return s_current ?? new GraphLibraryViewModel();
         }
         private set => s_current = value;
-    }
-
-    internal static ProjectSessionId? CurrentProjectSession
-    {
-        get { lock (_registryLock) return s_current?._projectSession; }
     }
 
     internal static GraphLibraryViewModel ForProjectSession(ProjectSessionId session)
@@ -161,7 +155,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     }
 
 
-    /// <summary>Clears process-local library data when the active YMM project session changes.</summary>
+    /// <summary>Binds this tool view model to a project-specific state without disturbing other sessions.</summary>
     public void UseProjectSession(ProjectSessionId session)
     {
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
@@ -249,6 +243,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     public void Subscribe(Guid id, NodeEffect effect)
     {
+        NamedGraphSnapshot? entry;
         lock (_lock)
         {
             if (!_subscribers.TryGetValue(id, out var list))
@@ -259,7 +254,11 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
             list.RemoveAll(wr => !wr.TryGetTarget(out var t) || ReferenceEquals(t, effect));
             list.Add(new WeakReference<NodeEffect>(effect));
+            entry = SharedEntries.FirstOrDefault(candidate => candidate.Id == id);
         }
+
+        if (entry != null)
+            effect.ApplyLibraryMetadata(entry.Name, entry.Order);
     }
 
     public void Unsubscribe(Guid id, NodeEffect effect)

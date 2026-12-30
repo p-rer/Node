@@ -43,7 +43,7 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
         _subscribedEntry = null;
         _entryPropertyChangedHandler = null;
         Title = title;
-        _library = library;
+        _library = library ?? _library;
 
         if (graphId is { } id && _library is { } scopedLibrary &&
             scopedLibrary.TryGetEntry(id, out var entry))

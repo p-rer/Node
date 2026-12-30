@@ -71,7 +71,7 @@ Check("tab rebinding follows B renames and ignores A renames", () =>
     var library = new GraphLibraryViewModel();
     var a = library.CreateNew("A"); var b = library.CreateNew("B");
     using var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id, library: library);
-    tab.SetGraphIdentity(b.Id, "B");
+    tab.SetGraphIdentity(b.Id, "B", library);
     library.Rename(b.Id, "B2"); Equal("B2", tab.Title);
     library.Rename(a.Id, "A2"); Equal("B2", tab.Title);
 });
@@ -103,7 +103,7 @@ Check("disposed tabs unsubscribe from rename notifications", () =>
 Check("deleted referenced entry is restored with identity, name and tab subscription", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("Named A");
-    using var tab = new TabViewModel(new NodeGraph(), a.Name, new NodeEditorViewModel(), graphId: a.Id);
+    using var tab = new TabViewModel(new NodeGraph(), a.Name, new NodeEditorViewModel(), graphId: a.Id, library: library);
     library.Delete(a.Id); Equal(false, library.TryGetEntry(a.Id, out _));
     library.PropagateChange(a.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "restored" });
     Equal(true, library.TryGetEntry(a.Id, out var restored)); Equal(true, ReferenceEquals(a, restored));
