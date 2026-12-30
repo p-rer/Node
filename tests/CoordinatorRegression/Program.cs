@@ -16,6 +16,14 @@ using var first = coordinator.Register(projectA, graphId, new SharedGraphSnapsho
 using var second = coordinator.Register(projectA, graphId, new SharedGraphSnapshot(0, Bytes("initial")));
 using var isolated = coordinator.Register(projectB, graphId, new SharedGraphSnapshot(0, Bytes("other project")));
 
+var seededFetch = coordinator.Fetch(projectA, graphId, -1, null);
+Assert(seededFetch.Exists && seededFetch.HasChanged && seededFetch.Revision == 0, "Fetch should expose the seeded revision.");
+var seededPull = coordinator.Pull(projectA, graphId, -1, null);
+Assert(seededPull is not null && System.Text.Encoding.UTF8.GetString(seededPull.Payload.Span) == "initial", "Pull should return the current payload when the cache is stale.");
+Assert(coordinator.Pull(projectA, graphId, seededFetch.Revision, seededFetch.ContentHash) is null, "Pull should not return an unchanged payload.");
+var missingFetch = coordinator.Fetch(projectA, Guid.NewGuid(), -1, null);
+Assert(!missingFetch.Exists, "Fetch should report an unknown shared graph as missing.");
+
 var received = 0;
 var originReceived = 0;
 first.SnapshotReceived += _ => originReceived++;
@@ -31,6 +39,12 @@ second.SnapshotReceived += snapshot =>
 };
 
 Assert(first.Publish(Bytes("edited"), 0) == SharedGraphPublishResult.Applied, "First publish should apply.");
+
+var changedFetch = coordinator.Fetch(projectA, graphId, seededFetch.Revision, seededFetch.ContentHash);
+Assert(changedFetch.Exists && changedFetch.HasChanged && changedFetch.Revision == 1, "Fetch should detect a newer revision.");
+var changedPull = coordinator.Pull(projectA, graphId, seededFetch.Revision, seededFetch.ContentHash);
+Assert(changedPull is not null && System.Text.Encoding.UTF8.GetString(changedPull.Payload.Span) == "edited", "Pull should return the changed payload.");
+Assert(!coordinator.Fetch(projectA, graphId, 1, changedPull!.ContentHash).HasChanged, "A matching revision and hash should be a fetch no-op.");
 Assert(second.Snapshot.Revision == 1, "Same-project participant was not synchronized.");
 Assert(received == 1, "Subscriber should receive exactly one update.");
 Assert(originReceived == 0, "Publishing participant must not receive its own update event.");

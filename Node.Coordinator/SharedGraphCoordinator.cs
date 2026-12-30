@@ -9,6 +9,63 @@ public sealed class SharedGraphCoordinator
     private readonly object _gate = new();
     private readonly Dictionary<GroupKey, Group> _groups = new();
 
+
+    /// <summary>
+    /// Reads only the current revision metadata. This is the inexpensive fetch
+    /// path used before consuming a cached Node graph.
+    /// </summary>
+    public SharedGraphFetchResult Fetch(
+        ProjectSessionId projectSession,
+        Guid sharedGraphId,
+        long knownRevision,
+        string? knownContentHash)
+    {
+        ValidateKey(projectSession, sharedGraphId);
+
+        lock (_gate)
+        {
+            if (!_groups.TryGetValue(new GroupKey(projectSession, sharedGraphId), out var group))
+                return SharedGraphFetchResult.Missing;
+
+            var snapshot = group.Snapshot;
+            var changed = snapshot.Revision != knownRevision ||
+                          !string.Equals(snapshot.ContentHash, knownContentHash, StringComparison.Ordinal);
+            return new SharedGraphFetchResult(true, snapshot.Revision, snapshot.ContentHash, changed);
+        }
+    }
+
+    /// <summary>
+    /// Returns the immutable current snapshot only when its revision or hash
+    /// differs from the caller's cache. No payload copy is made.
+    /// </summary>
+    public SharedGraphSnapshot? Pull(
+        ProjectSessionId projectSession,
+        Guid sharedGraphId,
+        long knownRevision,
+        string? knownContentHash)
+    {
+        ValidateKey(projectSession, sharedGraphId);
+
+        lock (_gate)
+        {
+            if (!_groups.TryGetValue(new GroupKey(projectSession, sharedGraphId), out var group))
+                return null;
+
+            var snapshot = group.Snapshot;
+            var changed = snapshot.Revision != knownRevision ||
+                          !string.Equals(snapshot.ContentHash, knownContentHash, StringComparison.Ordinal);
+            return changed ? snapshot : null;
+        }
+    }
+
+    private static void ValidateKey(ProjectSessionId projectSession, Guid sharedGraphId)
+    {
+        if (projectSession.Value == Guid.Empty)
+            throw new ArgumentException("A project session identifier cannot be empty.", nameof(projectSession));
+        if (sharedGraphId == Guid.Empty)
+            throw new ArgumentException("A shared graph identifier cannot be empty.", nameof(sharedGraphId));
+    }
+
     public SharedGraphSubscription Register(ProjectSessionId projectSession, Guid sharedGraphId, SharedGraphSnapshot initialSnapshot)
     {
         ArgumentNullException.ThrowIfNull(initialSnapshot);
