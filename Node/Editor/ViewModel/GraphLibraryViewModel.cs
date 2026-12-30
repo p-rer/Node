@@ -31,7 +31,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     private ObservableCollection<NamedGraphSnapshot> SharedEntries => _state.Entries;
 
     public GraphLibraryViewModel()
-        : this(new LibraryState(), null, true)
+        : this(new LibraryState(null), null, true)
     {
     }
 
@@ -53,6 +53,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     private sealed class LibraryState
     {
         public readonly Lock Gate = new();
+        public ProjectSessionId? ProjectSession { get; }
         public readonly Dictionary<Guid, NamedGraphSnapshot> RemovedEntries = new();
         public readonly Dictionary<Guid, List<WeakReference<NodeEffect>>> Subscribers = new();
         public readonly Dictionary<Guid, (string? Name, int? Order)> PendingMetadata = new();
@@ -60,8 +61,9 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         public readonly PropertyChangedEventHandler EntryPropertyChangedHandler;
         public readonly NotifyCollectionChangedEventHandler EntriesChangedHandler;
 
-        public LibraryState()
+        public LibraryState(ProjectSessionId? projectSession)
         {
+            ProjectSession = projectSession;
             EntryPropertyChangedHandler = (sender, args) =>
                 OnEntryPropertyChanged(this, sender, args);
             EntriesChangedHandler = (sender, args) =>
@@ -81,7 +83,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             lock (_registryLock)
             {
                 if (s_current != null) return s_current;
-                created = new GraphLibraryViewModel(new LibraryState(), null, false);
+                created = new GraphLibraryViewModel(new LibraryState(null), null, false);
                 s_current = created;
             }
 
@@ -109,7 +111,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
             if (!SessionStates.TryGetValue(session, out var state))
             {
-                state = new LibraryState();
+                state = new LibraryState(session);
                 SessionStates.Add(session, state);
             }
 
@@ -126,7 +128,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             if (SessionStates.TryGetValue(session, out var state))
                 return state;
 
-            state = new LibraryState();
+            state = new LibraryState(session);
             SessionStates.Add(session, state);
             return state;
         }
@@ -185,7 +187,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
 
         if (_projectSession is null) return;
-        _state = new LibraryState();
+        _state = new LibraryState(null);
         _projectSession = null;
         OnPropertyChanged(nameof(Entries));
     }
@@ -300,7 +302,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
 
         if (entry != null)
-            effect.ApplyLibraryMetadata(entry.Name, entry.Order);
+            effect.ApplyLibraryMetadata(entry.Name, entry.Order, _projectSession);
     }
 
     public void Unsubscribe(Guid id, NodeEffect effect)
@@ -510,7 +512,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
 
         foreach (var target in targets)
-            target.ApplyLibraryMetadata(entry.Name, entry.Order);
+            target.ApplyLibraryMetadata(entry.Name, entry.Order, state.ProjectSession);
     }
 
     private static NodeGraph CreateDefaultGraph()

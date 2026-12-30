@@ -198,11 +198,18 @@ Check("library state and subscribers are isolated by project session", () =>
     Equal(1, isolatedFacade.Entries.Count);
     Equal("B update", isolatedFacade.Entries[0].Graph.Marker);
 
-    var subscriberB = new Node.NodeEffect();
+    var subscriberB = new Node.NodeEffect { ActiveSession = sessionB };
     isolatedFacade.Subscribe(entryA.Id, subscriberB);
     isolatedFacade.Rename(entryA.Id, "B renamed");
     Equal("A only", subscriberA.GraphName);
     Equal("B renamed", subscriberB.GraphName);
+
+    // A delayed event from A must not overwrite metadata after a participant
+    // has been rebound to the same GUID in B.
+    subscriberA.ActiveSession = sessionB;
+    library.Rename(entryA.Id, "late A rename");
+    Equal("A only", subscriberA.GraphName);
+    Equal("late A rename", subscriberB.GraphName);
 
     GraphLibraryViewModel.ReleaseProjectSession(sessionB);
     var recreatedSessionB = GraphLibraryViewModel.ForProjectSession(sessionB);

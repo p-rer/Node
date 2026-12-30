@@ -46,6 +46,7 @@ public sealed class NodeEffect : VideoEffectBase
     private Action<SharedGraphSnapshot>? _coordinatorSnapshotHandler;
     private readonly ProjectSessionAffinity _sessionAffinity = new();
     private WeakReference<object>? _projectMainViewModel;
+    private GraphLibraryViewModel? _projectLibrary;
     private ProjectSessionId? _coordinatorProjectSession;
     private long _coordinatorRevision = -1;
     private string? _coordinatorContentHash;
@@ -105,9 +106,9 @@ public sealed class NodeEffect : VideoEffectBase
             library?.Subscribe(value, this);
 
             if (library != null && library.TryGetEntry(value, out var entry))
-                ApplyLibraryMetadata(entry.Name, entry.Order);
+                ApplyLibraryMetadata(entry.Name, entry.Order, _coordinatorProjectSession);
             else
-                ApplyLibraryMetadata(null, null);
+                ApplyLibraryMetadata(null, null, _coordinatorProjectSession);
         }
     }
 
@@ -462,6 +463,8 @@ public sealed class NodeEffect : VideoEffectBase
         var bindingChanged = _coordinatorProjectSession != session;
         if (bindingChanged)
         {
+            _projectLibrary?.Unsubscribe(GraphId, this);
+            _projectLibrary = null;
             ReleaseCoordinatorSubscription();
             _coordinatorProjectSession = session;
             _coordinatorRevision = -1;
@@ -471,6 +474,7 @@ public sealed class NodeEffect : VideoEffectBase
         // Each project has its own library state; do not retarget another
         // window's active graph library when this effect joins a session.
         var library = GraphLibraryViewModel.ForProjectSession(session);
+        _projectLibrary = library;
         if (bindingChanged)
             library.Subscribe(GraphId, this);
 
@@ -516,7 +520,7 @@ public sealed class NodeEffect : VideoEffectBase
         if (_coordinatorProjectSession != session)
             BindProjectSession(session);
 
-        return GraphLibraryViewModel.ForProjectSession(session);
+        return _projectLibrary ??= GraphLibraryViewModel.ForProjectSession(session);
     }
 
     private void ReleaseCoordinatorSubscription()
@@ -803,13 +807,19 @@ public sealed class NodeEffect : VideoEffectBase
         return true;
     }
 
-    internal void ApplyLibraryMetadata(string? name, int? order)
+    internal void ApplyLibraryMetadata(
+        string? name, int? order, ProjectSessionId? sourceSession = null)
     {
         if (!_uiDispatcher.CheckAccess())
         {
-            _uiDispatcher.Invoke(() => ApplyLibraryMetadata(name, order));
+            _uiDispatcher.Invoke(() => ApplyLibraryMetadata(name, order, sourceSession));
             return;
         }
+
+        // Ignore callbacks from a library facade that belongs to a previous
+        // project, even if that facade remains alive through an old editor tab.
+        if (_coordinatorProjectSession != sourceSession)
+            return;
 
         if (_graphName != name)
             SetWithoutUndoRedo(ref _graphName, name, nameof(GraphName));
@@ -822,7 +832,7 @@ public sealed class NodeEffect : VideoEffectBase
         if (_graphName != null) return;
         if (GetProjectLibrary() is { } library &&
             library.TryGetEntry(GraphId, out var entry))
-            ApplyLibraryMetadata(entry.Name, entry.Order);
+            ApplyLibraryMetadata(entry.Name, entry.Order, _coordinatorProjectSession);
     }
 
     public void SwitchGraph(Guid newGraphId)

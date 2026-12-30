@@ -42,10 +42,13 @@ namespace Node
     {
         public string? GraphName { get; private set; }
         public int? GraphOrder { get; private set; }
+        public Node.Coordinator.ProjectSessionId? ActiveSession { get; set; }
         public List<(Guid Id, GraphSnapshot Snapshot)> Received { get; } = [];
         public void ApplyExternalGraphUpdate(Guid id, GraphSnapshot snapshot) => Received.Add((id, snapshot));
-        public void ApplyLibraryMetadata(string? name, int? order)
+        public void ApplyLibraryMetadata(
+            string? name, int? order, Node.Coordinator.ProjectSessionId? sourceSession = null)
         {
+            if (ActiveSession != sourceSession) return;
             GraphName = name;
             GraphOrder = order;
         }
