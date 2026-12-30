@@ -112,7 +112,6 @@ public sealed class GraphLibraryViewModel : IToolViewModel
                 .Select(reference => reference.TryGetTarget(out var effect) ? effect : null)
                 .Where(effect => effect != null)
                 .Cast<NodeEffect>()
-                .Distinct(ReferenceEqualityComparer.Instance)
                 .ToArray();
             state.Subscribers.Clear();
         }
