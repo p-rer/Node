@@ -2,9 +2,13 @@ using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
 using System.Numerics;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using System.Windows;
 using System.Windows.Threading;
 using Newtonsoft.Json;
+using Node.Coordinator;
+using Node.Editor.ViewModel;
 using Node.Graph;
 using Node.Graph.Events;
 using Node.Graph.Port;
@@ -36,9 +40,14 @@ public sealed class NodeEffect : VideoEffectBase
         .Select(_ => new Animation(0, double.MinValue, double.MaxValue))
         .ToArray();
 
-    // 非同期保存や遅延更新が、差し替え前の古いグラフへ書き込まないようにするための世代管理。
-    // 共有グラフを一時撤廃している間は、エフェクト1つにつきグラフも1つなので識別子は固定でよい。
-    private readonly SharedGraphUpdateState<GraphSnapshot> _sharedUpdates = new(Guid.Empty);
+    // Pending operations are scoped to the shared graph, never to an effect instance.
+    private readonly SharedGraphUpdateState<GraphSnapshot> _sharedUpdates;
+    private SharedGraphSubscription? _sharedSubscription;
+    private Action<SharedGraphSnapshot>? _coordinatorSnapshotHandler;
+    private ProjectSessionId? _coordinatorProjectSession;
+    private ProjectSessionId? _preferredProjectSession;
+    private long _coordinatorRevision = -1;
+    private string? _coordinatorContentHash;
 
     private readonly Dispatcher _uiDispatcher = Application.Current.Dispatcher;
 
@@ -50,10 +59,66 @@ public sealed class NodeEffect : VideoEffectBase
 
     private string _argumentValues = "{}";
     private GraphSnapshot _graph = new();
+    private Guid _graphId = Guid.NewGuid();
+    private string? _graphName;
+    private int? _graphOrder;
+
+    public NodeEffect()
+    {
+        _sharedUpdates = new SharedGraphUpdateState<GraphSnapshot>(_graphId);
+        GraphLibraryViewModel.Current?.Subscribe(_graphId, this);
+    }
 
     internal int LiveGraphRevision { get; private set; }
 
     public override string Label => TextUi.Node;
+
+    public Guid GraphId
+    {
+        get => _graphId;
+        set
+        {
+            if (value == Guid.Empty || _graphId == value) return;
+
+            var oldId = _graphId;
+            _sharedUpdates.Reset(value);
+            ReleaseCoordinatorSubscription();
+            _coordinatorRevision = -1;
+            _coordinatorContentHash = null;
+            Set(ref _graphId, value);
+
+            var library = GraphLibraryViewModel.Current;
+            library?.Unsubscribe(oldId, this);
+            library?.Subscribe(value, this);
+
+            if (library != null && library.TryGetEntry(value, out var entry))
+                ApplyLibraryMetadata(entry.Name, entry.Order);
+            else
+                ApplyLibraryMetadata(null, null);
+        }
+    }
+
+    public string? GraphName
+    {
+        get => _graphName;
+        set
+        {
+            if (_graphName == value) return;
+            SetWithoutUndoRedo(ref _graphName, value);
+            GraphLibraryViewModel.Current?.RestoreEntryMetadata(GraphId, value, null);
+        }
+    }
+
+    public int? GraphOrder
+    {
+        get => _graphOrder;
+        set
+        {
+            if (_graphOrder == value) return;
+            SetWithoutUndoRedo(ref _graphOrder, value);
+            GraphLibraryViewModel.Current?.RestoreEntryMetadata(GraphId, null, value);
+        }
+    }
 
     [Display(Name = nameof(TextUi.NodeEditor), GroupName = nameof(TextUi.Node),
         ResourceType = typeof(TextUi))]
@@ -63,10 +128,17 @@ public sealed class NodeEffect : VideoEffectBase
         get => _graph;
         set
         {
-            _sharedUpdates.Reset(Guid.Empty);
+            _sharedUpdates.Reset(GraphId);
             Set(ref _graph, value);
             NotifyArgumentDefinitionsIfChanged();
             ApplyToInternalGraph(value);
+            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, value);
+
+            if (_sharedSubscription is { IsDisposed: false } &&
+                _sharedSubscription.SharedGraphId == GraphId)
+                PublishGraphSnapshot(value);
+            else
+                EnsureCoordinatorSynchronized();
         }
     }
 
@@ -151,9 +223,16 @@ public sealed class NodeEffect : VideoEffectBase
         get => _graph;
         set
         {
-            _sharedUpdates.Reset(Guid.Empty);
+            _sharedUpdates.Reset(GraphId);
             Set(ref _graph, value, nameof(Graph));
             NotifyArgumentDefinitionsIfChanged();
+            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, value);
+
+            if (_sharedSubscription is { IsDisposed: false } &&
+                _sharedSubscription.SharedGraphId == GraphId)
+                PublishGraphSnapshot(value);
+            else
+                EnsureCoordinatorSynchronized();
         }
     }
 
@@ -163,10 +242,18 @@ public sealed class NodeEffect : VideoEffectBase
         get;
         set
         {
-            if (field != null) UnSubscribeChildUndoRedoable(field.PreviewNotifier);
+            if (field != null)
+            {
+                UnSubscribeChildUndoRedoable(field.PreviewNotifier);
+                field.SynchronizeBeforeEdit = null;
+            }
 
             field = value;
-            if (field != null) SubscribeChildUndoRedoable(field.PreviewNotifier);
+            if (field != null)
+            {
+                SubscribeChildUndoRedoable(field.PreviewNotifier);
+                field.SynchronizeBeforeEdit = SynchronizePendingBeforeEdit;
+            }
         }
     }
 
@@ -314,6 +401,329 @@ public sealed class NodeEffect : VideoEffectBase
             InternalGraphSnapshot = snapshot;
             return true;
         }
+    }
+
+
+    internal void SetProjectSession(ProjectSessionId session)
+    {
+        if (!_uiDispatcher.CheckAccess())
+        {
+            _uiDispatcher.Invoke(() => SetProjectSession(session));
+            return;
+        }
+
+        _preferredProjectSession = session;
+        BindProjectSession(session);
+        EnsureCoordinatorSynchronized();
+    }
+
+    private void BindProjectSession(ProjectSessionId session)
+    {
+        if (_coordinatorProjectSession != session)
+        {
+            ReleaseCoordinatorSubscription();
+            _coordinatorProjectSession = session;
+            _coordinatorRevision = -1;
+            _coordinatorContentHash = null;
+        }
+
+        var library = GraphLibraryViewModel.Current;
+        library?.UseProjectSession(session);
+        library?.Subscribe(GraphId, this);
+    }
+
+    private void ReleaseCoordinatorSubscription()
+    {
+        var subscription = _sharedSubscription;
+        var handler = _coordinatorSnapshotHandler;
+        _sharedSubscription = null;
+        _coordinatorSnapshotHandler = null;
+        if (subscription == null) return;
+        if (handler != null) subscription.SnapshotReceived -= handler;
+        subscription.Dispose();
+    }
+
+    /// <summary>
+    /// Fetches revision/hash before using a cached graph. Payload transfer and
+    /// JSON restoration occur only when the coordinator reports a real change.
+    /// </summary>
+    internal void EnsureCoordinatorSynchronized()
+    {
+        if (!_uiDispatcher.CheckAccess())
+        {
+            _uiDispatcher.Invoke(EnsureCoordinatorSynchronized);
+            return;
+        }
+
+        ProjectSessionId session;
+        if (ProjectSessionResolver.TryGetProjectSession(null, out var resolved))
+            session = resolved;
+        else if (_preferredProjectSession is { } preferred)
+            session = preferred;
+        else
+            return;
+
+        if (GraphId == Guid.Empty) return;
+        BindProjectSession(session);
+
+        var coordinator = CoordinatorHost.Current.SharedGraphs;
+        var subscription = _sharedSubscription;
+        if (subscription is { IsDisposed: false } &&
+            subscription.SharedGraphId == GraphId &&
+            _coordinatorProjectSession == session)
+        {
+            var fetch = coordinator.Fetch(session, GraphId, _coordinatorRevision, _coordinatorContentHash);
+            if (fetch.Exists)
+            {
+                if (fetch.HasChanged)
+                {
+                    var pulled = coordinator.Pull(session, GraphId, _coordinatorRevision, _coordinatorContentHash);
+                    if (pulled != null) OnCoordinatorSnapshotReceived(subscription, pulled);
+                }
+                else return;
+            }
+            else ReleaseCoordinatorSubscription();
+        }
+
+        if (_sharedSubscription is { IsDisposed: false } &&
+            _sharedSubscription.SharedGraphId == GraphId &&
+            _coordinatorProjectSession == session)
+            return;
+
+        var localPayload = SerializeGraph(_graph);
+        var localHash = HashPayload(localPayload);
+        SharedGraphSubscription? registered = null;
+
+        for (var attempt = 0; attempt < 3 && registered == null; attempt++)
+        {
+            var fetch = coordinator.Fetch(session, GraphId, -1, null);
+            var initial = fetch.Exists
+                ? coordinator.Pull(session, GraphId, -1, null)
+                : new SharedGraphSnapshot(0, localPayload);
+
+            if (initial == null) continue;
+            try { registered = coordinator.Register(session, GraphId, initial); }
+            catch (SharedGraphConflictException)
+            {
+                // Another participant seeded this key between Fetch and Register.
+                // Retry against the current immutable snapshot instead of choosing a writer.
+            }
+        }
+
+        if (registered == null)
+        {
+            Debug.WriteLine($"[Node] Could not register shared graph {GraphId} in project session {session.Value}.");
+            return;
+        }
+
+        _sharedSubscription = registered;
+        var weakThis = new WeakReference<NodeEffect>(this);
+        Action<SharedGraphSnapshot> handler = snapshot =>
+        {
+            if (weakThis.TryGetTarget(out var target))
+                target.OnCoordinatorSnapshotReceived(registered, snapshot);
+            else
+                registered.Dispose();
+        };
+        _coordinatorSnapshotHandler = handler;
+        registered.SnapshotReceived += handler;
+
+        var current = registered.Snapshot;
+        _coordinatorRevision = current.Revision;
+        _coordinatorContentHash = current.ContentHash;
+        if (!string.Equals(current.ContentHash, localHash, StringComparison.Ordinal))
+            ApplyCoordinatorSnapshot(current);
+    }
+
+    private static byte[] SerializeGraph(GraphSnapshot snapshot)
+    {
+        var json = YukkuriMovieMaker.Json.Json.GetJsonText(snapshot);
+        return Encoding.UTF8.GetBytes(json);
+    }
+
+    private static string HashPayload(ReadOnlySpan<byte> payload) =>
+        Convert.ToHexString(SHA256.HashData(payload));
+
+    private void PublishGraphSnapshot(GraphSnapshot snapshot)
+    {
+        var subscription = _sharedSubscription;
+        if (subscription == null || subscription.IsDisposed ||
+            subscription.SharedGraphId != GraphId || _coordinatorProjectSession == null)
+        {
+            EnsureCoordinatorSynchronized();
+            return;
+        }
+
+        try
+        {
+            var payload = SerializeGraph(snapshot);
+            var hash = HashPayload(payload);
+            if (string.Equals(hash, _coordinatorContentHash, StringComparison.Ordinal))
+            {
+                GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, snapshot);
+                return;
+            }
+
+            var result = subscription.Publish(payload, _coordinatorRevision);
+            if (result is SharedGraphPublishResult.Applied or SharedGraphPublishResult.Unchanged)
+            {
+                var current = subscription.Snapshot;
+                _coordinatorRevision = current.Revision;
+                _coordinatorContentHash = current.ContentHash;
+                GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, snapshot);
+                return;
+            }
+
+            if (result == SharedGraphPublishResult.Conflict)
+            {
+                var session = _coordinatorProjectSession.Value;
+                var pulled = CoordinatorHost.Current.SharedGraphs.Pull(
+                    session, GraphId, _coordinatorRevision, _coordinatorContentHash);
+                if (pulled != null) OnCoordinatorSnapshotReceived(subscription, pulled);
+                Debug.WriteLine($"[Node] Shared graph publish conflict for {GraphId}; the coordinator revision was pulled.");
+                return;
+            }
+
+            if (result == SharedGraphPublishResult.Disposed)
+            {
+                ReleaseCoordinatorSubscription();
+                EnsureCoordinatorSynchronized();
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Node] Shared graph publish failed: {ex}");
+        }
+    }
+
+    private void OnCoordinatorSnapshotReceived(
+        SharedGraphSubscription subscription,
+        SharedGraphSnapshot snapshot)
+    {
+        if (!_uiDispatcher.CheckAccess())
+        {
+            _uiDispatcher.Invoke(() => OnCoordinatorSnapshotReceived(subscription, snapshot));
+            return;
+        }
+
+        if (!ReferenceEquals(_sharedSubscription, subscription) || subscription.IsDisposed)
+            return;
+
+        if (ProjectSessionResolver.TryGetProjectSession(null, out var activeSession) &&
+            _coordinatorProjectSession != activeSession)
+        {
+            BindProjectSession(activeSession);
+            EnsureCoordinatorSynchronized();
+            return;
+        }
+
+        if (snapshot.Revision < _coordinatorRevision ||
+            (snapshot.Revision == _coordinatorRevision &&
+             string.Equals(snapshot.ContentHash, _coordinatorContentHash, StringComparison.Ordinal)))
+            return;
+
+        ApplyCoordinatorSnapshot(snapshot);
+    }
+
+    /// <summary>
+    /// Applies Coordinator data without entering YMM's user-edit/undo pipeline.
+    /// </summary>
+    private void ApplyCoordinatorSnapshot(SharedGraphSnapshot snapshot)
+    {
+        try
+        {
+            var json = Encoding.UTF8.GetString(snapshot.Payload.Span);
+            var graphSnapshot = YukkuriMovieMaker.Json.Json.LoadFromText<GraphSnapshot>(json);
+            if (graphSnapshot == null)
+                throw new InvalidOperationException("Coordinator payload did not contain a graph snapshot.");
+
+            _sharedUpdates.Reset(GraphId);
+            SetWithoutUndoRedo(ref _graph, graphSnapshot, nameof(Graph));
+            NotifyArgumentDefinitionsIfChanged();
+            _coordinatorRevision = snapshot.Revision;
+            _coordinatorContentHash = snapshot.ContentHash;
+            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, graphSnapshot);
+
+            if (InternalGraph is { } graph)
+            {
+                _sharedUpdates.Queue(GraphId, graphSnapshot);
+                lock (graph.GraphLock) ApplyPendingExternalUpdateLocked();
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Node] Failed to apply Coordinator graph {GraphId}: {ex}");
+        }
+    }
+
+    // Compatibility path for the legacy library regression harness. Production
+    // graph propagation is routed through Coordinator, not this method.
+    internal void ApplyExternalGraphUpdate(Guid graphId, GraphSnapshot snapshot)
+    {
+        if (graphId != GraphId) return;
+        if (!_uiDispatcher.CheckAccess())
+        {
+            _uiDispatcher.BeginInvoke(() => ApplyExternalGraphUpdate(graphId, snapshot));
+            return;
+        }
+
+        _sharedUpdates.Reset(GraphId);
+        SetWithoutUndoRedo(ref _graph, snapshot, nameof(Graph));
+        NotifyArgumentDefinitionsIfChanged();
+        GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, snapshot);
+        if (InternalGraph is { } graph)
+        {
+            _sharedUpdates.Queue(GraphId, snapshot);
+            lock (graph.GraphLock) ApplyPendingExternalUpdateLocked();
+        }
+    }
+
+    private void SynchronizePendingBeforeEdit()
+    {
+        if (InternalGraph is not { } graph) return;
+        lock (graph.GraphLock) ApplyPendingExternalUpdateLocked();
+    }
+
+    internal bool ApplyPendingExternalUpdateLocked()
+    {
+        if (InternalGraph is null) return false;
+        var pending = _sharedUpdates.TakePending(GraphId);
+        if (pending == null) return false;
+
+        var tempGraph = Serializer.Restore(pending);
+        InternalGraph.UpdateGraph(tempGraph);
+        LiveGraphRevision++;
+        _uiDispatcher.BeginInvoke(InvokeGraphUpdated);
+        return true;
+    }
+
+    internal void ApplyLibraryMetadata(string? name, int? order)
+    {
+        if (_graphName != name)
+            SetWithoutUndoRedo(ref _graphName, name, nameof(GraphName));
+        if (_graphOrder != order)
+            SetWithoutUndoRedo(ref _graphOrder, order, nameof(GraphOrder));
+    }
+
+    private void AdoptLibraryMetadataIfMissing()
+    {
+        if (_graphName != null) return;
+        if (GraphLibraryViewModel.Current is { } library &&
+            library.TryGetEntry(GraphId, out var entry))
+            ApplyLibraryMetadata(entry.Name, entry.Order);
+    }
+
+    public void SwitchGraph(Guid newGraphId)
+    {
+        if (GraphId == newGraphId) return;
+        var library = GraphLibraryViewModel.Current;
+        var graphSnapshot = library != null && library.TryGetSnapshot(newGraphId, out var saved)
+            ? saved
+            : new GraphSnapshot();
+
+        GraphId = newGraphId;
+        Graph = graphSnapshot;
+        AdoptLibraryMetadataIfMissing();
     }
 
     public event EventHandler? GraphUpdated;
@@ -514,7 +924,8 @@ public sealed class Processor : IVideoEffectProcessor
     {
         lock (_lock)
         {
-            if (_liveGraphRevision != _nodeEffect.LiveGraphRevision)
+            if (_nodeEffect.ApplyPendingExternalUpdateLocked() ||
+                _liveGraphRevision != _nodeEffect.LiveGraphRevision)
             {
                 _inputNode = _nodeEffect.InternalGraph!.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault()
                              ?? _inputNode;
@@ -600,7 +1011,10 @@ public sealed class Processor : IVideoEffectProcessor
         lock (_lock)
         {
             if (_nodeEffect.InternalGraph != null!)
+            {
                 _nodeEffect.InternalGraph.Committed -= OnGraphCommitted;
+                _nodeEffect.InternalGraph.GraphChanged -= OnGraphChangedForBroadcast;
+            }
 
             _nodeEffect.GraphUpdated -= OnGraphUpdated;
 
@@ -628,6 +1042,7 @@ public sealed class Processor : IVideoEffectProcessor
     /// </summary>
     private NodeGraph InitializeGraph()
     {
+        _nodeEffect.EnsureCoordinatorSynchronized();
         lock (_nodeEffect.ProcessorInitializationLock)
         {
             if (_nodeEffect.InternalGraph is { } existingGraph)
@@ -637,6 +1052,8 @@ public sealed class Processor : IVideoEffectProcessor
 
                 existingGraph.Committed -= OnGraphCommitted;
                 existingGraph.Committed += OnGraphCommitted;
+                existingGraph.GraphChanged -= OnGraphChangedForBroadcast;
+                existingGraph.GraphChanged += OnGraphChangedForBroadcast;
 
                 return existingGraph;
             }
@@ -700,6 +1117,8 @@ public sealed class Processor : IVideoEffectProcessor
 
             graph.Committed -= OnGraphCommitted;
             graph.Committed += OnGraphCommitted;
+            graph.GraphChanged -= OnGraphChangedForBroadcast;
+            graph.GraphChanged += OnGraphChangedForBroadcast;
 
             _nodeEffect.InvokeGraphUpdated();
 
@@ -716,6 +1135,8 @@ public sealed class Processor : IVideoEffectProcessor
 
             _nodeEffect.InternalGraph.Committed -= OnGraphCommitted;
             _nodeEffect.InternalGraph.Committed += OnGraphCommitted;
+            _nodeEffect.InternalGraph.GraphChanged -= OnGraphChangedForBroadcast;
+            _nodeEffect.InternalGraph.GraphChanged += OnGraphChangedForBroadcast;
 
             _inputNode = _nodeEffect.InternalGraph.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault()
                          ?? _inputNode;
@@ -745,6 +1166,24 @@ public sealed class Processor : IVideoEffectProcessor
         catch (Exception exception)
         {
             Debug.WriteLine(exception.Message);
+        }
+    }
+
+    private void OnGraphChangedForBroadcast(object? sender, GraphChangedEventArgs e)
+    {
+        if (e.IsInTransaction) return;
+
+        try
+        {
+            if (_nodeEffect.InternalGraph == null!) return;
+            var stamp = _nodeEffect.CaptureGraphStamp();
+            GraphSnapshot snapshot;
+            lock (_lock) snapshot = Serializer.Create(_nodeEffect.InternalGraph);
+            _nodeEffect.TryCommitSnapshot(_nodeEffect.InternalGraph, stamp, snapshot);
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Processor] Graph change broadcast failed: {ex}");
         }
     }
 

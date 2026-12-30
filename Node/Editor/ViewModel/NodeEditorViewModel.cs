@@ -153,24 +153,39 @@ public sealed class NodeEditorViewModel : IToolViewModel
         GraphUpdated?.Invoke(this, EventArgs.Empty);
     }
 
-    public void OpenGraph(NodeGraph graph, string title = "Main", IEditorInfo? editorInfo = null)
+    public void OpenGraph(NodeGraph graph, string title = "Main", IEditorInfo? editorInfo = null,
+        Guid? graphId = null)
     {
         if (Tabs.Any(tab => tab.Graph == graph))
         {
             var existing = Tabs.First(tab => tab.Graph == graph);
             if (editorInfo != null)
                 existing.SetEditorInfo(editorInfo);
-            existing.SetTitle(title);
+            existing.SetGraphIdentity(graphId, title);
             SelectedTab = existing;
             return;
         }
 
-        var mainTab = new TabViewModel(graph, title, this, CloseTab, editorInfo);
+        var mainTab = new TabViewModel(graph, title, this, CloseTab, editorInfo, graphId);
         Tabs.Add(mainTab);
         SelectedTab = mainTab;
     }
 
+    public void UpdateGraphIdentity(NodeGraph graph, string title, Guid? graphId)
+    {
+        Tabs.FirstOrDefault(tab => tab.Graph == graph)?.SetGraphIdentity(graphId, title);
+    }
+
     // 背景からの更新では、タブを選択したり、閉じたタブを開き直したりしない。
+    public void RefreshGraph(NodeGraph graph, string title, IEditorInfo? editorInfo, Guid? graphId)
+    {
+        var tab = Tabs.FirstOrDefault(t => t.Graph == graph);
+        if (tab == null) return;
+        tab.SetGraphIdentity(graphId, title);
+        tab.SetEditorInfo(editorInfo);
+        tab.GraphViewModel.Refresh();
+    }
+
     public void RefreshGraph(NodeGraph graph, IEditorInfo? editorInfo)
     {
         var tab = Tabs.FirstOrDefault(t => t.Graph == graph);
