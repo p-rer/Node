@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>Node.Coordinator</AssemblyName>
+    <RootNamespace>Node.Coordinator</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="YukkuriMovieMaker.Plugin">
+      <HintPath>$(YMM4DirPath)YukkuriMovieMaker.Plugin.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="DeployCoordinatorPlugin" AfterTargets="Build"
+          Condition="'$(YMM4DirPath)' != '' And Exists('$(YMM4DirPath)YukkuriMovieMaker.Plugin.dll')">
+    <PropertyGroup>
+      <CoordinatorPluginDirectory>$(YMM4DirPath)user/plugin/Node.Coordinator/</CoordinatorPluginDirectory>
+    </PropertyGroup>
+    <MakeDir Directories="$(CoordinatorPluginDirectory)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(CoordinatorPluginDirectory)" />
+  </Target>
+
+</Project>
