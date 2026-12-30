@@ -131,7 +131,9 @@ Check("project session identity survives temporary timeline gaps and tracks real
     Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A.ymmp", out var sessionA));
     Equal(true, tracker.TryResolve(null, @"C:\Projects\A.ymmp", out var duringGap));
     Equal(sessionA, duringGap);
-    Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A.ymmp", out var resumed));
+    Equal(true, tracker.TryResolve(null, @"C:\Projects\A-copy.ymmp", out var saveAsDuringGap));
+    Equal(sessionA, saveAsDuringGap);
+    Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A-copy.ymmp", out var resumed));
     Equal(sessionA, resumed);
     Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A-copy.ymmp", out var afterSaveAs));
     Equal(sessionA, afterSaveAs);

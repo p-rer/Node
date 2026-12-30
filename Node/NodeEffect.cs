@@ -480,6 +480,9 @@ public sealed class NodeEffect : VideoEffectBase
 
     private bool ValidateProjectSession()
     {
+        if (!_uiDispatcher.CheckAccess())
+            return _uiDispatcher.Invoke(ValidateProjectSession);
+
         if (_sessionAffinity.IsInvalidated)
             return false;
 
@@ -501,6 +504,9 @@ public sealed class NodeEffect : VideoEffectBase
 
     internal GraphLibraryViewModel? GetProjectLibrary()
     {
+        if (!_uiDispatcher.CheckAccess())
+            return _uiDispatcher.Invoke(GetProjectLibrary);
+
         if (!ValidateProjectSession())
             return null;
 
@@ -799,6 +805,12 @@ public sealed class NodeEffect : VideoEffectBase
 
     internal void ApplyLibraryMetadata(string? name, int? order)
     {
+        if (!_uiDispatcher.CheckAccess())
+        {
+            _uiDispatcher.Invoke(() => ApplyLibraryMetadata(name, order));
+            return;
+        }
+
         if (_graphName != name)
             SetWithoutUndoRedo(ref _graphName, name, nameof(GraphName));
         if (_graphOrder != order)

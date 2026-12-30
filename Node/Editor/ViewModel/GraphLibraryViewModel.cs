@@ -278,6 +278,13 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     public void Subscribe(Guid id, NodeEffect effect)
     {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(() => Subscribe(id, effect));
+            return;
+        }
+
         NamedGraphSnapshot? entry;
         lock (_lock)
         {
@@ -298,6 +305,13 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     public void Unsubscribe(Guid id, NodeEffect effect)
     {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(() => Unsubscribe(id, effect));
+            return;
+        }
+
         lock (_lock)
         {
             if (_subscribers.TryGetValue(id, out var list))

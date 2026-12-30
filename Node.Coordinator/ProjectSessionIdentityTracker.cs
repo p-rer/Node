@@ -48,12 +48,8 @@ public sealed class ProjectSessionIdentityTracker
             else if (_timeline is not null)
             {
                 // A temporarily missing timeline reference does not itself
-                // create a new session. Preserve its last known identity.
-                if (pathChanged)
-                {
-                    changed = true;
-                    _timeline = null;
-                }
+                // create a new session. The previous timeline identity remains
+                // authoritative even if Save As changes the path during the gap.
             }
             else
             {
