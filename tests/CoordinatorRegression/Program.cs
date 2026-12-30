@@ -21,8 +21,12 @@ var originReceived = 0;
 first.SnapshotReceived += _ => originReceived++;
 second.SnapshotReceived += snapshot =>
 {
-    Assert(snapshot.Revision == 1, "Subscriber received an unexpected revision.");
-    Assert(System.Text.Encoding.UTF8.GetString(snapshot.Payload.Span) == "edited", "Subscriber received the wrong payload.");
+    if (snapshot.Revision == 1)
+        Assert(System.Text.Encoding.UTF8.GetString(snapshot.Payload.Span) == "edited", "Subscriber received the wrong first payload.");
+    else if (snapshot.Revision == 2)
+        Assert(System.Text.Encoding.UTF8.GetString(snapshot.Payload.Span) == "later", "Subscriber received the wrong reconciled payload.");
+    else
+        throw new InvalidOperationException("Subscriber received an unexpected revision.");
     received++;
 };
 
@@ -33,6 +37,9 @@ Assert(originReceived == 0, "Publishing participant must not receive its own upd
 Assert(isolated.Snapshot.Revision == 0, "Different project session was incorrectly synchronized.");
 Assert(first.Publish(Bytes("stale"), 0) == SharedGraphPublishResult.Conflict, "Stale publish should conflict.");
 Assert(first.Publish(Bytes("edited"), 1) == SharedGraphPublishResult.Unchanged, "Identical payload should be a no-op.");
+
+using (var staleRegistration = coordinator.Register(projectA, graphId, new SharedGraphSnapshot(0, Bytes("old"))))
+    Assert(staleRegistration.Snapshot.Revision == 1, "Older registration was not reconciled to the current snapshot.");
 
 var conflictThrown = false;
 try
@@ -48,6 +55,7 @@ Assert(conflictThrown, "Equal-revision divergent snapshots must be rejected.");
 var later = coordinator.Register(projectA, graphId, new SharedGraphSnapshot(2, Bytes("later")));
 Assert(first.Snapshot.Revision == 2 && second.Snapshot.Revision == 2, "Higher-revision registration did not reconcile existing participants.");
 later.Dispose();
+Assert(received == 2, "Higher-revision registration should notify existing participants.");
 first.Dispose();
 second.Dispose();
 Assert(first.Publish(Bytes("after dispose"), 2) == SharedGraphPublishResult.Disposed, "Disposed subscription must reject publishing.");
