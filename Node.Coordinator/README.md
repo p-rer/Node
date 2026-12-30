@@ -55,9 +55,15 @@ The returned `SharedGraphSubscription` is an in-memory lifetime handle, not a pe
 
 These responsibilities belong to the third stage or require verified YMM4 lifecycle APIs. In particular, the host integration must provide correct project-session scoping before this service is connected to Node.
 
-## Build
+## Build and regression checks
 
 The project targets the same Windows .NET 10 framework as the current Node plugin. Set `YMM4DirPath` in `Directory.Build.props`, then build `Node.Coordinator.csproj`.
+
+Run the coordinator regression harness from the repository root with:
+
+```powershell
+dotnet run --project tests/CoordinatorRegression/CoordinatorRegression.csproj -c Release
+```
 
 The post-build target copies the coordinator assembly into `user/plugin/Node.Coordinator/`. YMM4-provided assemblies are not copied.
 
