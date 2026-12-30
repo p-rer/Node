@@ -134,14 +134,29 @@ public sealed class NodeEffect : VideoEffectBase
             _sharedUpdates.Reset(GraphId);
             Set(ref _graph, value);
             NotifyArgumentDefinitionsIfChanged();
-            ApplyToInternalGraph(value);
-            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, value);
 
+            // Reconcile against Coordinator before applying a YMM-provided snapshot
+            // to a live graph. A Pull can replace _graph with a newer snapshot.
             if (_sharedSubscription is { IsDisposed: false } &&
                 _sharedSubscription.SharedGraphId == GraphId)
                 PublishGraphSnapshot(value);
             else
                 EnsureCoordinatorSynchronized();
+
+            if (ReferenceEquals(_graph, value))
+            {
+                Interlocked.Increment(ref _externalUpdateDepth);
+                try
+                {
+                    ApplyToInternalGraph(value);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _externalUpdateDepth);
+                }
+            }
+
+            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
         }
     }
 
@@ -229,13 +244,14 @@ public sealed class NodeEffect : VideoEffectBase
             _sharedUpdates.Reset(GraphId);
             Set(ref _graph, value, nameof(Graph));
             NotifyArgumentDefinitionsIfChanged();
-            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, value);
 
             if (_sharedSubscription is { IsDisposed: false } &&
                 _sharedSubscription.SharedGraphId == GraphId)
                 PublishGraphSnapshot(value);
             else
                 EnsureCoordinatorSynchronized();
+
+            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
         }
     }
 
@@ -539,6 +555,10 @@ public sealed class NodeEffect : VideoEffectBase
         if (!string.Equals(current.ContentHash, localHash, StringComparison.Ordinal))
             ApplyCoordinatorSnapshot(current);
 
+        // Ensure restored effects appear in the graph selector even when the coordinator
+        // already contains exactly the same snapshot and no Pull was necessary.
+        GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
+
         // Recreate the local library entry after a project-session reset.
         GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
     }
@@ -554,6 +574,14 @@ public sealed class NodeEffect : VideoEffectBase
 
     private void PublishGraphSnapshot(GraphSnapshot snapshot)
     {
+        if (ProjectSessionResolver.TryGetProjectSession(null, out var activeSession) &&
+            _coordinatorProjectSession != activeSession)
+        {
+            BindProjectSession(activeSession);
+            EnsureCoordinatorSynchronized();
+            return;
+        }
+
         var subscription = _sharedSubscription;
         if (subscription == null || subscription.IsDisposed ||
             subscription.SharedGraphId != GraphId || _coordinatorProjectSession == null)

@@ -134,10 +134,12 @@ Check("library state and subscribers are isolated by project session", () =>
 
     library.UseProjectSession(sessionB);
     Equal(0, library.Entries.Count);
-    var entryB = library.CreateNew("B only");
-    library.PropagateChange(entryA.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "stale A" });
+    var entryB = new NamedGraphSnapshot { Id = entryA.Id, Name = "B only" };
+    library.Entries.Add(entryB);
+    library.PropagateChange(entryB.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "B update" });
     Equal(1, library.Entries.Count);
-    Equal(entryB.Id, library.Entries[0].Id);
+    Equal(entryA.Id, library.Entries[0].Id);
+    Equal("B update", entryB.Graph.Marker);
     Equal(0, subscriberA.Received.Count);
 });
 Check("duplicate display names retain separate graph identities", () =>
