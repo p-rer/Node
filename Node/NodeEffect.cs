@@ -913,6 +913,9 @@ public sealed class NodeEffect : VideoEffectBase
 
     public override IEnumerable<string> GetFiles()
     {
+        if (!_uiDispatcher.CheckAccess())
+            return _uiDispatcher.Invoke(() => GetFiles().ToArray());
+
         EnsureCoordinatorSynchronized();
 
         if (InternalGraph is not null)
@@ -945,6 +948,12 @@ public sealed class NodeEffect : VideoEffectBase
 
     public override void ReplaceFile(string from, string to)
     {
+        if (!_uiDispatcher.CheckAccess())
+        {
+            _uiDispatcher.Invoke(() => ReplaceFile(from, to));
+            return;
+        }
+
         EnsureCoordinatorSynchronized();
 
         if (InternalGraph is null)
