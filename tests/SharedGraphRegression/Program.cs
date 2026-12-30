@@ -173,7 +173,7 @@ Check("library state and subscribers are isolated by project session", () =>
     var sessionB = Node.Coordinator.ProjectSessionId.Create();
     library.UseProjectSession(sessionA);
     var entryA = library.CreateNew("A only");
-    var subscriberA = new Node.NodeEffect();
+    var subscriberA = new Node.NodeEffect { ActiveSession = sessionA };
     library.Subscribe(entryA.Id, subscriberA);
 
     library.UseProjectSession(sessionB);
@@ -209,7 +209,7 @@ Check("library state and subscribers are isolated by project session", () =>
     subscriberA.ActiveSession = sessionB;
     library.Rename(entryA.Id, "late A rename");
     Equal("A only", subscriberA.GraphName);
-    Equal("late A rename", subscriberB.GraphName);
+    Equal("B renamed", subscriberB.GraphName);
 
     GraphLibraryViewModel.ReleaseProjectSession(sessionB);
     var recreatedSessionB = GraphLibraryViewModel.ForProjectSession(sessionB);

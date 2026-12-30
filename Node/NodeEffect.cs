@@ -498,7 +498,10 @@ public sealed class NodeEffect : VideoEffectBase
 
         if (!_sessionAffinity.TryValidate(activeSession))
         {
+            _projectLibrary?.Unsubscribe(GraphId, this);
+            _projectLibrary = null;
             ReleaseCoordinatorSubscription();
+            _coordinatorProjectSession = null;
             Debug.WriteLine($"[Node] Effect {GraphId} was detached after its project session changed.");
             return false;
         }
@@ -818,7 +821,7 @@ public sealed class NodeEffect : VideoEffectBase
 
         // Ignore callbacks from a library facade that belongs to a previous
         // project, even if that facade remains alive through an old editor tab.
-        if (_coordinatorProjectSession != sourceSession)
+        if (_sessionAffinity.IsInvalidated || _coordinatorProjectSession != sourceSession)
             return;
 
         if (_graphName != name)
