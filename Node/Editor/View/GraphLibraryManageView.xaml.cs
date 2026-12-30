@@ -11,6 +11,15 @@ public partial class GraphLibraryManageView
     public GraphLibraryManageView()
     {
         InitializeComponent();
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is GraphLibraryViewModel viewModel &&
+            global::Node.ProjectSessionResolver.TryGetProjectSession(
+                Window.GetWindow(this), out var projectSession))
+            viewModel.UseProjectSession(projectSession);
     }
 
     private GraphLibraryViewModel? ViewModel => DataContext as GraphLibraryViewModel;

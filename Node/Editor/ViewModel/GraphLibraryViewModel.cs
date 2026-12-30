@@ -239,8 +239,29 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             return;
         }
 
+        var previousState = _state;
         var nextState = GetOrCreateSessionState(session);
-        if (ReferenceEquals(_state, nextState) && _projectSession == session) return;
+        if (ReferenceEquals(previousState, nextState) && _projectSession == session) return;
+
+        // LoadState may run before the owning main window can be resolved.
+        // Preserve entries restored into this temporary unscoped state and
+        // transfer only missing IDs once the view supplies its owner window.
+        if (_projectSession is null && previousState.Entries.Count > 0)
+        {
+            NamedGraphSnapshot[] restored;
+            lock (previousState.Gate)
+            {
+                restored = previousState.Entries.OrderBy(entry => entry.Order).ToArray();
+                previousState.Entries.Clear();
+            }
+
+            lock (nextState.Gate)
+            {
+                foreach (var entry in restored)
+                    if (!nextState.Entries.Any(existing => existing.Id == entry.Id))
+                        nextState.Entries.Add(entry);
+            }
+        }
 
         _state = nextState;
         _projectSession = session;

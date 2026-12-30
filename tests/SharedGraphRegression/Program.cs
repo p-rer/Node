@@ -166,6 +166,19 @@ Check("project session affinity rejects stale effects after a project switch", (
     Equal(true, affinity.TryGetSession(out var rebound));
     Equal(sessionB, rebound);
 });
+Check("unscoped graph-library state moves into the resolved project session", () =>
+{
+    var viewModel = new GraphLibraryViewModel();
+    var restored = viewModel.CreateNew("restored before owner resolution");
+    var session = Node.Coordinator.ProjectSessionId.Create();
+
+    viewModel.UseProjectSession(session);
+
+    Equal(session, GraphLibraryViewModel.CurrentProjectSession);
+    Equal(1, viewModel.Entries.Count);
+    Equal(restored.Id, viewModel.Entries[0].Id);
+    Equal("restored before owner resolution", GraphLibraryViewModel.ForProjectSession(session).Entries[0].Name);
+});
 Check("releasing a project session detaches every live participant", () =>
 {
     var session = Node.Coordinator.ProjectSessionId.Create();
