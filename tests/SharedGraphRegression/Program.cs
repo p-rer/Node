@@ -201,6 +201,10 @@ Check("library state and subscribers are isolated by project session", () =>
     isolatedFacade.Rename(entryA.Id, "B renamed");
     Equal("A only", subscriberA.GraphName);
     Equal("B renamed", subscriberB.GraphName);
+
+    GraphLibraryViewModel.ReleaseProjectSession(sessionB);
+    var recreatedSessionB = GraphLibraryViewModel.ForProjectSession(sessionB);
+    Equal(0, recreatedSessionB.Entries.Count);
 });
 Check("duplicate display names retain separate graph identities", () =>
 {

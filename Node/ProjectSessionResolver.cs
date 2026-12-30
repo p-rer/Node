@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using Node.Coordinator;
+using Node.Editor.ViewModel;
 using Node.Utility;
 
 namespace Node;

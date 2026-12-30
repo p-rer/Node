@@ -76,8 +76,17 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         get
         {
             if (s_current != null) return s_current;
+
+            GraphLibraryViewModel created;
             lock (_registryLock)
-                return s_current ?? new GraphLibraryViewModel();
+            {
+                if (s_current != null) return s_current;
+                created = new GraphLibraryViewModel(new LibraryState(), null, false);
+                s_current = created;
+            }
+
+            CurrentChanged?.Invoke(created, EventArgs.Empty);
+            return created;
         }
         private set => s_current = value;
     }
@@ -168,6 +177,13 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     private void UseUnscopedState()
     {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(UseUnscopedState);
+            return;
+        }
+
         if (_projectSession is null) return;
         _state = new LibraryState();
         _projectSession = null;
