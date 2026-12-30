@@ -77,49 +77,66 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     {
         get
         {
-            if (s_current != null) return s_current;
-
-            GraphLibraryViewModel created;
+            GraphLibraryViewModel? existing;
+            GraphLibraryViewModel? created = null;
             lock (_registryLock)
             {
-                if (s_current != null) return s_current;
-                created = new GraphLibraryViewModel(new LibraryState(null), null, false);
-                s_current = created;
+                existing = s_current;
+                if (existing == null)
+                {
+                    created = new GraphLibraryViewModel(new LibraryState(null), null, false);
+                    s_current = created;
+                }
             }
 
-            CurrentChanged?.Invoke(created, EventArgs.Empty);
+            if (existing != null) return existing;
+            CurrentChanged?.Invoke(created!, EventArgs.Empty);
             return created;
         }
         private set => s_current = value;
     }
 
-    internal static void ReleaseProjectSession(ProjectSessionId session)
+    internal static ProjectSessionId? CurrentProjectSession
+    {
+        get { lock (_registryLock) return s_current?._projectSession; }
+    }
+
+    internal static void ReleaseProjectSession(
+        ProjectSessionId session, ProjectSessionId? replacementSession = null)
     {
         LibraryState? state;
+        GraphLibraryViewModel? current;
         lock (_registryLock)
         {
             SessionViews.Remove(session);
             SessionStates.Remove(session, out state);
+            current = s_current;
         }
 
-        if (state == null) return;
-
-        NodeEffect[] participants;
-        lock (state.Gate)
+        if (state != null)
         {
-            participants = state.Subscribers.Values
-                .SelectMany(subscribers => subscribers)
-                .Select(reference => reference.TryGetTarget(out var effect) ? effect : null)
-                .Where(effect => effect != null)
-                .Cast<NodeEffect>()
-                .ToArray();
-            state.Subscribers.Clear();
+            NodeEffect[] participants;
+            lock (state.Gate)
+            {
+                participants = state.Subscribers.Values
+                    .SelectMany(subscribers => subscribers)
+                    .Select(reference => reference.TryGetTarget(out var effect) ? effect : null)
+                    .Where(effect => effect != null)
+                    .Cast<NodeEffect>()
+                    .ToArray();
+                state.Subscribers.Clear();
+            }
+
+            // Do not retain old-session subscriptions through effects that remain
+            // alive after the main view model has switched projects.
+            foreach (var effect in participants)
+                effect.DetachProjectSession(session);
         }
 
-        // Do not retain old-session subscriptions through effects that remain
-        // alive after the main view model has switched projects.
-        foreach (var effect in participants)
-            effect.DetachProjectSession(session);
+        // Rebind only the global tool view which actually represented the
+        // session being replaced. Other main windows retain their own facade.
+        if (replacementSession is { } next && current?._projectSession == session)
+            current.UseProjectSession(next);
     }
 
     internal static GraphLibraryViewModel ForProjectSession(ProjectSessionId session)

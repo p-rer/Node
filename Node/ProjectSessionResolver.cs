@@ -56,7 +56,7 @@ internal static class ProjectSessionResolver
             return false;
 
         if (previousSession is { } previous && previous != session)
-            GraphLibraryViewModel.ReleaseProjectSession(previous);
+            GraphLibraryViewModel.ReleaseProjectSession(previous, session);
 
         state.LastSession = session;
         return true;

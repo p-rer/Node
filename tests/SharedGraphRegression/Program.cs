@@ -170,6 +170,8 @@ Check("releasing a project session detaches every live participant", () =>
 {
     var session = Node.Coordinator.ProjectSessionId.Create();
     var otherSession = Node.Coordinator.ProjectSessionId.Create();
+    var toolView = new GraphLibraryViewModel();
+    toolView.UseProjectSession(session);
     var library = GraphLibraryViewModel.ForProjectSession(session);
     var otherLibrary = GraphLibraryViewModel.ForProjectSession(otherSession);
     var entry = library.CreateNew("session graph");
@@ -181,8 +183,11 @@ Check("releasing a project session detaches every live participant", () =>
     library.Subscribe(entry.Id, second);
     otherLibrary.Subscribe(otherEntry.Id, other);
 
-    GraphLibraryViewModel.ReleaseProjectSession(session);
+    GraphLibraryViewModel.ReleaseProjectSession(session, otherSession);
 
+    Equal(otherSession, GraphLibraryViewModel.CurrentProjectSession);
+    Equal(1, toolView.Entries.Count);
+    Equal(otherEntry.Id, toolView.Entries[0].Id);
     Equal(1, first.DetachCount);
     Equal(1, second.DetachCount);
     Equal<Node.Coordinator.ProjectSessionId?>(null, first.ActiveSession);
