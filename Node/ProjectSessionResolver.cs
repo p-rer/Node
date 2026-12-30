@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using Node.Coordinator;
+using Node.Utility;
 
 namespace Node;
 
@@ -70,6 +71,7 @@ internal static class ProjectSessionResolver
         catch (TargetInvocationException) { return null; }
         catch (AmbiguousMatchException) { return null; }
         catch (ArgumentException) { return null; }
+        catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex)) { return null; }
     }
 
     private sealed class SessionState
