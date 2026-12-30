@@ -122,6 +122,24 @@ Check("propagation carries graph identity and excludes origin", () =>
     library.Unsubscribe(a.Id, peer); library.PropagateChange(a.Id, origin, snapshot);
     Equal(1, peer.Received.Count);
 });
+Check("library state and subscribers are isolated by project session", () =>
+{
+    var library = new GraphLibraryViewModel();
+    var sessionA = Node.Coordinator.ProjectSessionId.Create();
+    var sessionB = Node.Coordinator.ProjectSessionId.Create();
+    library.UseProjectSession(sessionA);
+    var entryA = library.CreateNew("A only");
+    var subscriberA = new Node.NodeEffect();
+    library.Subscribe(entryA.Id, subscriberA);
+
+    library.UseProjectSession(sessionB);
+    Equal(0, library.Entries.Count);
+    var entryB = library.CreateNew("B only");
+    library.PropagateChange(entryA.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "stale A" });
+    Equal(1, library.Entries.Count);
+    Equal(entryB.Id, library.Entries[0].Id);
+    Equal(0, subscriberA.Received.Count);
+});
 Check("duplicate display names retain separate graph identities", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("same"); var b = library.CreateNew("same");

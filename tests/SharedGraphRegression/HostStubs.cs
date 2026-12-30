@@ -5,6 +5,7 @@ using Node.Graph.Snapshot;
 namespace System.Windows
 {
     public readonly record struct Point(double X, double Y);
+    public sealed class Window { }
     public sealed class Application
     {
         public static Application? Current { get; set; } = new();
@@ -163,5 +164,25 @@ namespace Node.Nodes.Effect.DynamicLoaded
     public static class EffectNodeFactory
     {
         public static Node.Graph.Attributes.NodeAttribute[]? GetMenuCategoryAttributes(Type type) => null;
+    }
+}
+
+namespace Node.Coordinator
+{
+    public readonly record struct ProjectSessionId(Guid Value)
+    {
+        public static ProjectSessionId Create() => new(Guid.NewGuid());
+    }
+}
+namespace Node
+{
+    internal static class ProjectSessionResolver
+    {
+        public static bool TryGetProjectSession(System.Windows.Window? ownerWindow,
+            out Node.Coordinator.ProjectSessionId session)
+        {
+            session = default;
+            return false;
+        }
     }
 }

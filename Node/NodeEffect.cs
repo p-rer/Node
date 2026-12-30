@@ -48,6 +48,9 @@ public sealed class NodeEffect : VideoEffectBase
     private ProjectSessionId? _preferredProjectSession;
     private long _coordinatorRevision = -1;
     private string? _coordinatorContentHash;
+    private int _externalUpdateDepth;
+
+    internal bool IsApplyingExternalUpdate => Volatile.Read(ref _externalUpdateDepth) > 0;
 
     private readonly Dispatcher _uiDispatcher = Application.Current.Dispatcher;
 
@@ -430,6 +433,8 @@ public sealed class NodeEffect : VideoEffectBase
         var library = GraphLibraryViewModel.Current;
         library?.UseProjectSession(session);
         library?.Subscribe(GraphId, this);
+        if (!string.IsNullOrEmpty(_graphName) || _graphOrder is not null)
+            library?.RestoreEntryMetadata(GraphId, _graphName, _graphOrder);
     }
 
     private void ReleaseCoordinatorSubscription()
@@ -533,6 +538,9 @@ public sealed class NodeEffect : VideoEffectBase
         _coordinatorContentHash = current.ContentHash;
         if (!string.Equals(current.ContentHash, localHash, StringComparison.Ordinal))
             ApplyCoordinatorSnapshot(current);
+
+        // Recreate the local library entry after a project-session reset.
+        GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
     }
 
     private static byte[] SerializeGraph(GraphSnapshot snapshot)
@@ -691,7 +699,16 @@ public sealed class NodeEffect : VideoEffectBase
         if (pending == null) return false;
 
         var tempGraph = Serializer.Restore(pending);
-        InternalGraph.UpdateGraph(tempGraph);
+        Interlocked.Increment(ref _externalUpdateDepth);
+        try
+        {
+            InternalGraph.UpdateGraph(tempGraph);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _externalUpdateDepth);
+        }
+
         LiveGraphRevision++;
         _uiDispatcher.BeginInvoke(InvokeGraphUpdated);
         return true;
@@ -1149,6 +1166,8 @@ public sealed class Processor : IVideoEffectProcessor
 
     private void OnGraphCommitted(object? sender, CommittedEventArgs e)
     {
+        if (_nodeEffect.IsApplyingExternalUpdate) return;
+
         try
         {
             if (_nodeEffect.InternalGraph == null!) return;
@@ -1171,7 +1190,7 @@ public sealed class Processor : IVideoEffectProcessor
 
     private void OnGraphChangedForBroadcast(object? sender, GraphChangedEventArgs e)
     {
-        if (e.IsInTransaction) return;
+        if (_nodeEffect.IsApplyingExternalUpdate || e.IsInTransaction) return;
 
         try
         {

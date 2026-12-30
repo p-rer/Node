@@ -1,11 +1,8 @@
-// 【一時無効化】プロジェクト共有グラフ機能の一時撤廃に伴い、このファイル全体をコメントアウトしている。
-// 各エフェクトが固有のグラフを持つ方式へ変更したため、このクラスはどこからも参照されない。
-// YMM4側に共有グラフ向けAPIが追加され、別方式で再実装する際に復元または置き換えること。
-/*
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using Node.Coordinator;
 using Node.Graph;
 using Node.Graph.Port;
 using Node.Graph.Snapshot;
@@ -31,6 +28,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     private static readonly ObservableCollection<NamedGraphSnapshot> SharedEntries = [];
     private static GraphLibraryViewModel? s_current;
+    private static ProjectSessionId? s_projectSession;
 
     static GraphLibraryViewModel()
     {
@@ -75,6 +73,9 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     public void LoadState(ToolState stateData)
     {
+        if (ProjectSessionResolver.TryGetProjectSession(null, out var projectSession))
+            UseProjectSession(projectSession);
+
         if (string.IsNullOrEmpty(stateData.SavedState))
             return;
 
@@ -92,6 +93,65 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         LoadStateCore(restored);
     }
 
+
+    /// <summary>Clears process-local library data when the active YMM project session changes.</summary>
+    public void UseProjectSession(ProjectSessionId session)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(() => UseProjectSession(session));
+            return;
+        }
+
+        lock (_lock)
+        {
+            if (_projectSession == session) return;
+            foreach (var entry in SharedEntries.ToList())
+                SharedEntries.Remove(entry);
+            _removedEntries.Clear();
+            _pendingMetadata.Clear();
+            _subscribers.Clear();
+            _projectSession = session;
+        }
+
+        OnPropertyChanged(nameof(Entries));
+    }
+
+    /// <summary>Updates only the local library cache; peer transport belongs to Coordinator.</summary>
+    public void UpdateSnapshot(Guid id, GraphSnapshot snapshot)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(() => UpdateSnapshot(id, snapshot));
+            return;
+        }
+
+        lock (_lock)
+        {
+            if (TryGetEntry(id, out var entry))
+            {
+                entry.Graph = snapshot;
+                return;
+            }
+
+            if (!_removedEntries.Remove(id, out var restored))
+                restored = new NamedGraphSnapshot { Id = id, Name = $"Graph {Entries.Count + 1}" };
+
+            restored.Graph = snapshot;
+            restored.Order = Entries.Count;
+            if (_pendingMetadata.Remove(id, out var pending))
+            {
+                if (!string.IsNullOrEmpty(pending.Name)) restored.Name = pending.Name;
+                if (pending.Order is { } pendingOrder) restored.Order = pendingOrder;
+            }
+
+            Entries.Add(restored);
+            SortEntry(restored);
+        }
+    }
+
     public static event EventHandler? CurrentChanged;
 
     // 回帰検査用。共有状態を空に戻す。
@@ -103,6 +163,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             _removedEntries.Clear();
             _subscribers.Clear();
             _pendingMetadata.Clear();
+            _projectSession = null;
             s_current = null;
         }
     }
@@ -403,5 +464,3 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 }
-*/
-

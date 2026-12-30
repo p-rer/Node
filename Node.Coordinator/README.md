@@ -44,16 +44,31 @@ Callbacks run outside the coordinator's group lock. The integration layer must m
 
 The returned `SharedGraphSubscription` is an in-memory lifetime handle, not a persistent instance identifier. Dispose it when the participant is no longer active. Empty groups are removed.
 
-## Explicitly out of scope
+## Stage 3 — Node integration
 
-- No project-file watcher or direct project-file mutation.
-- No project discovery or YMM4 lifecycle interception.
-- No Node effect/editor integration.
-- No graph editor changes.
-- No file persistence or cross-process synchronization.
-- No automatic conflict winner for equal-revision divergent snapshots.
+The Node plugin now connects its persisted shared-graph identity to this coordinator:
 
-These responsibilities belong to the third stage or require verified YMM4 lifecycle APIs. In particular, the host integration must provide correct project-session scoping before this service is connected to Node.
+- `GraphId` remains the shared graph identifier. No effect-instance identifier is generated or persisted.
+- Node serializes `GraphSnapshot` with YMM4's JSON settings and publishes opaque payload bytes.
+- Before restoring or evaluating a graph, Node performs metadata-only `Fetch`. It calls `Pull` only when revision or SHA-256 hash differs.
+- Repeated Fetch calls on unchanged metadata do not copy graph payload bytes or deserialize the graph. Each Node participant retains its current immutable snapshot and revision/hash.
+- Both Node editor commits and YMM property writes use the same Publish path.
+- Coordinator notifications are applied on the Node UI dispatcher. Node updates the persisted graph through a no-undo setter and updates the live graph directly, without the normal YMM edit wrapper or a Publish echo.
+- The former graph selector, create/rename/clone actions, and graph-library management tool are active again. The graph editor itself has not been redesigned.
+
+### Project-session identity
+
+YMM4 does not currently expose a documented project-session token to third-party plugins. Node resolves the main view model and uses its active timeline object identity, obtained through guarded reflection, as the primary runtime discriminator. The project path is a fallback only when the timeline object is unavailable. If neither can be obtained, Coordinator synchronization is disabled rather than using a process-wide scope.
+
+This resolver depends on YMM4 implementation details and may need adjustment after internal changes. The session token is runtime-only and is never serialized into effects. It is not an effect-instance ID. The in-memory graph library is cleared when this session changes.
+
+### Conflict and project-switch behavior
+
+Coordinator rejects stale revisions. When a local publish conflicts, Node pulls and applies the currently published snapshot instead of overwriting it. Concurrent graph edits are not merged. A project-session change disposes the prior subscription and prevents publishing into the old project's scope.
+
+### Assembly loading
+
+Node references the same `Node.Coordinator` project used by the standalone plugin entry point. Both plugin output folders must contain the same build of `Node.Coordinator.dll`; mismatched copies may cause assembly identity/load-order problems. Building the full solution keeps this dependency on one project output.
 
 ## Build and regression checks
 

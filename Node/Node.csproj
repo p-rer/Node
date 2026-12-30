@@ -91,14 +91,9 @@
     </Target>
 
     <ItemGroup>
+        <ProjectReference Include="..\Node.Coordinator\Node.Coordinator.csproj" />
         <ProjectReference Include="..\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
         <AdditionalFiles Include="**/*.csv"/>
-    </ItemGroup>
-
-    <!--共有グラフ機能の一時撤廃: マネージャー用XAMLをビルド対象から外す。対応する.xaml.csは全体をコメントアウト済み。-->
-    <ItemGroup>
-        <Page Remove="Editor\View\GraphLibraryManageView.xaml"/>
-        <Page Remove="Editor\View\GraphLibraryManageWindow.xaml"/>
     </ItemGroup>
 
     <ItemGroup>

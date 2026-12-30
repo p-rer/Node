@@ -424,7 +424,10 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         {
             try
             {
-                if (sender is not NodeGraph graph || !ReferenceEquals(pluginItem.InternalGraph, graph)) return;
+                if (pluginItem.IsApplyingExternalUpdate ||
+                    sender is not NodeGraph graph ||
+                    !ReferenceEquals(pluginItem.InternalGraph, graph))
+                    return;
                 var stamp = pluginItem.CaptureGraphStamp();
                 BeginEdit?.Invoke(this, EventArgs.Empty);
                 try
