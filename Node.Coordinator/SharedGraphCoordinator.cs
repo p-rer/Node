@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace Node.Coordinator;
 
 /// <summary>
@@ -14,6 +12,8 @@ public sealed class SharedGraphCoordinator
     public SharedGraphSubscription Register(ProjectSessionId projectSession, Guid sharedGraphId, SharedGraphSnapshot initialSnapshot)
     {
         ArgumentNullException.ThrowIfNull(initialSnapshot);
+        if (projectSession.Value == Guid.Empty)
+            throw new ArgumentException("A project session identifier cannot be empty.", nameof(projectSession));
         if (sharedGraphId == Guid.Empty)
             throw new ArgumentException("A shared graph identifier cannot be empty.", nameof(sharedGraphId));
 
