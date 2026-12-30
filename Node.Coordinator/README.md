@@ -58,11 +58,11 @@ The Node plugin now connects its persisted shared-graph identity to this coordin
 
 ### Project-session identity
 
-YMM4 does not currently expose a documented project-session token to third-party plugins. Node resolves the main view model and uses its active timeline object identity and project path, obtained through guarded reflection, as runtime discriminators. A change in either discriminator creates a new session token. If neither timeline nor project path can be obtained, Coordinator synchronization is disabled rather than using a process-wide scope.
+YMM4 does not currently expose a documented project-session token to third-party plugins. Node resolves the main view model and uses its active timeline object identity as the primary runtime discriminator. The project path is used only when the timeline object is unavailable. A timeline identity change, or a project-path change while timeline identity is unavailable, creates a new session token. If neither can be obtained, Coordinator synchronization is disabled rather than using a process-wide scope.
 
 Each Node effect is pinned to the first project session it joins. If the active session later changes, that effect releases its Coordinator subscription and becomes detached. It cannot silently migrate its old graph into the newly opened project. A newly deserialized effect or an explicit project-context rebind can attach to the new session. The token is runtime-only and is never serialized into effects; it is not an effect-instance ID.
 
-The graph library exposes its current session and Node only accesses it through a session-validated effect helper. This prevents a stale effect or editor control from mutating the newly active project's static library after a project switch.
+The graph library exposes its current session and Node only accesses it through a session-validated effect helper. If YMM4's resolver is temporarily unavailable during a window transition, the current library session is also checked before an already-bound effect can continue. This prevents a stale effect or editor control from mutating the newly active project's static library after a project switch.
 
 This resolver depends on YMM4 implementation details and may need adjustment after internal changes. Real YMM4 behavior must be confirmed against the installed application version.
 

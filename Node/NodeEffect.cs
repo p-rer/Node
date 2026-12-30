@@ -468,6 +468,18 @@ public sealed class NodeEffect : VideoEffectBase
             return false;
         }
 
+        // A resolver lookup can temporarily fail during YMM4 window/view-model
+        // transitions. The process-local library is a second scope witness:
+        // an already-bound old effect must not switch that library back.
+        if (_coordinatorProjectSession is not null &&
+            GraphLibraryViewModel.CurrentProjectSession is { } librarySession &&
+            !_sessionAffinity.TryValidate(librarySession))
+        {
+            ReleaseCoordinatorSubscription();
+            Debug.WriteLine($"[Node] Effect {GraphId} was detached because the active graph library belongs to another project.");
+            return false;
+        }
+
         return !_sessionAffinity.IsInvalidated;
     }
 
