@@ -53,6 +53,11 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         private set => s_current = value;
     }
 
+    internal static ProjectSessionId? CurrentProjectSession
+    {
+        get { lock (_lock) return _projectSession; }
+    }
+
     public ObservableCollection<NamedGraphSnapshot> Entries => SharedEntries;
 
     public string? Title => "ノードグラフライブラリ";

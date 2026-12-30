@@ -37,19 +37,13 @@ internal static class ProjectSessionResolver
         var state = Sessions.GetValue(viewModel, _ => new SessionState());
         lock (state.Gate)
         {
-            var pathChanged = !string.Equals(projectPath, state.ProjectPath,
-                StringComparison.OrdinalIgnoreCase);
-            var changed = !state.Initialized;
-
-            if (timeline != null && state.Timeline != null)
-                changed |= !ReferenceEquals(timeline, state.Timeline);
-            else if (pathChanged)
-                changed = true;
+            var changed = !state.Initialized ||
+                          !ReferenceEquals(timeline, state.Timeline) ||
+                          !string.Equals(projectPath, state.ProjectPath,
+                              StringComparison.OrdinalIgnoreCase);
 
             if (changed) state.Id = ProjectSessionId.Create();
-            if (timeline != null) state.Timeline = timeline;
-            else if (changed) state.Timeline = null;
-
+            state.Timeline = timeline;
             state.ProjectPath = projectPath;
             state.Initialized = true;
             session = state.Id;

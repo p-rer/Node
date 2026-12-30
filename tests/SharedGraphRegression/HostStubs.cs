@@ -167,13 +167,6 @@ namespace Node.Nodes.Effect.DynamicLoaded
     }
 }
 
-namespace Node.Coordinator
-{
-    public readonly record struct ProjectSessionId(Guid Value)
-    {
-        public static ProjectSessionId Create() => new(Guid.NewGuid());
-    }
-}
 namespace Node
 {
     internal static class ProjectSessionResolver

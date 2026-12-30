@@ -139,7 +139,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         _suppressSelectionChanged = true;
         try
         {
-            var library = GraphLibraryViewModel.Current;
+            var library = _selectionEffect?.GetProjectLibrary();
             if (!ReferenceEquals(library, _selectionLibrary))
             {
                 if (_selectionLibrary != null) _selectionLibrary.Entries.CollectionChanged -= OnLibraryEntriesChanged;
@@ -195,7 +195,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         try
         {
             if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
-            var library = GraphLibraryViewModel.Current;
+            var library = pluginItem.GetProjectLibrary();
             if (library is null) return;
 
             var parentWindow = Window.GetWindow(this);
@@ -230,7 +230,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         try
         {
             if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
-            var library = GraphLibraryViewModel.Current;
+            var library = pluginItem.GetProjectLibrary();
             if (library is null || !library.TryGetEntry(pluginItem.GraphId, out var entry)) return;
 
             var parentWindow = Window.GetWindow(this);
@@ -253,7 +253,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         try
         {
             if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
-            var library = GraphLibraryViewModel.Current;
+            var library = pluginItem.GetProjectLibrary();
             if (library is null) return;
 
             var parentWindow = Window.GetWindow(this);
@@ -290,7 +290,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     {
         try
         {
-            if (GraphLibraryViewModel.Current is null) return;
+            if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem || pluginItem.GetProjectLibrary() is null) return;
 
             var parentWindow = Window.GetWindow(this);
             var window = new GraphLibraryManageWindow { Owner = parentWindow };
@@ -400,7 +400,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         if (pluginItem.InternalGraph is null)
             throw new InvalidOperationException("グラフの解決に失敗しました。");
 
-        var title = GraphLibraryViewModel.Current is { } library &&
+        var title = pluginItem.GetProjectLibrary() is { } library &&
                     library.TryGetEntry(pluginItem.GraphId, out var entry)
             ? entry.Name
             : "Main";
@@ -473,7 +473,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                     previousGraph = newGraph;
                 }
 
-                var newTitle = GraphLibraryViewModel.Current is { } lib &&
+                var newTitle = pluginItem.GetProjectLibrary() is { } lib &&
                                lib.TryGetEntry(pluginItem.GraphId, out var newEntry)
                     ? newEntry.Name
                     : "Main";

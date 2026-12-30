@@ -122,6 +122,21 @@ Check("propagation carries graph identity and excludes origin", () =>
     library.Unsubscribe(a.Id, peer); library.PropagateChange(a.Id, origin, snapshot);
     Equal(1, peer.Received.Count);
 });
+Check("project session affinity rejects stale effects after a project switch", () =>
+{
+    var affinity = new Node.Coordinator.ProjectSessionAffinity();
+    var sessionA = Node.Coordinator.ProjectSessionId.Create();
+    var sessionB = Node.Coordinator.ProjectSessionId.Create();
+    Equal(true, affinity.TryValidate(sessionA));
+    Equal(true, affinity.TryValidate(sessionA));
+    Equal(false, affinity.TryValidate(sessionB));
+    Equal(true, affinity.IsInvalidated);
+    Equal(false, affinity.TryValidate(sessionA));
+    affinity.Bind(sessionB);
+    Equal(false, affinity.IsInvalidated);
+    Equal(true, affinity.TryGetSession(out var rebound));
+    Equal(sessionB, rebound);
+});
 Check("library state and subscribers are isolated by project session", () =>
 {
     var library = new GraphLibraryViewModel();

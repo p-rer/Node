@@ -50,7 +50,7 @@ The Node plugin now connects its persisted shared-graph identity to this coordin
 
 - `GraphId` remains the shared graph identifier. No effect-instance identifier is generated or persisted.
 - Node serializes `GraphSnapshot` with YMM4's JSON settings and publishes opaque payload bytes.
-- Before restoring or evaluating a graph, Node performs metadata-only `Fetch`. It calls `Pull` only when revision or SHA-256 hash differs.
+- Before restoring, evaluating, enumerating graph file dependencies, or replacing graph file paths, Node performs metadata-only `Fetch`. It calls `Pull` only when revision or SHA-256 hash differs.
 - Repeated Fetch calls on unchanged metadata do not copy graph payload bytes or deserialize the graph. Each Node participant retains its current immutable snapshot and revision/hash.
 - Both Node editor commits and YMM property writes use the same Publish path.
 - Coordinator notifications are applied on the Node UI dispatcher. Node updates the persisted graph through a no-undo setter and updates the live graph directly, without the normal YMM edit wrapper or a Publish echo.
@@ -58,9 +58,13 @@ The Node plugin now connects its persisted shared-graph identity to this coordin
 
 ### Project-session identity
 
-YMM4 does not currently expose a documented project-session token to third-party plugins. Node resolves the main view model and uses its active timeline object identity, obtained through guarded reflection, as the primary runtime discriminator. The project path is a fallback only when the timeline object is unavailable. If neither can be obtained, Coordinator synchronization is disabled rather than using a process-wide scope.
+YMM4 does not currently expose a documented project-session token to third-party plugins. Node resolves the main view model and uses its active timeline object identity and project path, obtained through guarded reflection, as runtime discriminators. A change in either discriminator creates a new session token. If neither timeline nor project path can be obtained, Coordinator synchronization is disabled rather than using a process-wide scope.
 
-This resolver depends on YMM4 implementation details and may need adjustment after internal changes. The session token is runtime-only and is never serialized into effects. It is not an effect-instance ID. The in-memory graph library is cleared when this session changes.
+Each Node effect is pinned to the first project session it joins. If the active session later changes, that effect releases its Coordinator subscription and becomes detached. It cannot silently migrate its old graph into the newly opened project. A newly deserialized effect or an explicit project-context rebind can attach to the new session. The token is runtime-only and is never serialized into effects; it is not an effect-instance ID.
+
+The graph library exposes its current session and Node only accesses it through a session-validated effect helper. This prevents a stale effect or editor control from mutating the newly active project's static library after a project switch.
+
+This resolver depends on YMM4 implementation details and may need adjustment after internal changes. Real YMM4 behavior must be confirmed against the installed application version.
 
 ### Conflict and project-switch behavior
 
@@ -68,7 +72,7 @@ Coordinator rejects stale revisions. When a local publish conflicts, Node pulls 
 
 ### Assembly loading
 
-Node references the same `Node.Coordinator` project used by the standalone plugin entry point. Both plugin output folders must contain the same build of `Node.Coordinator.dll`; mismatched copies may cause assembly identity/load-order problems. Building the full solution keeps this dependency on one project output.
+Node references the same `Node.Coordinator` project used by the standalone plugin entry point. The standalone entry point and Node dependency are deployed as copies of the same build. YMM4's public plugin documentation describes assembly discovery but does not specify whether third-party plugin assemblies are loaded into one `AssemblyLoadContext` or isolated contexts. The static `CoordinatorHost` is shared only when both entry points resolve to the same loaded `Node.Coordinator` assembly identity. This remains an explicit runtime verification item; the repository must not treat the host as proven process-wide until confirmed in YMM4.
 
 ## Build and regression checks
 

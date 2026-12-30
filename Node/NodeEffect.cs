@@ -44,8 +44,8 @@ public sealed class NodeEffect : VideoEffectBase
     private readonly SharedGraphUpdateState<GraphSnapshot> _sharedUpdates;
     private SharedGraphSubscription? _sharedSubscription;
     private Action<SharedGraphSnapshot>? _coordinatorSnapshotHandler;
+    private readonly ProjectSessionAffinity _sessionAffinity = new();
     private ProjectSessionId? _coordinatorProjectSession;
-    private ProjectSessionId? _preferredProjectSession;
     private long _coordinatorRevision = -1;
     private string? _coordinatorContentHash;
     private int _externalUpdateDepth;
@@ -69,7 +69,6 @@ public sealed class NodeEffect : VideoEffectBase
     public NodeEffect()
     {
         _sharedUpdates = new SharedGraphUpdateState<GraphSnapshot>(_graphId);
-        GraphLibraryViewModel.Current?.Subscribe(_graphId, this);
     }
 
     internal int LiveGraphRevision { get; private set; }
@@ -90,7 +89,7 @@ public sealed class NodeEffect : VideoEffectBase
             _coordinatorContentHash = null;
             Set(ref _graphId, value);
 
-            var library = GraphLibraryViewModel.Current;
+            var library = GetProjectLibrary();
             library?.Unsubscribe(oldId, this);
             library?.Subscribe(value, this);
 
@@ -108,7 +107,7 @@ public sealed class NodeEffect : VideoEffectBase
         {
             if (_graphName == value) return;
             SetWithoutUndoRedo(ref _graphName, value);
-            GraphLibraryViewModel.Current?.RestoreEntryMetadata(GraphId, value, null);
+            GetProjectLibrary()?.RestoreEntryMetadata(GraphId, value, null);
         }
     }
 
@@ -119,7 +118,7 @@ public sealed class NodeEffect : VideoEffectBase
         {
             if (_graphOrder == value) return;
             SetWithoutUndoRedo(ref _graphOrder, value);
-            GraphLibraryViewModel.Current?.RestoreEntryMetadata(GraphId, null, value);
+            GetProjectLibrary()?.RestoreEntryMetadata(GraphId, null, value);
         }
     }
 
@@ -156,7 +155,7 @@ public sealed class NodeEffect : VideoEffectBase
                 }
             }
 
-            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
+            GetProjectLibrary()?.UpdateSnapshot(GraphId, _graph);
         }
     }
 
@@ -251,7 +250,7 @@ public sealed class NodeEffect : VideoEffectBase
             else
                 EnsureCoordinatorSynchronized();
 
-            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
+            GetProjectLibrary()?.UpdateSnapshot(GraphId, _graph);
         }
     }
 
@@ -431,13 +430,14 @@ public sealed class NodeEffect : VideoEffectBase
             return;
         }
 
-        _preferredProjectSession = session;
+        _sessionAffinity.Bind(session);
         BindProjectSession(session);
         EnsureCoordinatorSynchronized();
     }
 
     private void BindProjectSession(ProjectSessionId session)
     {
+        _sessionAffinity.Bind(session);
         if (_coordinatorProjectSession != session)
         {
             ReleaseCoordinatorSubscription();
@@ -446,11 +446,43 @@ public sealed class NodeEffect : VideoEffectBase
             _coordinatorContentHash = null;
         }
 
-        var library = GraphLibraryViewModel.Current;
+        var library = GetProjectLibrary();
         library?.UseProjectSession(session);
         library?.Subscribe(GraphId, this);
         if (!string.IsNullOrEmpty(_graphName) || _graphOrder is not null)
             library?.RestoreEntryMetadata(GraphId, _graphName, _graphOrder);
+    }
+
+    private bool ValidateProjectSession()
+    {
+        if (_sessionAffinity.IsInvalidated)
+            return false;
+
+        if (ProjectSessionResolver.TryGetProjectSession(null, out var activeSession) &&
+            !_sessionAffinity.TryValidate(activeSession))
+        {
+            ReleaseCoordinatorSubscription();
+            Debug.WriteLine($"[Node] Effect {GraphId} was detached after its project session changed.");
+            return false;
+        }
+
+        return !_sessionAffinity.IsInvalidated;
+    }
+
+    internal GraphLibraryViewModel? GetProjectLibrary()
+    {
+        if (!ValidateProjectSession())
+            return null;
+
+        if (!_sessionAffinity.TryGetSession(out var session))
+            return null;
+
+        if (_coordinatorProjectSession != session)
+            BindProjectSession(session);
+
+        return GraphLibraryViewModel.CurrentProjectSession == session
+            ? GraphLibraryViewModel.Current
+            : null;
     }
 
     private void ReleaseCoordinatorSubscription()
@@ -476,13 +508,17 @@ public sealed class NodeEffect : VideoEffectBase
             return;
         }
 
-        ProjectSessionId session;
-        if (ProjectSessionResolver.TryGetProjectSession(null, out var resolved))
-            session = resolved;
-        else if (_preferredProjectSession is { } preferred)
-            session = preferred;
-        else
+        if (!ValidateProjectSession())
             return;
+
+        if (!_sessionAffinity.TryGetSession(out var session))
+        {
+            if (!ProjectSessionResolver.TryGetProjectSession(null, out var resolved))
+                return;
+            if (!_sessionAffinity.TryValidate(resolved))
+                return;
+            session = resolved;
+        }
 
         if (GraphId == Guid.Empty) return;
         BindProjectSession(session);
@@ -557,10 +593,7 @@ public sealed class NodeEffect : VideoEffectBase
 
         // Ensure restored effects appear in the graph selector even when the coordinator
         // already contains exactly the same snapshot and no Pull was necessary.
-        GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
-
-        // Recreate the local library entry after a project-session reset.
-        GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, _graph);
+        GetProjectLibrary()?.UpdateSnapshot(GraphId, _graph);
     }
 
     private static byte[] SerializeGraph(GraphSnapshot snapshot)
@@ -574,13 +607,8 @@ public sealed class NodeEffect : VideoEffectBase
 
     private void PublishGraphSnapshot(GraphSnapshot snapshot)
     {
-        if (ProjectSessionResolver.TryGetProjectSession(null, out var activeSession) &&
-            _coordinatorProjectSession != activeSession)
-        {
-            BindProjectSession(activeSession);
-            EnsureCoordinatorSynchronized();
+        if (!ValidateProjectSession())
             return;
-        }
 
         var subscription = _sharedSubscription;
         if (subscription == null || subscription.IsDisposed ||
@@ -596,7 +624,7 @@ public sealed class NodeEffect : VideoEffectBase
             var hash = HashPayload(payload);
             if (string.Equals(hash, _coordinatorContentHash, StringComparison.Ordinal))
             {
-                GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, snapshot);
+                GetProjectLibrary()?.UpdateSnapshot(GraphId, snapshot);
                 return;
             }
 
@@ -606,7 +634,7 @@ public sealed class NodeEffect : VideoEffectBase
                 var current = subscription.Snapshot;
                 _coordinatorRevision = current.Revision;
                 _coordinatorContentHash = current.ContentHash;
-                GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, snapshot);
+                GetProjectLibrary()?.UpdateSnapshot(GraphId, snapshot);
                 return;
             }
 
@@ -645,13 +673,8 @@ public sealed class NodeEffect : VideoEffectBase
         if (!ReferenceEquals(_sharedSubscription, subscription) || subscription.IsDisposed)
             return;
 
-        if (ProjectSessionResolver.TryGetProjectSession(null, out var activeSession) &&
-            _coordinatorProjectSession != activeSession)
-        {
-            BindProjectSession(activeSession);
-            EnsureCoordinatorSynchronized();
+        if (!ValidateProjectSession())
             return;
-        }
 
         if (snapshot.Revision < _coordinatorRevision ||
             (snapshot.Revision == _coordinatorRevision &&
@@ -678,7 +701,7 @@ public sealed class NodeEffect : VideoEffectBase
             NotifyArgumentDefinitionsIfChanged();
             _coordinatorRevision = snapshot.Revision;
             _coordinatorContentHash = snapshot.ContentHash;
-            GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, graphSnapshot);
+            GetProjectLibrary()?.UpdateSnapshot(GraphId, graphSnapshot);
 
             if (InternalGraph is { } graph)
             {
@@ -706,7 +729,7 @@ public sealed class NodeEffect : VideoEffectBase
         _sharedUpdates.Reset(GraphId);
         SetWithoutUndoRedo(ref _graph, snapshot, nameof(Graph));
         NotifyArgumentDefinitionsIfChanged();
-        GraphLibraryViewModel.Current?.UpdateSnapshot(GraphId, snapshot);
+        GetProjectLibrary()?.UpdateSnapshot(GraphId, snapshot);
         if (InternalGraph is { } graph)
         {
             _sharedUpdates.Queue(GraphId, snapshot);
@@ -753,7 +776,7 @@ public sealed class NodeEffect : VideoEffectBase
     private void AdoptLibraryMetadataIfMissing()
     {
         if (_graphName != null) return;
-        if (GraphLibraryViewModel.Current is { } library &&
+        if (GetProjectLibrary() is { } library &&
             library.TryGetEntry(GraphId, out var entry))
             ApplyLibraryMetadata(entry.Name, entry.Order);
     }
@@ -761,7 +784,7 @@ public sealed class NodeEffect : VideoEffectBase
     public void SwitchGraph(Guid newGraphId)
     {
         if (GraphId == newGraphId) return;
-        var library = GraphLibraryViewModel.Current;
+        var library = GetProjectLibrary();
         var graphSnapshot = library != null && library.TryGetSnapshot(newGraphId, out var saved)
             ? saved
             : new GraphSnapshot();
@@ -845,6 +868,8 @@ public sealed class NodeEffect : VideoEffectBase
 
     public override IEnumerable<string> GetFiles()
     {
+        EnsureCoordinatorSynchronized();
+
         if (InternalGraph is not null)
             return EnumerateFilePathPorts(InternalGraph)
                 .Select(p => p.Path)
@@ -875,6 +900,8 @@ public sealed class NodeEffect : VideoEffectBase
 
     public override void ReplaceFile(string from, string to)
     {
+        EnsureCoordinatorSynchronized();
+
         if (InternalGraph is null)
         {
             try
