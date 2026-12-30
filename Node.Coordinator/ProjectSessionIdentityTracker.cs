@@ -13,6 +13,15 @@ public sealed class ProjectSessionIdentityTracker
     private ProjectSessionId _session;
     private bool _initialized;
 
+    public ProjectSessionId? Session
+    {
+        get
+        {
+            lock (_gate)
+                return _initialized ? _session : null;
+        }
+    }
+
     public bool TryResolve(object? timeline, string? projectPath, out ProjectSessionId session)
     {
         if (timeline is null && string.IsNullOrWhiteSpace(projectPath))

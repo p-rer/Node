@@ -483,15 +483,20 @@ public sealed class NodeEffect : VideoEffectBase
         if (_sessionAffinity.IsInvalidated)
             return false;
 
-        if (TryGetActiveProjectSession(out var activeSession) &&
-            !_sessionAffinity.TryValidate(activeSession))
+        // If the owning main window cannot currently be resolved, fail closed.
+        // In particular, never fall back to another window's project during a
+        // transient view-model transition or an ambiguous multi-window state.
+        if (!TryGetActiveProjectSession(out var activeSession))
+            return false;
+
+        if (!_sessionAffinity.TryValidate(activeSession))
         {
             ReleaseCoordinatorSubscription();
             Debug.WriteLine($"[Node] Effect {GraphId} was detached after its project session changed.");
             return false;
         }
 
-        return !_sessionAffinity.IsInvalidated;
+        return true;
     }
 
     internal GraphLibraryViewModel? GetProjectLibrary()

@@ -50,7 +50,15 @@ internal static class ProjectSessionResolver
         }
 
         var state = Sessions.GetValue(viewModel, _ => new SessionState());
-        return state.Tracker.TryResolve(timeline, projectPath, out session);
+        var previousSession = state.Tracker.Session;
+        if (!state.Tracker.TryResolve(timeline, projectPath, out session))
+            return false;
+
+        if (previousSession is { } previous && previous != session)
+            GraphLibraryViewModel.ReleaseProjectSession(previous);
+
+        state.LastSession = session;
+        return true;
     }
 
     private static object? FindMainViewModel(Window? ownerWindow)
@@ -98,5 +106,12 @@ internal static class ProjectSessionResolver
     private sealed class SessionState
     {
         public ProjectSessionIdentityTracker Tracker { get; } = new();
+        public ProjectSessionId? LastSession;
+
+        ~SessionState()
+        {
+            if (LastSession is { } session)
+                GraphLibraryViewModel.ReleaseProjectSession(session);
+        }
     }
 }

@@ -82,6 +82,15 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         private set => s_current = value;
     }
 
+    internal static void ReleaseProjectSession(ProjectSessionId session)
+    {
+        lock (_registryLock)
+        {
+            SessionViews.Remove(session);
+            SessionStates.Remove(session);
+        }
+    }
+
     internal static GraphLibraryViewModel ForProjectSession(ProjectSessionId session)
     {
         lock (_registryLock)
@@ -136,6 +145,8 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     {
         if (ProjectSessionResolver.TryGetProjectSession(null, out var projectSession))
             UseProjectSession(projectSession);
+        else
+            UseUnscopedState();
 
         if (string.IsNullOrEmpty(stateData.SavedState))
             return;
@@ -154,6 +165,14 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         LoadStateCore(restored);
     }
 
+
+    private void UseUnscopedState()
+    {
+        if (_projectSession is null) return;
+        _state = new LibraryState();
+        _projectSession = null;
+        OnPropertyChanged(nameof(Entries));
+    }
 
     /// <summary>Binds this tool view model to a project-specific state without disturbing other sessions.</summary>
     public void UseProjectSession(ProjectSessionId session)
