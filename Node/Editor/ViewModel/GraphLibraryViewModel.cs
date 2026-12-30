@@ -109,9 +109,16 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             return;
         }
 
+        List<NodeEffect> previousParticipants = [];
         lock (_lock)
         {
             if (_projectSession == session) return;
+
+            foreach (var weak in _subscribers.Values.SelectMany(list => list))
+                if (weak.TryGetTarget(out var effect) &&
+                    !previousParticipants.Contains(effect, ReferenceEqualityComparer.Instance))
+                    previousParticipants.Add(effect);
+
             foreach (var entry in SharedEntries.ToList())
                 SharedEntries.Remove(entry);
             _removedEntries.Clear();
@@ -119,6 +126,11 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             _subscribers.Clear();
             _projectSession = session;
         }
+
+        // Notify outside the library lock. Each old participant releases its
+        // Coordinator subscription before it can publish into the new session.
+        foreach (var effect in previousParticipants)
+            effect.DetachFromProjectSession(session);
 
         OnPropertyChanged(nameof(Entries));
     }

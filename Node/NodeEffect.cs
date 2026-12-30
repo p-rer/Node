@@ -75,8 +75,10 @@ public sealed class NodeEffect : VideoEffectBase
     {
         // The coordinator subscription holds only a weak reference to this
         // effect. Release its group even when YMM4 provides no explicit
-        // disposal callback for effect model objects.
-        ReleaseCoordinatorSubscription();
+        // disposal callback for effect model objects. Finalizers must not
+        // allow exceptions to escape onto the runtime finalizer thread.
+        try { ReleaseCoordinatorSubscription(); }
+        catch (Exception ex) { Debug.WriteLine($"[Node] Coordinator finalizer cleanup failed: {ex}"); }
     }
 
     internal int LiveGraphRevision { get; private set; }
@@ -505,6 +507,15 @@ public sealed class NodeEffect : VideoEffectBase
         return GraphLibraryViewModel.CurrentProjectSession == session
             ? GraphLibraryViewModel.Current
             : null;
+    }
+
+    internal void DetachFromProjectSession(ProjectSessionId activeSession)
+    {
+        if (_sessionAffinity.TryValidate(activeSession))
+            return;
+
+        ReleaseCoordinatorSubscription();
+        Debug.WriteLine($"[Node] Effect {GraphId} detached from its previous project session.");
     }
 
     private void ReleaseCoordinatorSubscription()

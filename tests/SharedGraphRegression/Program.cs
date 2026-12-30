@@ -175,6 +175,8 @@ Check("library state and subscribers are isolated by project session", () =>
     library.Subscribe(entryA.Id, subscriberA);
 
     library.UseProjectSession(sessionB);
+    Equal(1, subscriberA.SessionDetachCount);
+    Equal(sessionB, subscriberA.DetachedToSession);
     Equal(0, library.Entries.Count);
     var entryB = new NamedGraphSnapshot { Id = entryA.Id, Name = "B only" };
     library.Entries.Add(entryB);
