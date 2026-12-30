@@ -134,13 +134,29 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
 
         // Rebind or clear only the global tool view which actually represented
-        // the released session. Never leave it holding a removed session state.
+        // the released session. Schedule this from a finalizer/worker thread;
+        // synchronous Dispatcher.Invoke here could block the GC finalizer.
         if (current?._projectSession == session)
         {
-            if (replacementSession is { } nextSession)
-                current.UseProjectSession(nextSession);
+            void RebindCurrentView()
+            {
+                if (current._projectSession != session) return;
+                if (replacementSession is { } nextSession)
+                    current.UseProjectSession(nextSession);
+                else
+                    current.UseUnscopedState();
+            }
+
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                try { dispatcher.BeginInvoke(new Action(RebindCurrentView)); }
+                catch (InvalidOperationException) { }
+            }
             else
-                current.UseUnscopedState();
+            {
+                RebindCurrentView();
+            }
         }
     }
 
