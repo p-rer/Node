@@ -5,9 +5,9 @@ namespace Node.Editor.View;
 
 public partial class GraphLibraryManageWindow : Window
 {
-    public GraphLibraryManageWindow()
+    public GraphLibraryManageWindow(GraphLibraryViewModel? viewModel = null)
     {
         InitializeComponent();
-        DataContext = GraphLibraryViewModel.Current;
+        DataContext = viewModel ?? GraphLibraryViewModel.Current;
     }
 }

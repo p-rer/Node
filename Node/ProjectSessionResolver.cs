@@ -14,15 +14,29 @@ internal static class ProjectSessionResolver
 {
     private static readonly ConditionalWeakTable<object, SessionState> Sessions = new();
 
-    public static bool TryGetProjectSession(Window? ownerWindow, out ProjectSessionId session)
+    public static bool TryGetProjectSession(Window? ownerWindow, out ProjectSessionId session) =>
+        TryGetProjectSession(ownerWindow, out session, out _);
+
+    public static bool TryGetProjectSession(
+        Window? ownerWindow,
+        out ProjectSessionId session,
+        out object? mainViewModel)
     {
-        var viewModel = FindMainViewModel(ownerWindow);
-        if (viewModel == null)
+        mainViewModel = FindMainViewModel(ownerWindow);
+        return TryGetProjectSessionForViewModel(mainViewModel, out session);
+    }
+
+    public static bool TryGetProjectSessionForViewModel(
+        object? mainViewModel, out ProjectSessionId session)
+    {
+        if (mainViewModel == null ||
+            !mainViewModel.GetType().GetInterfaces().Any(type => type.Name == "IMainViewModel"))
         {
             session = default;
             return false;
         }
 
+        var viewModel = mainViewModel;
         var area = GetMember(viewModel, "TimelineAreaViewModel");
         var areaViewModel = GetMember(area, "ViewModel");
         var areaValue = GetMember(areaViewModel, "Value");

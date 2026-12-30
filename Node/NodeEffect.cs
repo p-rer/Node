@@ -45,6 +45,7 @@ public sealed class NodeEffect : VideoEffectBase
     private SharedGraphSubscription? _sharedSubscription;
     private Action<SharedGraphSnapshot>? _coordinatorSnapshotHandler;
     private readonly ProjectSessionAffinity _sessionAffinity = new();
+    private WeakReference<object>? _projectMainViewModel;
     private ProjectSessionId? _coordinatorProjectSession;
     private long _coordinatorRevision = -1;
     private string? _coordinatorContentHash;
@@ -432,17 +433,28 @@ public sealed class NodeEffect : VideoEffectBase
     }
 
 
-    internal void SetProjectSession(ProjectSessionId session)
+    internal void SetProjectSession(ProjectSessionId session, object? mainViewModel = null)
     {
         if (!_uiDispatcher.CheckAccess())
         {
-            _uiDispatcher.Invoke(() => SetProjectSession(session));
+            _uiDispatcher.Invoke(() => SetProjectSession(session, mainViewModel));
             return;
         }
+
+        if (mainViewModel != null)
+            _projectMainViewModel = new WeakReference<object>(mainViewModel);
 
         _sessionAffinity.Bind(session);
         BindProjectSession(session);
         EnsureCoordinatorSynchronized();
+    }
+
+    private bool TryGetActiveProjectSession(out ProjectSessionId session)
+    {
+        if (_projectMainViewModel?.TryGetTarget(out var mainViewModel) == true)
+            return ProjectSessionResolver.TryGetProjectSessionForViewModel(mainViewModel, out session);
+
+        return ProjectSessionResolver.TryGetProjectSession((Window?)null, out session);
     }
 
     private void BindProjectSession(ProjectSessionId session)
@@ -456,17 +468,11 @@ public sealed class NodeEffect : VideoEffectBase
             _coordinatorContentHash = null;
         }
 
-        // This is the point where the static library is assigned to this session.
-        // Do not call GetProjectLibrary here: it expects the assignment to have happened.
-        var library = GraphLibraryViewModel.Current;
-        var librarySessionChanged = GraphLibraryViewModel.CurrentProjectSession != session;
-        if (librarySessionChanged)
-            library?.UseProjectSession(session);
-
-        // Avoid taking the subscriber lock and rebuilding its weak-reference entry
-        // on every unchanged Fetch.
-        if (bindingChanged || librarySessionChanged)
-            library?.Subscribe(GraphId, this);
+        // Each project has its own library state; do not retarget another
+        // window's active graph library when this effect joins a session.
+        var library = GraphLibraryViewModel.ForProjectSession(session);
+        if (bindingChanged)
+            library.Subscribe(GraphId, this);
 
         if (!string.IsNullOrEmpty(_graphName) || _graphOrder is not null)
             library?.RestoreEntryMetadata(GraphId, _graphName, _graphOrder);
@@ -477,23 +483,11 @@ public sealed class NodeEffect : VideoEffectBase
         if (_sessionAffinity.IsInvalidated)
             return false;
 
-        if (ProjectSessionResolver.TryGetProjectSession(null, out var activeSession) &&
+        if (TryGetActiveProjectSession(out var activeSession) &&
             !_sessionAffinity.TryValidate(activeSession))
         {
             ReleaseCoordinatorSubscription();
             Debug.WriteLine($"[Node] Effect {GraphId} was detached after its project session changed.");
-            return false;
-        }
-
-        // A resolver lookup can temporarily fail during YMM4 window/view-model
-        // transitions. The process-local library is a second scope witness:
-        // an already-bound old effect must not switch that library back.
-        if (_coordinatorProjectSession is not null &&
-            GraphLibraryViewModel.CurrentProjectSession is { } librarySession &&
-            !_sessionAffinity.TryValidate(librarySession))
-        {
-            ReleaseCoordinatorSubscription();
-            Debug.WriteLine($"[Node] Effect {GraphId} was detached because the active graph library belongs to another project.");
             return false;
         }
 
@@ -508,13 +502,10 @@ public sealed class NodeEffect : VideoEffectBase
         if (!_sessionAffinity.TryGetSession(out var session))
             return null;
 
-        if (_coordinatorProjectSession != session ||
-            GraphLibraryViewModel.CurrentProjectSession != session)
+        if (_coordinatorProjectSession != session)
             BindProjectSession(session);
 
-        return GraphLibraryViewModel.CurrentProjectSession == session
-            ? GraphLibraryViewModel.Current
-            : null;
+        return GraphLibraryViewModel.ForProjectSession(session);
     }
 
     internal void DetachFromProjectSession(ProjectSessionId activeSession)
@@ -552,7 +543,7 @@ public sealed class NodeEffect : VideoEffectBase
 
         if (!_sessionAffinity.TryGetSession(out var session))
         {
-            if (!ProjectSessionResolver.TryGetProjectSession(null, out var resolved))
+            if (!TryGetActiveProjectSession(out var resolved))
                 return;
             if (!_sessionAffinity.TryValidate(resolved))
                 return;

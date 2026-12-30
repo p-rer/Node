@@ -175,8 +175,6 @@ Check("library state and subscribers are isolated by project session", () =>
     library.Subscribe(entryA.Id, subscriberA);
 
     library.UseProjectSession(sessionB);
-    Equal(1, subscriberA.SessionDetachCount);
-    Equal(sessionB, subscriberA.DetachedToSession);
     Equal(0, library.Entries.Count);
     var entryB = new NamedGraphSnapshot { Id = entryA.Id, Name = "B only" };
     library.Entries.Add(entryB);
@@ -185,6 +183,18 @@ Check("library state and subscribers are isolated by project session", () =>
     Equal(entryA.Id, library.Entries[0].Id);
     Equal("B update", entryB.Graph.Marker);
     Equal(0, subscriberA.Received.Count);
+
+    library.UseProjectSession(sessionA);
+    Equal(1, library.Entries.Count);
+    Equal("A only", library.Entries[0].Name);
+    library.PropagateChange(entryA.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "A update" });
+    Equal(1, subscriberA.Received.Count);
+    Equal("A update", subscriberA.Received[0].Snapshot.Marker);
+
+    var isolatedFacade = GraphLibraryViewModel.ForProjectSession(sessionB);
+    Equal(false, ReferenceEquals(library, isolatedFacade));
+    Equal(1, isolatedFacade.Entries.Count);
+    Equal("B update", isolatedFacade.Entries[0].Graph.Marker);
 });
 Check("duplicate display names retain separate graph identities", () =>
 {

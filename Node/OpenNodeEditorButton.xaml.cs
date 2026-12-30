@@ -67,8 +67,9 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                 ((INotifyPropertyChanged)_selectionEffect).PropertyChanged += OnSelectionEffectChanged;
                 GraphLibraryViewModel.CurrentChanged += OnLibraryAvailable;
 
-                if (ProjectSessionResolver.TryGetProjectSession(Window.GetWindow(this), out var projectSession))
-                    _selectionEffect.SetProjectSession(projectSession);
+                if (ProjectSessionResolver.TryGetProjectSession(
+                        Window.GetWindow(this), out var projectSession, out var mainViewModel))
+                    _selectionEffect.SetProjectSession(projectSession, mainViewModel);
             }
             SyncComboBox();
         }
@@ -292,8 +293,11 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         {
             if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem || pluginItem.GetProjectLibrary() is null) return;
 
+            var library = pluginItem.GetProjectLibrary();
+            if (library == null) return;
+
             var parentWindow = Window.GetWindow(this);
-            var window = new GraphLibraryManageWindow { Owner = parentWindow };
+            var window = new GraphLibraryManageWindow(library) { Owner = parentWindow };
             window.ShowDialog();
         }
         catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
@@ -304,8 +308,9 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
 
     private static void EnsureInternalGraph(NodeEffect pluginItem, Window? ownerWindow)
     {
-        if (ProjectSessionResolver.TryGetProjectSession(ownerWindow, out var projectSession))
-            pluginItem.SetProjectSession(projectSession);
+        if (ProjectSessionResolver.TryGetProjectSession(
+                ownerWindow, out var projectSession, out var mainViewModel))
+            pluginItem.SetProjectSession(projectSession, mainViewModel);
 
         pluginItem.EnsureCoordinatorSynchronized();
         if (pluginItem.InternalGraph is not null) return;

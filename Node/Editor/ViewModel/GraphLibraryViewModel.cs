@@ -17,28 +17,58 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     // YMM4はツールの表示中だけViewModelを生成し、非表示になると破棄する（ToolAreaViewModel.UpdateViewModelLifecycle）。
     // ライブラリ本体をインスタンスに持つと、ツールが未表示の間はエフェクトから参照できず、
     // 表示するたびに空のライブラリから始まるため、全インスタンスで共有する静的な状態として保持する。
-    private static readonly Lock _lock = new();
-    private static readonly Dictionary<Guid, NamedGraphSnapshot> _removedEntries = new();
-
-    private static readonly Dictionary<Guid, List<WeakReference<NodeEffect>>> _subscribers = new();
-
-    // プロジェクトから復元した名前・順序のうち、対応するエントリーがまだ無いもの。
-    // エントリー生成時（PropagateChange / LoadState）に消費する。
-    private static readonly Dictionary<Guid, (string? Name, int? Order)> _pendingMetadata = new();
-
-    private static readonly ObservableCollection<NamedGraphSnapshot> SharedEntries = [];
+    private static readonly Lock _registryLock = new();
+    private static readonly Dictionary<ProjectSessionId, LibraryState> SessionStates = new();
+    private static readonly Dictionary<ProjectSessionId, GraphLibraryViewModel> SessionViews = new();
     private static GraphLibraryViewModel? s_current;
-    private static ProjectSessionId? s_projectSession;
 
-    static GraphLibraryViewModel()
-    {
-        SharedEntries.CollectionChanged += OnEntriesChanged;
-    }
+    private LibraryState _state;
+    private ProjectSessionId? _projectSession;
+
+    private Lock _lock => _state.Gate;
+    private Dictionary<Guid, NamedGraphSnapshot> _removedEntries => _state.RemovedEntries;
+    private Dictionary<Guid, List<WeakReference<NodeEffect>>> _subscribers => _state.Subscribers;
+    private Dictionary<Guid, (string? Name, int? Order)> _pendingMetadata => _state.PendingMetadata;
+    private ObservableCollection<NamedGraphSnapshot> SharedEntries => _state.Entries;
 
     public GraphLibraryViewModel()
+        : this(new LibraryState(), null, true)
     {
+    }
+
+    private GraphLibraryViewModel(ProjectSessionId session, LibraryState state)
+        : this(state, session, false)
+    {
+    }
+
+    private GraphLibraryViewModel(LibraryState state, ProjectSessionId? session, bool isCurrent)
+    {
+        _state = state;
+        _projectSession = session;
+        if (!isCurrent) return;
+
         Current = this;
         CurrentChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private sealed class LibraryState
+    {
+        public readonly Lock Gate = new();
+        public readonly Dictionary<Guid, NamedGraphSnapshot> RemovedEntries = new();
+        public readonly Dictionary<Guid, List<WeakReference<NodeEffect>>> Subscribers = new();
+        public readonly Dictionary<Guid, (string? Name, int? Order)> PendingMetadata = new();
+        public readonly ObservableCollection<NamedGraphSnapshot> Entries = [];
+        public readonly PropertyChangedEventHandler EntryPropertyChangedHandler;
+        public readonly NotifyCollectionChangedEventHandler EntriesChangedHandler;
+
+        public LibraryState()
+        {
+            EntryPropertyChangedHandler = (sender, args) =>
+                OnEntryPropertyChanged(this, sender, args);
+            EntriesChangedHandler = (sender, args) =>
+                OnEntriesChanged(this, args);
+            Entries.CollectionChanged += EntriesChangedHandler;
+        }
     }
 
     // ツールが一度も表示されていなくてもライブラリを使えるよう、未生成ならここで生成する。
@@ -47,7 +77,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         get
         {
             if (s_current != null) return s_current;
-            lock (_lock)
+            lock (_registryLock)
                 return s_current ?? new GraphLibraryViewModel();
         }
         private set => s_current = value;
@@ -55,7 +85,39 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     internal static ProjectSessionId? CurrentProjectSession
     {
-        get { lock (_lock) return _projectSession; }
+        get { lock (_registryLock) return s_current?._projectSession; }
+    }
+
+    internal static GraphLibraryViewModel ForProjectSession(ProjectSessionId session)
+    {
+        lock (_registryLock)
+        {
+            if (SessionViews.TryGetValue(session, out var existing))
+                return existing;
+
+            if (!SessionStates.TryGetValue(session, out var state))
+            {
+                state = new LibraryState();
+                SessionStates.Add(session, state);
+            }
+
+            var view = new GraphLibraryViewModel(session, state);
+            SessionViews.Add(session, view);
+            return view;
+        }
+    }
+
+    private static LibraryState GetOrCreateSessionState(ProjectSessionId session)
+    {
+        lock (_registryLock)
+        {
+            if (SessionStates.TryGetValue(session, out var state))
+                return state;
+
+            state = new LibraryState();
+            SessionStates.Add(session, state);
+            return state;
+        }
     }
 
     public ObservableCollection<NamedGraphSnapshot> Entries => SharedEntries;
@@ -109,29 +171,11 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             return;
         }
 
-        List<NodeEffect> previousParticipants = [];
-        lock (_lock)
-        {
-            if (_projectSession == session) return;
+        var nextState = GetOrCreateSessionState(session);
+        if (ReferenceEquals(_state, nextState) && _projectSession == session) return;
 
-            foreach (var weak in _subscribers.Values.SelectMany(list => list))
-                if (weak.TryGetTarget(out var effect) &&
-                    !previousParticipants.Contains(effect, ReferenceEqualityComparer.Instance))
-                    previousParticipants.Add(effect);
-
-            foreach (var entry in SharedEntries.ToList())
-                SharedEntries.Remove(entry);
-            _removedEntries.Clear();
-            _pendingMetadata.Clear();
-            _subscribers.Clear();
-            _projectSession = session;
-        }
-
-        // Notify outside the library lock. Each old participant releases its
-        // Coordinator subscription before it can publish into the new session.
-        foreach (var effect in previousParticipants)
-            effect.DetachFromProjectSession(session);
-
+        _state = nextState;
+        _projectSession = session;
         OnPropertyChanged(nameof(Entries));
     }
 
@@ -174,13 +218,10 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     // 回帰検査用。共有状態を空に戻す。
     internal static void ResetSharedState()
     {
-        lock (_lock)
+        lock (_registryLock)
         {
-            foreach (var entry in SharedEntries.ToList()) SharedEntries.Remove(entry);
-            _removedEntries.Clear();
-            _subscribers.Clear();
-            _pendingMetadata.Clear();
-            _projectSession = null;
+            SessionViews.Clear();
+            SessionStates.Clear();
             s_current = null;
         }
     }
@@ -383,7 +424,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
     }
 
-    private static void SortEntry(NamedGraphSnapshot entry)
+    private void SortEntry(NamedGraphSnapshot entry)
     {
         var fromIndex = SharedEntries.IndexOf(entry);
         if (fromIndex < 0) return;
@@ -392,28 +433,29 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         if (toIndex != fromIndex) SharedEntries.Move(fromIndex, toIndex);
     }
 
-    private static void OnEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    private static void OnEntriesChanged(LibraryState state, NotifyCollectionChangedEventArgs e)
     {
         if (e.OldItems != null)
             foreach (NamedGraphSnapshot removed in e.OldItems)
-                removed.PropertyChanged -= OnEntryPropertyChanged;
+                removed.PropertyChanged -= state.EntryPropertyChangedHandler;
 
         if (e.NewItems != null)
             foreach (NamedGraphSnapshot added in e.NewItems)
-                added.PropertyChanged += OnEntryPropertyChanged;
+                added.PropertyChanged += state.EntryPropertyChangedHandler;
     }
 
     // 名前・順序の変更を、そのグラフを参照するエフェクトへ伝える。
     // エフェクト側のプロパティ経由でプロジェクトファイルに保存される。
-    private static void OnEntryPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private static void OnEntryPropertyChanged(
+        LibraryState state, object? sender, PropertyChangedEventArgs e)
     {
         if (sender is not NamedGraphSnapshot entry) return;
         if (e.PropertyName is not (nameof(NamedGraphSnapshot.Name) or nameof(NamedGraphSnapshot.Order))) return;
 
         List<NodeEffect> targets = [];
-        lock (_lock)
+        lock (state.Gate)
         {
-            if (_subscribers.TryGetValue(entry.Id, out var list))
+            if (state.Subscribers.TryGetValue(entry.Id, out var list))
                 foreach (var weak in list)
                     if (weak.TryGetTarget(out var target))
                         targets.Add(target);
