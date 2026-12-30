@@ -446,7 +446,9 @@ public sealed class NodeEffect : VideoEffectBase
             _coordinatorContentHash = null;
         }
 
-        var library = GetProjectLibrary();
+        // This is the point where the static library is assigned to this session.
+        // Do not call GetProjectLibrary here: it expects the assignment to have happened.
+        var library = GraphLibraryViewModel.Current;
         library?.UseProjectSession(session);
         library?.Subscribe(GraphId, this);
         if (!string.IsNullOrEmpty(_graphName) || _graphOrder is not null)

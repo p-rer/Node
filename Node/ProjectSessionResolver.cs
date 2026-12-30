@@ -81,6 +81,7 @@ internal static class ProjectSessionResolver
             return type.GetField(name, flags)?.GetValue(instance);
         }
         catch (TargetInvocationException) { return null; }
+        catch (AmbiguousMatchException) { return null; }
         catch (ArgumentException) { return null; }
     }
 
