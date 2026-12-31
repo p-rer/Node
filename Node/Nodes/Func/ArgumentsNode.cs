@@ -10,6 +10,7 @@ namespace Node.Nodes.Func;
 public class ArgumentsNode : NodeLogic, IPortDefinitionNode
 {
     private PortDefinition[] _portDefinitions = Array.Empty<PortDefinition>();
+    private readonly Dictionary<string, object?> _argumentValues = new();
 
     public ArgumentsNode()
     {
@@ -26,19 +27,21 @@ public class ArgumentsNode : NodeLogic, IPortDefinitionNode
     {
         _portDefinitions = argumentPorts;
         Outputs.Clear();
+        _argumentValues.Clear();
 
         foreach (var portDef in argumentPorts)
         {
-            var port = new OutputPort(this, portDef.ValueType, portDef.Context);
-            Outputs.Add(portDef.Name, port);
+            Outputs.Add(portDef.Name, new OutputPort(this, portDef.ValueType, portDef.Context));
 
-            if (portDef.DefaultValue == null) continue;
+            var defaultValue = portDef.DefaultValue;
+            if (defaultValue != null && portDef.IsCustom &&
+                ArgumentPortKinds.TryGetKind(portDef.ValueType, out var kind))
+                defaultValue = ArgumentPortKinds.ToPortValue(kind, defaultValue);
 
-            if (portDef.IsCustom && ArgumentPortKinds.TryGetKind(portDef.ValueType, out var kind))
-                port.SetValue(ArgumentPortKinds.ToPortValue(kind, portDef.DefaultValue));
-            else
-                port.SetValue(portDef.DefaultValue);
+            _argumentValues.Add(portDef.Name, defaultValue);
         }
+
+        InvalidateForce();
     }
 
     public PortDefinition[] GetPortDefinitions()
@@ -62,23 +65,26 @@ public class ArgumentsNode : NodeLogic, IPortDefinitionNode
     public void InjectArguments(Dictionary<string, object?> arguments)
     {
         foreach (var (name, value) in arguments)
-            if (Outputs.TryGetValue(name, out var port))
-                port.SetValue(value);
+            if (Outputs.ContainsKey(name))
+                _argumentValues[name] = value;
 
         InvalidateForce();
     }
 
     public void InjectArgument(string name, object? value)
     {
-        if (Outputs.TryGetValue(name, out var port))
+        if (Outputs.ContainsKey(name))
         {
-            port.SetValue(value);
+            _argumentValues[name] = value;
             InvalidateForce();
         }
     }
 
     protected override Task Calculate()
     {
+        foreach (var (name, port) in Outputs)
+            port.SetValue(_argumentValues.GetValueOrDefault(name), EvaluationContext);
+
         return Task.CompletedTask;
     }
 }
