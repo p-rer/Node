@@ -26,6 +26,8 @@ public abstract class NodeLogic : IDisposable
     private bool _isEvaluated;
     private nint _lastEvaluationDeviceContext;
 
+    private static readonly AsyncLocal<EvaluationTimingScope?> CurrentEvaluationTimingScope = new();
+
     protected NodeLogic()
     {
         InitializePorts();
@@ -195,9 +197,19 @@ public abstract class NodeLogic : IDisposable
     {
         EnsureEvaluationDeviceContext(context);
         if (_isEvaluated) return;
+
+        // 上流ノードの評価中は、このノードの計測を一時停止する。
+        // AsyncLocal により非同期継続へ評価スコープを引き継ぎ、並列に評価される
+        // 複数の上流ノードについても、すべての評価が完了するまで親側を停止状態に保つ。
+        var parentTimingScope = CurrentEvaluationTimingScope.Value;
+        var pausesParent = parentTimingScope?.BelongsTo(OwnerGraph) == true;
+        if (pausesParent)
+            parentTimingScope!.PauseForChild();
+        var timingScope = new EvaluationTimingScope(OwnerGraph);
+        CurrentEvaluationTimingScope.Value = timingScope;
+
         EvaluationContext = context;
         var success = false;
-        var startTimestamp = Stopwatch.GetTimestamp();
         try
         {
             await Calculate().ConfigureAwait(false);
@@ -222,11 +234,76 @@ public abstract class NodeLogic : IDisposable
         }
         finally
         {
-            LastEvaluationDuration = Stopwatch.GetElapsedTime(startTimestamp);
+            LastEvaluationDuration = timingScope.Stop();
             HasEvaluationDuration = true;
             EvaluationContext = null;
             if (success) _isEvaluated = true;
+
+            CurrentEvaluationTimingScope.Value = parentTimingScope;
+            if (pausesParent)
+                parentTimingScope!.ResumeAfterChild();
             EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    /// <summary>
+    ///     子ノードの評価区間を除外し、現在のノード自身が処理している時間だけを計測する。
+    ///     複数の子ノードが並列評価される場合は、すべての子ノードが終了するまで計測を停止する。
+    /// </summary>
+    private sealed class EvaluationTimingScope(NodeGraph? ownerGraph)
+    {
+        private readonly object _sync = new();
+        private readonly NodeGraph? _ownerGraph = ownerGraph;
+        private long _elapsedTimestampTicks;
+        private long _segmentStartTimestamp = Stopwatch.GetTimestamp();
+        private int _activeChildren;
+        private bool _isRunning = true;
+        private bool _isStopped;
+
+        public bool BelongsTo(NodeGraph? ownerGraph) =>
+            ownerGraph is not null && ReferenceEquals(_ownerGraph, ownerGraph);
+
+        public void PauseForChild()
+        {
+            lock (_sync)
+            {
+                if (_isStopped) return;
+                if (_activeChildren++ == 0 && _isRunning)
+                {
+                    _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
+                    _isRunning = false;
+                }
+            }
+        }
+
+        public void ResumeAfterChild()
+        {
+            lock (_sync)
+            {
+                if (_isStopped || _activeChildren == 0) return;
+                _activeChildren--;
+                if (_activeChildren == 0)
+                {
+                    _segmentStartTimestamp = Stopwatch.GetTimestamp();
+                    _isRunning = true;
+                }
+            }
+        }
+
+        public TimeSpan Stop()
+        {
+            lock (_sync)
+            {
+                if (!_isStopped)
+                {
+                    if (_isRunning)
+                        _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
+                    _isRunning = false;
+                    _isStopped = true;
+                }
+
+                return Stopwatch.GetElapsedTime(0, _elapsedTimestampTicks);
+            }
         }
     }
 
