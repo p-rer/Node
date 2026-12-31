@@ -59,6 +59,6 @@ A generated effect node inside the Node graph produces an intermediate image, no
 
 No transform metadata is added to `ImageWrapper` or `GraphContext`. The intermediate image pipeline carries the image only; it does not carry or apply a second item-level transform.
 
-Each `NodeLogic` records the native pointer of the Direct2D device context used for its cached resources. If a later evaluation uses a different device context, the node disposes its cached Direct2D resources and invalidates its output before recalculating. This covers effect nodes, image sources, and other nodes whose output depends on device-context-bound resources.
+Each `NodeLogic` records the native pointer of the Direct2D device context used for its cached resources. If a later evaluation uses a different device context, the node disposes its cached Direct2D resources and invalidates its output before recalculating. `VideoEffectsLoader` also tracks the native context pointer of its nested `IVideoEffectProcessor`, rather than relying only on the `IGraphicsDevicesAndContext` wrapper reference; it recreates the nested processor if that wrapper remains the same while its native DeviceContext changes.
 
 This protects against reuse of a graph's cached Direct2D objects across processor/device-context changes. It does not substitute for YMM4 runtime verification of all possible causes of Direct2D graph-configuration failures.
