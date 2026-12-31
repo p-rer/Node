@@ -15,6 +15,7 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
     private NamedGraphSnapshot? _subscribedEntry;
     private GraphLibraryViewModel? _library;
     private string _title;
+    private Guid? _graphId;
 
     public TabViewModel(
         NodeGraph graph,
@@ -43,6 +44,7 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
         _subscribedEntry = null;
         _entryPropertyChangedHandler = null;
         Title = title;
+        _graphId = graphId;
         _library = library ?? _library;
 
         if (graphId is { } id && _library is { } scopedLibrary &&
@@ -63,6 +65,9 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
         get => _title;
         private set => SetField(ref _title, value);
     }
+
+    internal Guid? GraphId => _graphId;
+    internal GraphLibraryViewModel? Library => _library;
 
     public GraphViewModel GraphViewModel { get; }
     public ICommand CloseCommand { get; }
