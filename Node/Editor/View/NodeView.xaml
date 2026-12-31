@@ -132,7 +132,7 @@
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right"
                                 Margin="0,2"
-                                ToolTip="{Binding Description}">
+                                ToolTip="{Binding ToolTipText}">
                         <!-- ラベル -->
                         <TextBlock Text="{Binding Label}"
                                    Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
