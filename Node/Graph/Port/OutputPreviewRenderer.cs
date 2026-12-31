@@ -77,7 +77,7 @@ internal static class OutputPreviewRenderer
 
         using var paint = new SKPaint
         {
-            Color = new SKColor(32, 32, 32, 255),
+            Color = ToSkColor(System.Windows.SystemColors.ControlTextColor),
             Style = SKPaintStyle.Stroke,
             StrokeWidth = 2f / scale,
             StrokeCap = SKStrokeCap.Round,
@@ -92,6 +92,9 @@ internal static class OutputPreviewRenderer
         Marshal.Copy(bitmap.GetPixels(), pixels, 0, pixels.Length);
         return new OutputPreviewData(width, height, stride, pixels);
     }
+
+    private static SKColor ToSkColor(System.Windows.Media.Color color) =>
+        new(color.R, color.G, color.B, color.A);
 
     private static OutputPreviewData? RenderImage(EvaluationContext evaluationContext, ID2D1Image image)
     {
