@@ -32,7 +32,7 @@ public sealed class PreviewNode : NodeLogic
     public bool Enabled { get; set; } = true;
 
     public string PreviewText => _previewText;
-    public OutputPreviewData? PreviewImage => _previewImage;
+    internal OutputPreviewData? PreviewImage => _previewImage;
     public bool HasPreview => _previewText.Length > 0 || _previewImage is not null;
 
     internal async Task EvaluatePreviewAsync(EvaluationContext? context)
@@ -42,7 +42,7 @@ public sealed class PreviewNode : NodeLogic
         {
             _previewText = "";
             _previewImage = null;
-            EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
+            NotifyEvaluationStateChanged();
             return;
         }
 
