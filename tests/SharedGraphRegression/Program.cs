@@ -122,17 +122,20 @@ Check("propagation carries graph identity and excludes origin", () =>
     library.Unsubscribe(a.Id, peer); library.PropagateChange(a.Id, origin, snapshot);
     Equal(1, peer.Received.Count);
 });
-Check("project session identity survives temporary timeline gaps and tracks real replacements", () =>
+Check("project session identity survives complete timeline gaps and tracks real timeline replacements", () =>
 {
     var tracker = new Node.Coordinator.ProjectSessionIdentityTracker();
     var timelineA = new object();
     var timelineB = new object();
+    var timelineC = new object();
 
     Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A.ymmp", out var sessionA));
     Equal(true, tracker.TryResolve(null, @"C:\Projects\A.ymmp", out var duringGap));
     Equal(sessionA, duringGap);
     Equal(true, tracker.TryResolve(null, @"C:\Projects\A-copy.ymmp", out var saveAsDuringGap));
     Equal(sessionA, saveAsDuringGap);
+    Equal(true, tracker.TryResolve(null, null, out var completeGap));
+    Equal(sessionA, completeGap);
     Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A-copy.ymmp", out var resumed));
     Equal(sessionA, resumed);
     Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A-copy.ymmp", out var afterSaveAs));
@@ -143,14 +146,51 @@ Check("project session identity survives temporary timeline gaps and tracks real
 
     Equal(true, tracker.TryResolve(null, @"C:\Projects\A-copy.ymmp", out var fallbackGap));
     Equal(sessionB, fallbackGap);
-    Equal(true, tracker.TryResolve(null, @"C:\Projects\B.ymmp", out var sessionC));
-    Equal(false, sessionB == sessionC);
+    // A changed path during a temporary timeline gap is ambiguous with Save As;
+    // the last resolved timeline object remains authoritative.
+    Equal(true, tracker.TryResolve(null, @"C:\Projects\B.ymmp", out var stillSessionB));
+    Equal(sessionB, stillSessionB);
     Equal(true, tracker.TryResolve(null, @"c:\projects\b.ymmp", out var samePath));
-    Equal(sessionC, samePath);
+    Equal(sessionB, samePath);
     Equal(true, tracker.TryResolve(timelineB, @"C:\Projects\B.ymmp", out var restored));
-    Equal(sessionC, restored);
+    Equal(sessionB, restored);
+    Equal(true, tracker.TryResolve(timelineC, @"C:\Projects\B.ymmp", out var sessionC));
+    Equal(false, sessionB == sessionC);
     Equal(false, tracker.TryResolve(null, null, out _));
 });
+Check("owner-scoped session survives missing identity and upgrades to the first timeline", () =>
+{
+    var tracker = new Node.Coordinator.ProjectSessionIdentityTracker();
+    var mainViewModel = new object();
+    var timelineA = new object();
+    var timelineB = new object();
+
+    Equal(true, tracker.TryResolve(null, null, mainViewModel, out var ownerFallback));
+    Equal(true, tracker.TryResolve(null, null, mainViewModel, out var stillFallback));
+    Equal(ownerFallback, stillFallback);
+    Equal(true, tracker.TryResolve(timelineA, null, mainViewModel, out var adoptedTimeline));
+    Equal(ownerFallback, adoptedTimeline);
+    Equal(true, tracker.TryResolve(null, null, mainViewModel, out var timelineGap));
+    Equal(ownerFallback, timelineGap);
+    Equal(true, tracker.TryResolve(timelineB, null, mainViewModel, out var replacement));
+    Equal(false, ownerFallback == replacement);
+});
+
+Check("owner-scoped path fallback detects replacement until timeline identity is available", () =>
+{
+    var tracker = new Node.Coordinator.ProjectSessionIdentityTracker();
+    var mainViewModel = new object();
+    var timelineB = new object();
+
+    Equal(true, tracker.TryResolve(null, @"C:\Projects\A.ymmp", mainViewModel, out var sessionA));
+    Equal(true, tracker.TryResolve(null, @"C:\Projects\B.ymmp", mainViewModel, out var sessionB));
+    Equal(false, sessionA == sessionB);
+    Equal(true, tracker.TryResolve(timelineB, @"C:\Projects\B.ymmp", mainViewModel, out var adopted));
+    Equal(sessionB, adopted);
+    Equal(true, tracker.TryResolve(null, null, mainViewModel, out var duringGap));
+    Equal(sessionB, duringGap);
+});
+
 Check("project session falls back to the owning main-view-model identity", () =>
 {
     var tracker = new Node.Coordinator.ProjectSessionIdentityTracker();
@@ -193,6 +233,25 @@ Check("unscoped graph-library state moves into the resolved project session", ()
     Equal(restored.Id, viewModel.Entries[0].Id);
     Equal("restored before owner resolution", GraphLibraryViewModel.ForProjectSession(session).Entries[0].Name);
 });
+Check("effect graph registration creates only missing entries and preserves existing snapshots", () =>
+{
+    var library = new GraphLibraryViewModel();
+    var id = Guid.NewGuid();
+    var initial = new GraphSnapshot { Marker = "authoritative" };
+
+    Equal(true, library.EnsureEntry(id, initial, "Restored graph", 3));
+    Equal(true, library.TryGetEntry(id, out var entry));
+    Equal("Restored graph", entry.Name);
+    Equal(3, entry.Order);
+    Equal("authoritative", entry.Graph.Marker);
+
+    var stale = new GraphSnapshot { Marker = "stale effect snapshot" };
+    Equal(false, library.EnsureEntry(id, stale, "Stale name", 8));
+    Equal("Restored graph", entry.Name);
+    Equal(3, entry.Order);
+    Equal("authoritative", entry.Graph.Marker);
+});
+
 Check("released project session clears the global tool view when no replacement exists", () =>
 {
     var session = Node.Coordinator.ProjectSessionId.Create();
