@@ -37,6 +37,7 @@
         </ContextMenu>
     </UserControl.ContextMenu>
     <Grid x:Name="RootGrid" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
+        <local:ConnectionLayer x:Name="ConnectionLayer" />
         <Canvas>
             <Canvas.LayoutTransform>
                 <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
