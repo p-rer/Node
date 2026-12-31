@@ -45,8 +45,6 @@
                 <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
             </Canvas.RenderTransform>
 
-            
-
             <ItemsControl ItemsSource="{Binding ProblemConnections, UpdateSourceTrigger=PropertyChanged}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
