@@ -56,7 +56,7 @@ public abstract class NodeLogic : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    private void EnsureEvaluationDeviceContext(EvaluationContext? context)
+    internal void EnsureEvaluationDeviceContext(EvaluationContext? context)
     {
         if (context is null) return;
 
