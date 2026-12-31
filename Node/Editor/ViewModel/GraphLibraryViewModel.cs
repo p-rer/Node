@@ -483,6 +483,49 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
     }
 
+    /// <summary>
+    /// Ensures that a graph referenced by a NodeEffect is represented in the
+    /// project library. Existing live entries are authoritative and are never
+    /// overwritten by a possibly stale effect snapshot.
+    /// </summary>
+    public bool EnsureEntry(Guid id, GraphSnapshot snapshot, string? name = null, int? order = null)
+    {
+        if (id == Guid.Empty) return false;
+
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+            return dispatcher.Invoke(() => EnsureEntry(id, snapshot, name, order));
+
+        lock (_lock)
+        {
+            if (SharedEntries.Any(entry => entry.Id == id))
+                return false;
+
+            // A previously removed entry may still be referenced by an effect.
+            // Restore the retained object so its identity and latest shared
+            // snapshot survive; do not replace it with the caller's stale copy.
+            if (!_removedEntries.Remove(id, out var entry))
+            {
+                entry = new NamedGraphSnapshot
+                {
+                    Id = id,
+                    Name = string.IsNullOrWhiteSpace(name) ? $"Graph {Entries.Count + 1}" : name,
+                    Graph = snapshot,
+                    Order = order ?? Entries.Count
+                };
+            }
+
+            if (!string.IsNullOrWhiteSpace(name))
+                entry.Name = name;
+            if (order is { } requestedOrder)
+                entry.Order = requestedOrder;
+
+            SharedEntries.Add(entry);
+            SortEntry(entry);
+            return true;
+        }
+    }
+
     public NamedGraphSnapshot CreateNew(string name)
     {
         lock (_lock)
