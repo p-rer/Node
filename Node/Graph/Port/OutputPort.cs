@@ -9,6 +9,7 @@ public class OutputPort : Port
     private readonly HashSet<InputPort> _connection = [];
     private object? _cachedValue;
     private bool _isCached;
+    private OutputPreviewData? _cachedPreview;
     private readonly object _cacheLock = new();
 
     // A live ID2D1Effect output cannot safely be wired directly into multiple
@@ -40,13 +41,15 @@ public class OutputPort : Port
         Invalidate();
     }
 
-    public void SetValue(object? value)
+    public void SetValue(object? value, EvaluationContext? evaluationContext = null)
     {
         var convertedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
+        var preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
         lock (_cacheLock)
         {
             ReleaseSharedImageBuffer();
             _cachedValue = convertedValue;
+            _cachedPreview = preview;
             _isCached = true;
         }
     }
@@ -60,6 +63,15 @@ public class OutputPort : Port
         {
             value = _cachedValue;
             return _isCached;
+        }
+    }
+
+    internal bool TryGetCachedPreview(out OutputPreviewData? preview)
+    {
+        lock (_cacheLock)
+        {
+            preview = _cachedPreview;
+            return preview is not null;
         }
     }
 
@@ -189,6 +201,7 @@ public class OutputPort : Port
             if (!_isCached) return;
             _isCached = false;
             _cachedValue = null;
+            _cachedPreview = null;
             ReleaseSharedImageBuffer();
         }
         foreach (var input in _connection) input.Owner.Invalidate();
