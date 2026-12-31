@@ -7,6 +7,7 @@ using Vortice.DCommon;
 using Vortice.Direct2D1;
 using Vortice.DXGI;
 using Vortice.Mathematics;
+using AlphaMode = Vortice.DCommon.AlphaMode;
 using MediaColors = System.Windows.Media.Colors;
 
 namespace Node.Nodes.Shader;
@@ -132,11 +133,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 96f);
             bitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
 
-            unsafe
-            {
-                fixed (byte* pixelPointer = pixels)
-                    bitmap.CopyFromMemory(IntPtr.Zero, (IntPtr)pixelPointer, (uint)(width * 4));
-            }
+            bitmap.CopyFromMemory(pixels, (uint)(width * 4));
         }
         catch
         {
