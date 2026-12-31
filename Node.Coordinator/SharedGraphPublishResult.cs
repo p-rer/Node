@@ -1,7 +1,7 @@
 namespace Node.Coordinator;
 
 /// <summary>
-/// Result of attempting to publish a graph payload against an observed revision.
+///     Result of attempting to publish a graph payload against an observed revision.
 /// </summary>
 public enum SharedGraphPublishResult
 {

@@ -1,5 +1,6 @@
-using System.Reflection;
+using System.Collections;
 using System.Diagnostics;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using Node.Coordinator;
@@ -9,15 +10,17 @@ using Node.Utility;
 namespace Node;
 
 /// <summary>
-/// Resolves the YMM4 project scope at runtime. YMM4 has no documented project-session
-/// token for plugins, so the active timeline object is resolved through guarded reflection.
+///     Resolves the YMM4 project scope at runtime. YMM4 has no documented project-session
+///     token for plugins, so the active timeline object is resolved through guarded reflection.
 /// </summary>
 internal static class ProjectSessionResolver
 {
     private static readonly ConditionalWeakTable<object, SessionState> Sessions = new();
 
-    public static bool TryGetProjectSession(Window? ownerWindow, out ProjectSessionId session) =>
-        TryGetProjectSession(ownerWindow, out session, out _);
+    public static bool TryGetProjectSession(Window? ownerWindow, out ProjectSessionId session)
+    {
+        return TryGetProjectSession(ownerWindow, out session, out _);
+    }
 
     public static bool TryGetProjectSession(
         Window? ownerWindow,
@@ -52,7 +55,8 @@ internal static class ProjectSessionResolver
             return false;
 
         if (timeline == null && string.IsNullOrWhiteSpace(projectPath))
-            Debug.WriteLine("[Node] Timeline and project path are temporarily unavailable; retaining the current project session.");
+            Debug.WriteLine(
+                "[Node] Timeline and project path are temporarily unavailable; retaining the current project session.");
 
         if (previousSession is { } previous && previous != session)
             GraphLibraryViewModel.ReleaseProjectSession(previous, session);
@@ -89,11 +93,9 @@ internal static class ProjectSessionResolver
                      "ProjectFilePath", "ProjectPath", "CurrentProjectPath",
                      "CurrentProjectFilePath", "FilePath"
                  })
-        {
             if (GetMember(viewModel, name) is string path &&
                 !string.IsNullOrWhiteSpace(path))
                 return path;
-        }
 
         return null;
     }
@@ -108,20 +110,21 @@ internal static class ProjectSessionResolver
         // The node-editor launch path already consumes these two members from
         // the owning Window.DataContext. Accept that same host contract when a
         // YMM4 build does not expose the interface under the expected name.
-        return GetMember(value, "AnchorableAreaViewModels") is System.Collections.IEnumerable &&
+        return GetMember(value, "AnchorableAreaViewModels") is IEnumerable &&
                GetMember(value, "LayoutService") != null;
     }
 
     private static object? FindMainViewModel(Window? ownerWindow)
     {
-        static bool IsMain(object? value) => IsMainViewModel(value);
+        static bool IsMain(object? value)
+        {
+            return IsMainViewModel(value);
+        }
 
         if (ownerWindow != null)
-        {
             for (var current = ownerWindow; current != null; current = current.Owner)
                 if (IsMain(current.DataContext))
                     return current.DataContext;
-        }
 
         var candidates = Application.Current?.Windows.OfType<Window>()
             .Select(window => window.DataContext)
@@ -147,16 +150,28 @@ internal static class ProjectSessionResolver
                 return property.GetValue(instance);
             return type.GetField(name, flags)?.GetValue(instance);
         }
-        catch (TargetInvocationException) { return null; }
-        catch (AmbiguousMatchException) { return null; }
-        catch (ArgumentException) { return null; }
-        catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex)) { return null; }
+        catch (TargetInvocationException)
+        {
+            return null;
+        }
+        catch (AmbiguousMatchException)
+        {
+            return null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+        catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
+        {
+            return null;
+        }
     }
 
     private sealed class SessionState
     {
-        public ProjectSessionIdentityTracker Tracker { get; } = new();
         public ProjectSessionId? LastSession;
+        public ProjectSessionIdentityTracker Tracker { get; } = new();
 
         ~SessionState()
         {

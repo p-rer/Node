@@ -13,9 +13,7 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
     private readonly Action<TabViewModel>? _closeAction;
     private PropertyChangedEventHandler? _entryPropertyChangedHandler;
     private NamedGraphSnapshot? _subscribedEntry;
-    private GraphLibraryViewModel? _library;
     private string _title;
-    private Guid? _graphId;
 
     public TabViewModel(
         NodeGraph graph,
@@ -36,38 +34,15 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
         SetGraphIdentity(graphId, title, library);
     }
 
-    internal void SetGraphIdentity(
-        Guid? graphId, string title, GraphLibraryViewModel? library = null)
-    {
-        if (_subscribedEntry != null && _entryPropertyChangedHandler != null)
-            _subscribedEntry.PropertyChanged -= _entryPropertyChangedHandler;
-        _subscribedEntry = null;
-        _entryPropertyChangedHandler = null;
-        Title = title;
-        _graphId = graphId;
-        _library = library ?? _library;
-
-        if (graphId is { } id && _library is { } scopedLibrary &&
-            scopedLibrary.TryGetEntry(id, out var entry))
-        {
-            _subscribedEntry = entry;
-            _entryPropertyChangedHandler = (_, args) =>
-            {
-                if (args.PropertyName == nameof(NamedGraphSnapshot.Name)) Title = entry.Name;
-            };
-            entry.PropertyChanged += _entryPropertyChangedHandler;
-            Title = entry.Name;
-        }
-    }
-
     public string Title
     {
         get => _title;
         private set => SetField(ref _title, value);
     }
 
-    internal Guid? GraphId => _graphId;
-    internal GraphLibraryViewModel? Library => _library;
+    internal Guid? GraphId { get; private set; }
+
+    internal GraphLibraryViewModel? Library { get; private set; }
 
     public GraphViewModel GraphViewModel { get; }
     public ICommand CloseCommand { get; }
@@ -82,6 +57,30 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void SetGraphIdentity(
+        Guid? graphId, string title, GraphLibraryViewModel? library = null)
+    {
+        if (_subscribedEntry != null && _entryPropertyChangedHandler != null)
+            _subscribedEntry.PropertyChanged -= _entryPropertyChangedHandler;
+        _subscribedEntry = null;
+        _entryPropertyChangedHandler = null;
+        Title = title;
+        GraphId = graphId;
+        Library = library ?? Library;
+
+        if (graphId is { } id && Library is { } scopedLibrary &&
+            scopedLibrary.TryGetEntry(id, out var entry))
+        {
+            _subscribedEntry = entry;
+            _entryPropertyChangedHandler = (_, args) =>
+            {
+                if (args.PropertyName == nameof(NamedGraphSnapshot.Name)) Title = entry.Name;
+            };
+            entry.PropertyChanged += _entryPropertyChangedHandler;
+            Title = entry.Name;
+        }
+    }
 
     internal void SetEditorInfo(IEditorInfo? info)
     {

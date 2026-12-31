@@ -353,6 +353,7 @@ public sealed partial class NumberPort
             {
                 EndEditCommand?.Execute(null);
             }
+
             return;
         }
 

@@ -7,9 +7,9 @@ public class GraphChangedEventArgs : EventArgs
     public bool IsInTransaction { get; internal set; }
 
     /// <summary>
-    /// True for a graph notification raised while restoring/defaulting an input,
-    /// rather than as a user-originated edit. UI subscribers still receive it,
-    /// but persistence/undo broadcasters must not treat it as an edit.
+    ///     True for a graph notification raised while restoring/defaulting an input,
+    ///     rather than as a user-originated edit. UI subscribers still receive it,
+    ///     but persistence/undo broadcasters must not treat it as an edit.
     /// </summary>
     public bool IsNonUndoable { get; internal set; }
 }

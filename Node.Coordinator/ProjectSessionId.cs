@@ -1,13 +1,11 @@
 namespace Node.Coordinator;
 
 /// <summary>
-/// Runtime scope for one opened project session. This is not an effect-instance
-/// identifier and is not serialized into an individual effect.
+///     Runtime scope for one opened project session. This is not an effect-instance
+///     identifier and is not serialized into an individual effect.
 /// </summary>
 public readonly record struct ProjectSessionId
 {
-    public Guid Value { get; }
-
     public ProjectSessionId(Guid value)
     {
         if (value == Guid.Empty)
@@ -15,5 +13,10 @@ public readonly record struct ProjectSessionId
         Value = value;
     }
 
-    public static ProjectSessionId Create() => new(Guid.NewGuid());
+    public Guid Value { get; }
+
+    public static ProjectSessionId Create()
+    {
+        return new ProjectSessionId(Guid.NewGuid());
+    }
 }

@@ -1,25 +1,37 @@
 namespace Node.Coordinator;
 
 /// <summary>
-/// Pins a participant to the first project session it joins. An implicit
-/// context change invalidates the participant; only an explicit rebind may
-/// attach it to another project. This prevents stale effects from publishing
-/// into a newly opened project.
+///     Pins a participant to the first project session it joins. An implicit
+///     context change invalidates the participant; only an explicit rebind may
+///     attach it to another project. This prevents stale effects from publishing
+///     into a newly opened project.
 /// </summary>
 public sealed class ProjectSessionAffinity
 {
     private readonly object _gate = new();
-    private ProjectSessionId? _session;
     private bool _invalidated;
+    private ProjectSessionId? _session;
 
     public ProjectSessionId? Session
     {
-        get { lock (_gate) return _session; }
+        get
+        {
+            lock (_gate)
+            {
+                return _session;
+            }
+        }
     }
 
     public bool IsInvalidated
     {
-        get { lock (_gate) return _invalidated; }
+        get
+        {
+            lock (_gate)
+            {
+                return _invalidated;
+            }
+        }
     }
 
     public void Bind(ProjectSessionId session)
@@ -35,9 +47,9 @@ public sealed class ProjectSessionAffinity
     }
 
     /// <summary>
-    /// Binds an unbound participant or verifies that its existing binding
-    /// still matches the active project. A mismatch permanently invalidates
-    /// this binding until Bind is called explicitly.
+    ///     Binds an unbound participant or verifies that its existing binding
+    ///     still matches the active project. A mismatch permanently invalidates
+    ///     this binding until Bind is called explicitly.
     /// </summary>
     public bool TryValidate(ProjectSessionId activeSession)
     {
@@ -50,7 +62,9 @@ public sealed class ProjectSessionAffinity
                 return false;
 
             if (_session is null)
+            {
                 _session = activeSession;
+            }
             else if (_session.Value != activeSession)
             {
                 _invalidated = true;

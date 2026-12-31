@@ -9,7 +9,6 @@ namespace Node.Graph;
 public sealed class NodeGraph
 {
     private readonly Dictionary<Guid, NodeLogic> _nodes = new();
-    private bool _isApplyingNonUndoableInput;
     public readonly List<NodeConnection> Connections = [];
     public readonly Lock GraphLock = new();
     public readonly Dictionary<string, string> UnresolvedBrushTypeNames = new();
@@ -19,6 +18,7 @@ public sealed class NodeGraph
 
     public readonly List<NodeSnapshot> UnresolvedNodes = [];
     public readonly Dictionary<Guid, NodeVisualState> VisualStates = new();
+    private bool _isApplyingNonUndoableInput;
 
     public PreviewNotifier PreviewNotifier { get; } = new();
 
@@ -192,9 +192,9 @@ public sealed class NodeGraph
     }
 
     /// <summary>
-    /// Initializes or restores an input without creating a user-edit transaction.
-    /// GraphChanged is still raised for UI subscribers, marked IsNonUndoable so
-    /// persistence broadcasters do not treat hydration as a user edit.
+    ///     Initializes or restores an input without creating a user-edit transaction.
+    ///     GraphChanged is still raised for UI subscribers, marked IsNonUndoable so
+    ///     persistence broadcasters do not treat hydration as a user edit.
     /// </summary>
     internal void SetInputValueWithoutCommit(Guid nodeId, string inputName, object? value)
     {

@@ -2,12 +2,14 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
+using System.Windows;
 using Node.Coordinator;
 using Node.Graph;
 using Node.Graph.Port;
 using Node.Graph.Snapshot;
 using Node.Nodes.Func;
 using Node.ValueTypes;
+using YukkuriMovieMaker.Json;
 using YukkuriMovieMaker.Plugin;
 
 namespace Node.Editor.ViewModel;
@@ -20,15 +22,9 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     private static readonly Dictionary<ProjectSessionId, LibraryState> SessionStates = new();
     private static readonly Dictionary<ProjectSessionId, GraphLibraryViewModel> SessionViews = new();
     private static GraphLibraryViewModel? s_current;
-
-    private LibraryState _state;
     private ProjectSessionId? _projectSession;
 
-    private Lock _lock => _state.Gate;
-    private Dictionary<Guid, NamedGraphSnapshot> _removedEntries => _state.RemovedEntries;
-    private Dictionary<Guid, List<WeakReference<IGraphLibrarySubscriber>>> _subscribers => _state.Subscribers;
-    private Dictionary<Guid, (string? Name, int? Order)> _pendingMetadata => _state.PendingMetadata;
-    private ObservableCollection<NamedGraphSnapshot> SharedEntries => _state.Entries;
+    private LibraryState _state;
 
     public GraphLibraryViewModel()
         : this(new LibraryState(null), null, true)
@@ -50,27 +46,11 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         CurrentChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private sealed class LibraryState
-    {
-        public readonly Lock Gate = new();
-        public ProjectSessionId? ProjectSession { get; }
-        public readonly Dictionary<Guid, NamedGraphSnapshot> RemovedEntries = new();
-        public readonly Dictionary<Guid, List<WeakReference<IGraphLibrarySubscriber>>> Subscribers = new();
-        public readonly Dictionary<Guid, (string? Name, int? Order)> PendingMetadata = new();
-        public readonly ObservableCollection<NamedGraphSnapshot> Entries = [];
-        public readonly PropertyChangedEventHandler EntryPropertyChangedHandler;
-        public readonly NotifyCollectionChangedEventHandler EntriesChangedHandler;
-
-        public LibraryState(ProjectSessionId? projectSession)
-        {
-            ProjectSession = projectSession;
-            EntryPropertyChangedHandler = (sender, args) =>
-                OnEntryPropertyChanged(this, sender, args);
-            EntriesChangedHandler = (sender, args) =>
-                OnEntriesChanged(this, args);
-            Entries.CollectionChanged += EntriesChangedHandler;
-        }
-    }
+    private Lock _lock => _state.Gate;
+    private Dictionary<Guid, NamedGraphSnapshot> _removedEntries => _state.RemovedEntries;
+    private Dictionary<Guid, List<WeakReference<IGraphLibrarySubscriber>>> _subscribers => _state.Subscribers;
+    private Dictionary<Guid, (string? Name, int? Order)> _pendingMetadata => _state.PendingMetadata;
+    private ObservableCollection<NamedGraphSnapshot> SharedEntries => _state.Entries;
 
     // ツールが一度も表示されていなくてもライブラリを使えるよう、未生成ならここで生成する。
     public static GraphLibraryViewModel? Current
@@ -98,7 +78,63 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     internal static ProjectSessionId? CurrentProjectSession
     {
-        get { lock (_registryLock) return s_current?._projectSession; }
+        get
+        {
+            lock (_registryLock)
+            {
+                return s_current?._projectSession;
+            }
+        }
+    }
+
+    public ObservableCollection<NamedGraphSnapshot> Entries => SharedEntries;
+
+    public string? Title => "ノードグラフライブラリ";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    public event EventHandler<CreateNewToolViewRequestedEventArgs>? CreateNewToolViewRequested
+    {
+        add { }
+        remove { }
+    }
+
+    public ToolState SaveState()
+    {
+        // NodeSnapshot.InputsValues などが object 型を含むため、プロジェクトの保存と同じ設定
+        // （TypeNameHandling.Auto 等）で直列化する。既定設定では型情報が失われる。
+        List<NamedGraphSnapshot> snapshot;
+        lock (_lock)
+        {
+            snapshot = Entries.ToList();
+        }
+
+        var json = Json.GetJsonText(snapshot);
+        return new ToolState { SavedState = json };
+    }
+
+    public void LoadState(ToolState stateData)
+    {
+        if (ProjectSessionResolver.TryGetProjectSession(null, out var projectSession))
+            UseProjectSession(projectSession);
+        else
+            UseUnscopedState();
+
+        if (string.IsNullOrEmpty(stateData.SavedState))
+            return;
+
+        var restored = Json.LoadFromText<List<NamedGraphSnapshot>>(stateData.SavedState!);
+        if (restored == null)
+            return;
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher != null && !dispatcher.CheckAccess())
+        {
+            dispatcher.Invoke(() => LoadStateCore(restored));
+            return;
+        }
+
+        LoadStateCore(restored);
     }
 
     internal static void ReleaseProjectSession(
@@ -147,16 +183,17 @@ public sealed class GraphLibraryViewModel : IToolViewModel
                     current.UseUnscopedState();
             }
 
-            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            var dispatcher = Application.Current?.Dispatcher;
             if (dispatcher != null && !dispatcher.CheckAccess())
-            {
-                try { dispatcher.BeginInvoke(new Action(RebindCurrentView)); }
-                catch (InvalidOperationException) { }
-            }
+                try
+                {
+                    dispatcher.BeginInvoke(new Action(RebindCurrentView));
+                }
+                catch (InvalidOperationException)
+                {
+                }
             else
-            {
                 RebindCurrentView();
-            }
         }
     }
 
@@ -192,52 +229,10 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
     }
 
-    public ObservableCollection<NamedGraphSnapshot> Entries => SharedEntries;
-
-    public string? Title => "ノードグラフライブラリ";
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-    public event EventHandler<CreateNewToolViewRequestedEventArgs>? CreateNewToolViewRequested { add { } remove { } }
-
-    public ToolState SaveState()
-    {
-        // NodeSnapshot.InputsValues などが object 型を含むため、プロジェクトの保存と同じ設定
-        // （TypeNameHandling.Auto 等）で直列化する。既定設定では型情報が失われる。
-        List<NamedGraphSnapshot> snapshot;
-        lock (_lock)
-            snapshot = Entries.ToList();
-        var json = YukkuriMovieMaker.Json.Json.GetJsonText(snapshot);
-        return new ToolState { SavedState = json };
-    }
-
-    public void LoadState(ToolState stateData)
-    {
-        if (ProjectSessionResolver.TryGetProjectSession(null, out var projectSession))
-            UseProjectSession(projectSession);
-        else
-            UseUnscopedState();
-
-        if (string.IsNullOrEmpty(stateData.SavedState))
-            return;
-
-        var restored = YukkuriMovieMaker.Json.Json.LoadFromText<List<NamedGraphSnapshot>>(stateData.SavedState!);
-        if (restored == null)
-            return;
-
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
-        if (dispatcher != null && !dispatcher.CheckAccess())
-        {
-            dispatcher.Invoke(() => LoadStateCore(restored));
-            return;
-        }
-
-        LoadStateCore(restored);
-    }
-
 
     private void UseUnscopedState()
     {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
         {
             dispatcher.Invoke(UseUnscopedState);
@@ -255,7 +250,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     /// <summary>Binds this tool view model to a project-specific state without disturbing other sessions.</summary>
     public void UseProjectSession(ProjectSessionId session)
     {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
         {
             dispatcher.Invoke(() => UseProjectSession(session));
@@ -294,7 +289,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     /// <summary>Updates only the local library cache; peer transport belongs to Coordinator.</summary>
     public void UpdateSnapshot(Guid id, GraphSnapshot snapshot)
     {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
         {
             dispatcher.Invoke(() => UpdateSnapshot(id, snapshot));
@@ -359,11 +354,14 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         return false;
     }
 
-    public void Subscribe(Guid id, NodeEffect effect) => Subscribe(id, effect.LibrarySubscriber);
+    public void Subscribe(Guid id, NodeEffect effect)
+    {
+        Subscribe(id, effect.LibrarySubscriber);
+    }
 
     internal void Subscribe(Guid id, IGraphLibrarySubscriber effect)
     {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
         {
             dispatcher.Invoke(() => Subscribe(id, effect));
@@ -388,11 +386,14 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             effect.ApplyLibraryMetadata(entry.Name, entry.Order, _projectSession);
     }
 
-    public void Unsubscribe(Guid id, NodeEffect effect) => Unsubscribe(id, effect.LibrarySubscriber);
+    public void Unsubscribe(Guid id, NodeEffect effect)
+    {
+        Unsubscribe(id, effect.LibrarySubscriber);
+    }
 
     internal void Unsubscribe(Guid id, IGraphLibrarySubscriber effect)
     {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
         {
             dispatcher.Invoke(() => Unsubscribe(id, effect));
@@ -406,12 +407,14 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
     }
 
-    public void PropagateChange(Guid id, NodeEffect origin, GraphSnapshot snapshot) =>
+    public void PropagateChange(Guid id, NodeEffect origin, GraphSnapshot snapshot)
+    {
         PropagateChange(id, origin.LibrarySubscriber, snapshot);
+    }
 
     internal void PropagateChange(Guid id, IGraphLibrarySubscriber origin, GraphSnapshot snapshot)
     {
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
         {
             dispatcher.Invoke(() => PropagateChange(id, origin, snapshot));
@@ -423,7 +426,9 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         lock (_lock)
         {
             if (TryGetEntry(id, out var entry))
+            {
                 entry.Graph = snapshot;
+            }
             else
             {
                 if (!_removedEntries.Remove(id, out var restored))
@@ -465,7 +470,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     {
         if (string.IsNullOrEmpty(name) && order is null) return;
 
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
         {
             dispatcher.Invoke(() => RestoreEntryMetadata(id, name, order));
@@ -491,15 +496,15 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     }
 
     /// <summary>
-    /// Ensures that a graph referenced by a NodeEffect is represented in the
-    /// project library. Existing live entries are authoritative and are never
-    /// overwritten by a possibly stale effect snapshot.
+    ///     Ensures that a graph referenced by a NodeEffect is represented in the
+    ///     project library. Existing live entries are authoritative and are never
+    ///     overwritten by a possibly stale effect snapshot.
     /// </summary>
     public bool EnsureEntry(Guid id, GraphSnapshot snapshot, string? name = null, int? order = null)
     {
         if (id == Guid.Empty) return false;
 
-        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
             return dispatcher.Invoke(() => EnsureEntry(id, snapshot, name, order));
 
@@ -512,7 +517,6 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             // Restore the retained object so its identity and latest shared
             // snapshot survive; do not replace it with the caller's stale copy.
             if (!_removedEntries.Remove(id, out var entry))
-            {
                 entry = new NamedGraphSnapshot
                 {
                     Id = id,
@@ -520,7 +524,6 @@ public sealed class GraphLibraryViewModel : IToolViewModel
                     Graph = snapshot,
                     Order = order ?? Entries.Count
                 };
-            }
 
             if (!string.IsNullOrWhiteSpace(name))
                 entry.Name = name;
@@ -713,5 +716,28 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+    }
+
+    private sealed class LibraryState
+    {
+        public readonly ObservableCollection<NamedGraphSnapshot> Entries = [];
+        public readonly NotifyCollectionChangedEventHandler EntriesChangedHandler;
+        public readonly PropertyChangedEventHandler EntryPropertyChangedHandler;
+        public readonly Lock Gate = new();
+        public readonly Dictionary<Guid, (string? Name, int? Order)> PendingMetadata = new();
+        public readonly Dictionary<Guid, NamedGraphSnapshot> RemovedEntries = new();
+        public readonly Dictionary<Guid, List<WeakReference<IGraphLibrarySubscriber>>> Subscribers = new();
+
+        public LibraryState(ProjectSessionId? projectSession)
+        {
+            ProjectSession = projectSession;
+            EntryPropertyChangedHandler = (sender, args) =>
+                OnEntryPropertyChanged(this, sender, args);
+            EntriesChangedHandler = (sender, args) =>
+                OnEntriesChanged(this, args);
+            Entries.CollectionChanged += EntriesChangedHandler;
+        }
+
+        public ProjectSessionId? ProjectSession { get; }
     }
 }

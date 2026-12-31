@@ -14,15 +14,15 @@ public partial class GraphLibraryManageView
         Loaded += OnLoaded;
     }
 
+    private GraphLibraryViewModel? ViewModel => DataContext as GraphLibraryViewModel;
+
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (DataContext is GraphLibraryViewModel viewModel &&
-            global::Node.ProjectSessionResolver.TryGetProjectSession(
+            ProjectSessionResolver.TryGetProjectSession(
                 Window.GetWindow(this), out var projectSession))
             viewModel.UseProjectSession(projectSession);
     }
-
-    private GraphLibraryViewModel? ViewModel => DataContext as GraphLibraryViewModel;
 
     private void MoveUpButton_Click(object sender, RoutedEventArgs e)
     {

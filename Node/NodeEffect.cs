@@ -24,6 +24,7 @@ using Vortice.Mathematics;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Controls;
 using YukkuriMovieMaker.Exo;
+using YukkuriMovieMaker.Json;
 using YukkuriMovieMaker.Player.Video;
 using YukkuriMovieMaker.Plugin.Effects;
 using AlphaMode = Vortice.DCommon.AlphaMode;
@@ -40,20 +41,10 @@ public sealed class NodeEffect : VideoEffectBase
         .Select(_ => new Animation(0, double.MinValue, double.MaxValue))
         .ToArray();
 
+    private readonly ProjectSessionAffinity _sessionAffinity = new();
+
     // Pending operations are scoped to the shared graph, never to an effect instance.
     private readonly SharedGraphUpdateState<GraphSnapshot> _sharedUpdates;
-    private readonly IGraphLibrarySubscriber _librarySubscriber;
-    private SharedGraphSubscription? _sharedSubscription;
-    private Action<SharedGraphSnapshot>? _coordinatorSnapshotHandler;
-    private readonly ProjectSessionAffinity _sessionAffinity = new();
-    private WeakReference<object>? _projectMainViewModel;
-    private GraphLibraryViewModel? _projectLibrary;
-    private ProjectSessionId? _coordinatorProjectSession;
-    private long _coordinatorRevision = -1;
-    private string? _coordinatorContentHash;
-    private int _externalUpdateDepth;
-
-    internal bool IsApplyingExternalUpdate => Volatile.Read(ref _externalUpdateDepth) > 0;
 
     private readonly Dispatcher _uiDispatcher = Application.Current.Dispatcher;
 
@@ -64,28 +55,28 @@ public sealed class NodeEffect : VideoEffectBase
     private volatile ArgumentValueCache _argumentValueCache = new("{}", new Dictionary<string, object?>());
 
     private string _argumentValues = "{}";
+    private string? _coordinatorContentHash;
+    private ProjectSessionId? _coordinatorProjectSession;
+    private long _coordinatorRevision = -1;
+    private Action<SharedGraphSnapshot>? _coordinatorSnapshotHandler;
+    private int _externalUpdateDepth;
     private GraphSnapshot _graph = new();
     private Guid _graphId = Guid.NewGuid();
     private string? _graphName;
     private int? _graphOrder;
+    private GraphLibraryViewModel? _projectLibrary;
+    private WeakReference<object>? _projectMainViewModel;
+    private SharedGraphSubscription? _sharedSubscription;
 
     public NodeEffect()
     {
         _sharedUpdates = new SharedGraphUpdateState<GraphSnapshot>(_graphId);
-        _librarySubscriber = new NodeEffectLibrarySubscriber(this);
+        LibrarySubscriber = new NodeEffectLibrarySubscriber(this);
     }
 
-    internal IGraphLibrarySubscriber LibrarySubscriber => _librarySubscriber;
+    internal bool IsApplyingExternalUpdate => Volatile.Read(ref _externalUpdateDepth) > 0;
 
-    ~NodeEffect()
-    {
-        // The coordinator subscription holds only a weak reference to this
-        // effect. Release its group even when YMM4 provides no explicit
-        // disposal callback for effect model objects. Finalizers must not
-        // allow exceptions to escape onto the runtime finalizer thread.
-        try { ReleaseCoordinatorSubscription(); }
-        catch (Exception ex) { Debug.WriteLine($"[Node] Coordinator finalizer cleanup failed: {ex}"); }
-    }
+    internal IGraphLibrarySubscriber LibrarySubscriber { get; }
 
     internal int LiveGraphRevision { get; private set; }
 
@@ -291,6 +282,22 @@ public sealed class NodeEffect : VideoEffectBase
         }
     }
 
+    ~NodeEffect()
+    {
+        // The coordinator subscription holds only a weak reference to this
+        // effect. Release its group even when YMM4 provides no explicit
+        // disposal callback for effect model objects. Finalizers must not
+        // allow exceptions to escape onto the runtime finalizer thread.
+        try
+        {
+            ReleaseCoordinatorSubscription();
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Node] Coordinator finalizer cleanup failed: {ex}");
+        }
+    }
+
     public event EventHandler? ArgumentDefinitionsChanged;
 
     private IEnumerable<PortDefinitionSnapshot> EnumerateCustomArgumentSnapshots()
@@ -477,7 +484,7 @@ public sealed class NodeEffect : VideoEffectBase
         if (_projectMainViewModel?.TryGetTarget(out var mainViewModel) == true)
             return ProjectSessionResolver.TryGetProjectSessionForViewModel(mainViewModel, out session);
 
-        return ProjectSessionResolver.TryGetProjectSession((Window?)null, out session);
+        return ProjectSessionResolver.TryGetProjectSession(null, out session);
     }
 
     internal void DetachProjectSession(ProjectSessionId session)
@@ -494,6 +501,7 @@ public sealed class NodeEffect : VideoEffectBase
             {
                 Debug.WriteLine($"[Node] Could not schedule project-session cleanup: {ex.Message}");
             }
+
             return;
         }
 
@@ -595,8 +603,8 @@ public sealed class NodeEffect : VideoEffectBase
     }
 
     /// <summary>
-    /// Fetches revision/hash before using a cached graph. Payload transfer and
-    /// JSON restoration occur only when the coordinator reports a real change.
+    ///     Fetches revision/hash before using a cached graph. Payload transfer and
+    ///     JSON restoration occur only when the coordinator reports a real change.
     /// </summary>
     internal void EnsureCoordinatorSynchronized()
     {
@@ -635,9 +643,15 @@ public sealed class NodeEffect : VideoEffectBase
                     var pulled = coordinator.Pull(session, GraphId, _coordinatorRevision, _coordinatorContentHash);
                     if (pulled != null) OnCoordinatorSnapshotReceived(subscription, pulled);
                 }
-                else return;
+                else
+                {
+                    return;
+                }
             }
-            else ReleaseCoordinatorSubscription();
+            else
+            {
+                ReleaseCoordinatorSubscription();
+            }
         }
 
         if (_sharedSubscription is { IsDisposed: false } &&
@@ -657,7 +671,10 @@ public sealed class NodeEffect : VideoEffectBase
                 : new SharedGraphSnapshot(0, localPayload);
 
             if (initial == null) continue;
-            try { registered = coordinator.Register(session, GraphId, initial); }
+            try
+            {
+                registered = coordinator.Register(session, GraphId, initial);
+            }
             catch (SharedGraphConflictException)
             {
                 // Another participant seeded this key between Fetch and Register.
@@ -696,12 +713,14 @@ public sealed class NodeEffect : VideoEffectBase
 
     private static byte[] SerializeGraph(GraphSnapshot snapshot)
     {
-        var json = YukkuriMovieMaker.Json.Json.GetJsonText(snapshot);
+        var json = Json.GetJsonText(snapshot);
         return Encoding.UTF8.GetBytes(json);
     }
 
-    private static string HashPayload(ReadOnlySpan<byte> payload) =>
-        Convert.ToHexString(SHA256.HashData(payload));
+    private static string HashPayload(ReadOnlySpan<byte> payload)
+    {
+        return Convert.ToHexString(SHA256.HashData(payload));
+    }
 
     private void PublishGraphSnapshot(GraphSnapshot snapshot)
     {
@@ -748,7 +767,8 @@ public sealed class NodeEffect : VideoEffectBase
                 var pulled = CoordinatorHost.Current.SharedGraphs.Pull(
                     session, GraphId, _coordinatorRevision, _coordinatorContentHash);
                 if (pulled != null) OnCoordinatorSnapshotReceived(subscription, pulled);
-                Debug.WriteLine($"[Node] Shared graph publish conflict for {GraphId}; the coordinator revision was pulled.");
+                Debug.WriteLine(
+                    $"[Node] Shared graph publish conflict for {GraphId}; the coordinator revision was pulled.");
                 return;
             }
 
@@ -785,18 +805,18 @@ public sealed class NodeEffect : VideoEffectBase
              string.Equals(snapshot.ContentHash, _coordinatorContentHash, StringComparison.Ordinal)))
             return;
 
-        ApplyCoordinatorSnapshot(snapshot, recordUndo: true);
+        ApplyCoordinatorSnapshot(snapshot, true);
     }
 
     /// <summary>
-    /// Applies Coordinator data without entering YMM's user-edit/undo pipeline.
+    ///     Applies Coordinator data without entering YMM's user-edit/undo pipeline.
     /// </summary>
     private void ApplyCoordinatorSnapshot(SharedGraphSnapshot snapshot, bool recordUndo = false)
     {
         try
         {
             var json = Encoding.UTF8.GetString(snapshot.Payload.Span);
-            var graphSnapshot = YukkuriMovieMaker.Json.Json.LoadFromText<GraphSnapshot>(json);
+            var graphSnapshot = Json.LoadFromText<GraphSnapshot>(json);
             if (graphSnapshot == null)
                 throw new InvalidOperationException("Coordinator payload did not contain a graph snapshot.");
 
@@ -815,7 +835,10 @@ public sealed class NodeEffect : VideoEffectBase
             if (InternalGraph is { } graph)
             {
                 _sharedUpdates.Queue(GraphId, graphSnapshot);
-                lock (graph.GraphLock) ApplyPendingExternalUpdateLocked();
+                lock (graph.GraphLock)
+                {
+                    ApplyPendingExternalUpdateLocked();
+                }
             }
         }
         catch (Exception ex)
@@ -846,14 +869,20 @@ public sealed class NodeEffect : VideoEffectBase
         if (InternalGraph is { } graph)
         {
             _sharedUpdates.Queue(GraphId, snapshot);
-            lock (graph.GraphLock) ApplyPendingExternalUpdateLocked();
+            lock (graph.GraphLock)
+            {
+                ApplyPendingExternalUpdateLocked();
+            }
         }
     }
 
     private void SynchronizePendingBeforeEdit()
     {
         if (InternalGraph is not { } graph) return;
-        lock (graph.GraphLock) ApplyPendingExternalUpdateLocked();
+        lock (graph.GraphLock)
+        {
+            ApplyPendingExternalUpdateLocked();
+        }
     }
 
     internal bool ApplyPendingExternalUpdateLocked()
@@ -1416,7 +1445,11 @@ public sealed class Processor : IVideoEffectProcessor
             if (_nodeEffect.InternalGraph == null!) return;
             var stamp = _nodeEffect.CaptureGraphStamp();
             GraphSnapshot snapshot;
-            lock (_lock) snapshot = Serializer.Create(_nodeEffect.InternalGraph);
+            lock (_lock)
+            {
+                snapshot = Serializer.Create(_nodeEffect.InternalGraph);
+            }
+
             _nodeEffect.TryCommitSnapshot(_nodeEffect.InternalGraph, stamp, snapshot);
         }
         catch (Exception ex)

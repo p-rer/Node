@@ -16,7 +16,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="SharedGraphRegression" />
+        <InternalsVisibleTo Include="SharedGraphRegression"/>
     </ItemGroup>
 
     <!--バージョン指定 -->
@@ -108,7 +108,7 @@
     </Target>
 
     <ItemGroup>
-        <ProjectReference Include="..\Node.Coordinator\Node.Coordinator.csproj" />
+        <ProjectReference Include="..\Node.Coordinator\Node.Coordinator.csproj"/>
         <ProjectReference Include="..\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
         <AdditionalFiles Include="**/*.csv"/>
     </ItemGroup>

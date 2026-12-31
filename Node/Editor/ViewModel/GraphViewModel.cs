@@ -22,10 +22,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly NodeGraph _graph;
     private readonly EventHandler _graphUpdatedHandler;
-    private bool _isDisposed;
     private int _syncQueued;
-
-    internal bool IsDisposed => _isDisposed;
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -44,6 +41,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         ConnectPortsCommand = new RelayCommand<(PortViewModel From, PortViewModel To)>(ConnectPorts);
         DisconnectCommand = new RelayCommand<ConnectionViewModel>(Disconnect);
     }
+
+    internal bool IsDisposed { get; private set; }
 
     public NodeEditorViewModel ParentEditor { get; }
     public ObservableCollection<NodeViewModel> Nodes { get; } = [];
@@ -128,8 +127,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
+        if (IsDisposed) return;
+        IsDisposed = true;
 
         _graph.GraphChanged -= OnGraphChanged;
         ParentEditor.GraphUpdated -= _graphUpdatedHandler;
@@ -165,7 +164,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     private void RequestSync()
     {
-        if (_isDisposed) return;
+        if (IsDisposed) return;
 
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher == null)
@@ -179,7 +178,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         dispatcher.BeginInvoke(new Action(() =>
         {
             Interlocked.Exchange(ref _syncQueued, 0);
-            if (_isDisposed) return;
+            if (IsDisposed) return;
 
             try
             {

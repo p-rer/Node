@@ -1,18 +1,21 @@
+using System.Diagnostics;
+
 namespace Node.Coordinator;
 
 /// <summary>
-/// Lifetime handle for one in-memory participant in a shared graph group.
-/// Multiple subscriptions may have the same shared graph ID; no persistent
-/// per-instance identifier is assigned.
+///     Lifetime handle for one in-memory participant in a shared graph group.
+///     Multiple subscriptions may have the same shared graph ID; no persistent
+///     per-instance identifier is assigned.
 /// </summary>
 public sealed class SharedGraphSubscription : IDisposable
 {
     private readonly SharedGraphCoordinator _coordinator;
     private readonly object _gate = new();
-    private SharedGraphSnapshot _snapshot;
     private bool _disposed;
+    private SharedGraphSnapshot _snapshot;
 
-    internal SharedGraphSubscription(SharedGraphCoordinator coordinator, ProjectSessionId projectSession, Guid sharedGraphId, SharedGraphSnapshot snapshot)
+    internal SharedGraphSubscription(SharedGraphCoordinator coordinator, ProjectSessionId projectSession,
+        Guid sharedGraphId, SharedGraphSnapshot snapshot)
     {
         _coordinator = coordinator;
         ProjectSession = projectSession;
@@ -25,12 +28,38 @@ public sealed class SharedGraphSubscription : IDisposable
 
     public SharedGraphSnapshot Snapshot
     {
-        get { lock (_gate) return _snapshot; }
+        get
+        {
+            lock (_gate)
+            {
+                return _snapshot;
+            }
+        }
     }
 
     public bool IsDisposed
     {
-        get { lock (_gate) return _disposed; }
+        get
+        {
+            lock (_gate)
+            {
+                return _disposed;
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+            SnapshotReceived = null;
+        }
+
+        _coordinator.Unregister(this);
     }
 
     /// <summary>Raised when another participant publishes or reconciliation supplies a newer snapshot.</summary>
@@ -76,26 +105,13 @@ public sealed class SharedGraphSubscription : IDisposable
             return;
 
         foreach (Action<SharedGraphSnapshot> handler in handlers.GetInvocationList())
-        {
-            try { handler(snapshot); }
+            try
+            {
+                handler(snapshot);
+            }
             catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
             {
-                System.Diagnostics.Debug.WriteLine($"[Node Coordinator] Snapshot subscriber failed: {ex}");
+                Debug.WriteLine($"[Node Coordinator] Snapshot subscriber failed: {ex}");
             }
-        }
-    }
-
-    public void Dispose()
-    {
-        lock (_gate)
-        {
-            if (_disposed)
-                return;
-
-            _disposed = true;
-            SnapshotReceived = null;
-        }
-
-        _coordinator.Unregister(this);
     }
 }

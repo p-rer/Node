@@ -14,9 +14,9 @@ public class OutputPort : Port
     // independent downstream effect graphs. Materialize a command-list boundary
     // once per fan-out output and share that boundary instead.
     private ID2D1CommandList? _sharedImageBuffer;
-    private ImageWrapper? _sharedImageBufferValue;
     private nint _sharedImageBufferDeviceContext;
     private nint _sharedImageBufferSource;
+    private ImageWrapper? _sharedImageBufferValue;
 
     public OutputPort(NodeLogic owner, Type valueType)
         : this(owner, valueType, null)

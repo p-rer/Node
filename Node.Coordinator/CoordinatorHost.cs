@@ -1,8 +1,8 @@
 namespace Node.Coordinator;
 
 /// <summary>
-/// Process-wide lifetime boundary for coordinator services.
-/// The coordinator is independent of Node's editor and effect assemblies.
+///     Process-wide lifetime boundary for coordinator services.
+///     The coordinator is independent of Node's editor and effect assemblies.
 /// </summary>
 public sealed class CoordinatorHost
 {

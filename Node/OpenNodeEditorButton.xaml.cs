@@ -1,17 +1,16 @@
-using System.ComponentModel;
+using System.Collections;
 using System.Collections.Specialized;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Threading;
 using AvalonDock;
 using AvalonDock.Layout;
 using Node.Editor.View;
 using Node.Editor.ViewModel;
 using Node.Graph;
 using Node.Graph.Events;
-using Node.Graph.Port;
 using Node.Graph.Snapshot;
 using Node.Localize;
 using Node.Nodes.Effect.DynamicLoaded;
@@ -35,18 +34,59 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     private EventHandler? _layoutIsActiveChangedHandler;
     private EventHandler? _layoutIsSelectedChangedHandler;
     private KeyBinding[]? _nodeBindings;
+
+    private NodeEffect? _selectionEffect;
+    private GraphLibraryViewModel? _selectionLibrary;
     private NodeGraph? _subscribedGraph;
     private LayoutAnchorable? _subscribedLayout;
     private NodeEffect? _subscribedNodeEffect;
     private bool _suppressSelectionChanged;
 
-    private NodeEffect? _selectionEffect;
-    private GraphLibraryViewModel? _selectionLibrary;
-
     public OpenNodeEditorButton()
     {
         InitializeComponent();
         Loaded += OnLoaded;
+    }
+
+    public ItemProperty[]? ItemProperties
+    {
+        get => _itemProperties;
+        set
+        {
+            var nextEffect = value is { Length: > 0 } ? value[0].Item as NodeEffect : null;
+            if (!ReferenceEquals(_selectionEffect, nextEffect)) ReleaseSubscriptions();
+            GraphLibraryViewModel.CurrentChanged -= OnLibraryAvailable;
+            if (_selectionEffect != null)
+                ((INotifyPropertyChanged)_selectionEffect).PropertyChanged -= OnSelectionEffectChanged;
+            if (_selectionLibrary != null) _selectionLibrary.Entries.CollectionChanged -= OnLibraryEntriesChanged;
+            _itemProperties = value;
+            _selectionEffect = nextEffect;
+            _selectionLibrary = null;
+
+            if (_selectionEffect != null)
+            {
+                ((INotifyPropertyChanged)_selectionEffect).PropertyChanged += OnSelectionEffectChanged;
+                GraphLibraryViewModel.CurrentChanged += OnLibraryAvailable;
+
+                BindProjectSession(_selectionEffect!);
+            }
+
+            SyncComboBox();
+        }
+    }
+
+    public event EventHandler? BeginEdit;
+    public event EventHandler? EndEdit;
+
+    public void SetEditorInfo(IEditorInfo? info)
+    {
+        _editorInfo = info;
+
+        if (_lastResolvedViewModel == null) return;
+        if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
+        if (pluginItem.InternalGraph is not { } graph) return;
+
+        _lastResolvedViewModel.UpdateEditorInfo(graph, info);
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -93,47 +133,9 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
             Dispatcher.BeginInvoke(SyncComboBox);
 
         if (library == null)
-            Debug.WriteLine($"[OpenNodeEditorButton] No project graph library is available for effect {effect.GraphId}.");
+            Debug.WriteLine(
+                $"[OpenNodeEditorButton] No project graph library is available for effect {effect.GraphId}.");
         return library;
-    }
-
-    public ItemProperty[]? ItemProperties
-    {
-        get => _itemProperties;
-        set
-        {
-            var nextEffect = value is { Length: > 0 } ? value[0].Item as NodeEffect : null;
-            if (!ReferenceEquals(_selectionEffect, nextEffect)) ReleaseSubscriptions();
-            GraphLibraryViewModel.CurrentChanged -= OnLibraryAvailable;
-            if (_selectionEffect != null) ((INotifyPropertyChanged)_selectionEffect).PropertyChanged -= OnSelectionEffectChanged;
-            if (_selectionLibrary != null) _selectionLibrary.Entries.CollectionChanged -= OnLibraryEntriesChanged;
-            _itemProperties = value;
-            _selectionEffect = nextEffect;
-            _selectionLibrary = null;
-
-            if (_selectionEffect != null)
-            {
-                ((INotifyPropertyChanged)_selectionEffect).PropertyChanged += OnSelectionEffectChanged;
-                GraphLibraryViewModel.CurrentChanged += OnLibraryAvailable;
-
-                BindProjectSession(_selectionEffect!);
-            }
-            SyncComboBox();
-        }
-    }
-
-    public event EventHandler? BeginEdit;
-    public event EventHandler? EndEdit;
-
-    public void SetEditorInfo(IEditorInfo? info)
-    {
-        _editorInfo = info;
-
-        if (_lastResolvedViewModel == null) return;
-        if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
-        if (pluginItem.InternalGraph is not { } graph) return;
-
-        _lastResolvedViewModel.UpdateEditorInfo(graph, info);
     }
 
     public void ReleaseSubscriptions()
@@ -169,7 +171,10 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         _boundWindow = null;
     }
 
-    private void OnLibraryAvailable(object? sender, EventArgs e) => Dispatcher.BeginInvoke(SyncComboBox);
+    private void OnLibraryAvailable(object? sender, EventArgs e)
+    {
+        Dispatcher.BeginInvoke(SyncComboBox);
+    }
 
     private void OnSelectionEffectChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -194,6 +199,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                 _selectionLibrary = _selectionEffect == null ? null : library;
                 if (_selectionLibrary != null) _selectionLibrary.Entries.CollectionChanged += OnLibraryEntriesChanged;
             }
+
             GraphComboBox.ItemsSource = _selectionLibrary?.Entries;
 
             if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem)
@@ -439,7 +445,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
 
         var toolAreaViewModels =
             mainViewModel.GetType().GetProperty("AnchorableAreaViewModels")!.GetValue(mainViewModel) as
-                System.Collections.IEnumerable;
+                IEnumerable;
         var toolAreaViewModel =
             toolAreaViewModels
                 ?.Cast<object>()
@@ -537,6 +543,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                         if (_committedHandler != null) previousGraph.Committed -= _committedHandler;
                         vm?.CloseGraphTab(previousGraph);
                     }
+
                     previousGraph = newGraph;
                 }
 

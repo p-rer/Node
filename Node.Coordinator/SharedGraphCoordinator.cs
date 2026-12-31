@@ -1,8 +1,8 @@
 namespace Node.Coordinator;
 
 /// <summary>
-/// Coordinates immutable graph snapshots for participants with the same
-/// (project session, shared graph ID) pair. No effect-instance ID is stored.
+///     Coordinates immutable graph snapshots for participants with the same
+///     (project session, shared graph ID) pair. No effect-instance ID is stored.
 /// </summary>
 public sealed class SharedGraphCoordinator
 {
@@ -11,8 +11,8 @@ public sealed class SharedGraphCoordinator
 
 
     /// <summary>
-    /// Reads only the current revision metadata. This is the inexpensive fetch
-    /// path used before consuming a cached Node graph.
+    ///     Reads only the current revision metadata. This is the inexpensive fetch
+    ///     path used before consuming a cached Node graph.
     /// </summary>
     public SharedGraphFetchResult Fetch(
         ProjectSessionId projectSession,
@@ -35,8 +35,8 @@ public sealed class SharedGraphCoordinator
     }
 
     /// <summary>
-    /// Returns the immutable current snapshot only when its revision or hash
-    /// differs from the caller's cache. No payload copy is made.
+    ///     Returns the immutable current snapshot only when its revision or hash
+    ///     differs from the caller's cache. No payload copy is made.
     /// </summary>
     public SharedGraphSnapshot? Pull(
         ProjectSessionId projectSession,
@@ -66,7 +66,8 @@ public sealed class SharedGraphCoordinator
             throw new ArgumentException("A shared graph identifier cannot be empty.", nameof(sharedGraphId));
     }
 
-    public SharedGraphSubscription Register(ProjectSessionId projectSession, Guid sharedGraphId, SharedGraphSnapshot initialSnapshot)
+    public SharedGraphSubscription Register(ProjectSessionId projectSession, Guid sharedGraphId,
+        SharedGraphSnapshot initialSnapshot)
     {
         ArgumentNullException.ThrowIfNull(initialSnapshot);
         if (projectSession.Value == Guid.Empty)
@@ -110,13 +111,14 @@ public sealed class SharedGraphCoordinator
             if (recipients is null)
                 subscription.Deliver(snapshotToDeliver);
             else
-                DeliverTo(recipients, snapshotToDeliver, except: subscription);
+                DeliverTo(recipients, snapshotToDeliver, subscription);
         }
 
         return subscription;
     }
 
-    internal SharedGraphPublishResult Publish(SharedGraphSubscription source, ReadOnlySpan<byte> payload, long expectedRevision)
+    internal SharedGraphPublishResult Publish(SharedGraphSubscription source, ReadOnlySpan<byte> payload,
+        long expectedRevision)
     {
         List<SharedGraphSubscription> recipients;
         SharedGraphSnapshot next;
@@ -142,7 +144,7 @@ public sealed class SharedGraphCoordinator
             recipients = group.Subscriptions.ToList();
         }
 
-        DeliverTo(recipients, next, except: source);
+        DeliverTo(recipients, next, source);
         source.Advance(next);
         return SharedGraphPublishResult.Applied;
     }
@@ -161,13 +163,12 @@ public sealed class SharedGraphCoordinator
         }
     }
 
-    private static void DeliverTo(IEnumerable<SharedGraphSubscription> subscriptions, SharedGraphSnapshot snapshot, SharedGraphSubscription? except)
+    private static void DeliverTo(IEnumerable<SharedGraphSubscription> subscriptions, SharedGraphSnapshot snapshot,
+        SharedGraphSubscription? except)
     {
         foreach (var subscription in subscriptions)
-        {
             if (!ReferenceEquals(subscription, except))
                 subscription.Deliver(snapshot);
-        }
     }
 
     private readonly record struct GroupKey(ProjectSessionId ProjectSession, Guid SharedGraphId);

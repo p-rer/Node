@@ -5,8 +5,8 @@ using YukkuriMovieMaker.Commons;
 namespace Node.Editor.ViewModel;
 
 /// <summary>
-/// Owns editor-tab lifecycle and identity binding independently of the
-/// NodeEditorViewModel's command and persistence responsibilities.
+///     Owns editor-tab lifecycle and identity binding independently of the
+///     NodeEditorViewModel's command and persistence responsibilities.
 /// </summary>
 public sealed class NodeEditorTabCollection
 {
@@ -70,8 +70,8 @@ public sealed class NodeEditorTabCollection
     }
 
     /// <summary>
-    /// Refreshes an already-open tab without selecting it or reopening a tab
-    /// that the user has closed.
+    ///     Refreshes an already-open tab without selecting it or reopening a tab
+    ///     that the user has closed.
     /// </summary>
     public void RefreshGraph(
         NodeGraph graph,
@@ -139,7 +139,7 @@ public sealed class NodeEditorTabCollection
         if (graphId is { } id && library != null)
         {
             var shared = Tabs.FirstOrDefault(tab => tab.GraphId == id &&
-                ReferenceEquals(tab.Library, library));
+                                                    ReferenceEquals(tab.Library, library));
             if (shared != null) return shared;
         }
 

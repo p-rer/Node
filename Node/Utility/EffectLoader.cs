@@ -12,7 +12,6 @@ using Node.Localize;
 using SharpGen.Runtime;
 using Vortice;
 using Vortice.Direct2D1;
-using Vortice.Direct2D1.Effects;
 using Vortice.Mathematics;
 using YukkuriMovieMaker.Commons;
 using YukkuriMovieMaker.Player.Video;
@@ -35,8 +34,8 @@ public class VideoEffectsLoader : IDisposable
     private readonly IVideoEffect? _videoEffect;
     private bool _disposed;
     private IVideoEffectProcessor? _processor;
-    private IGraphicsDevicesAndContext? _processorDevices;
     private nint _processorDeviceContext;
+    private IGraphicsDevicesAndContext? _processorDevices;
     private ShaderEffect? _shaderEffect;
     private ID2D1Image? _shaderOutput;
     private IBrushSource? _source;
@@ -97,7 +96,6 @@ public class VideoEffectsLoader : IDisposable
         _processor = null;
         _processorDevices = null;
         _processorDeviceContext = nint.Zero;
-
     }
 
     public VideoEffectsLoader SetValue(params object[]? values)

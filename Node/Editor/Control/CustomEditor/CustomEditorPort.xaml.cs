@@ -18,13 +18,13 @@ namespace Node.Editor.Control.CustomEditor;
 public partial class CustomEditorPort
 {
     private PropertyEditorAttribute2? _appliedAttribute;
+    private bool _graphEditActive;
     private FrameworkElement? _hostedControl;
     private PropertyInfo? _shadowEditedProperty;
 
     private object? _shadowInstance;
     private object? _shadowRealOwner;
     private IPortValueHost? _valueHost;
-    private bool _graphEditActive;
 
     public CustomEditorPort()
     {
@@ -181,7 +181,6 @@ public partial class CustomEditorPort
         }
 
         if (_graphEditActive)
-        {
             try
             {
                 CopyBackFromShadow();
@@ -191,11 +190,8 @@ public partial class CustomEditorPort
                 _graphEditActive = false;
                 EndEditCommand?.Execute(null);
             }
-        }
         else
-        {
             CopyBackFromShadow();
-        }
 
         if (_hostedControl != null && _appliedAttribute != null)
             try

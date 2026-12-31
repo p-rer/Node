@@ -21,10 +21,10 @@ public sealed class NodeEditorViewModel : IToolViewModel
 {
     private readonly Dictionary<string, List<NodeTypeInfo>> _nodeCategories;
     private readonly NodeEditorTabCollection _tabCollection;
-    private TabViewModel? _selectedTab;
     private AddNodePopup? _addNodePopup;
 
     private GraphSnapshot? _clipboard;
+    private TabViewModel? _selectedTab;
 
     public NodeEditorViewModel()
     {
@@ -157,28 +157,44 @@ public sealed class NodeEditorViewModel : IToolViewModel
     }
 
     public void OpenGraph(NodeGraph graph, string title = "Main", IEditorInfo? editorInfo = null,
-        Guid? graphId = null, GraphLibraryViewModel? library = null) =>
+        Guid? graphId = null, GraphLibraryViewModel? library = null)
+    {
         _tabCollection.OpenGraph(graph, title, editorInfo, graphId, library);
+    }
 
     public void UpdateGraphIdentity(
-        NodeGraph graph, string title, Guid? graphId, GraphLibraryViewModel? library = null) =>
+        NodeGraph graph, string title, Guid? graphId, GraphLibraryViewModel? library = null)
+    {
         _tabCollection.UpdateGraphIdentity(graph, title, graphId, library);
+    }
 
     // 背景からの更新では、タブを選択したり、閉じたタブを開き直したりしない。
     public void RefreshGraph(
         NodeGraph graph, string title, IEditorInfo? editorInfo, Guid? graphId,
-        GraphLibraryViewModel? library = null) =>
+        GraphLibraryViewModel? library = null)
+    {
         _tabCollection.RefreshGraph(graph, title, editorInfo, graphId, library);
+    }
 
-    public void RefreshGraph(NodeGraph graph, IEditorInfo? editorInfo) =>
+    public void RefreshGraph(NodeGraph graph, IEditorInfo? editorInfo)
+    {
         _tabCollection.RefreshGraph(graph, editorInfo);
+    }
 
-    public void UpdateEditorInfo(NodeGraph graph, IEditorInfo? editorInfo) =>
+    public void UpdateEditorInfo(NodeGraph graph, IEditorInfo? editorInfo)
+    {
         _tabCollection.UpdateEditorInfo(graph, editorInfo);
+    }
 
-    public void RefreshAllOpenGraphs() => _tabCollection.RefreshAllOpenGraphs();
+    public void RefreshAllOpenGraphs()
+    {
+        _tabCollection.RefreshAllOpenGraphs();
+    }
 
-    public void CloseGraphTab(NodeGraph graph) => _tabCollection.CloseGraphTab(graph);
+    public void CloseGraphTab(NodeGraph graph)
+    {
+        _tabCollection.CloseGraphTab(graph);
+    }
 
     private void ShowAddNodeMenu(Point? mousePosition)
     {
@@ -280,7 +296,10 @@ public sealed class NodeEditorViewModel : IToolViewModel
         }
     }
 
-    private void CloseTab(TabViewModel tab) => _tabCollection.CloseTab(tab);
+    private void CloseTab(TabViewModel tab)
+    {
+        _tabCollection.CloseTab(tab);
+    }
 
     private void FitToScreen()
     {

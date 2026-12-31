@@ -3,9 +3,9 @@ using YukkuriMovieMaker.Plugin;
 namespace Node.Coordinator;
 
 /// <summary>
-/// YMM4 loads this marker plugin independently from the Node effect plugin.
-/// Keeping this entry point in its own assembly allows the coordinator to remain
-/// alive even when no Node editor window is open.
+///     YMM4 loads this marker plugin independently from the Node effect plugin.
+///     Keeping this entry point in its own assembly allows the coordinator to remain
+///     alive even when no Node editor window is open.
 /// </summary>
 public sealed class NodeCoordinatorPlugin : IPlugin
 {
