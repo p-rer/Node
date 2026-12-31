@@ -30,6 +30,13 @@ internal static class Program
             Check(!GraphViewport.Intersects(new Rect(1000, 1000, 100, 100), bounds), "distant node was not culled");
             Check(GraphViewport.GetVisibleCanvasBounds(0, 600, 1, 0, 0).IsEmpty, "zero-sized viewport was accepted");
         }),
+        ("connection adorner draws graph edges in one visual", f =>
+        {
+            var from = new PortViewModel { Position = new Point(20, 20) };
+            var to = new PortViewModel { Position = new Point(180, 120) };
+            f.Vm.Connections.Add(new ConnectionViewModel { FromPort = from, ToPort = to });
+            Check(DrawingCount(f) > 0, "connection adorner did not draw the graph edge");
+        }),
         ("focused text control executes Ctrl+A before editor shortcuts", f =>
         {
             var numberPort = new NumberPort { Text = "12345" };
