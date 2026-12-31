@@ -1,4 +1,3 @@
-using System.Windows.Media;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
@@ -111,6 +110,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 try
                 {
                     var brushes = new Dictionary<uint, ID2D1SolidColorBrush>();
+                    var rgba = new byte[4];
                     try
                     {
                         for (var y = 0; y < height; y++)
@@ -121,7 +121,6 @@ public sealed class ShaderTextureNode : NodeLogic
                             variables["x"] = variables["u"] = u;
                             variables["y"] = variables["v"] = v;
 
-                            Span<byte> rgba = stackalloc byte[4];
                             for (var channel = 0; channel < channels.Length; channel++)
                             {
                                 double value;
