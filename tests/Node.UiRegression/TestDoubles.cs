@@ -72,7 +72,9 @@ namespace Node.Editor.ViewModel
         public void RequestVisibleNodesRefresh() { }
         public Point? PendingContextPoint { get; set; }
         public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
+        public ObservableCollection<ConnectionViewModel> ProblemConnections { get; } = [];
         public ObservableCollection<NodeViewModel> Nodes { get; } = [];
+        public ObservableCollection<NodeViewModel> VisibleNodes { get; } = [];
         public ObservableCollection<NodeViewModel> SelectedNodes { get; } = [];
         public int ConnectCount, SelectionCount, EndDragCount, LastPolygonCount;
         public object? LastConnection;
