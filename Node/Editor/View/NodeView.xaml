@@ -142,8 +142,11 @@
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right"
                                 Margin="0,2"
-                                ToolTip="{Binding}"
-                                ToolTipService.ToolTipTemplate="{StaticResource OutputPortToolTipTemplate}">
+                                >
+                        <StackPanel.ToolTip>
+                            <ToolTip Content="{Binding}"
+                                     ContentTemplate="{StaticResource OutputPortToolTipTemplate}" />
+                        </StackPanel.ToolTip>
                         <!-- ラベル -->
                         <TextBlock Text="{Binding Label}"
                                    Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
