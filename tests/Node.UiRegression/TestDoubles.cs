@@ -73,6 +73,7 @@ namespace Node.Editor.ViewModel
         public void RequestVisibleNodesRefresh(bool invalidateSnapshot = false) { }
         public Point? PendingContextPoint { get; set; }
         public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
+        public ObservableCollection<ConnectionViewModel> VisibleConnections { get; } = [];
         public ObservableCollection<ConnectionViewModel> ProblemConnections { get; } = [];
         public ObservableCollection<NodeViewModel> Nodes { get; } = [];
         public ObservableCollection<NodeViewModel> VisibleNodes { get; } = [];
