@@ -33,7 +33,7 @@ public sealed class ConnectionLayer : FrameworkElement
     {
         if (ReferenceEquals(_observedGraph, graph)) return;
         if (_observedGraph is not null)
-            _observedGraph.Connections.CollectionChanged -= OnConnectionsChanged;
+            _observedGraph.VisibleConnections.CollectionChanged -= OnConnectionsChanged;
         foreach (var connection in _observedConnections)
             connection.PropertyChanged -= OnConnectionPropertyChanged;
         _observedConnections.Clear();
@@ -41,8 +41,8 @@ public sealed class ConnectionLayer : FrameworkElement
         _observedGraph = graph;
         if (graph is not null)
         {
-            graph.Connections.CollectionChanged += OnConnectionsChanged;
-            foreach (var connection in graph.Connections)
+            graph.VisibleConnections.CollectionChanged += OnConnectionsChanged;
+            foreach (var connection in graph.VisibleConnections)
                 ObserveConnection(connection);
         }
 
@@ -89,7 +89,7 @@ public sealed class ConnectionLayer : FrameworkElement
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
-        if (DataContext is not GraphViewModel vm || vm.Zoom <= 0 || vm.Connections.Count == 0)
+        if (DataContext is not GraphViewModel vm || vm.Zoom <= 0 || vm.VisibleConnections.Count == 0)
             return;
 
         var canvasViewport = GraphViewport.GetVisibleCanvasBounds(
@@ -97,7 +97,7 @@ public sealed class ConnectionLayer : FrameworkElement
         dc.PushTransform(new MatrixTransform(
             new Matrix(vm.Zoom, 0, 0, vm.Zoom, vm.PanX, vm.PanY)));
 
-        foreach (var connection in vm.Connections)
+        foreach (var connection in vm.VisibleConnections)
         {
             if (connection.FromPort is not { HasPosition: true } from ||
                 connection.ToPort is not { HasPosition: true } to)
