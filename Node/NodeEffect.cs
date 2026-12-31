@@ -32,7 +32,7 @@ namespace Node;
 
 [VideoEffect(nameof(TextUi.Node), [VideoEffectCategories.Filtering], ["Node"], IsAviUtlSupported = false,
     ResourceType = typeof(TextUi))]
-public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
+public sealed class NodeEffect : VideoEffectBase
 {
     internal const int ArgumentSlotCount = ArgumentPortKinds.MaxCustomPorts;
 
@@ -42,6 +42,7 @@ public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
 
     // Pending operations are scoped to the shared graph, never to an effect instance.
     private readonly SharedGraphUpdateState<GraphSnapshot> _sharedUpdates;
+    private readonly IGraphLibrarySubscriber _librarySubscriber;
     private SharedGraphSubscription? _sharedSubscription;
     private Action<SharedGraphSnapshot>? _coordinatorSnapshotHandler;
     private readonly ProjectSessionAffinity _sessionAffinity = new();
@@ -71,7 +72,10 @@ public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
     public NodeEffect()
     {
         _sharedUpdates = new SharedGraphUpdateState<GraphSnapshot>(_graphId);
+        _librarySubscriber = new NodeEffectLibrarySubscriber(this);
     }
+
+    internal IGraphLibrarySubscriber LibrarySubscriber => _librarySubscriber;
 
     ~NodeEffect()
     {
@@ -476,8 +480,6 @@ public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
         return ProjectSessionResolver.TryGetProjectSession((Window?)null, out session);
     }
 
-    void IGraphLibrarySubscriber.DetachProjectSession(ProjectSessionId session) => DetachProjectSession(session);
-
     internal void DetachProjectSession(ProjectSessionId session)
     {
         if (!_uiDispatcher.CheckAccess())
@@ -819,9 +821,6 @@ public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
 
     // Adapt graph-library notifications to the effect's existing dispatcher
     // and synchronization path without exposing that implementation publicly.
-    void IGraphLibrarySubscriber.ApplyExternalGraphUpdate(Guid graphId, GraphSnapshot snapshot) =>
-        ApplyExternalGraphUpdate(graphId, snapshot);
-
     internal void ApplyExternalGraphUpdate(Guid graphId, GraphSnapshot snapshot)
     {
         if (graphId != GraphId) return;
@@ -869,10 +868,6 @@ public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
         _uiDispatcher.BeginInvoke(InvokeGraphUpdated);
         return true;
     }
-
-    void IGraphLibrarySubscriber.ApplyLibraryMetadata(
-        string? name, int? order, ProjectSessionId? sourceSession) =>
-        ApplyLibraryMetadata(name, order, sourceSession);
 
     internal void ApplyLibraryMetadata(
         string? name, int? order, ProjectSessionId? sourceSession = null)
@@ -1081,6 +1076,34 @@ public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
         finally
         {
             InternalGraph.EndEdit();
+        }
+    }
+
+    private sealed class NodeEffectLibrarySubscriber : IGraphLibrarySubscriber
+    {
+        private readonly WeakReference<NodeEffect> _owner;
+
+        public NodeEffectLibrarySubscriber(NodeEffect owner)
+        {
+            _owner = new WeakReference<NodeEffect>(owner);
+        }
+
+        public void DetachProjectSession(ProjectSessionId session)
+        {
+            if (_owner.TryGetTarget(out var owner))
+                owner.DetachProjectSession(session);
+        }
+
+        public void ApplyExternalGraphUpdate(Guid graphId, GraphSnapshot snapshot)
+        {
+            if (_owner.TryGetTarget(out var owner))
+                owner.ApplyExternalGraphUpdate(graphId, snapshot);
+        }
+
+        public void ApplyLibraryMetadata(string? name, int? order, ProjectSessionId? sourceSession = null)
+        {
+            if (_owner.TryGetTarget(out var owner))
+                owner.ApplyLibraryMetadata(name, order, sourceSession);
         }
     }
 
