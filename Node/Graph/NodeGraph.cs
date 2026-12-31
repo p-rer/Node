@@ -9,6 +9,7 @@ namespace Node.Graph;
 public sealed class NodeGraph
 {
     private readonly Dictionary<Guid, NodeLogic> _nodes = new();
+    private bool _isApplyingNonUndoableInput;
     public readonly List<NodeConnection> Connections = [];
     public readonly Lock GraphLock = new();
     public readonly Dictionary<string, string> UnresolvedBrushTypeNames = new();
@@ -197,7 +198,16 @@ public sealed class NodeGraph
     /// </summary>
     internal void SetInputValueWithoutCommit(Guid nodeId, string inputName, object? value)
     {
-        SetInputValueCore(nodeId, inputName, value);
+        var previous = _isApplyingNonUndoableInput;
+        _isApplyingNonUndoableInput = true;
+        try
+        {
+            SetInputValueCore(nodeId, inputName, value);
+        }
+        finally
+        {
+            _isApplyingNonUndoableInput = previous;
+        }
     }
 
     private void SetInputValueCore(Guid nodeId, string inputName, object? value)
@@ -549,6 +559,7 @@ public sealed class NodeGraph
     public void OnGraphChanged(GraphChangedEventArgs args)
     {
         args.IsInTransaction = IsInTransaction;
+        args.IsNonUndoable = _isApplyingNonUndoableInput;
         GraphChanged?.Invoke(this, args);
     }
 
