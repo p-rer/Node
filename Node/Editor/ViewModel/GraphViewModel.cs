@@ -26,6 +26,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private readonly EventHandler _graphUpdatedHandler;
     private int _syncQueued;
     private int _visibleNodesRefreshQueued;
+    private int _visibleNodeSyncVersion;
     private int _visibleNodesSnapshotInvalidated = 1;
     private Rect _lastVisibleCanvasBounds;
     private bool _hasVisibleCanvasBounds;
@@ -267,34 +268,78 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     private void SynchronizeVisibleNodes(IReadOnlyList<NodeViewModel> visible)
     {
-        // Viewport invalidations are frequent during pan/zoom. If membership and order
-        // are unchanged, avoid the quadratic search/move reconciliation entirely.
         if (VisibleNodes.SequenceEqual(visible)) return;
 
+        // Keep existing controls alive, remove nodes that left the overscan area, and
+        // realize newly visible controls in small dispatcher batches. Creating a large
+        // number of WPF node/port controls in one collection update can stall input.
+        var version = Interlocked.Increment(ref _visibleNodeSyncVersion);
         var desired = visible.ToHashSet();
         for (var i = VisibleNodes.Count - 1; i >= 0; i--)
             if (!desired.Contains(VisibleNodes[i]))
                 VisibleNodes.RemoveAt(i);
 
+        var desiredOrder = new Dictionary<NodeViewModel, int>(visible.Count);
         for (var i = 0; i < visible.Count; i++)
+            desiredOrder[visible[i]] = i;
+
+        // Preserve the graph's z-order for controls that remain realized.
+        var retained = VisibleNodes.OrderBy(node => desiredOrder[node]).ToArray();
+        for (var i = 0; i < retained.Length; i++)
         {
-            var node = visible[i];
-            if (i < VisibleNodes.Count && ReferenceEquals(VisibleNodes[i], node))
-                continue;
-
-            var existingIndex = -1;
-            for (var j = i + 1; j < VisibleNodes.Count; j++)
-                if (ReferenceEquals(VisibleNodes[j], node))
-                {
-                    existingIndex = j;
-                    break;
-                }
-
-            if (existingIndex >= 0)
-                VisibleNodes.Move(existingIndex, i);
-            else
-                VisibleNodes.Insert(i, node);
+            if (ReferenceEquals(VisibleNodes[i], retained[i])) continue;
+            var currentIndex = VisibleNodes.IndexOf(retained[i]);
+            if (currentIndex >= 0)
+                VisibleNodes.Move(currentIndex, i);
         }
+
+        var present = VisibleNodes.ToHashSet();
+        var missing = visible.Where(present.Add).ToArray();
+        if (missing.Length == 0) return;
+
+        const int batchSize = 12;
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null || missing.Length <= batchSize)
+        {
+            foreach (var node in missing)
+                InsertVisibleNodeInOrder(node, desiredOrder);
+            return;
+        }
+
+        var nextIndex = 0;
+        void AddBatch()
+        {
+            if (version != Volatile.Read(ref _visibleNodeSyncVersion) || IsDisposed)
+                return;
+
+            var end = Math.Min(nextIndex + batchSize, missing.Length);
+            while (nextIndex < end)
+                InsertVisibleNodeInOrder(missing[nextIndex++], desiredOrder);
+
+            if (nextIndex < missing.Length)
+                dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(AddBatch));
+        }
+
+        AddBatch();
+    }
+
+    private void InsertVisibleNodeInOrder(
+        NodeViewModel node,
+        IReadOnlyDictionary<NodeViewModel, int> desiredOrder)
+    {
+        var targetOrder = desiredOrder[node];
+        var low = 0;
+        var high = VisibleNodes.Count;
+        while (low < high)
+        {
+            var middle = low + (high - low) / 2;
+            if (desiredOrder[VisibleNodes[middle]] < targetOrder)
+                low = middle + 1;
+            else
+                high = middle;
+        }
+
+        VisibleNodes.Insert(low, node);
     }
 
     /// <summary>
@@ -303,6 +348,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public void Dispose()
     {
+        Interlocked.Increment(ref _visibleNodeSyncVersion);
         if (IsDisposed) return;
         IsDisposed = true;
 
