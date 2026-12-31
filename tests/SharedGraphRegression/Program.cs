@@ -75,6 +75,30 @@ Check("pending remote update blocks saves of the old live graph", () =>
     Equal(false, state.IsCurrent(stamp)); Equal("remote", state.TakePending(id));
     Equal(true, state.IsCurrent(state.BeginSave()));
 });
+Check("image outputs with multiple consumers require a shared Direct2D boundary", () =>
+{
+    var graph = new NodeGraph();
+    var source = new TranslateNode { Id = Guid.NewGuid() };
+    var firstConsumer = new TranslateNode { Id = Guid.NewGuid() };
+    var secondConsumer = new TranslateNode { Id = Guid.NewGuid() };
+
+    graph.AddNode(source);
+    graph.AddNode(firstConsumer);
+    graph.AddNode(secondConsumer);
+
+    var output = source.Outputs["Output"];
+    Equal(false, output.RequiresSharedImageBuffer);
+
+    Equal(true, graph.Connect(source.Id, "Output", firstConsumer.Id, "Input"));
+    Equal(false, output.RequiresSharedImageBuffer);
+
+    Equal(true, graph.Connect(source.Id, "Output", secondConsumer.Id, "Input"));
+    Equal(true, output.RequiresSharedImageBuffer);
+
+    graph.Disconnect(source.Id, "Output", secondConsumer.Id, "Input");
+    Equal(false, output.RequiresSharedImageBuffer);
+});
+
 Check("input port edits commit when standalone and only once inside an explicit edit", () =>
 {
     var graph = new NodeGraph();
