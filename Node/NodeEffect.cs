@@ -1407,7 +1407,9 @@ public sealed class Processor : IVideoEffectProcessor
 
     private void OnGraphChangedForBroadcast(object? sender, GraphChangedEventArgs e)
     {
-        if (_nodeEffect.IsApplyingExternalUpdate || e.IsInTransaction) return;
+        if (_nodeEffect.IsApplyingExternalUpdate || e.IsInTransaction ||
+            _nodeEffect.InternalGraph?.IsFinishingEdit == true)
+            return;
 
         try
         {
