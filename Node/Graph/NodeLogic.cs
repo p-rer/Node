@@ -141,7 +141,21 @@ public abstract class NodeLogic : IDisposable
             if (!Inputs.TryGetValue(key, out var port)) return;
             var subProp = containerType.GetProperty(args.PropertyName);
             if (subProp == null) return;
-            port.SetValue(subProp.GetValue(sender));
+
+            var value = subProp.GetValue(sender);
+            if (OwnerGraph is { } graph)
+            {
+                // A real graph-owned dynamic container is an editor-facing input
+                // surface. Route its write through NodeGraph so it shares the same
+                // history, graph notification, and dynamic-port refresh path as
+                // ordinary PortViewModel edits. Detached shadow/restoration nodes
+                // still update their local port directly.
+                graph.SetInputValue(Id, key, value);
+            }
+            else
+            {
+                port.SetValue(value);
+            }
         };
 
         container.PropertyChanged += handler;
