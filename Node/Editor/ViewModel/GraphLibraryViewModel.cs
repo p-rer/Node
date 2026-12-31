@@ -359,7 +359,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         return false;
     }
 
-    public void Subscribe(Guid id, NodeEffect effect) => Subscribe(id, (IGraphLibrarySubscriber)effect);
+    public void Subscribe(Guid id, NodeEffect effect) => Subscribe(id, effect.LibrarySubscriber);
 
     internal void Subscribe(Guid id, IGraphLibrarySubscriber effect)
     {
@@ -388,7 +388,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             effect.ApplyLibraryMetadata(entry.Name, entry.Order, _projectSession);
     }
 
-    public void Unsubscribe(Guid id, NodeEffect effect) => Unsubscribe(id, (IGraphLibrarySubscriber)effect);
+    public void Unsubscribe(Guid id, NodeEffect effect) => Unsubscribe(id, effect.LibrarySubscriber);
 
     internal void Unsubscribe(Guid id, IGraphLibrarySubscriber effect)
     {
@@ -407,7 +407,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
     }
 
     public void PropagateChange(Guid id, NodeEffect origin, GraphSnapshot snapshot) =>
-        PropagateChange(id, (IGraphLibrarySubscriber)origin, snapshot);
+        PropagateChange(id, origin.LibrarySubscriber, snapshot);
 
     internal void PropagateChange(Guid id, IGraphLibrarySubscriber origin, GraphSnapshot snapshot)
     {
