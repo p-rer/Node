@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Node.Editor.ViewModel;
 using Node.Graph;
 using Node.Graph.Attributes;
+using Node.Graph.Events;
 using Node.Graph.Port;
 using Node.Graph.Snapshot;
 using Node.Nodes.Effect.Transform;
