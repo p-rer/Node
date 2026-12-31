@@ -194,7 +194,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         var viewport = GraphViewport.GetVisibleCanvasBounds(Width, Height, Zoom, PanX, PanY);
         var visible = new List<NodeViewModel>();
         var visibleIds = new HashSet<Guid>();
-        var viewportNodeIds = new HashSet<Guid>();
+        var actualViewportNodeIds = new HashSet<Guid>();
         var nodesById = new Dictionary<Guid, NodeViewModel>(Nodes.Count);
         var nodeBoundsById = new Dictionary<Guid, Rect>(Nodes.Count);
         foreach (var node in Nodes)
@@ -211,7 +211,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 visibleIds.Add(node.Id);
             }
             if (isInViewport)
-                viewportNodeIds.Add(node.Id);
+                actualViewportNodeIds.Add(node.Id);
         }
 
         // Realize endpoints for visible nodes and for edges that cross the viewport.
@@ -228,8 +228,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             var edgeBounds = Rect.Union(sourceBounds, targetBounds);
             edgeBounds.Inflate(24, 24);
 
-            if (!viewportNodeIds.Contains(source.Id) &&
-                !viewportNodeIds.Contains(target.Id) &&
+            if (!actualViewportNodeIds.Contains(source.Id) &&
+                !actualViewportNodeIds.Contains(target.Id) &&
                 !GraphViewport.Intersects(edgeBounds, currentViewport))
                 continue;
 
