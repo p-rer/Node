@@ -1,10 +1,8 @@
-using System.Numerics;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
 using Node.ValueTypes;
-using Vortice.D2D1;
 using Vortice.DCommon;
 using Vortice.Direct2D1;
 using Vortice.DXGI;
