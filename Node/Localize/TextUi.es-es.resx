@@ -209,4 +209,7 @@
 <data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/s</value></data>
 <data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0} min {1} s</value></data>
 <data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0} s</value></data>
+<data name="NodeExecutionErrorFormat" xml:space="preserve"><value>Error de ejecución del nodo: {0}: {1}</value></data>
+<data name="NodeEvaluationDurationFormat" xml:space="preserve"><value>Tiempo de evaluación: {0}</value></data>
+<data name="NodeEvaluationNotMeasured" xml:space="preserve"><value>No medido</value></data>
 </root>

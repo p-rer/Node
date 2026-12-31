@@ -1,11 +1,14 @@
 using System.Diagnostics;
+using System.Drawing;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Node.ValueTypes;
+using Vortice;
 using Vortice.DCommon;
 using Vortice.Direct2D1;
 using Vortice.DXGI;
 using Vortice.Mathematics;
+using AlphaMode = Vortice.DCommon.AlphaMode;
 
 namespace Node.Graph.Port;
 
@@ -75,7 +78,7 @@ internal static class OutputPreviewRenderer
         const int height = 96;
         using var target = CreateTarget(context, width, height);
         DrawCheckerboard(context, width, height);
-        context.FillRectangle(new RectangleF(8, 8, width - 16, height - 16), brush);
+        context.FillRectangle(new RawRectF(8, 8, width - 16, height - 16), brush);
         context.EndDraw().CheckError();
         return ReadBack(context, target, width, height);
     }
@@ -107,7 +110,7 @@ internal static class OutputPreviewRenderer
         {
             var brush = ((x / cell + y / cell) & 1) == 0 ? light : dark;
             context.FillRectangle(
-                new RectangleF(x, y, x + Math.Min(cell, width - x), y + Math.Min(cell, height - y)),
+                new RawRectF(x, y, x + Math.Min(cell, width - x), y + Math.Min(cell, height - y)),
                 brush);
         }
     }

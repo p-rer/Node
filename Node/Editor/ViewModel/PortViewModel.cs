@@ -11,6 +11,7 @@ using Node.Graph;
 using Node.Graph.Port;
 using Node.ValueTypes;
 using YukkuriMovieMaker.Commons;
+using Expression = Node.ValueTypes.Expression;
 
 namespace Node.Editor.ViewModel;
 
