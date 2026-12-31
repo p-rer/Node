@@ -27,6 +27,8 @@ public class VideoEffectsLoader : IDisposable
     private static readonly ConcurrentDictionary<string, byte[]> ShaderDictionaries = [];
     private static readonly ConcurrentDictionary<string, Guid> ShaderIdsByName = [];
     private static readonly Lock ShaderRegistrationLock = new();
+    private static int _runtimeShaderCount;
+    private const int MaxRuntimeShaderCount = 128;
     private readonly IBrushParameter? _brushParameter;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
     private readonly Lock _stateLock = new();
@@ -630,10 +632,13 @@ public class VideoEffectsLoader : IDisposable
         {
             if (ShaderIdsByName.TryGetValue(shaderKey, out existingId))
                 return existingId;
+            if (_runtimeShaderCount >= MaxRuntimeShaderCount)
+                return Guid.Empty;
 
             var id = Guid.NewGuid();
             ShaderDictionaries[id.ToString("N")] = shaderBytecode.ToArray();
             ShaderIdsByName[shaderKey] = id;
+            _runtimeShaderCount++;
             return id;
         }
     }
