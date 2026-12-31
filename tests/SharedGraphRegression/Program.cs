@@ -151,6 +151,20 @@ Check("project session identity survives temporary timeline gaps and tracks real
     Equal(sessionC, restored);
     Equal(false, tracker.TryResolve(null, null, out _));
 });
+Check("project session falls back to the owning main-view-model identity", () =>
+{
+    var tracker = new Node.Coordinator.ProjectSessionIdentityTracker();
+    var mainViewModel = new object();
+    var otherMainViewModel = new object();
+
+    Equal(true, tracker.TryResolve(mainViewModel, null, out var first));
+    Equal(true, tracker.TryResolve(mainViewModel, null, out var repeated));
+    Equal(first, repeated);
+
+    var otherTracker = new Node.Coordinator.ProjectSessionIdentityTracker();
+    Equal(true, otherTracker.TryResolve(otherMainViewModel, null, out var other));
+    Equal(false, first == other);
+});
 Check("project session affinity rejects stale effects after a project switch", () =>
 {
     var affinity = new Node.Coordinator.ProjectSessionAffinity();
