@@ -25,7 +25,8 @@ public sealed class ConnectionLayer : FrameworkElement
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        ObserveGraph(e.NewValue as GraphViewModel);
+        if (IsLoaded)
+            ObserveGraph(e.NewValue as GraphViewModel);
     }
 
     private void ObserveGraph(GraphViewModel? graph)
