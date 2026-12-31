@@ -284,16 +284,19 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             desiredOrder[visible[i]] = i;
 
         // Preserve the graph's z-order for controls that remain realized.
-        var retained = VisibleNodes.OrderBy(node => desiredOrder[node]).ToArray();
-        for (var i = 0; i < retained.Length; i++)
+        var present = VisibleNodes.ToHashSet();
+        var retained = visible.Where(present.Contains).ToArray();
+        if (!VisibleNodes.SequenceEqual(retained))
         {
-            if (ReferenceEquals(VisibleNodes[i], retained[i])) continue;
-            var currentIndex = VisibleNodes.IndexOf(retained[i]);
-            if (currentIndex >= 0)
-                VisibleNodes.Move(currentIndex, i);
+            for (var i = 0; i < retained.Length; i++)
+            {
+                if (ReferenceEquals(VisibleNodes[i], retained[i])) continue;
+                var currentIndex = VisibleNodes.IndexOf(retained[i]);
+                if (currentIndex >= 0)
+                    VisibleNodes.Move(currentIndex, i);
+            }
         }
 
-        var present = VisibleNodes.ToHashSet();
         var missing = visible.Where(present.Add).ToArray();
         if (missing.Length == 0) return;
 
