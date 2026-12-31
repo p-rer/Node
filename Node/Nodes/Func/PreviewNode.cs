@@ -1,5 +1,5 @@
-using System.Globalization;
 using Node.Editor.Attributes;
+using Node.Editor.ViewModel;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Graph.Port;
@@ -52,21 +52,8 @@ public sealed class PreviewNode : NodeLogic
     protected override async Task Calculate()
     {
         var value = await GetInputAsync<object?>(nameof(Value)).ConfigureAwait(false);
-        _previewText = FormatValue(value);
+        _previewText = PortViewModel.FormatOutputPreview(value);
         _previewImage = OutputPreviewRenderer.Create(value, EvaluationContext);
     }
 
-    private static string FormatValue(object? value)
-    {
-        return value switch
-        {
-            null => TextUi.OutputPreviewNull,
-            ImageWrapper => TextUi.OutputPreviewImage,
-            MaskWrapper => TextUi.OutputPreviewMask,
-            BrushWrapper => TextUi.OutputPreviewBrush,
-            OutlineWrapper => TextUi.OutputPreviewOutline,
-            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture) ?? "",
-            _ => value.ToString() ?? ""
-        };
-    }
 }
