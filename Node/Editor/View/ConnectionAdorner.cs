@@ -24,6 +24,7 @@ public class ConnectionAdorner : Adorner
     {
         IsHitTestVisible = false;
         DataContextChanged += OnDataContextChanged;
+        Loaded += (_, _) => ObserveGraph(DataContext as GraphViewModel);
     }
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
