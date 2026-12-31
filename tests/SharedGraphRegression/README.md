@@ -6,9 +6,13 @@
 dotnet run --project tests/SharedGraphRegression/SharedGraphRegression.csproj --configuration Release
 ```
 
-本番の共有更新状態管理、タブ、エディター、ライブラリのソースを直接リンクする。YMM4、WPFのDispatcher、描画グラフ、エディター内部の表示部分はHostStubs.csへ置き換える。したがって、この検査はWindows上のコントロール操作やDirect2D描画を検証するものではない。JSONの検査には.NET SDKに同梱されたNewtonsoft.Jsonを使用する。本番のYMM4プロジェクト保存形式とは区別する。
+このプロジェクトは、本番の共有更新状態管理、プロジェクトセッション識別、グラフライブラリ、タブ表示モデル、タブ管理ロジックを直接リンクする。YMM4、WPFのDispatcher、NodeEffectの映像処理、Direct2D描画グラフはHostStubs.csへ置き換える。したがって、この検査はWindows上のコントロール操作やDirect2D描画を検証するものではない。JSONの検査には.NET SDKに同梱されたNewtonsoft.Jsonを使用する。本番のYMM4プロジェクト保存形式とは区別する。
 
-検査対象は、切替時の保留更新破棄、別IDからの遅延更新拒否、最新更新の採用、非同期保存の世代検査、保留更新中の旧状態の保存拒否、タブ再利用時の改名購読切替、タブ破棄時の購読解除、共有更新によるタブ選択・再表示の抑止、削除後の同一エントリー復元、共有先と配信元の分離、同名グラフの識別、並替のJSON保存復元、複製後のスナップショット置換の独立性である。加えて、Roslynで本番C#ソースの構文を検査する。構文検査は本番プラグインの型検査・ビルドの代用にはならない。
+**本番のNodeEditorViewModel.csは、このテストプロジェクトにリンクしない。** 同クラスはコマンド配線、GraphViewModel、NodeViewModel、ノードメニュー、YMM4 ToolStateの保存復元など、今回の共有グラフ回帰検査とは異なるWPF/YMM4依存をまとめて持つ。これをリンクしたうえでHostStubs.csに不完全なGraphViewModel・ToolStateを実装すると、テスト対象ではなくスタブのAPI不足をコンパイルエラーとして検出してしまう。今回のエラーはこのプロジェクト構成に起因する。
+
+タブの新規作成・再利用・GraphId再バインド・背景更新・選択維持・閉鎖・破棄は、本番コードのNodeEditorTabCollection.csへ抽出した。NodeEditorViewModel.csはこの本番クラスへ委譲する。回帰検査はNodeEditorTabCollection.csとTabViewModel.csを直接コンパイルするため、テストと製品が同じタブ管理実装を実行する。HostStubs.csのNodeEditorViewModelはGraphViewModelの構築に必要な型境界だけを表す空のホストであり、本番のエディター機能を模倣しない。
+
+検査対象は、切替時の保留更新破棄、別IDからの遅延更新拒否、最新更新の採用、非同期保存の世代検査、保留更新中の旧状態の保存拒否、タブ再利用時の改名購読切替、背景更新時の選択維持、閉じたタブの再表示抑止、選択中タブの閉鎖時に隣接タブを選択する処理、タブ破棄時の購読解除、削除後の同一エントリー復元、共有先と配信元の分離、同名グラフの識別、並替のJSON保存復元、複製後のスナップショット置換の独立性である。加えて、Roslynで本番C#ソースの構文を検査する。構文検査は本番プラグインの型検査・ビルドの代用にはならない。
 
 ## Windows / YMM4での確認事項
 
