@@ -7,6 +7,7 @@ using Node.Editor.Attributes;
 using Node.Editor.Command;
 using Node.Graph;
 using Node.Graph.Port;
+using Node.ValueTypes;
 using YukkuriMovieMaker.Commons;
 
 namespace Node.Editor.ViewModel;
@@ -17,6 +18,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
     internal readonly Guid NodeId;
 
     private object? _currentValue;
+    private string _outputPreviewText = "";
     private IEditorInfo? _editorInfo;
 
     public PortViewModel(
@@ -89,6 +91,16 @@ public sealed class PortViewModel : INotifyPropertyChanged
     public string Name { get; }
     public string Label { get; }
     public string Description { get; }
+    public string OutputPreviewText
+    {
+        get => _outputPreviewText;
+        private set => SetField(ref _outputPreviewText, value);
+    }
+    public string ToolTipText => string.IsNullOrWhiteSpace(OutputPreviewText)
+        ? Description
+        : string.IsNullOrWhiteSpace(Description)
+            ? OutputPreviewText
+            : Description + Environment.NewLine + Environment.NewLine + OutputPreviewText;
     public string Color { get; }
     public Type ValueType { get; }
     public PortContext? Context { get; }
@@ -173,6 +185,27 @@ public sealed class PortViewModel : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void UpdateOutputPreview(bool hasValue, object? value)
+    {
+        if (Direction != PortDirection.Output) return;
+        OutputPreviewText = hasValue ? FormatOutputPreview(value) : "";
+        OnPropertyChanged(nameof(ToolTipText));
+    }
+
+    private static string FormatOutputPreview(object? value)
+    {
+        return value switch
+        {
+            null => "null",
+            ImageWrapper => "画像",
+            MaskWrapper => "マスク",
+            BrushWrapper => "ブラシ",
+            Expression expression => expression.ToString(),
+            IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+            _ => value.ToString() ?? value.GetType().Name
+        };
+    }
 
     public void UpdateValueFromGraph(object? value)
     {
