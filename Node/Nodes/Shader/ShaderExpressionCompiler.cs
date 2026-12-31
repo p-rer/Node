@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Node.ValueTypes;
 using LinqExpression = System.Linq.Expressions.Expression;
 using ValueExpression = Node.ValueTypes.Expression;
@@ -13,6 +14,14 @@ namespace Node.Nodes.Shader;
 /// </summary>
 internal static class ShaderExpressionCompiler
 {
+    private static readonly ConditionalWeakTable<ValueExpression, CompiledEvaluator> CompiledCache = new();
+
+    private sealed class CompiledEvaluator(
+        Func<double, double, double, double, IReadOnlyDictionary<string, double>, double> evaluator)
+    {
+        internal Func<double, double, double, double, IReadOnlyDictionary<string, double>, double> Evaluator { get; } = evaluator;
+    }
+
     private static readonly MethodInfo EvaluateMethod = typeof(ValueExpression).GetMethod(
         nameof(ValueExpression.Evaluate),
         [typeof(IReadOnlyDictionary<string, double>)])!;
@@ -22,6 +31,12 @@ internal static class ShaderExpressionCompiler
 
     internal static Func<double, double, double, double, IReadOnlyDictionary<string, double>, double>
         Compile(ValueExpression expression)
+    {
+        return CompiledCache.GetValue(expression, static key => new CompiledEvaluator(CompileUncached(key))).Evaluator;
+    }
+
+    private static Func<double, double, double, double, IReadOnlyDictionary<string, double>, double>
+        CompileUncached(ValueExpression expression)
     {
         var x = LinqExpression.Parameter(typeof(double), "x");
         var y = LinqExpression.Parameter(typeof(double), "y");
