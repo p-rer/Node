@@ -35,12 +35,14 @@ public sealed class ProjectSessionIdentityTracker
     {
         lock (_gate)
         {
-            if (timeline is null && string.IsNullOrWhiteSpace(projectPath))
+            if (timeline is null && string.IsNullOrWhiteSpace(projectPath) && !_initialized)
             {
                 session = default;
                 return false;
             }
 
+            // Once an identity has been established, a completely empty
+            // observation is a transient gap, not a request to discard it.
             return TryResolveCore(timeline, projectPath, allowOwnerFallback: false, out session);
         }
     }
