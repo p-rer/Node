@@ -32,7 +32,7 @@ namespace Node.Editor.ViewModel
         public string ToPortName { get; set; } = "";
         public PortViewModel? FromPort { get; set; }
         public PortViewModel? ToPort { get; set; }
-        public Geometry Geometry => Geometry.Empty;
+        public System.Windows.Media.Geometry Geometry => new LineGeometry(new Point(10, 10), new Point(100, 100));
         public Brush Brush => Brushes.White;
         public Pen Pen => new(Brushes.White, 2);
         public bool HasProblem => false;
