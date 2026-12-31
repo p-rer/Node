@@ -25,6 +25,22 @@ internal static class ShaderHlslCompiler
     private static readonly Lock BytecodeCacheLock = new();
 
     private const string Helpers = """
+        float QuantizeToByte(float value)
+        {
+            if (!isfinite(value)) return 0.0f;
+            float scaled = saturate(value) * 255.0f;
+            float lower = floor(scaled);
+            float fraction = scaled - lower;
+            if (fraction < 0.5f) return lower;
+            if (fraction > 0.5f) return lower + 1.0f;
+            return fmod(lower, 2.0f) == 0.0f ? lower : lower + 1.0f;
+        }
+
+        float PremultiplyByte(float channel, float alpha)
+        {
+            return floor((channel * alpha + 127.0f) / 255.0f);
+        }
+
         float SafeDivide(float a, float b)
         {
             return b == 0.0f ? 0.0f : a / b;
@@ -194,15 +210,15 @@ internal static class ShaderHlslCompiler
             {
                 float u = _width > 1.0f ? saturate((uv0.x * _width - 0.5f) / (_width - 1.0f)) : 0.0f;
                 float v = _height > 1.0f ? saturate((uv0.y * _height - 0.5f) / (_height - 1.0f)) : 0.0f;
-                float red = {{channels[0]}};
-                float green = {{channels[1]}};
-                float blue = {{channels[2]}};
-                float alpha = {{channels[3]}};
-                red = isfinite(red) ? saturate(red) : 0.0f;
-                green = isfinite(green) ? saturate(green) : 0.0f;
-                blue = isfinite(blue) ? saturate(blue) : 0.0f;
-                alpha = isfinite(alpha) ? saturate(alpha) : 0.0f;
-                return float4(red * alpha, green * alpha, blue * alpha, alpha);
+                float red = QuantizeToByte({{channels[0]}});
+                float green = QuantizeToByte({{channels[1]}});
+                float blue = QuantizeToByte({{channels[2]}});
+                float alpha = QuantizeToByte({{channels[3]}});
+                return float4(
+                    PremultiplyByte(red, alpha) / 255.0f,
+                    PremultiplyByte(green, alpha) / 255.0f,
+                    PremultiplyByte(blue, alpha) / 255.0f,
+                    alpha / 255.0f);
             }
             """;
     }
