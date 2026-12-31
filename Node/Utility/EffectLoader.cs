@@ -420,6 +420,7 @@ public class VideoEffectsLoader : IDisposable
                                 DisposeProcessorLocked();
                                 _processor = _videoEffect.CreateVideoEffect(evaluationContext.Devices);
                                 _processorDevices = evaluationContext.Devices;
+                                _processorDeviceContext = deviceContextPointer;
                             }
                         }
 
