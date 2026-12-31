@@ -33,6 +33,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private readonly EventHandler<NeedToReinitializeInputPortsEvent> _needToReinitializeInputPortsHandler;
     internal readonly NodeLogic NodeLogic;
     private bool _isDisposed;
+    private bool _isViewRealized;
 
     /// <summary>
     ///     この VM が表示している端子構成の識別子。GraphViewModel が VM を使い回してよいかの判定に使う。
@@ -99,7 +100,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             RefreshEvaluationState();
         };
         nodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
-        RefreshOutputPreviews();
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
@@ -170,14 +170,19 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private void RefreshEvaluationState()
     {
         IsError = NodeLogic.HasError;
-        RefreshOutputPreviews();
+        if (_isViewRealized)
+            RefreshOutputPreviews();
         if (NodeLogic is PreviewNode previewNode)
         {
             PreviewText = previewNode.PreviewText;
-            var data = previewNode.PreviewImage;
-            BitmapSource? bitmap = data is null ? null : BitmapSource.Create(
-                data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
-            bitmap?.Freeze();
+            BitmapSource? bitmap = null;
+            if (_isViewRealized && previewNode.PreviewImage is { } data)
+            {
+                bitmap = BitmapSource.Create(
+                    data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
+                bitmap.Freeze();
+            }
+
             PreviewImage = bitmap;
             OnPropertyChanged(nameof(PreviewText));
             OnPropertyChanged(nameof(PreviewImage));
@@ -288,6 +293,24 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         get;
         internal set => SetField(ref field, value);
+    }
+
+    internal void SetViewRealized(bool realized)
+    {
+        if (_isViewRealized == realized) return;
+        _isViewRealized = realized;
+        if (realized)
+        {
+            RefreshEvaluationState();
+            return;
+        }
+
+        if (PreviewImage is not null)
+        {
+            PreviewImage = null;
+            OnPropertyChanged(nameof(PreviewImage));
+            OnPropertyChanged(nameof(HasPreviewImage));
+        }
     }
 
     public void Dispose()
