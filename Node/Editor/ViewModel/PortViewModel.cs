@@ -209,6 +209,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
         if (!_hasPosition) return;
         _hasPosition = false;
         OnPropertyChanged(nameof(HasPosition));
+        OnPropertyChanged(nameof(Position));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
