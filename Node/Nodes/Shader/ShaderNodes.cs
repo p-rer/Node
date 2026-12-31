@@ -134,6 +134,7 @@ public sealed class ShaderTextureNode : NodeLogic
             // D3DCompile is a synchronous native compiler. Keep its CPU work off the
             // editor/evaluation dispatcher, then resume on the captured context before
             // touching the Direct2D device context and its resources.
+            var compileTimer = Stopwatch.StartNew();
             var compilation = await Task.Run(() =>
             {
                 var success = ShaderHlslCompiler.TryCompile(
@@ -144,6 +145,7 @@ public sealed class ShaderTextureNode : NodeLogic
             shaderBytecode = compilation.bytecode;
             shaderConstants = compilation.constants;
             compileError = compilation.error;
+            Debug.WriteLine($"[ShaderTextureNode] HLSL translation/compile/cache: {compileTimer.ElapsedMilliseconds} ms; uniforms={shaderConstants.Length}; gpu={canCompileGpu}.");
         }
         if (!InputsStillMatch(channels, width, height))
         {
@@ -153,6 +155,7 @@ public sealed class ShaderTextureNode : NodeLogic
 
         if (canCompileGpu)
         {
+            var gpuSetupTimer = Stopwatch.StartNew();
             try
             {
                 if (_gpuEffect is not null &&
@@ -213,6 +216,13 @@ public sealed class ShaderTextureNode : NodeLogic
                     gpuOutput is null)
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
 
+                Debug.WriteLine($"[ShaderTextureNode] Direct2D effect setup/image-graph creation: {gpuSetupTimer.ElapsedMilliseconds} ms. Pixel execution is deferred until the output image is consumed.");
+                if (!InputsStillMatch(channels, width, height))
+                {
+                    await Calculate();
+                    return;
+                }
+
                 _bitmap?.Dispose();
                 _bitmap = null;
                 _cachedOutput = gpuOutput;
@@ -237,6 +247,7 @@ public sealed class ShaderTextureNode : NodeLogic
         // CPU fallback: compile expressions and rasterize independent rows on workers.
         // Return to the captured context only for Direct2D bitmap creation/upload.
         var pixels = new byte[checked(width * height * 4)];
+        var cpuTimer = Stopwatch.StartNew();
         await Task.Run(() =>
         {
             var constantChannels = new byte?[channels.Length];
@@ -293,6 +304,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 96f);
             bitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
             bitmap.CopyFromMemory(pixels, width * 4);
+            Debug.WriteLine($"[ShaderTextureNode] CPU fallback expression compile/raster/upload: {cpuTimer.ElapsedMilliseconds} ms.");
         }
         catch
         {
