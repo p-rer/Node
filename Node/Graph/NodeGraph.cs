@@ -192,9 +192,9 @@ public sealed class NodeGraph
     }
 
     /// <summary>
-    /// Initializes an unset input from its declared UI default without creating
-    /// a user-edit transaction. The resulting snapshot can still be synchronized
-    /// through GraphChanged, but it does not generate a Committed event.
+    /// Initializes or restores an input without creating a user-edit transaction.
+    /// GraphChanged is still raised for UI subscribers, marked IsNonUndoable so
+    /// persistence broadcasters do not treat hydration as a user edit.
     /// </summary>
     internal void SetInputValueWithoutCommit(Guid nodeId, string inputName, object? value)
     {
