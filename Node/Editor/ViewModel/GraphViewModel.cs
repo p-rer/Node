@@ -53,6 +53,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     public ObservableCollection<NodeViewModel> Nodes { get; } = [];
     public ObservableCollection<NodeViewModel> VisibleNodes { get; } = [];
     public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
+    public ObservableCollection<ConnectionViewModel> VisibleConnections { get; } = [];
     public ObservableCollection<ConnectionViewModel> ProblemConnections { get; } = [];
 
     public IEditorInfo? EditorInfo
@@ -175,6 +176,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         if (Width <= 0 || Height <= 0 || Zoom <= 0)
         {
             VisibleNodes.Clear();
+            VisibleConnections.Clear();
             _hasVisibleCanvasBounds = false;
             Interlocked.Exchange(ref _visibleNodesSnapshotInvalidated, 1);
             return;
@@ -194,7 +196,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         var viewport = GraphViewport.GetVisibleCanvasBounds(Width, Height, Zoom, PanX, PanY);
         var visible = new List<NodeViewModel>();
         var visibleIds = new HashSet<Guid>();
-        var actualViewportNodeIds = new HashSet<Guid>();
+        var visibleConnections = new List<ConnectionViewModel>();
         var nodesById = new Dictionary<Guid, NodeViewModel>(Nodes.Count);
         var nodeBoundsById = new Dictionary<Guid, Rect>(Nodes.Count);
         foreach (var node in Nodes)
@@ -210,8 +212,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 visible.Add(node);
                 visibleIds.Add(node.Id);
             }
-            if (isInViewport)
-                actualViewportNodeIds.Add(node.Id);
         }
 
         // Realize endpoints for nodes in the actual viewport and edges crossing it.
@@ -228,11 +228,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             var edgeBounds = Rect.Union(sourceBounds, targetBounds);
             edgeBounds.Inflate(24, 24);
 
-            if (!actualViewportNodeIds.Contains(source.Id) &&
-                !actualViewportNodeIds.Contains(target.Id) &&
-                !GraphViewport.Intersects(edgeBounds, currentViewport))
+            if (!GraphViewport.Intersects(edgeBounds, viewport))
                 continue;
 
+            visibleConnections.Add(connection);
             if (visibleIds.Add(source.Id))
                 visible.Add(source);
             if (visibleIds.Add(target.Id))
@@ -240,8 +239,37 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         }
 
         SynchronizeVisibleNodes(visible);
+        SynchronizeVisibleConnections(visibleConnections);
         _lastVisibleCanvasBounds = viewport;
         _hasVisibleCanvasBounds = true;
+    }
+
+    private void SynchronizeVisibleConnections(IReadOnlyList<ConnectionViewModel> visible)
+    {
+        var desired = visible.ToHashSet();
+        for (var i = VisibleConnections.Count - 1; i >= 0; i--)
+            if (!desired.Contains(VisibleConnections[i]))
+                VisibleConnections.RemoveAt(i);
+
+        for (var i = 0; i < visible.Count; i++)
+        {
+            var connection = visible[i];
+            if (i < VisibleConnections.Count && ReferenceEquals(VisibleConnections[i], connection))
+                continue;
+
+            var existingIndex = -1;
+            for (var j = i + 1; j < VisibleConnections.Count; j++)
+                if (ReferenceEquals(VisibleConnections[j], connection))
+                {
+                    existingIndex = j;
+                    break;
+                }
+
+            if (existingIndex >= 0)
+                VisibleConnections.Move(existingIndex, i);
+            else
+                VisibleConnections.Insert(i, connection);
+        }
     }
 
     private static Rect GetEstimatedNodeBounds(NodeViewModel node)
@@ -301,6 +329,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         foreach (var connection in Connections)
             connection.Dispose();
         Connections.Clear();
+        VisibleConnections.Clear();
         ProblemConnections.Clear();
     }
 
@@ -443,6 +472,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             foreach (var oldConnection in Connections)
                 oldConnection.Dispose();
             Connections.Clear();
+            VisibleConnections.Clear();
 
             ProblemConnections.Clear();
             foreach (var conn in _graph.Connections)
