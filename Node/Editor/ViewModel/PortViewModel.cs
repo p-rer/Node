@@ -198,11 +198,14 @@ public sealed class PortViewModel : INotifyPropertyChanged
     {
         if (Direction != PortDirection.Output) return;
         OutputPreviewText = hasValue ? FormatOutputPreview(value) : "";
-        OutputPreviewImage = preview is null
-            ? null
-            : BitmapSource.Create(preview.Width, preview.Height, 96, 96, PixelFormats.Pbgra32,
+        BitmapSource? bitmap = null;
+        if (preview is not null)
+        {
+            bitmap = BitmapSource.Create(preview.Width, preview.Height, 96, 96, PixelFormats.Pbgra32,
                 null, preview.Pixels, preview.Stride);
-        if (OutputPreviewImage is BitmapSource bitmap) bitmap.Freeze();
+            bitmap.Freeze();
+        }
+        OutputPreviewImage = bitmap;
         OnPropertyChanged(nameof(ToolTipText));
     }
 
