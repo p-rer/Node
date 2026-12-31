@@ -116,7 +116,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         private set => SetField(ref field, value);
     }
 
-    public bool IsSlow => NodeLogic.LastEvaluationDuration >= TimeSpan.FromMilliseconds(100);
+    public bool IsSlow => NodeLogic.LastEvaluationDuration >= TimeSpan.FromSeconds(1);
 
     public string ToolTipText
     {
