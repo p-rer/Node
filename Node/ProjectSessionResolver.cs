@@ -31,8 +31,7 @@ internal static class ProjectSessionResolver
     public static bool TryGetProjectSessionForViewModel(
         object? mainViewModel, out ProjectSessionId session)
     {
-        if (mainViewModel == null ||
-            !mainViewModel.GetType().GetInterfaces().Any(type => type.Name == "IMainViewModel"))
+        if (!IsMainViewModel(mainViewModel))
         {
             session = default;
             return false;
@@ -99,10 +98,23 @@ internal static class ProjectSessionResolver
         return null;
     }
 
+    private static bool IsMainViewModel(object? value)
+    {
+        if (value == null) return false;
+
+        if (value.GetType().GetInterfaces().Any(type => type.Name == "IMainViewModel"))
+            return true;
+
+        // The node-editor launch path already consumes these two members from
+        // the owning Window.DataContext. Accept that same host contract when a
+        // YMM4 build does not expose the interface under the expected name.
+        return GetMember(value, "AnchorableAreaViewModels") is System.Collections.IEnumerable &&
+               GetMember(value, "LayoutService") != null;
+    }
+
     private static object? FindMainViewModel(Window? ownerWindow)
     {
-        static bool IsMain(object? value) =>
-            value != null && value.GetType().GetInterfaces().Any(type => type.Name == "IMainViewModel");
+        static bool IsMain(object? value) => IsMainViewModel(value);
 
         if (ownerWindow != null)
         {
