@@ -248,6 +248,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             {
                 _x = value;
                 OnPropertyChanged();
+                InvalidatePortPositions();
             }
         }
     }
@@ -261,8 +262,17 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             {
                 _y = value;
                 OnPropertyChanged();
+                InvalidatePortPositions();
             }
         }
+    }
+
+    private void InvalidatePortPositions()
+    {
+        foreach (var port in InputPorts)
+            port.InvalidatePosition();
+        foreach (var port in OutputPorts)
+            port.InvalidatePosition();
     }
 
     public double Width
