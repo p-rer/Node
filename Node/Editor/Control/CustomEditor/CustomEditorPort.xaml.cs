@@ -366,9 +366,17 @@ public partial class CustomEditorPort
 
     private static void SetProperty(object to, PropertyInfo toProp, NodeLogic? toNode, object? value)
     {
-        if (toNode != null && toNode.Inputs.TryGetValue(toProp.Name, out var toPort))
+        if (toNode != null && toNode.Inputs.ContainsKey(toProp.Name))
         {
-            toPort.SetValue(value);
+            // Shadow instances are detached from the graph and only stage editor
+            // values. Copy-back targets the real NodeLogic, whose OwnerGraph must
+            // receive the edit through SetInputValue so it participates in graph
+            // notifications, invalidation, and YMM undo even when a hosted plugin
+            // control did not emit a BeginEdit/EndEdit pair.
+            if (toNode.OwnerGraph is { } graph)
+                graph.SetInputValue(toNode.Id, toProp.Name, value);
+            else
+                toNode.Inputs[toProp.Name].SetValue(value);
             return;
         }
 
