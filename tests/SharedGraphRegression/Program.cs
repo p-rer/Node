@@ -234,21 +234,22 @@ Check("unscoped graph-library state moves into the resolved project session", ()
     Equal(restored.Id, viewModel.Entries[0].Id);
     Equal("restored before owner resolution", GraphLibraryViewModel.ForProjectSession(session).Entries[0].Name);
 });
-Check("effect graph registration creates only missing entries and preserves existing snapshots", () =>
+Check("effect graph registration applies pending metadata and preserves existing snapshots", () =>
 {
     var library = new GraphLibraryViewModel();
     var id = Guid.NewGuid();
     var initial = new GraphSnapshot { Marker = "authoritative" };
 
-    Equal(true, library.EnsureEntry(id, initial, "Restored graph", 3));
+    library.RestoreEntryMetadata(id, "Pending name", 3);
+    Equal(true, library.EnsureEntry(id, initial, "Serialized name", 1));
     Equal(true, library.TryGetEntry(id, out var entry));
-    Equal("Restored graph", entry.Name);
+    Equal("Pending name", entry.Name);
     Equal(3, entry.Order);
     Equal("authoritative", entry.Graph.Marker);
 
     var stale = new GraphSnapshot { Marker = "stale effect snapshot" };
     Equal(false, library.EnsureEntry(id, stale, "Stale name", 8));
-    Equal("Restored graph", entry.Name);
+    Equal("Pending name", entry.Name);
     Equal(3, entry.Order);
     Equal("authoritative", entry.Graph.Marker);
 });
