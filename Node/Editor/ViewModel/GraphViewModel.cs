@@ -424,6 +424,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 Nodes.Add(vm);
                 foreach (var port in vm.InputPorts)
                     port.ApplyDefaultToGraph();
+                RequestVisibleNodesRefresh();
                 break;
             }
 
@@ -436,6 +437,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     Nodes.Remove(node);
                 }
 
+                RequestVisibleNodesRefresh();
                 break;
             }
 
@@ -457,11 +459,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (node == null) break;
                 node.X = visualStateChanged.NewState.X;
                 node.Y = visualStateChanged.NewState.Y;
+                RequestVisibleNodesRefresh();
                 break;
             }
         }
-
-        RequestVisibleNodesRefresh();
     }
 
     private void AddNode(Type? nodeType)
