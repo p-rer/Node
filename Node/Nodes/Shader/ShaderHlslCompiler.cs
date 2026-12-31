@@ -197,8 +197,12 @@ internal static class ShaderHlslCompiler
                 float red = {{channels[0]}};
                 float green = {{channels[1]}};
                 float blue = {{channels[2]}};
-                float alpha = saturate({{channels[3]}});
-                return float4(saturate(red) * alpha, saturate(green) * alpha, saturate(blue) * alpha, alpha);
+                float alpha = {{channels[3]}};
+                red = isfinite(red) ? saturate(red) : 0.0f;
+                green = isfinite(green) ? saturate(green) : 0.0f;
+                blue = isfinite(blue) ? saturate(blue) : 0.0f;
+                alpha = isfinite(alpha) ? saturate(alpha) : 0.0f;
+                return float4(red * alpha, green * alpha, blue * alpha, alpha);
             }
             """;
     }
