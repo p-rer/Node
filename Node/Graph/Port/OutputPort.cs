@@ -9,6 +9,7 @@ public class OutputPort : Port
     private readonly HashSet<InputPort> _connection = [];
     private object? _cachedValue;
     private bool _isCached;
+    private readonly object _cacheLock = new();
 
     // A live ID2D1Effect output cannot safely be wired directly into multiple
     // independent downstream effect graphs. Materialize a command-list boundary
@@ -41,10 +42,11 @@ public class OutputPort : Port
 
     public void SetValue(object? value)
     {
-        lock (this)
+        var convertedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
+        lock (_cacheLock)
         {
             ReleaseSharedImageBuffer();
-            _cachedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
+            _cachedValue = convertedValue;
             _isCached = true;
         }
     }
@@ -54,7 +56,7 @@ public class OutputPort : Port
     /// </summary>
     internal bool TryGetCachedValue(out object? value)
     {
-        lock (this)
+        lock (_cacheLock)
         {
             value = _cachedValue;
             return _isCached;
@@ -63,8 +65,10 @@ public class OutputPort : Port
 
     public async Task<object?> GetValue()
     {
-        if (!_isCached) await Owner.EvaluateInternal().ConfigureAwait(false);
-        return _cachedValue;
+        bool isCached;
+        lock (_cacheLock) isCached = _isCached;
+        if (!isCached) await Owner.EvaluateInternal().ConfigureAwait(false);
+        lock (_cacheLock) return _cachedValue;
     }
 
     public async Task<object?> GetValue(EvaluationContext? context)
@@ -74,7 +78,9 @@ public class OutputPort : Port
         // belongs to the previous Direct2D device context without reevaluation.
         Owner.EnsureEvaluationDeviceContext(context);
 
-        if (!_isCached)
+        bool isCached;
+        lock (_cacheLock) isCached = _isCached;
+        if (!isCached)
             await Owner.EvaluateInternal(context).ConfigureAwait(false);
 
         return GetValueForContext(context);
@@ -82,22 +88,25 @@ public class OutputPort : Port
 
     private object? GetValueForContext(EvaluationContext? context)
     {
-        if (!RequiresSharedImageBuffer || context is null ||
-            _cachedValue is not ImageWrapper { Image: { } image } ||
-            image.NativePointer == nint.Zero)
-            return _cachedValue;
+        lock (_cacheLock)
+        {
+            if (!RequiresSharedImageBuffer || context is null ||
+                _cachedValue is not ImageWrapper { Image: { } image } ||
+                image.NativePointer == nint.Zero)
+                return _cachedValue;
 
-        var deviceContext = context.Devices.DeviceContext;
-        var deviceContextPointer = deviceContext.NativePointer;
-        if (deviceContextPointer == nint.Zero)
-            throw new InvalidOperationException("The evaluation Direct2D device context is unavailable.");
+            var deviceContext = context.Devices.DeviceContext;
+            var deviceContextPointer = deviceContext.NativePointer;
+            if (deviceContextPointer == nint.Zero)
+                throw new InvalidOperationException("The evaluation Direct2D device context is unavailable.");
 
-        if (_sharedImageBuffer == null ||
-            _sharedImageBufferDeviceContext != deviceContextPointer ||
-            _sharedImageBufferSource != image.NativePointer)
-            CreateSharedImageBuffer(deviceContext, image, deviceContextPointer);
+            if (_sharedImageBuffer == null ||
+                _sharedImageBufferDeviceContext != deviceContextPointer ||
+                _sharedImageBufferSource != image.NativePointer)
+                CreateSharedImageBuffer(deviceContext, image, deviceContextPointer);
 
-        return _sharedImageBufferValue ?? _cachedValue;
+            return _sharedImageBufferValue ?? _cachedValue;
+        }
     }
 
     private void CreateSharedImageBuffer(
@@ -175,7 +184,7 @@ public class OutputPort : Port
     /// </summary>
     internal void Invalidate()
     {
-        lock (this)
+        lock (_cacheLock)
         {
             if (!_isCached) return;
             _isCached = false;
