@@ -36,6 +36,9 @@ public sealed class ShaderTextureNode : NodeLogic
     private int _cachedWidth;
     private int _cachedHeight;
     private IntPtr _cachedDeviceContext;
+    private object? _cachedDevices;
+    private object? _gpuDevices;
+    private IntPtr _gpuDeviceContext;
 
     [InputPort(nameof(TextNode.ShaderRedChannel), nameof(TextNode.ShaderChannelDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
@@ -108,6 +111,7 @@ public sealed class ShaderTextureNode : NodeLogic
         if (_cachedOutput is not null &&
             _cachedWidth == width && _cachedHeight == height &&
             _cachedDeviceContext == dc.NativePointer &&
+            ReferenceEquals(_cachedDevices, EvaluationContext.Devices) &&
             Equals(_cachedRed, channels[0]) &&
             Equals(_cachedGreen, channels[1]) &&
             Equals(_cachedBlue, channels[2]) &&
@@ -129,6 +133,14 @@ public sealed class ShaderTextureNode : NodeLogic
         {
             try
             {
+                if (_gpuEffect is not null &&
+                    (!ReferenceEquals(_gpuDevices, EvaluationContext.Devices) ||
+                     _gpuDeviceContext != dc.NativePointer))
+                {
+                    DisposeGpuResources();
+                    _cachedOutput = null;
+                }
+
                 var shaderId = VideoEffectsLoader.RegisterShader(shaderBytecode);
                 if (shaderId == Guid.Empty)
                     throw new InvalidOperationException("The runtime GPU shader variant limit has been reached.");
@@ -144,6 +156,8 @@ public sealed class ShaderTextureNode : NodeLogic
                         1);
                     _gpuEffect = gpuEffect;
                     _gpuShaderId = shaderId;
+                    _gpuDevices = EvaluationContext.Devices;
+                    _gpuDeviceContext = dc.NativePointer;
                 }
 
                 var gpuInputBitmap = _gpuInputBitmap;
@@ -170,7 +184,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 _bitmap?.Dispose();
                 _bitmap = null;
                 _cachedOutput = gpuOutput;
-                CacheInputs(channels, width, height, dc.NativePointer);
+                CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
                 Output = new ImageWrapper { Image = gpuOutput };
                 return Task.CompletedTask;
             }
@@ -252,7 +266,7 @@ public sealed class ShaderTextureNode : NodeLogic
         return Task.CompletedTask;
     }
 
-    private void CacheInputs(Expression[] channels, int width, int height, IntPtr deviceContext)
+    private void CacheInputs(Expression[] channels, int width, int height, IntPtr deviceContext, object devices)
     {
         _cachedRed = channels[0];
         _cachedGreen = channels[1];
@@ -261,6 +275,7 @@ public sealed class ShaderTextureNode : NodeLogic
         _cachedWidth = width;
         _cachedHeight = height;
         _cachedDeviceContext = deviceContext;
+        _cachedDevices = devices;
     }
 
     private void DisposeGpuResources()
@@ -272,6 +287,8 @@ public sealed class ShaderTextureNode : NodeLogic
         _gpuShaderId = Guid.Empty;
         _gpuInputWidth = 0;
         _gpuInputHeight = 0;
+        _gpuDevices = null;
+        _gpuDeviceContext = IntPtr.Zero;
     }
 
     private static byte EvaluateChannel(Expression expression, IReadOnlyDictionary<string, double>? variables)
@@ -321,6 +338,7 @@ public sealed class ShaderTextureNode : NodeLogic
         _cachedOutput = null;
         _cachedRed = _cachedGreen = _cachedBlue = _cachedAlpha = null;
         _cachedDeviceContext = IntPtr.Zero;
+        _cachedDevices = null;
         base.Dispose();
     }
 }
