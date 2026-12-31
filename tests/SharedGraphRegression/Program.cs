@@ -11,6 +11,9 @@ using Node.Graph.Port;
 using Node.Graph.Snapshot;
 using Node.Nodes.Effect.Transform;
 using Node.Nodes.Func;
+using Node.Nodes.Shader;
+using Node.ValueTypes;
+using Expression = Node.ValueTypes.Expression;
 
 internal static class Program
 {
@@ -34,6 +37,83 @@ internal static class Program
             if (!EqualityComparer<T>.Default.Equals(expected, actual))
                 throw new Exception($"Expected {expected}; actual {actual}");
         }
+
+        Check("shader expression trees compile to Direct2D DXBC", () =>
+        {
+            var u = Expression.Variable("u");
+            var v = Expression.Variable("v");
+            var red = Expression.Rational(1, 2) +
+                      Expression.Rational(1, 2) * Expression.Sin(
+                          Expression.Rational(14) * u + Expression.Rational(4) * v);
+            var green = Expression.Rational(1, 2) +
+                        Expression.Rational(1, 2) * Expression.Cos(
+                            Expression.Rational(5) * u - Expression.Rational(17) * v);
+            var blue = Expression.Rational(1, 2) +
+                       Expression.Rational(1, 2) * Expression.Sin(
+                           Expression.Rational(22) * (u - v) +
+                           Expression.Rational(2) * Expression.Sin(
+                               Expression.Rational(9) * u + Expression.Rational(6) * v));
+
+            if (!ShaderHlslCompiler.TryCompile(
+                    [red, green, blue, Expression.Rational(1)],
+                    out var bytecode,
+                    out var shaderConstants,
+                    out var error))
+                throw new Exception($"GPU shader compilation failed: {error}");
+
+            if (shaderConstants.Length == 0)
+                throw new Exception("Expression constants were not emitted as GPU uniforms.");
+
+            var repeated = Expression.Rational(7) * u + Expression.Rational(7) * v;
+            if (!ShaderHlslCompiler.TryCompile(
+                    [repeated, repeated, repeated, Expression.Rational(1)],
+                    out _,
+                    out var repeatedConstants,
+                    out error))
+                throw new Exception($"Repeated-constant shader compilation failed: {error}");
+            if (repeatedConstants.Length != 2 ||
+                repeatedConstants[0] != 7f ||
+                repeatedConstants[1] != 1f)
+                throw new Exception("Repeated scalar literals were not deduplicated into shared uniforms.");
+
+            var alternateRed = Expression.Rational(1, 2) +
+                               Expression.Rational(1, 2) * Expression.Sin(
+                                   Expression.Rational(15) * u + Expression.Rational(4) * v);
+            if (!ShaderHlslCompiler.TryCompile(
+                    [alternateRed, green, blue, Expression.Rational(1)],
+                    out var alternateBytecode,
+                    out var alternateConstants,
+                    out error))
+                throw new Exception($"GPU shader recompilation failed: {error}");
+
+            if (!bytecode.SequenceEqual(alternateBytecode))
+                throw new Exception("Changing only expression constants generated a new GPU shader variant.");
+            if (shaderConstants.SequenceEqual(alternateConstants))
+                throw new Exception("Changing an expression constant did not update its GPU uniform value.");
+
+            if (bytecode.Length < 4 ||
+                bytecode[0] != (byte)'D' ||
+                bytecode[1] != (byte)'X' ||
+                bytecode[2] != (byte)'B' ||
+                bytecode[3] != (byte)'C')
+                throw new Exception("The HLSL compiler did not return DXBC bytecode.");
+        });
+        Check("unsupported shader expressions remain eligible for CPU fallback", () =>
+        {
+            var expression = Expression.Apply(
+                "FloatCurve",
+                Expression.Variable("u"),
+                Expression.Rational(1),
+                Expression.Rational(0.5m),
+                Expression.Rational(0.5m),
+                Expression.Rational(0));
+            if (ShaderHlslCompiler.TryCompile(
+                    [expression, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out _,
+                    out _,
+                    out _))
+                throw new Exception("An unsupported expression was incorrectly accepted by the GPU compiler.");
+        });
 
         Check("argument node outputs survive graph invalidation and preserve every port value", () =>
         {
