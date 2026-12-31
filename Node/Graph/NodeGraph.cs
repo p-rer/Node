@@ -187,20 +187,32 @@ public sealed class NodeGraph
     /// <param name="value">更新する新しい値</param>
     public void SetInputValue(Guid nodeId, string inputName, object? value)
     {
-        ExecuteEditIfNeeded(() =>
-        {
-            // BeginEdit may first apply a pending shared-graph update, which can
-            // replace the NodeLogic instances. Resolve the input after the edit
-            // transaction has begun so the write always targets the live graph.
-            if (!_nodes.TryGetValue(nodeId, out var node)) return;
-            if (!node.Inputs.TryGetValue(inputName, out var input)) return;
+        ExecuteEditIfNeeded(() => SetInputValueCore(nodeId, inputName, value));
+    }
 
-            input.SetValue(value);
-            node.OnInputValueChanged(inputName, value);
+    /// <summary>
+    /// Initializes an unset input from its declared UI default without creating
+    /// a user-edit transaction. The resulting snapshot can still be synchronized
+    /// through GraphChanged, but it does not generate a Committed event.
+    /// </summary>
+    internal void SetInputValueWithoutCommit(Guid nodeId, string inputName, object? value)
+    {
+        SetInputValueCore(nodeId, inputName, value);
+    }
 
-            PreviewNotifier.Notify();
-            OnGraphChanged(new ValueChangedEventArgs(nodeId, inputName, value));
-        });
+    private void SetInputValueCore(Guid nodeId, string inputName, object? value)
+    {
+        // BeginEdit may first apply a pending shared-graph update, which can
+        // replace the NodeLogic instances. Resolve the input only after that
+        // synchronization has completed.
+        if (!_nodes.TryGetValue(nodeId, out var node)) return;
+        if (!node.Inputs.TryGetValue(inputName, out var input)) return;
+
+        input.SetValue(value);
+        node.OnInputValueChanged(inputName, value);
+
+        PreviewNotifier.Notify();
+        OnGraphChanged(new ValueChangedEventArgs(nodeId, inputName, value));
     }
 
     /// <summary>
