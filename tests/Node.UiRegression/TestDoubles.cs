@@ -43,6 +43,7 @@ namespace Node.Editor.ViewModel
     {
         public double Width { get; set; }
         public double Height { get; set; }
+        public void SetViewRealized(bool realized) { }
         public bool IsSelected { get; set; }
         public bool CanEditPorts { get; set; }
         public bool IsTextPortsOnly { get; set; }
