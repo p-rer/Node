@@ -34,6 +34,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     internal readonly NodeLogic NodeLogic;
     private bool _isDisposed;
     private bool _isViewRealized;
+    private bool _isInViewport;
 
     /// <summary>
     ///     この VM が表示している端子構成の識別子。GraphViewModel が VM を使い回してよいかの判定に使う。
@@ -170,13 +171,14 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private void RefreshEvaluationState()
     {
         IsError = NodeLogic.HasError;
-        if (_isViewRealized)
+        var materializePreviews = _isViewRealized && _isInViewport;
+        if (materializePreviews)
             RefreshOutputPreviews();
         if (NodeLogic is PreviewNode previewNode)
         {
             PreviewText = previewNode.PreviewText;
             BitmapSource? bitmap = null;
-            if (_isViewRealized && previewNode.PreviewImage is { } data)
+            if (materializePreviews && previewNode.PreviewImage is { } data)
             {
                 bitmap = BitmapSource.Create(
                     data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
@@ -300,11 +302,25 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (_isViewRealized == realized) return;
         _isViewRealized = realized;
         if (realized)
-        {
             RefreshEvaluationState();
-            return;
-        }
+        else
+            ClearPreviewImages();
+    }
 
+    internal void SetInViewport(bool isInViewport)
+    {
+        if (_isInViewport == isInViewport) return;
+        _isInViewport = isInViewport;
+        if (!_isViewRealized) return;
+
+        if (isInViewport)
+            RefreshEvaluationState();
+        else
+            ClearPreviewImages();
+    }
+
+    private void ClearPreviewImages()
+    {
         if (PreviewImage is not null)
         {
             PreviewImage = null;
