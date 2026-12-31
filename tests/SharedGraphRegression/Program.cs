@@ -620,7 +620,7 @@ internal sealed class RecordingGraphSubscriber : IGraphLibrarySubscriber
 
 internal sealed class DynamicContainerTestNode : NodeLogic
 {
-    [InputPort("Parameters", "", isDynamic: true)]
+    [InputPort("Parameters", "", null, true)]
     public DynamicContainerTestInputs Parameters { get; set; } = new();
 
     protected override Task Calculate() => Task.CompletedTask;
