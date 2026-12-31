@@ -10,6 +10,7 @@ using Node.Graph.Events;
 using Node.Graph.Port;
 using Node.Graph.Snapshot;
 using Node.Nodes.Effect.Transform;
+using Node.Nodes.Func;
 
 internal static class Program
 {
@@ -34,6 +35,53 @@ internal static class Program
                 throw new Exception($"Expected {expected}; actual {actual}");
         }
 
+        Check("argument node outputs survive graph invalidation and preserve every port value", () =>
+        {
+            var graph = new NodeGraph();
+            var definitions = new[]
+            {
+                new PortDefinition("Number", typeof(float), DefaultValue: 1f),
+                new PortDefinition("Boolean", typeof(bool), DefaultValue: false),
+                new PortDefinition("Color", typeof(System.Windows.Media.Color), DefaultValue: System.Windows.Media.Colors.White),
+                new PortDefinition("Text", typeof(string), DefaultValue: "default")
+            };
+            var arguments = new ArgumentsNode(definitions) { Id = Guid.NewGuid() };
+            var returns = new ReturnNode(definitions.Select(d =>
+                new PortDefinition(d.Name, d.ValueType)).ToArray()) { Id = Guid.NewGuid() };
+            graph.AddNode(arguments);
+            graph.AddNode(returns);
+
+            foreach (var definition in definitions)
+                Equal(true, graph.Connect(arguments.Id, definition.Name, returns.Id, definition.Name));
+
+            var defaults = returns.ExtractReturns().GetAwaiter().GetResult();
+            Equal(1f, (float)defaults["Number"]!);
+            Equal(false, (bool)defaults["Boolean"]!);
+            Equal(System.Windows.Media.Colors.White, (System.Windows.Media.Color)defaults["Color"]!);
+            Equal("default", (string)defaults["Text"]!);
+
+            var injectedColor = System.Windows.Media.Colors.CornflowerBlue;
+            var executor = new Executor(graph, arguments, returns);
+            var results = executor.ExecuteAsync(new Dictionary<string, object?>
+            {
+                ["Number"] = 12.5f,
+                ["Boolean"] = true,
+                ["Color"] = injectedColor,
+                ["Text"] = "injected"
+            }).GetAwaiter().GetResult();
+            Equal(12.5f, (float)results["Number"]!);
+            Equal(true, (bool)results["Boolean"]!);
+            Equal(injectedColor, (System.Windows.Media.Color)results["Color"]!);
+            Equal("injected", (string)results["Text"]!);
+
+            arguments.InjectArgument("Text", "updated");
+            graph.InvalidateAll();
+            results = returns.ExtractReturns().GetAwaiter().GetResult();
+            Equal(12.5f, (float)results["Number"]!);
+            Equal(true, (bool)results["Boolean"]!);
+            Equal(injectedColor, (System.Windows.Media.Color)results["Color"]!);
+            Equal("updated", (string)results["Text"]!);
+        });
         Check("switch discards delayed update from old graph", () =>
         {
             var a = Guid.NewGuid();
