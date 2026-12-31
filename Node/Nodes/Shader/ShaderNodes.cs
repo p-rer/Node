@@ -133,31 +133,35 @@ public sealed class ShaderTextureNode : NodeLogic
                 if (shaderId == Guid.Empty)
                     throw new InvalidOperationException("The runtime GPU shader variant limit has been reached.");
 
-                if (_gpuEffect is null || _gpuShaderId != shaderId)
+                var gpuEffect = _gpuEffect;
+                if (gpuEffect is null || _gpuShaderId != shaderId)
                 {
                     DisposeGpuResources();
-                    _gpuEffect = VideoEffectsLoader.LoadEffectSync(
+                    gpuEffect = VideoEffectsLoader.LoadEffectSync(
                         [(typeof(float), "Width"), (typeof(float), "Height")],
                         shaderId,
                         EvaluationContext,
                         1);
+                    _gpuEffect = gpuEffect;
                     _gpuShaderId = shaderId;
                 }
 
-                if (_gpuInputBitmap is null || _gpuInputWidth != width || _gpuInputHeight != height)
+                var gpuInputBitmap = _gpuInputBitmap;
+                if (gpuInputBitmap is null || _gpuInputWidth != width || _gpuInputHeight != height)
                 {
-                    _gpuInputBitmap?.Dispose();
+                    gpuInputBitmap?.Dispose();
                     var properties = new BitmapProperties1(
                         new PixelFormat(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied),
                         96f,
                         96f);
-                    _gpuInputBitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
+                    gpuInputBitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
+                    _gpuInputBitmap = gpuInputBitmap;
                     _gpuInputWidth = width;
                     _gpuInputHeight = height;
                 }
 
-                _gpuEffect.SetValue((float)width, (float)height);
-                if (!_gpuEffect.Update(out var gpuOutput, EvaluationContext, _gpuInputBitmap) ||
+                gpuEffect.SetValue((float)width, (float)height);
+                if (!gpuEffect.Update(out var gpuOutput, EvaluationContext, gpuInputBitmap) ||
                     gpuOutput is null)
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
 
