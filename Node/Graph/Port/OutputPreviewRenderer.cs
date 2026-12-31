@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Node.ValueTypes;
@@ -36,9 +37,10 @@ internal static class OutputPreviewRenderer
                 _ => null
             };
         }
-        catch
+        catch (Exception exception)
         {
             // A preview is an optional UI branch and must not fail the graph evaluation.
+            Debug.WriteLine($"Output preview failed: {exception}");
             return null;
         }
     }
@@ -62,7 +64,7 @@ internal static class OutputPreviewRenderer
                             Matrix3x2.CreateScale(scale);
         context.DrawImage(image, null, null, InterpolationMode.HighQualityCubic, CompositeMode.SourceOver);
         context.Transform = Matrix3x2.Identity;
-        context.EndDraw().CheckError();
+        context.EndDraw();
         return ReadBack(context, target, width, height);
     }
 
@@ -110,7 +112,7 @@ internal static class OutputPreviewRenderer
         }
     }
 
-    private static unsafe OutputPreviewData ReadBack(
+    private static OutputPreviewData ReadBack(
         ID2D1DeviceContext context, ID2D1Bitmap1 target, int width, int height)
     {
         context.Target = null;
