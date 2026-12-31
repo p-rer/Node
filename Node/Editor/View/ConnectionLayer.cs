@@ -93,7 +93,7 @@ public sealed class ConnectionLayer : FrameworkElement
             return;
 
         var canvasViewport = GraphViewport.GetVisibleCanvasBounds(
-            RenderSize.Width, RenderSize.Height, vm.Zoom, vm.PanX, vm.PanY);
+            RenderSize.Width, RenderSize.Height, vm.Zoom, vm.PanX, vm.PanY, 0);
         dc.PushTransform(new MatrixTransform(
             new Matrix(vm.Zoom, 0, 0, vm.Zoom, vm.PanX, vm.PanY)));
 
