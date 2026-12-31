@@ -8,6 +8,11 @@
     <NoWarn>CS0067</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <!--
+      Link only host-independent production behavior. NodeEditorViewModel is
+      built by the real Node project; its tab lifecycle is delegated to the
+      separately testable NodeEditorTabCollection.
+    -->
     <Compile Include="../../Node/Graph/SharedGraphUpdateState.cs" Link="Production/SharedGraphUpdateState.cs" />
     <Compile Include="../../Node.Coordinator/ProjectSessionId.cs" Link="Production/ProjectSessionId.cs" />
     <Compile Include="../../Node.Coordinator/ProjectSessionAffinity.cs" Link="Production/ProjectSessionAffinity.cs" />
