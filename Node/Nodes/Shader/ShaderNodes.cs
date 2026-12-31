@@ -121,8 +121,11 @@ public sealed class ShaderTextureNode : NodeLogic
         var hasSpatialExpression = channels.Any(channel =>
             channel.Kind is not ExpressionKind.Constant and not ExpressionKind.SymbolicConstant);
 
-        if (hasSpatialExpression &&
-            ShaderHlslCompiler.TryCompile(channels, out var shaderBytecode, out var compileError))
+        string? compileError = null;
+        byte[] shaderBytecode = [];
+        var canCompileGpu = hasSpatialExpression &&
+                            ShaderHlslCompiler.TryCompile(channels, out shaderBytecode, out compileError);
+        if (canCompileGpu)
         {
             try
             {
