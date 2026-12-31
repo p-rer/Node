@@ -267,6 +267,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     private void SynchronizeVisibleNodes(IReadOnlyList<NodeViewModel> visible)
     {
+        // Viewport invalidations are frequent during pan/zoom. If membership and order
+        // are unchanged, avoid the quadratic search/move reconciliation entirely.
+        if (VisibleNodes.SequenceEqual(visible)) return;
+
         var desired = visible.ToHashSet();
         for (var i = VisibleNodes.Count - 1; i >= 0; i--)
             if (!desired.Contains(VisibleNodes[i]))
