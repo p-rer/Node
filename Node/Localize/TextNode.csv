@@ -1422,3 +1422,9 @@ VariableContext,変数コンテキスト端子,変数コンテキスト,Variable
 VariableContextDescription,変数コンテキスト説明,変数を一意に指定する識別情報です。,Identity context that uniquely selects a variable.,唯一指定变量的身份上下文。,唯一指定變數的識別內容。,변수를 고유하게 지정하는 식별 컨텍스트입니다.,Contexto de identidad que selecciona una variable de forma única.,سياق هوية يحدد متغيرًا بشكل فريد.,Konteks identitas yang memilih variabel secara unik.
 AssignedValue,代入値端子,代入値,Assigned value,赋值,指定值,대입값,Valor asignado,القيمة المسندة,Nilai pengganti
 AssignedValueDescription,代入値説明,選択した変数に代入する式です。,Expression to substitute for the selected variable.,要代入所选变量的表达式。,要代入指定變數的表達式。,선택한 변수에 대입할 식입니다.,Expresión que se sustituye por la variable seleccionada.,التعبير الذي سيحل محل المتغير المحدد.,Ekspresi untuk mengganti variabel yang dipilih.
+ViewerPreviewNode,プレビューノード,プレビュー,Preview,预览,預覽,미리보기,Vista previa,معاينة,Pratinjau
+ViewerPreviewNodeDescription,プレビューノードの説明,値を表示し、独立した評価起点になります。,Displays a value and acts as an independent evaluation root.,显示值并作为独立的求值起点,顯示值並作為獨立的求值起點,값을 표시하고 독립적인 평가 시작점으로 작동합니다.,Muestra un valor y actúa como raíz de evaluación independiente.,يعرض قيمة ويعمل كنقطة تقييم مستقلة.,Menampilkan nilai dan bertindak sebagai akar evaluasi independen.
+ViewerPreviewValue,プレビュー値入力,値,Value,值,值,값,Valor,القيمة,Nilai
+ViewerPreviewValueDescription,プレビュー値入力の説明,表示する値です。,Value to display.,要显示的值,要顯示的值,표시할 값입니다.,Valor que se mostrará.,القيمة المراد عرضها.,Nilai yang ditampilkan.
+ViewerPreviewEnabled,プレビュー有効入力,有効,Enabled,启用,啟用,사용,Activado,مفعل,Aktif
+ViewerPreviewEnabledDescription,プレビュー有効入力の説明,無効にするとプレビューの評価起点から除外されます。,When disabled, this node is excluded from evaluation roots.,禁用时，此节点将从求值起点中排除,停用時，此節點會從求值起點中排除,비활성화하면 평가 시작점에서 제외됩니다.,Al desactivarlo, este nodo se excluye de las raíces de evaluación.,عند تعطيله، يتم استبعاده من نقاط بدء التقييم.,Saat dinonaktifkan, node ini dikecualikan dari akar evaluasi.
