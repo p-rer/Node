@@ -168,6 +168,42 @@ internal static class Program
             Equal(false, output.RequiresSharedImageBuffer);
         });
 
+        Check("node evaluation duration excludes upstream evaluation", () =>
+        {
+            var graph = new NodeGraph();
+            var source = new DelayedSourceNode(200) { Id = Guid.NewGuid() };
+            var sink = new DelayedSinkNode(20) { Id = Guid.NewGuid() };
+            graph.AddNode(source);
+            graph.AddNode(sink);
+            Equal(true, graph.Connect(source.Id, "Output", sink.Id, "Input"));
+
+            _ = graph.GetOutputValue(sink.Id, "Output").GetAwaiter().GetResult();
+
+            Equal(true, source.HasEvaluationDuration);
+            Equal(true, sink.HasEvaluationDuration);
+            if (source.LastEvaluationDuration < TimeSpan.FromMilliseconds(180))
+                throw new Exception($"Expected source duration to include its own delay; actual {source.LastEvaluationDuration}.");
+            if (sink.LastEvaluationDuration >= TimeSpan.FromMilliseconds(150))
+                throw new Exception($"Expected sink duration to exclude the source evaluation; actual {sink.LastEvaluationDuration}.");
+        });
+        Check("parallel upstream evaluations are excluded without summing their durations", () =>
+        {
+            var graph = new NodeGraph();
+            var first = new DelayedSourceNode(180) { Id = Guid.NewGuid() };
+            var second = new DelayedSourceNode(180) { Id = Guid.NewGuid() };
+            var sink = new ParallelDelayedSinkNode(20) { Id = Guid.NewGuid() };
+            graph.AddNode(first);
+            graph.AddNode(second);
+            graph.AddNode(sink);
+            Equal(true, graph.Connect(first.Id, "Output", sink.Id, "InputA"));
+            Equal(true, graph.Connect(second.Id, "Output", sink.Id, "InputB"));
+
+            _ = graph.GetOutputValue(sink.Id, "Output").GetAwaiter().GetResult();
+
+            if (sink.LastEvaluationDuration >= TimeSpan.FromMilliseconds(150))
+                throw new Exception($"Expected parallel source evaluations to be excluded; actual {sink.LastEvaluationDuration}.");
+        });
+
         Check("input port edits commit when standalone and only once inside an explicit edit", () =>
         {
             var graph = new NodeGraph();
@@ -723,6 +759,55 @@ internal sealed class RecordingGraphSubscriber : IGraphLibrarySubscriber
         if (ActiveSession != sourceSession) return;
         GraphName = name;
         GraphOrder = order;
+    }
+}
+
+internal sealed class DelayedSourceNode(int delayMilliseconds) : NodeLogic
+{
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override async Task Calculate()
+    {
+        await Task.Delay(delayMilliseconds);
+        SetOutput(1f);
+    }
+}
+
+internal sealed class DelayedSinkNode(int delayMilliseconds) : NodeLogic
+{
+    [InputPort("Input", "")]
+    public float Input { get; set; }
+
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override async Task Calculate()
+    {
+        var input = await GetInputAsync<float>();
+        await Task.Delay(delayMilliseconds);
+        SetOutput(input);
+    }
+}
+
+internal sealed class ParallelDelayedSinkNode(int delayMilliseconds) : NodeLogic
+{
+    [InputPort("Input A", "")]
+    public float InputA { get; set; }
+
+    [InputPort("Input B", "")]
+    public float InputB { get; set; }
+
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override async Task Calculate()
+    {
+        var inputs = await Task.WhenAll(
+            GetInputAsync<float>(nameof(InputA)),
+            GetInputAsync<float>(nameof(InputB)));
+        await Task.Delay(delayMilliseconds);
+        SetOutput(inputs.Sum(value => value ?? 0f));
     }
 }
 
