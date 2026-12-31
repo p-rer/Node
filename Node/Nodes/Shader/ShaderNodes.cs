@@ -127,8 +127,10 @@ public sealed class ShaderTextureNode : NodeLogic
 
         string? compileError = null;
         byte[] shaderBytecode = [];
+        float[] shaderConstants = [];
         var canCompileGpu = hasSpatialExpression &&
-                            ShaderHlslCompiler.TryCompile(channels, out shaderBytecode, out compileError);
+                            ShaderHlslCompiler.TryCompile(
+                                channels, out shaderBytecode, out shaderConstants, out compileError);
         if (canCompileGpu)
         {
             try
@@ -149,11 +151,16 @@ public sealed class ShaderTextureNode : NodeLogic
                 if (gpuEffect is null || _gpuShaderId != shaderId)
                 {
                     DisposeGpuResources();
+                    var properties = new List<(Type type, string name)>
+                    {
+                        (typeof(float), "Width"),
+                        (typeof(float), "Height")
+                    };
+                    for (var i = 0; i < shaderConstants.Length; i++)
+                        properties.Add((typeof(float), $"Constant{i}"));
+
                     gpuEffect = VideoEffectsLoader.LoadEffectSync(
-                        [(typeof(float), "Width"), (typeof(float), "Height")],
-                        shaderId,
-                        EvaluationContext,
-                        1);
+                        properties, shaderId, EvaluationContext, 1);
                     _gpuEffect = gpuEffect;
                     _gpuShaderId = shaderId;
                     _gpuDevices = EvaluationContext.Devices;
@@ -176,7 +183,12 @@ public sealed class ShaderTextureNode : NodeLogic
                     _gpuInputHeight = height;
                 }
 
-                gpuEffect.SetValue((float)width, (float)height);
+                var shaderValues = new object[shaderConstants.Length + 2];
+                shaderValues[0] = (float)width;
+                shaderValues[1] = (float)height;
+                for (var i = 0; i < shaderConstants.Length; i++)
+                    shaderValues[i + 2] = shaderConstants[i];
+                gpuEffect.SetValue(shaderValues);
                 if (!gpuEffect.Update(out var gpuOutput, EvaluationContext, gpuInputBitmap) ||
                     gpuOutput is null)
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
