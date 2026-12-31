@@ -195,10 +195,12 @@ public sealed class PortViewModel : INotifyPropertyChanged
         get => _position;
         set
         {
-            if (!SetField(ref _position, value)) return;
+            var changed = SetField(ref _position, value);
             if (_hasPosition) return;
             _hasPosition = true;
             OnPropertyChanged(nameof(HasPosition));
+            if (!changed)
+                OnPropertyChanged(nameof(Position));
         }
     }
 
