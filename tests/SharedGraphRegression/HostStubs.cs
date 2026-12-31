@@ -15,6 +15,7 @@ namespace System.Windows
     {
         public bool CheckAccess() => true;
         public void Invoke(Action action) => action();
+        public T Invoke<T>(Func<T> action) => action();
         public void BeginInvoke(Action action) => action();
     }
 }
