@@ -434,6 +434,14 @@ public sealed class NodeEffect : VideoEffectBase
     }
 
 
+    internal bool IsBoundToProjectSession(ProjectSessionId session)
+    {
+        return _coordinatorProjectSession == session &&
+               !_sessionAffinity.IsInvalidated &&
+               _sessionAffinity.TryGetSession(out var boundSession) &&
+               boundSession == session;
+    }
+
     internal void SetProjectSession(ProjectSessionId session, object? mainViewModel = null)
     {
         if (!_uiDispatcher.CheckAccess())
@@ -504,11 +512,19 @@ public sealed class NodeEffect : VideoEffectBase
         // window's active graph library when this effect joins a session.
         var library = GraphLibraryViewModel.ForProjectSession(session);
         _projectLibrary = library;
-        if (bindingChanged)
-            library.Subscribe(GraphId, this);
+
+        // A property editor may not have been loaded when YMM4 restored Graph.
+        // Seed the project library at session-bind time, but only when the ID
+        // is absent: another participant's current shared snapshot stays
+        // authoritative and cannot be replaced by stale serialized effect data.
+        library.EnsureEntry(GraphId, _graph, _graphName, _graphOrder);
 
         if (!string.IsNullOrEmpty(_graphName) || _graphOrder is not null)
-            library?.RestoreEntryMetadata(GraphId, _graphName, _graphOrder);
+            library.RestoreEntryMetadata(GraphId, _graphName, _graphOrder);
+
+        // Ensure subscription even when the facade was recreated after a
+        // project-session release.
+        library.Subscribe(GraphId, this);
     }
 
     private bool ValidateProjectSession()
