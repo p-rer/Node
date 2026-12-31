@@ -39,11 +39,11 @@
     <Grid x:Name="RootGrid" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
         <local:ConnectionLayer x:Name="ConnectionLayer" />
         <Canvas>
-            <Canvas.LayoutTransform>
-                <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
-            </Canvas.LayoutTransform>
             <Canvas.RenderTransform>
-                <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
+                <TransformGroup>
+                    <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+                    <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
+                </TransformGroup>
             </Canvas.RenderTransform>
 
             <ItemsControl ItemsSource="{Binding ProblemConnections, UpdateSourceTrigger=PropertyChanged}">
