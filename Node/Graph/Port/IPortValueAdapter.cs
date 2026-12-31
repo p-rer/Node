@@ -137,6 +137,11 @@ public static class PortValueAdapterRegistry
     public static PortCompatibility? Evaluate(
         Type sourceType, Type targetType, PortContext? sourceContext, PortContext? targetContext)
     {
+        // An object input is a raw-value sink. It deliberately bypasses specialized
+        // adapters because no conversion or context-specific interpretation is requested.
+        if (targetType == typeof(object) && targetContext is null)
+            return PortCompatibility.Compatible;
+
         if (sourceContext is not null && targetContext is not null &&
             !string.Equals(sourceContext.Provider, targetContext.Provider, StringComparison.Ordinal))
             return PortCompatibility.Incompatible;
@@ -152,6 +157,9 @@ public static class PortValueAdapterRegistry
     public static object? ConvertConnectedValue(
         object? value, Type sourceType, PortContext? sourceContext, Type targetType, PortContext? targetContext)
     {
+        if (targetType == typeof(object) && targetContext is null)
+            return value;
+
         if (sourceContext is not null && targetContext is not null &&
             !string.Equals(sourceContext.Provider, targetContext.Provider, StringComparison.Ordinal))
             throw new InvalidOperationException("Port contexts from different providers cannot be converted.");

@@ -48,6 +48,11 @@ public abstract class NodeLogic : IDisposable
 
     public event EventHandler? EvaluationStateChanged;
 
+    protected void NotifyEvaluationStateChanged()
+    {
+        EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     protected EvaluationContext? EvaluationContext { get; private set; }
 
     /// <summary>

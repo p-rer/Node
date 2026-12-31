@@ -211,7 +211,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(ToolTipText));
     }
 
-    private static string FormatOutputPreview(object? value)
+    internal static string FormatOutputPreview(object? value)
     {
         return value switch
         {

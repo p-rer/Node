@@ -287,6 +287,19 @@ Check("two-dimensional cross product zero-pads unequal vector dimensions", () =>
         new VectorValue([0d, -2d, 5d])));
 });
 
+Check("object input ports accept specialized values without adapter conversion", () =>
+{
+    var context = VectorContext.Position("preview", "px", 2);
+    var portContext = VectorValuePortAdapter.Encode(context);
+    var value = new VectorValue([3d, 4d], context: context);
+
+    Equal(PortCompatibility.Compatible,
+        PortTypeCompatibility.Evaluate(typeof(VectorValue), typeof(object), portContext, null));
+    var passed = PortValueAdapterRegistry.ConvertConnectedValue(
+        value, typeof(VectorValue), portContext, typeof(object), null);
+    Equal(true, ReferenceEquals(value, passed));
+});
+
 Check("non-vector compatibility and value forwarding remain unchanged", () =>
 {
     Equal(PortCompatibility.Compatible,

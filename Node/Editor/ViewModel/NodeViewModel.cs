@@ -6,6 +6,7 @@ using System.Text;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Node.Editor.Attributes;
 using Node.Editor.Command;
 using Node.Editor.View;
@@ -119,6 +120,11 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     public bool IsSlow => NodeLogic.LastEvaluationDuration >= TimeSpan.FromSeconds(1);
 
+    public string PreviewText { get; private set; } = "";
+    public ImageSource? PreviewImage { get; private set; }
+    public bool HasPreview => NodeLogic is PreviewNode previewNode && previewNode.HasPreview;
+    public bool HasPreviewImage => PreviewImage is not null;
+
     private void RefreshOutputPreviews()
     {
         lock (_graph.GraphLock)
@@ -162,6 +168,19 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         IsError = NodeLogic.HasError;
         RefreshOutputPreviews();
+        if (NodeLogic is PreviewNode previewNode)
+        {
+            PreviewText = previewNode.PreviewText;
+            var data = previewNode.PreviewImage;
+            BitmapSource? bitmap = data is null ? null : BitmapSource.Create(
+                data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
+            bitmap?.Freeze();
+            PreviewImage = bitmap;
+            OnPropertyChanged(nameof(PreviewText));
+            OnPropertyChanged(nameof(PreviewImage));
+            OnPropertyChanged(nameof(HasPreview));
+            OnPropertyChanged(nameof(HasPreviewImage));
+        }
         OnPropertyChanged(nameof(IsSlow));
         OnPropertyChanged(nameof(ToolTipText));
     }
