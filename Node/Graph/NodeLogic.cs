@@ -42,6 +42,7 @@ public abstract class NodeLogic : IDisposable
     public bool HasError { get; private set; }
     public Exception? LastError { get; private set; }
     public TimeSpan LastEvaluationDuration { get; private set; }
+    public bool HasEvaluationDuration { get; private set; }
 
     public event EventHandler? EvaluationStateChanged;
 
@@ -196,7 +197,7 @@ public abstract class NodeLogic : IDisposable
         if (_isEvaluated) return;
         EvaluationContext = context;
         var success = false;
-        var stopwatch = Stopwatch.StartNew();
+        var startTimestamp = Stopwatch.GetTimestamp();
         try
         {
             await Calculate().ConfigureAwait(false);
@@ -221,8 +222,8 @@ public abstract class NodeLogic : IDisposable
         }
         finally
         {
-            stopwatch.Stop();
-            LastEvaluationDuration = stopwatch.Elapsed;
+            LastEvaluationDuration = Stopwatch.GetElapsedTime(startTimestamp);
+            HasEvaluationDuration = true;
             EvaluationContext = null;
             if (success) _isEvaluated = true;
             EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
