@@ -244,12 +244,14 @@ public abstract class NodeLogic : IDisposable
         if (!_isEvaluated) return;
         _isEvaluated = false;
         foreach (var output in Outputs.Values) output.Invalidate();
+        EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     protected void InvalidateForce()
     {
         _isEvaluated = false;
         foreach (var output in Outputs.Values) output.Invalidate();
+        EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
