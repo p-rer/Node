@@ -8,13 +8,12 @@
     <NoWarn>CS0067</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../Node/Editor/ViewModel/NodeEditorViewModel.cs" Link="Production/NodeEditorViewModel.cs" />
-    <Compile Include="../../Node/Editor/NodeTypeInfo.cs" Link="Production/NodeTypeInfo.cs" />
     <Compile Include="../../Node/Graph/SharedGraphUpdateState.cs" Link="Production/SharedGraphUpdateState.cs" />
     <Compile Include="../../Node.Coordinator/ProjectSessionId.cs" Link="Production/ProjectSessionId.cs" />
     <Compile Include="../../Node.Coordinator/ProjectSessionAffinity.cs" Link="Production/ProjectSessionAffinity.cs" />
     <Compile Include="../../Node.Coordinator/ProjectSessionIdentityTracker.cs" Link="Production/ProjectSessionIdentityTracker.cs" />
     <Compile Include="../../Node/Graph/Snapshot/NamedGraphSnapshot.cs" Link="Production/NamedGraphSnapshot.cs" />
+    <Compile Include="../../Node/Editor/ViewModel/NodeEditorTabCollection.cs" Link="Production/NodeEditorTabCollection.cs" />
     <Compile Include="../../Node/Editor/ViewModel/TabViewModel.cs" Link="Production/TabViewModel.cs" />
     <Compile Include="../../Node/Editor/ViewModel/GraphLibraryViewModel.cs" Link="Production/GraphLibraryViewModel.cs" />
     <!-- The SDK ships these assemblies; no YMM4 installation or NuGet restore is needed. -->
