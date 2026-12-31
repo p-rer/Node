@@ -4,7 +4,10 @@ using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
 using Node.ValueTypes;
+using Vortice.D2D1;
+using Vortice.DCommon;
 using Vortice.Direct2D1;
+using Vortice.DXGI;
 using Vortice.Mathematics;
 using MediaColors = System.Windows.Media.Colors;
 
@@ -19,7 +22,7 @@ namespace Node.Nodes.Shader;
     nameof(TextNode.ShaderTextureNodeDescription), typeof(TextNode))]
 public sealed class ShaderTextureNode : NodeLogic
 {
-    private ID2D1CommandList? _commandList;
+    private ID2D1Bitmap1? _bitmap;
 
     [InputPort(nameof(TextNode.ShaderRedChannel), nameof(TextNode.ShaderChannelDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
@@ -95,96 +98,83 @@ public sealed class ShaderTextureNode : NodeLogic
             ["v"] = 0
         };
 
+        // Direct2D expects premultiplied BGRA for this bitmap format.
+        // Generate the complete raster in managed memory, then upload it once.
+        var pixels = new byte[checked(width * height * 4)];
+        var offset = 0;
+        for (var y = 0; y < height; y++)
+        {
+            var v = height > 1 ? y / (double)(height - 1) : 0d;
+            variables["y"] = variables["v"] = v;
+
+            for (var x = 0; x < width; x++)
+            {
+                var u = width > 1 ? x / (double)(width - 1) : 0d;
+                variables["x"] = variables["u"] = u;
+
+                var red = EvaluateChannel(channels[0], variables);
+                var green = EvaluateChannel(channels[1], variables);
+                var blue = EvaluateChannel(channels[2], variables);
+                var alpha = EvaluateChannel(channels[3], variables);
+
+                pixels[offset++] = Premultiply(blue, alpha);
+                pixels[offset++] = Premultiply(green, alpha);
+                pixels[offset++] = Premultiply(red, alpha);
+                pixels[offset++] = alpha;
+            }
+        }
+
         var dc = EvaluationContext.Devices.DeviceContext;
-        var commandList = dc.CreateCommandList();
+        ID2D1Bitmap1? bitmap = null;
         try
         {
-            using var previousTarget = dc.Target;
-            var previousTransform = dc.Transform;
-            var previousAntialiasMode = dc.AntialiasMode;
-            try
+            var properties = new BitmapProperties1(
+                new PixelFormat(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied),
+                96f,
+                96f);
+            bitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
+
+            unsafe
             {
-                dc.Target = commandList;
-                dc.AntialiasMode = AntialiasMode.Aliased;
-                dc.Transform = Matrix3x2.Identity;
-                dc.BeginDraw();
-                try
-                {
-                    var brushes = new Dictionary<uint, ID2D1SolidColorBrush>();
-                    var rgba = new byte[4];
-                    try
-                    {
-                        for (var y = 0; y < height; y++)
-                        for (var x = 0; x < width; x++)
-                        {
-                            var u = width > 1 ? x / (double)(width - 1) : 0d;
-                            var v = height > 1 ? y / (double)(height - 1) : 0d;
-                            variables["x"] = variables["u"] = u;
-                            variables["y"] = variables["v"] = v;
-
-                            for (var channel = 0; channel < channels.Length; channel++)
-                            {
-                                double value;
-                                try
-                                {
-                                    value = channels[channel].Evaluate(variables);
-                                }
-                                catch (ArithmeticException)
-                                {
-                                    value = 0;
-                                }
-
-                                rgba[channel] = (byte)Math.Clamp(
-                                    double.IsFinite(value) ? Math.Round(value * 255d) : 0d, 0d, 255d);
-                            }
-
-                            var key = (uint)(rgba[0] | (rgba[1] << 8) | (rgba[2] << 16) | (rgba[3] << 24));
-                            if (!brushes.TryGetValue(key, out var brush))
-                            {
-                                brush = dc.CreateSolidColorBrush(new Color4(
-                                    rgba[0] / 255f, rgba[1] / 255f, rgba[2] / 255f, rgba[3] / 255f));
-                                brushes.Add(key, brush);
-                            }
-
-                            dc.FillRectangle(new Rect(x, y, 1, 1), brush);
-                        }
-                    }
-                    finally
-                    {
-                        foreach (var brush in brushes.Values)
-                            brush.Dispose();
-                    }
-                }
-                finally
-                {
-                    dc.EndDraw();
-                }
+                fixed (byte* pixelPointer = pixels)
+                    bitmap.CopyFromMemory(IntPtr.Zero, (IntPtr)pixelPointer, (uint)(width * 4));
             }
-            finally
-            {
-                dc.Transform = previousTransform;
-                dc.AntialiasMode = previousAntialiasMode;
-                dc.Target = previousTarget;
-            }
-
-            commandList.Close();
         }
         catch
         {
-            commandList.Dispose();
+            bitmap?.Dispose();
             throw;
         }
 
-        _commandList?.Dispose();
-        _commandList = commandList;
-        Output = new ImageWrapper { Image = _commandList };
+        _bitmap?.Dispose();
+        _bitmap = bitmap;
+        Output = new ImageWrapper { Image = _bitmap };
         return Task.CompletedTask;
+    }
+
+    private static byte EvaluateChannel(Expression expression, IReadOnlyDictionary<string, double> variables)
+    {
+        try
+        {
+            var value = expression.Evaluate(variables);
+            return (byte)Math.Clamp(
+                double.IsFinite(value) ? Math.Round(value * 255d) : 0d, 0d, 255d);
+        }
+        catch (ArithmeticException)
+        {
+            return 0;
+        }
+    }
+
+    private static byte Premultiply(byte channel, byte alpha)
+    {
+        return (byte)((channel * alpha + 127) / 255);
     }
 
     public override void Dispose()
     {
-        _commandList?.Dispose();
-        _commandList = null;
+        _bitmap?.Dispose();
+        _bitmap = null;
         base.Dispose();
     }
 }
