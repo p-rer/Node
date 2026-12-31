@@ -25,6 +25,9 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private readonly EventHandler _graphUpdatedHandler;
     private int _syncQueued;
     private int _visibleNodesRefreshQueued;
+    private int _visibleNodesSnapshotInvalidated = 1;
+    private Rect _lastVisibleCanvasBounds;
+    private bool _hasVisibleCanvasBounds;
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -127,18 +130,23 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public void SetViewportSize(double width, double height)
     {
-        Width = Math.Max(0, width);
-        Height = Math.Max(0, height);
-        RequestVisibleNodesRefresh();
+        width = Math.Max(0, width);
+        height = Math.Max(0, height);
+        if (Width == width && Height == height) return;
+        Width = width;
+        Height = height;
+        RequestVisibleNodesRefresh(invalidateSnapshot: true);
     }
 
     /// <summary>
     /// Coalesces viewport changes so continuous panning does not repeatedly rebuild
     /// the visible-node collection within the same dispatcher frame.
     /// </summary>
-    internal void RequestVisibleNodesRefresh()
+    internal void RequestVisibleNodesRefresh(bool invalidateSnapshot = false)
     {
         if (IsDisposed) return;
+        if (invalidateSnapshot)
+            Interlocked.Exchange(ref _visibleNodesSnapshotInvalidated, 1);
 
         var dispatcher = Application.Current?.Dispatcher;
         if (dispatcher is null)
@@ -167,8 +175,17 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         if (Width <= 0 || Height <= 0 || Zoom <= 0)
         {
             VisibleNodes.Clear();
+            _hasVisibleCanvasBounds = false;
+            Interlocked.Exchange(ref _visibleNodesSnapshotInvalidated, 1);
             return;
         }
+
+        var currentViewport = GraphViewport.GetVisibleCanvasBounds(
+            Width, Height, Zoom, PanX, PanY, 0);
+        if (Interlocked.Exchange(ref _visibleNodesSnapshotInvalidated, 0) == 0 &&
+            _hasVisibleCanvasBounds &&
+            _lastVisibleCanvasBounds.Contains(currentViewport))
+            return;
 
         var viewport = GraphViewport.GetVisibleCanvasBounds(Width, Height, Zoom, PanX, PanY);
         var visible = new List<NodeViewModel>();
@@ -221,6 +238,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         }
 
         SynchronizeVisibleNodes(visible);
+        _lastVisibleCanvasBounds = viewport;
+        _hasVisibleCanvasBounds = true;
     }
 
     private void SynchronizeVisibleNodes(IReadOnlyList<NodeViewModel> visible)
@@ -438,7 +457,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 port.ApplyDefaultToGraph();
         }
 
-        RequestVisibleNodesRefresh();
+        RequestVisibleNodesRefresh(invalidateSnapshot: true);
     }
 
     private void OnGraphChanged(object? sender, GraphChangedEventArgs e)
@@ -461,7 +480,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 Nodes.Add(vm);
                 foreach (var port in vm.InputPorts)
                     port.ApplyDefaultToGraph();
-                RequestVisibleNodesRefresh();
+                RequestVisibleNodesRefresh(invalidateSnapshot: true);
                 break;
             }
 
@@ -474,7 +493,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     Nodes.Remove(node);
                 }
 
-                RequestVisibleNodesRefresh();
+                RequestVisibleNodesRefresh(invalidateSnapshot: true);
                 break;
             }
 
@@ -496,7 +515,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (node == null) break;
                 node.X = visualStateChanged.NewState.X;
                 node.Y = visualStateChanged.NewState.Y;
-                RequestVisibleNodesRefresh();
+                RequestVisibleNodesRefresh(invalidateSnapshot: true);
                 break;
             }
         }
@@ -817,7 +836,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         if (index >= 0 && index != Nodes.Count - 1)
         {
             Nodes.Move(index, Nodes.Count - 1);
-            RequestVisibleNodesRefresh();
+            RequestVisibleNodesRefresh(invalidateSnapshot: true);
         }
     }
 
@@ -857,7 +876,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             }
         }
 
-        RequestVisibleNodesRefresh();
+        RequestVisibleNodesRefresh(invalidateSnapshot: true);
     }
 
     public Point TransformToCanvas(Point screenPoint)
