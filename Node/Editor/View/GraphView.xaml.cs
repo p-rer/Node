@@ -160,6 +160,7 @@ public partial class GraphView
             or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY) or null or "")
         {
             _connectionAdorner?.InvalidateVisual();
+            ConnectionLayer.InvalidateVisual();
             if (e.PropertyName is nameof(GraphViewModel.Zoom) or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY))
                 _observedGraph?.RequestVisibleNodesRefresh();
         }
