@@ -113,6 +113,32 @@ Check("background refresh preserves selection and does not reopen closed tabs", 
     Equal(true, tabA.GraphViewModel.Disposed);
     Equal(true, selectedTabChanges.Count >= 2);
 });
+Check("closing the selected tab chooses the adjacent tab and disposes its view", () =>
+{
+    var editor = new NodeEditorTabCollection(new NodeEditorViewModel(), _ => { });
+    var firstGraph = new NodeGraph();
+    var secondGraph = new NodeGraph();
+    var thirdGraph = new NodeGraph();
+
+    editor.OpenGraph(firstGraph, "First");
+    var first = editor.SelectedTab!;
+    editor.OpenGraph(secondGraph, "Second");
+    var second = editor.SelectedTab!;
+    editor.OpenGraph(thirdGraph, "Third");
+    var third = editor.SelectedTab!;
+
+    editor.Select(second);
+    editor.CloseGraphTab(secondGraph);
+    Equal(third, editor.SelectedTab);
+    Equal(true, second.GraphViewModel.Disposed);
+
+    editor.CloseGraphTab(thirdGraph);
+    Equal(first, editor.SelectedTab);
+    editor.CloseGraphTab(firstGraph);
+    Equal<TabViewModel?>(null, editor.SelectedTab);
+    Equal(0, editor.Tabs.Count);
+});
+
 Check("disposed tabs unsubscribe from rename notifications", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("A");
