@@ -616,6 +616,28 @@ public class VideoEffectsLoader : IDisposable
         }
     }
 
+    public static Guid RegisterShader(byte[] shaderBytecode)
+    {
+        ArgumentNullException.ThrowIfNull(shaderBytecode);
+        if (shaderBytecode.Length == 0)
+            throw new ArgumentException("Shader bytecode cannot be empty.", nameof(shaderBytecode));
+
+        var shaderKey = "runtime:" + Convert.ToHexString(SHA256.HashData(shaderBytecode));
+        if (ShaderIdsByName.TryGetValue(shaderKey, out var existingId))
+            return existingId;
+
+        lock (ShaderRegistrationLock)
+        {
+            if (ShaderIdsByName.TryGetValue(shaderKey, out existingId))
+                return existingId;
+
+            var id = Guid.NewGuid();
+            ShaderDictionaries[id.ToString("N")] = shaderBytecode.ToArray();
+            ShaderIdsByName[shaderKey] = id;
+            return id;
+        }
+    }
+
     public static byte[] GetShader(string id)
     {
         return ShaderDictionaries[id];
