@@ -173,6 +173,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         var viewport = GraphViewport.GetVisibleCanvasBounds(Width, Height, Zoom, PanX, PanY);
         var visible = new List<NodeViewModel>();
         var visibleIds = new HashSet<Guid>();
+        var viewportNodeIds = new HashSet<Guid>();
         var nodesById = new Dictionary<Guid, NodeViewModel>(Nodes.Count);
         foreach (var node in Nodes)
         {
@@ -186,6 +187,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             {
                 visible.Add(node);
                 visibleIds.Add(node.Id);
+                viewportNodeIds.Add(node.Id);
             }
         }
 
@@ -193,11 +195,11 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         // before the adorner can draw accurate edges to nodes outside the viewport.
         foreach (var connection in Connections)
         {
-            if (visibleIds.Contains(connection.FromNodeId) &&
+            if (viewportNodeIds.Contains(connection.FromNodeId) &&
                 nodesById.TryGetValue(connection.ToNodeId, out var target) &&
                 visibleIds.Add(target.Id))
                 visible.Add(target);
-            else if (visibleIds.Contains(connection.ToNodeId) &&
+            else if (viewportNodeIds.Contains(connection.ToNodeId) &&
                      nodesById.TryGetValue(connection.FromNodeId, out var source) &&
                      visibleIds.Add(source.Id))
                 visible.Add(source);
