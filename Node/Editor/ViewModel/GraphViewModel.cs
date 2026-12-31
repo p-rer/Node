@@ -175,6 +175,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         var visibleIds = new HashSet<Guid>();
         var viewportNodeIds = new HashSet<Guid>();
         var nodesById = new Dictionary<Guid, NodeViewModel>(Nodes.Count);
+        var nodeBoundsById = new Dictionary<Guid, Rect>(Nodes.Count);
         foreach (var node in Nodes)
         {
             nodesById[node.Id] = node;
@@ -183,6 +184,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 node.Height,
                 56 + (node.InputPorts.Count + node.OutputPorts.Count) * 24 + node.SubGraphs.Count * 28);
             var bounds = new Rect(node.X, node.Y, estimatedWidth, estimatedHeight);
+            nodeBoundsById[node.Id] = bounds;
             if (GraphViewport.Intersects(bounds, viewport))
             {
                 visible.Add(node);
@@ -191,18 +193,33 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             }
         }
 
-        // Realize one-hop connection endpoints as well. Their PortViews must be measured
-        // before the adorner can draw accurate edges to nodes outside the viewport.
+        // Realize endpoints for visible nodes and for edges that cross the viewport.
+        // PortViews are needed to obtain accurate edge endpoints even when both nodes
+        // themselves are outside the visible rectangle.
         foreach (var connection in Connections)
         {
-            if (viewportNodeIds.Contains(connection.FromNodeId) &&
-                nodesById.TryGetValue(connection.ToNodeId, out var target) &&
-                visibleIds.Add(target.Id))
-                visible.Add(target);
-            else if (viewportNodeIds.Contains(connection.ToNodeId) &&
-                     nodesById.TryGetValue(connection.FromNodeId, out var source) &&
-                     visibleIds.Add(source.Id))
+            if (!nodesById.TryGetValue(connection.FromNodeId, out var source) ||
+                !nodesById.TryGetValue(connection.ToNodeId, out var target))
+                continue;
+
+            var sourceBounds = nodeBoundsById[source.Id];
+            var targetBounds = nodeBoundsById[target.Id];
+            var sourceCenter = new Point(sourceBounds.X + sourceBounds.Width / 2,
+                sourceBounds.Y + sourceBounds.Height / 2);
+            var targetCenter = new Point(targetBounds.X + targetBounds.Width / 2,
+                targetBounds.Y + targetBounds.Height / 2);
+            var edgeBounds = new Rect(sourceCenter, targetCenter);
+            edgeBounds.Inflate(24, 24);
+
+            if (!viewportNodeIds.Contains(source.Id) &&
+                !viewportNodeIds.Contains(target.Id) &&
+                !GraphViewport.Intersects(edgeBounds, viewport))
+                continue;
+
+            if (visibleIds.Add(source.Id))
                 visible.Add(source);
+            if (visibleIds.Add(target.Id))
+                visible.Add(target);
         }
 
         SynchronizeVisibleNodes(visible);
