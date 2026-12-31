@@ -5,6 +5,13 @@ public class GraphChangedEventArgs : EventArgs
     public DateTime Timestamp { get; } = DateTime.Now;
 
     public bool IsInTransaction { get; internal set; }
+
+    /// <summary>
+    /// True for a graph notification raised while restoring/defaulting an input,
+    /// rather than as a user-originated edit. UI subscribers still receive it,
+    /// but persistence/undo broadcasters must not treat it as an edit.
+    /// </summary>
+    public bool IsNonUndoable { get; internal set; }
 }
 
 public class NodeAddedEventArgs : GraphChangedEventArgs
