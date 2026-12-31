@@ -38,7 +38,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private bool _isViewRealized;
     private bool _isInViewport;
     private int _previewMaterializationVersion;
-    private CancellationTokenSource? _previewMaterializationCancellation;
 
     /// <summary>
     ///     この VM が表示している端子構成の識別子。GraphViewModel が VM を使い回してよいかの判定に使う。
@@ -141,8 +140,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (dispatcher is null) return;
 
         var version = Interlocked.Increment(ref _previewMaterializationVersion);
-        var cancellation = new CancellationTokenSource();
-        Interlocked.Exchange(ref _previewMaterializationCancellation, cancellation)?.Cancel();
 
         List<(PortViewModel Port, bool HasValue, object? Value, OutputPreviewData? Preview)> outputs = [];
         OutputPreviewData? nodePreview = null;
@@ -150,9 +147,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         {
             if (_isDisposed || !_isViewRealized || !_isInViewport)
             {
-                cancellation.Cancel();
-                Interlocked.CompareExchange(ref _previewMaterializationCancellation, null, cancellation);
-                cancellation.Dispose();
                 return;
             }
 
@@ -173,26 +167,25 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             nodePreview = previewNode?.PreviewImage;
         }
 
-        _ = MaterializePreviewsAsync(
-            version, cancellation, dispatcher, outputs, nodePreview);
+        _ = MaterializePreviewsAsync(version, dispatcher, outputs, nodePreview);
     }
 
     private async Task MaterializePreviewsAsync(
         int version,
-        CancellationTokenSource cancellation,
         Dispatcher dispatcher,
         IReadOnlyList<(PortViewModel Port, bool HasValue, object? Value, OutputPreviewData? Preview)> outputs,
         OutputPreviewData? nodePreview)
     {
         try
         {
-            var token = cancellation.Token;
             var materialized = await Task.Run(() =>
             {
                 var portPreviews = new (PortViewModel Port, bool HasValue, object? Value, BitmapSource? Bitmap)[outputs.Count];
                 for (var i = 0; i < outputs.Count; i++)
                 {
-                    token.ThrowIfCancellationRequested();
+                    if (version != Volatile.Read(ref _previewMaterializationVersion))
+                        return (PortPreviews: portPreviews, NodeBitmap: (BitmapSource?)null);
+
                     var item = outputs[i];
                     portPreviews[i] = (
                         item.Port,
@@ -201,18 +194,19 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                         CreatePreviewBitmap(item.Preview));
                 }
 
-                token.ThrowIfCancellationRequested();
-                return (portPreviews, NodeBitmap: CreatePreviewBitmap(nodePreview));
-            }, token).ConfigureAwait(false);
+                var bitmap = version == Volatile.Read(ref _previewMaterializationVersion)
+                    ? CreatePreviewBitmap(nodePreview)
+                    : null;
+                return (PortPreviews: portPreviews, NodeBitmap: bitmap);
+            }).ConfigureAwait(false);
 
             dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
             {
-                if (token.IsCancellationRequested ||
-                    version != Volatile.Read(ref _previewMaterializationVersion) ||
+                if (version != Volatile.Read(ref _previewMaterializationVersion) ||
                     _isDisposed || !_isViewRealized || !_isInViewport)
                     return;
 
-                foreach (var item in materialized.portPreviews)
+                foreach (var item in materialized.PortPreviews)
                     item.Port.ApplyOutputPreview(item.HasValue, item.Value, item.Bitmap);
 
                 PreviewImage = materialized.NodeBitmap;
@@ -220,17 +214,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 OnPropertyChanged(nameof(HasPreviewImage));
             }));
         }
-        catch (OperationCanceledException)
-        {
-        }
         catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
         {
             Debug.WriteLine($"[NodeViewModel] Preview materialization failed for {Id}: {ex}");
-        }
-        finally
-        {
-            Interlocked.CompareExchange(ref _previewMaterializationCancellation, null, cancellation);
-            cancellation.Dispose();
         }
     }
 
@@ -286,7 +272,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private void CancelPreviewMaterialization()
     {
         Interlocked.Increment(ref _previewMaterializationVersion);
-        Interlocked.Exchange(ref _previewMaterializationCancellation, null)?.Cancel();
     }
 
     public string DisplayName { get; }
