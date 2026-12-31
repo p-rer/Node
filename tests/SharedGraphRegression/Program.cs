@@ -192,18 +192,18 @@ Check("owner-scoped path fallback detects replacement until timeline identity is
     Equal(sessionB, duringGap);
 });
 
-Check("project session falls back to the owning main-view-model identity", () =>
+Check("separate main-view-model lifetimes receive isolated owner-fallback sessions", () =>
 {
     var tracker = new Node.Coordinator.ProjectSessionIdentityTracker();
     var mainViewModel = new object();
     var otherMainViewModel = new object();
 
-    Equal(true, tracker.TryResolve(mainViewModel, null, out var first));
-    Equal(true, tracker.TryResolve(mainViewModel, null, out var repeated));
+    Equal(true, tracker.TryResolve(null, null, mainViewModel, out var first));
+    Equal(true, tracker.TryResolve(null, null, mainViewModel, out var repeated));
     Equal(first, repeated);
 
     var otherTracker = new Node.Coordinator.ProjectSessionIdentityTracker();
-    Equal(true, otherTracker.TryResolve(otherMainViewModel, null, out var other));
+    Equal(true, otherTracker.TryResolve(null, null, otherMainViewModel, out var other));
     Equal(false, first == other);
 });
 Check("project session affinity rejects stale effects after a project switch", () =>
