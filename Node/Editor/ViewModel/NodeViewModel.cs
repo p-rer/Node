@@ -311,6 +311,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged(nameof(PreviewImage));
             OnPropertyChanged(nameof(HasPreviewImage));
         }
+
+        foreach (var port in OutputPorts)
+            port.UpdateOutputPreview(false, null, null);
     }
 
     public void Dispose()
