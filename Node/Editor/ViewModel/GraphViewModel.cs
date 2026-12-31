@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Node.Editor.Command;
+using Node.Editor.View;
 using Node.Graph;
 using Node.Graph.Events;
 using Node.Graph.Port;
