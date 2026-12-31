@@ -16,7 +16,7 @@ Nodeの通常ビルドではYMM4参照をCopy Localしない。一方、回帰�
 
 ## テスト境界
 
-WPFのエントリーポイントはSTAで起動し、本番の `NodeEditorViewModel`、`NodeEditorTabCollection`、`TabViewModel`、`GraphViewModel` を利用する。グラフライブラリの通知先だけは、YMM4の映像エフェクト実行環境から分離するための内部インターフェース `IGraphLibrarySubscriber` を実装したテストダブルに置き換える。本番の `NodeEffect` も同じインターフェースを実装する。WPF描画やDirect2Dによる画面描画自体は検査対象としない。
+WPFのエントリーポイントはSTAで起動し、本番の `NodeEditorViewModel`、`NodeEditorTabCollection`、`TabViewModel`、`GraphViewModel` を利用する。グラフライブラリの通知先だけは、YMM4の映像エフェクト実行環境から分離するための内部インターフェース `IGraphLibrarySubscriber` を実装したテストダブルに置き換える。本番の `NodeEffect` は弱参照を保持する内部アダプターを所有し、そのアダプターが同じインターフェースを実装する。WPF描画やDirect2Dによる画面描画自体は検査対象としない。
 
 検査対象は、切替時の保留更新破棄、別IDからの遅延更新拒否、最新更新の採用、非同期保存の世代検査、保留更新中の旧状態の保存拒否、タブ再利用時の改名購読切替、背景更新時の選択維持、閉じたタブの再表示抑止、選択中タブの閉鎖時に隣接タブを選択する処理、タブ破棄時の購読解除、削除後の同一エントリー復元、共有先と配信元の分離、同名グラフの識別、並替のJSON保存復元、複製後のスナップショット置換の独立性である。加えて、Roslynで本番C#ソースの構文を検査する。
 
