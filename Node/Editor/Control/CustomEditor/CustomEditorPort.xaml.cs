@@ -24,6 +24,7 @@ public partial class CustomEditorPort
     private object? _shadowInstance;
     private object? _shadowRealOwner;
     private IPortValueHost? _valueHost;
+    private bool _graphEditActive;
 
     public CustomEditorPort()
     {
@@ -179,7 +180,22 @@ public partial class CustomEditorPort
             editorControl.EndEdit -= OnControlEndEdit;
         }
 
-        CopyBackFromShadow();
+        if (_graphEditActive)
+        {
+            try
+            {
+                CopyBackFromShadow();
+            }
+            finally
+            {
+                _graphEditActive = false;
+                EndEditCommand?.Execute(null);
+            }
+        }
+        else
+        {
+            CopyBackFromShadow();
+        }
 
         if (_hostedControl != null && _appliedAttribute != null)
             try
@@ -204,14 +220,24 @@ public partial class CustomEditorPort
 
     private void OnControlBeginEdit(object? sender, EventArgs e)
     {
+        if (_graphEditActive) return;
         RefreshShadowFromReal();
         BeginEditCommand?.Execute(null);
+        _graphEditActive = true;
     }
 
     private void OnControlEndEdit(object? sender, EventArgs e)
     {
-        CopyBackFromShadow();
-        EndEditCommand?.Execute(null);
+        if (!_graphEditActive) return;
+        try
+        {
+            CopyBackFromShadow();
+        }
+        finally
+        {
+            _graphEditActive = false;
+            EndEditCommand?.Execute(null);
+        }
     }
 
     private static object? TryCreateShadowInstance(object realOwner, string propertyName,
