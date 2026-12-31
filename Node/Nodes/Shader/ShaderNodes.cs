@@ -261,7 +261,7 @@ public sealed class ShaderTextureNode : NodeLogic
         _bitmap?.Dispose();
         _bitmap = bitmap;
         _cachedOutput = _bitmap;
-        CacheInputs(channels, width, height, dc.NativePointer);
+        CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
         Output = new ImageWrapper { Image = _bitmap };
         return Task.CompletedTask;
     }
