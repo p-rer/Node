@@ -259,7 +259,10 @@ public sealed class ShaderTextureNode : NodeLogic
                 .Select(ShaderExpressionCompiler.Compile)
                 .ToArray();
 
-            Parallel.For(0, height, y =>
+            Parallel.For(0, height, new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1)
+            }, y =>
             {
                 var v = height > 1 ? y / (double)(height - 1) : 0d;
                 var variables = new Dictionary<string, double>(StringComparer.Ordinal)
@@ -294,6 +297,8 @@ public sealed class ShaderTextureNode : NodeLogic
             await Calculate();
             return;
         }
+
+        Debug.WriteLine($"[ShaderTextureNode] CPU fallback rasterization: {cpuTimer.ElapsedMilliseconds} ms ({width}x{height}, reason: {compileError ?? "GPU effect unavailable"}).");
 
         ID2D1Bitmap1? bitmap = null;
         try
