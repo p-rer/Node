@@ -141,8 +141,7 @@
                 <DataTemplate>
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right"
-                                Margin="0,2"
-                                >
+                                Margin="0,2">
                         <StackPanel.ToolTip>
                             <ToolTip Content="{Binding}"
                                      ContentTemplate="{StaticResource OutputPortToolTipTemplate}" />
