@@ -22,6 +22,13 @@ namespace Node.Nodes.Shader;
 public sealed class ShaderTextureNode : NodeLogic
 {
     private ID2D1Bitmap1? _bitmap;
+    private Expression? _cachedRed;
+    private Expression? _cachedGreen;
+    private Expression? _cachedBlue;
+    private Expression? _cachedAlpha;
+    private int _cachedWidth;
+    private int _cachedHeight;
+    private IntPtr _cachedDeviceContext;
 
     [InputPort(nameof(TextNode.ShaderRedChannel), nameof(TextNode.ShaderChannelDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
@@ -89,23 +96,34 @@ public sealed class ShaderTextureNode : NodeLogic
         var width = Math.Clamp((int)MathF.Round(float.IsFinite(Width) ? Width : 128), 1, 512);
         var height = Math.Clamp((int)MathF.Round(float.IsFinite(Height) ? Height : 128), 1, 512);
         var channels = new[] { Red, Green, Blue, Alpha };
-        var variables = new Dictionary<string, double>(StringComparer.Ordinal)
+        var dc = EvaluationContext.Devices.DeviceContext;
+        if (_bitmap is not null &&
+            _cachedWidth == width && _cachedHeight == height &&
+            _cachedDeviceContext == dc.NativePointer &&
+            Equals(_cachedRed, channels[0]) &&
+            Equals(_cachedGreen, channels[1]) &&
+            Equals(_cachedBlue, channels[2]) &&
+            Equals(_cachedAlpha, channels[3]))
         {
-            ["x"] = 0,
-            ["y"] = 0,
-            ["u"] = 0,
-            ["v"] = 0
-        };
+            Output = new ImageWrapper { Image = _bitmap };
+            return Task.CompletedTask;
+        }
 
         // Direct2D expects premultiplied BGRA for this bitmap format.
-        // Generate the complete raster in managed memory, then upload it once.
+        // Generate independent rows in parallel, then upload the complete raster once.
         var pixels = new byte[checked(width * height * 4)];
-        var offset = 0;
-        for (var y = 0; y < height; y++)
+        Parallel.For(0, height, y =>
         {
-            var v = height > 1 ? y / (double)(height - 1) : 0d;
-            variables["y"] = variables["v"] = v;
+            var variables = new Dictionary<string, double>(StringComparer.Ordinal)
+            {
+                ["x"] = 0,
+                ["y"] = 0,
+                ["u"] = 0,
+                ["v"] = height > 1 ? y / (double)(height - 1) : 0d
+            };
+            variables["y"] = variables["v"];
 
+            var offset = y * width * 4;
             for (var x = 0; x < width; x++)
             {
                 var u = width > 1 ? x / (double)(width - 1) : 0d;
@@ -121,9 +139,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 pixels[offset++] = Premultiply(red, alpha);
                 pixels[offset++] = alpha;
             }
-        }
-
-        var dc = EvaluationContext.Devices.DeviceContext;
+        });
         ID2D1Bitmap1? bitmap = null;
         try
         {
@@ -143,6 +159,13 @@ public sealed class ShaderTextureNode : NodeLogic
 
         _bitmap?.Dispose();
         _bitmap = bitmap;
+        _cachedRed = channels[0];
+        _cachedGreen = channels[1];
+        _cachedBlue = channels[2];
+        _cachedAlpha = channels[3];
+        _cachedWidth = width;
+        _cachedHeight = height;
+        _cachedDeviceContext = dc.NativePointer;
         Output = new ImageWrapper { Image = _bitmap };
         return Task.CompletedTask;
     }
@@ -170,6 +193,8 @@ public sealed class ShaderTextureNode : NodeLogic
     {
         _bitmap?.Dispose();
         _bitmap = null;
+        _cachedRed = _cachedGreen = _cachedBlue = _cachedAlpha = null;
+        _cachedDeviceContext = IntPtr.Zero;
         base.Dispose();
     }
 }
