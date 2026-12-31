@@ -53,13 +53,13 @@ internal static class OutputPreviewRenderer
             sourceWidth <= 0 || sourceHeight <= 0)
             return null;
 
-        var scale = Math.Min((float)MaximumWidth / sourceWidth, (float)MaximumHeight / sourceHeight);
+        var scale = Math.Min(1f, Math.Min((float)MaximumWidth / sourceWidth, (float)MaximumHeight / sourceHeight));
         var width = Math.Clamp((int)Math.Ceiling(sourceWidth * scale), 1, MaximumWidth);
         var height = Math.Clamp((int)Math.Ceiling(sourceHeight * scale), 1, MaximumHeight);
         using var target = CreateTarget(context, width, height);
         DrawCheckerboard(context, width, height);
-        context.Transform = Matrix3x2.CreateScale(scale) *
-                            Matrix3x2.CreateTranslation(-bounds.Left * scale, -bounds.Top * scale);
+        context.Transform = Matrix3x2.CreateTranslation(-bounds.Left, -bounds.Top) *
+                            Matrix3x2.CreateScale(scale);
         context.DrawImage(image, null, null, InterpolationMode.HighQualityCubic, CompositeMode.SourceOver);
         context.Transform = Matrix3x2.Identity;
         context.EndDraw().CheckError();
