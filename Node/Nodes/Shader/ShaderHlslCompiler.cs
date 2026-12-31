@@ -19,6 +19,7 @@ internal static class ShaderHlslCompiler
     private const string ShaderTarget = "ps_4_1";
     // Keep the bytecode cache aligned with the process-lifetime dynamic effect type cap.
     private const int MaxCachedShaderVariants = 128;
+    private const int MaxUniformConstants = 256;
 
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
         new(StringComparer.Ordinal);
@@ -128,9 +129,11 @@ internal static class ShaderHlslCompiler
     internal static bool TryCompile(
         IReadOnlyList<ValueExpression> channels,
         out byte[] bytecode,
+        out float[] constants,
         out string? error)
     {
         bytecode = [];
+        constants = [];
         error = null;
         if (channels.Count != 4)
         {
@@ -139,16 +142,17 @@ internal static class ShaderHlslCompiler
         }
 
         var expressions = new string[4];
+        var constantValues = new List<float>();
         for (var i = 0; i < channels.Count; i++)
         {
-            if (!TryWriteExpression(channels[i], out expressions[i], 0))
+            if (!TryWriteExpression(channels[i], out expressions[i], 0, constantValues))
             {
                 error = $"The {ChannelName(i)} channel contains an expression that is not supported by the GPU compiler.";
                 return false;
             }
         }
 
-        var source = BuildSource(expressions);
+        var source = BuildSource(expressions, constantValues.Count);
         if (source.Length > 256 * 1024)
         {
             error = "The generated shader source exceeds the supported size limit.";
@@ -179,19 +183,34 @@ internal static class ShaderHlslCompiler
             }
 
             bytecode = cached.Value;
+            constants = constantValues.ToArray();
             return true;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             BytecodeCache.TryRemove(source, out _);
+            constants = [];
             error = ex.Message;
             return false;
         }
     }
 
-    private static string BuildSource(IReadOnlyList<string> channels)
+    private static string BuildSource(IReadOnlyList<string> channels, int constantCount)
     {
-        return $$"""
+        var uniformFields = new StringBuilder();
+        for (var i = 0; i < constantCount; i++)
+        {
+            var registerComponent = i + 2;
+            uniformFields.Append("    float _constant")
+                .Append(i)
+                .Append(" : packoffset(c")
+                .Append(registerComponent / 4)
+                .Append('.')
+                .Append("xyzw"[registerComponent % 4])
+                .AppendLine(");");
+        }
+
+        return $"""
             Texture2D InputTexture : register(t0);
             SamplerState InputSampler : register(s0);
 
@@ -199,7 +218,7 @@ internal static class ShaderHlslCompiler
             {
                 float _width : packoffset(c0.x);
                 float _height : packoffset(c0.y);
-            };
+            {{uniformFields}}};
 
             {{Helpers}}
 
@@ -223,7 +242,11 @@ internal static class ShaderHlslCompiler
             """;
     }
 
-    private static bool TryWriteExpression(ValueExpression expression, out string result, int depth)
+    private static bool TryWriteExpression(
+        ValueExpression expression,
+        out string result,
+        int depth,
+        List<float> constants)
     {
         result = "";
         if (depth > 256) return false;
@@ -231,7 +254,7 @@ internal static class ShaderHlslCompiler
         switch (expression.Kind)
         {
             case ExpressionKind.Constant:
-                return TryFormatFloat(expression.ConstantValue, out result);
+                return TryAddUniform(expression.ConstantValue, constants, out result);
             case ExpressionKind.SymbolicConstant:
                 result = expression.SymbolName switch
                 {
@@ -253,18 +276,18 @@ internal static class ShaderHlslCompiler
                         return true;
                     default:
                         return expression.HasVariableValue &&
-                               TryFormatFloat(expression.VariableValue, out result);
+                               TryAddUniform(expression.VariableValue, constants, out result);
                 }
             case ExpressionKind.Negate:
-                return TryWriteChild(expression.Left!, out var negative, depth) &&
+                return TryWriteChild(expression.Left!, out var negative, depth, constants) &&
                        Assign($"(-({negative}))", out result);
             case ExpressionKind.Add:
             case ExpressionKind.Subtract:
             case ExpressionKind.Multiply:
             case ExpressionKind.Divide:
             case ExpressionKind.Power:
-                if (!TryWriteChild(expression.Left!, out var left, depth) ||
-                    !TryWriteChild(expression.Right!, out var right, depth))
+                if (!TryWriteChild(expression.Left!, out var left, depth, constants) ||
+                    !TryWriteChild(expression.Right!, out var right, depth, constants))
                     return false;
 
                 result = expression.Kind switch
@@ -279,7 +302,7 @@ internal static class ShaderHlslCompiler
                 return result.Length > 0;
             case ExpressionKind.Sin:
             case ExpressionKind.Cos:
-                if (!TryWriteChild(expression.Left!, out var argument, depth))
+                if (!TryWriteChild(expression.Left!, out var argument, depth, constants))
                     return false;
                 result = $"{(expression.Kind == ExpressionKind.Sin ? "sin" : "cos")}({argument})";
                 return true;
@@ -287,7 +310,7 @@ internal static class ShaderHlslCompiler
                 if (expression.Arguments is null) return false;
                 var arguments = new string[expression.Arguments.Count];
                 for (var i = 0; i < arguments.Length; i++)
-                    if (!TryWriteChild(expression.Arguments[i], out arguments[i], depth))
+                    if (!TryWriteChild(expression.Arguments[i], out arguments[i], depth, constants))
                         return false;
                 return TryWriteFunction(expression.FunctionName!, arguments, out result);
             default:
@@ -295,9 +318,24 @@ internal static class ShaderHlslCompiler
         }
     }
 
-    private static bool TryWriteChild(ValueExpression expression, out string result, int depth)
+    private static bool TryWriteChild(
+        ValueExpression expression,
+        out string result,
+        int depth,
+        List<float> constants)
     {
-        return TryWriteExpression(expression, out result, depth + 1);
+        return TryWriteExpression(expression, out result, depth + 1, constants);
+    }
+
+    private static bool TryAddUniform(double value, List<float> constants, out string result)
+    {
+        result = "";
+        if (constants.Count >= MaxUniformConstants || !TryFormatFloat(value, out _))
+            return false;
+
+        result = $"_constant{constants.Count}";
+        constants.Add((float)value);
+        return true;
     }
 
     private static bool TryWriteFunction(string name, IReadOnlyList<string> a, out string result)
