@@ -319,6 +319,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     public void Dispose()
     {
         if (_isDisposed) return;
+        if (_isViewRealized)
+            SetViewRealized(false);
         _isDisposed = true;
 
         NodeLogic.EvaluationStateChanged -= _evaluationStateChangedHandler;
