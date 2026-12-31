@@ -21,6 +21,7 @@ namespace Node.Editor.ViewModel
         public Guid NodeId { get; } = Guid.NewGuid();
         public string Name { get; set; } = "port";
         public Point Position { get; set; }
+        public bool HasPosition => true;
         public Brush Color => Brushes.White;
     }
     public sealed class ConnectionViewModel : INotifyPropertyChanged
