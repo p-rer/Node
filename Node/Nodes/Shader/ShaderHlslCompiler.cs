@@ -17,6 +17,7 @@ internal static class ShaderHlslCompiler
     private const uint EnableStrictness = 1;
     private const uint OptimizationLevel3 = 1u << 15;
     private const string ShaderTarget = "ps_4_1";
+    // Keep the bytecode cache aligned with the process-lifetime dynamic effect type cap.
     private const int MaxCachedShaderVariants = 128;
 
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
