@@ -33,7 +33,7 @@ public sealed class ShaderValue
     }
 
     public static ShaderValue Uv() => new(uv => new Vector4(uv.X, uv.Y, 0f, 1f));
-    public static ShaderValue Scalar(float value) => new(_ => new Vector4(value, value, value, 1f));
+    public static ShaderValue Scalar(float value) => new(_ => new Vector4(value, value, value, value));
     public static ShaderValue Color(MediaColor color) =>
         new(_ => new Vector4(color.R / 255f, color.G / 255f, color.B / 255f, color.A / 255f));
     public static ShaderValue Add(ShaderValue a, ShaderValue b) => new(uv => a.Evaluate(uv) + b.Evaluate(uv));
@@ -41,7 +41,7 @@ public sealed class ShaderValue
     public static ShaderValue Sine(ShaderValue value) => new(uv =>
     {
         var v = value.Evaluate(uv);
-        return new Vector4(MathF.Sin(v.X), MathF.Sin(v.Y), MathF.Sin(v.Z), v.W);
+        return new Vector4(MathF.Sin(v.X), MathF.Sin(v.Y), MathF.Sin(v.Z), MathF.Sin(v.W));
     });
     public static ShaderValue Mix(ShaderValue a, ShaderValue b, ShaderValue factor) => new(uv =>
     {
@@ -320,9 +320,11 @@ public sealed class ShaderTextureNode : NodeLogic
         {
             using var previousTarget = dc.Target;
             var previousTransform = dc.Transform;
+            var previousAntialiasMode = dc.AntialiasMode;
             try
             {
                 dc.Target = commandList;
+                dc.AntialiasMode = AntialiasMode.Aliased;
                 dc.Transform = Matrix3x2.Identity;
                 dc.BeginDraw();
                 try
@@ -368,6 +370,7 @@ public sealed class ShaderTextureNode : NodeLogic
             finally
             {
                 dc.Transform = previousTransform;
+                dc.AntialiasMode = previousAntialiasMode;
                 dc.Target = previousTarget;
             }
 
