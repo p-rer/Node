@@ -212,4 +212,9 @@
 <data name="NodeExecutionErrorFormat" xml:space="preserve"><value>خطأ تنفيذ العقدة: {0}: {1}</value></data>
 <data name="NodeEvaluationDurationFormat" xml:space="preserve"><value>وقت التقييم: {0}</value></data>
 <data name="NodeEvaluationNotMeasured" xml:space="preserve"><value>لم يتم القياس</value></data>
+<data name="OutputPreviewNull" xml:space="preserve"><value>null</value></data>
+<data name="OutputPreviewImage" xml:space="preserve"><value>صورة</value></data>
+<data name="OutputPreviewMask" xml:space="preserve"><value>قناع</value></data>
+<data name="OutputPreviewBrush" xml:space="preserve"><value>فرشاة</value></data>
+<data name="OutputPreviewOutline" xml:space="preserve"><value>محيط</value></data>
 </root>
