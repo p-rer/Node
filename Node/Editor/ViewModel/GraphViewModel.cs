@@ -25,6 +25,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private bool _isDisposed;
     private int _syncQueued;
 
+    internal bool IsDisposed => _isDisposed;
+
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
         _graph = graph;

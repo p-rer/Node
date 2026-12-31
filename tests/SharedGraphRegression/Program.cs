@@ -4,8 +4,16 @@ using Node.Editor.ViewModel;
 using Node.Graph;
 using Node.Graph.Snapshot;
 using YukkuriMovieMaker.Plugin;
+using System.Windows;
 
-var passed = 0;
+internal static class Program
+{
+    [STAThread]
+    private static void Main()
+    {
+        _ = new Application();
+
+        var passed = 0;
 void Check(string name, Action test)
 {
     GraphLibraryViewModel.ResetSharedState();
@@ -103,14 +111,14 @@ Check("background refresh preserves selection and does not reopen closed tabs", 
     var tabB = editor.SelectedTab!;
 
     editor.RefreshGraph(a, "A2", null, null);
+    Equal("A2", tabA.Title);
     Equal(tabB, editor.SelectedTab);
-    Equal(1, tabA.GraphViewModel.RefreshCount);
 
     editor.CloseGraphTab(a);
     editor.RefreshGraph(a, "A3", null, null);
     Equal(1, editor.Tabs.Count);
     Equal(tabB, editor.SelectedTab);
-    Equal(true, tabA.GraphViewModel.Disposed);
+    Equal(true, tabA.GraphViewModel.IsDisposed);
     Equal(true, selectedTabChanges.Count >= 2);
 });
 Check("closing the selected tab chooses the adjacent tab and disposes its view", () =>
@@ -130,7 +138,7 @@ Check("closing the selected tab chooses the adjacent tab and disposes its view",
     editor.Select(second);
     editor.CloseGraphTab(secondGraph);
     Equal(third, editor.SelectedTab);
-    Equal(true, second.GraphViewModel.Disposed);
+    Equal(true, second.GraphViewModel.IsDisposed);
 
     editor.CloseGraphTab(thirdGraph);
     Equal(first, editor.SelectedTab);
@@ -144,24 +152,25 @@ Check("disposed tabs unsubscribe from rename notifications", () =>
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("A");
     var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id, library: library);
     tab.Dispose(); library.Rename(a.Id, "A2"); Equal("A", tab.Title);
-    Equal(true, tab.GraphViewModel.Disposed);
+    Equal(true, tab.GraphViewModel.IsDisposed);
 });
 Check("deleted referenced entry is restored with identity, name and tab subscription", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("Named A");
     using var tab = new TabViewModel(new NodeGraph(), a.Name, new NodeEditorViewModel(), graphId: a.Id, library: library);
     library.Delete(a.Id); Equal(false, library.TryGetEntry(a.Id, out _));
-    library.PropagateChange(a.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "restored" });
+    var restoredSnapshot = new GraphSnapshot();
+    library.PropagateChange(a.Id, new RecordingGraphSubscriber(), restoredSnapshot);
     Equal(true, library.TryGetEntry(a.Id, out var restored)); Equal(true, ReferenceEquals(a, restored));
-    Equal("Named A", restored.Name); Equal("restored", restored.Graph.Marker);
+    Equal("Named A", restored.Name); Equal(true, ReferenceEquals(restoredSnapshot, restored.Graph));
     library.Rename(a.Id, "renamed after restore"); Equal("renamed after restore", tab.Title);
 });
 Check("propagation carries graph identity and excludes origin", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("A");
-    var origin = new Node.NodeEffect(); var peer = new Node.NodeEffect();
+    var origin = new RecordingGraphSubscriber(); var peer = new RecordingGraphSubscriber();
     library.Subscribe(a.Id, origin); library.Subscribe(a.Id, peer);
-    var snapshot = new GraphSnapshot { Marker = "update" };
+    var snapshot = new GraphSnapshot();
     library.PropagateChange(a.Id, origin, snapshot);
     Equal(0, origin.Received.Count); Equal(1, peer.Received.Count);
     Equal(a.Id, peer.Received[0].Id); Equal(true, ReferenceEquals(snapshot, peer.Received[0].Snapshot));
@@ -284,20 +293,20 @@ Check("effect graph registration applies pending metadata and preserves existing
 {
     var library = new GraphLibraryViewModel();
     var id = Guid.NewGuid();
-    var initial = new GraphSnapshot { Marker = "authoritative" };
+    var initial = new GraphSnapshot();
 
     library.RestoreEntryMetadata(id, "Pending name", 3);
     Equal(true, library.EnsureEntry(id, initial, "Serialized name", 1));
     Equal(true, library.TryGetEntry(id, out var entry));
     Equal("Pending name", entry.Name);
     Equal(3, entry.Order);
-    Equal("authoritative", entry.Graph.Marker);
+    Equal(true, ReferenceEquals(initial, entry.Graph));
 
-    var stale = new GraphSnapshot { Marker = "stale effect snapshot" };
+    var stale = new GraphSnapshot();
     Equal(false, library.EnsureEntry(id, stale, "Stale name", 8));
     Equal("Pending name", entry.Name);
     Equal(3, entry.Order);
-    Equal("authoritative", entry.Graph.Marker);
+    Equal(true, ReferenceEquals(initial, entry.Graph));
 });
 
 Check("released project session clears the global tool view when no replacement exists", () =>
@@ -323,9 +332,9 @@ Check("releasing a project session detaches every live participant", () =>
     var otherLibrary = GraphLibraryViewModel.ForProjectSession(otherSession);
     var entry = library.CreateNew("session graph");
     var otherEntry = otherLibrary.CreateNew("other session graph");
-    var first = new Node.NodeEffect { ActiveSession = session };
-    var second = new Node.NodeEffect { ActiveSession = session };
-    var other = new Node.NodeEffect { ActiveSession = otherSession };
+    var first = new RecordingGraphSubscriber { ActiveSession = session };
+    var second = new RecordingGraphSubscriber { ActiveSession = session };
+    var other = new RecordingGraphSubscriber { ActiveSession = otherSession };
     library.Subscribe(entry.Id, first);
     library.Subscribe(entry.Id, second);
     otherLibrary.Subscribe(otherEntry.Id, other);
@@ -340,9 +349,10 @@ Check("releasing a project session detaches every live participant", () =>
     Equal<Node.Coordinator.ProjectSessionId?>(null, first.ActiveSession);
     Equal<Node.Coordinator.ProjectSessionId?>(null, second.ActiveSession);
     Equal(0, other.DetachCount);
-    otherLibrary.PropagateChange(otherEntry.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "still active" });
+    var stillActiveSnapshot = new GraphSnapshot();
+    otherLibrary.PropagateChange(otherEntry.Id, new RecordingGraphSubscriber(), stillActiveSnapshot);
     Equal(1, other.Received.Count);
-    Equal("still active", other.Received[0].Snapshot.Marker);
+    Equal(true, ReferenceEquals(stillActiveSnapshot, other.Received[0].Snapshot));
 
     var recreated = GraphLibraryViewModel.ForProjectSession(session);
     Equal(0, recreated.Entries.Count);
@@ -355,32 +365,34 @@ Check("library state and subscribers are isolated by project session", () =>
     var sessionB = Node.Coordinator.ProjectSessionId.Create();
     library.UseProjectSession(sessionA);
     var entryA = library.CreateNew("A only");
-    var subscriberA = new Node.NodeEffect { ActiveSession = sessionA };
+    var subscriberA = new RecordingGraphSubscriber { ActiveSession = sessionA };
     library.Subscribe(entryA.Id, subscriberA);
 
     library.UseProjectSession(sessionB);
     Equal(0, library.Entries.Count);
     var entryB = new NamedGraphSnapshot { Id = entryA.Id, Name = "B only" };
     library.Entries.Add(entryB);
-    library.PropagateChange(entryB.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "B update" });
+    var bUpdate = new GraphSnapshot();
+    library.PropagateChange(entryB.Id, new RecordingGraphSubscriber(), bUpdate);
     Equal(1, library.Entries.Count);
     Equal(entryA.Id, library.Entries[0].Id);
-    Equal("B update", entryB.Graph.Marker);
+    Equal(true, ReferenceEquals(bUpdate, entryB.Graph));
     Equal(0, subscriberA.Received.Count);
 
     library.UseProjectSession(sessionA);
     Equal(1, library.Entries.Count);
     Equal("A only", library.Entries[0].Name);
-    library.PropagateChange(entryA.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "A update" });
+    var aUpdate = new GraphSnapshot();
+    library.PropagateChange(entryA.Id, new RecordingGraphSubscriber(), aUpdate);
     Equal(1, subscriberA.Received.Count);
-    Equal("A update", subscriberA.Received[0].Snapshot.Marker);
+    Equal(true, ReferenceEquals(aUpdate, subscriberA.Received[0].Snapshot));
 
     var isolatedFacade = GraphLibraryViewModel.ForProjectSession(sessionB);
     Equal(false, ReferenceEquals(library, isolatedFacade));
     Equal(1, isolatedFacade.Entries.Count);
-    Equal("B update", isolatedFacade.Entries[0].Graph.Marker);
+    Equal(true, ReferenceEquals(bUpdate, isolatedFacade.Entries[0].Graph));
 
-    var subscriberB = new Node.NodeEffect { ActiveSession = sessionB };
+    var subscriberB = new RecordingGraphSubscriber { ActiveSession = sessionB };
     isolatedFacade.Subscribe(entryA.Id, subscriberB);
     isolatedFacade.Rename(entryA.Id, "B renamed");
     Equal("A only", subscriberA.GraphName);
@@ -415,8 +427,9 @@ Check("cloned entry gets a new identity and later snapshot replacements remain i
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("A");
     var b = library.Clone(a.Id, "B", a.Graph); Equal(false, a.Id == b.Id);
     var original = a.Graph;
-    library.PropagateChange(b.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "B" });
-    Equal(true, ReferenceEquals(original, a.Graph)); Equal("B", b.Graph.Marker);
+    var cloneSnapshot = new GraphSnapshot();
+    library.PropagateChange(b.Id, new RecordingGraphSubscriber(), cloneSnapshot);
+    Equal(true, ReferenceEquals(original, a.Graph)); Equal(true, ReferenceEquals(cloneSnapshot, b.Graph));
 });
 Check("all production C# files parse with the C# compiler", () =>
 {
@@ -429,3 +442,30 @@ Check("all production C# files parse with the C# compiler", () =>
     }
 });
 Console.WriteLine($"{passed} regression checks passed.");
+    }
+}
+
+internal sealed class RecordingGraphSubscriber : IGraphLibrarySubscriber
+{
+    public Node.Coordinator.ProjectSessionId? ActiveSession { get; set; }
+    public string? GraphName { get; private set; }
+    public int? GraphOrder { get; private set; }
+    public int DetachCount { get; private set; }
+    public List<(Guid Id, GraphSnapshot Snapshot)> Received { get; } = [];
+
+    public void DetachProjectSession(Node.Coordinator.ProjectSessionId session)
+    {
+        if (ActiveSession != session) return;
+        ActiveSession = null;
+        DetachCount++;
+    }
+
+    public void ApplyExternalGraphUpdate(Guid id, GraphSnapshot snapshot) => Received.Add((id, snapshot));
+
+    public void ApplyLibraryMetadata(string? name, int? order, Node.Coordinator.ProjectSessionId? sourceSession = null)
+    {
+        if (ActiveSession != sourceSession) return;
+        GraphName = name;
+        GraphOrder = order;
+    }
+}

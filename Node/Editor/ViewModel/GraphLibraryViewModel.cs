@@ -26,7 +26,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
     private Lock _lock => _state.Gate;
     private Dictionary<Guid, NamedGraphSnapshot> _removedEntries => _state.RemovedEntries;
-    private Dictionary<Guid, List<WeakReference<NodeEffect>>> _subscribers => _state.Subscribers;
+    private Dictionary<Guid, List<WeakReference<IGraphLibrarySubscriber>>> _subscribers => _state.Subscribers;
     private Dictionary<Guid, (string? Name, int? Order)> _pendingMetadata => _state.PendingMetadata;
     private ObservableCollection<NamedGraphSnapshot> SharedEntries => _state.Entries;
 
@@ -55,7 +55,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         public readonly Lock Gate = new();
         public ProjectSessionId? ProjectSession { get; }
         public readonly Dictionary<Guid, NamedGraphSnapshot> RemovedEntries = new();
-        public readonly Dictionary<Guid, List<WeakReference<NodeEffect>>> Subscribers = new();
+        public readonly Dictionary<Guid, List<WeakReference<IGraphLibrarySubscriber>>> Subscribers = new();
         public readonly Dictionary<Guid, (string? Name, int? Order)> PendingMetadata = new();
         public readonly ObservableCollection<NamedGraphSnapshot> Entries = [];
         public readonly PropertyChangedEventHandler EntryPropertyChangedHandler;
@@ -115,14 +115,14 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
         if (state != null)
         {
-            NodeEffect[] participants;
+            IGraphLibrarySubscriber[] participants;
             lock (state.Gate)
             {
                 participants = state.Subscribers.Values
                     .SelectMany(subscribers => subscribers)
                     .Select(reference => reference.TryGetTarget(out var effect) ? effect : null)
                     .Where(effect => effect != null)
-                    .Cast<NodeEffect>()
+                    .Cast<IGraphLibrarySubscriber>()
                     .ToArray();
                 state.Subscribers.Clear();
             }
@@ -359,7 +359,9 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         return false;
     }
 
-    public void Subscribe(Guid id, NodeEffect effect)
+    public void Subscribe(Guid id, NodeEffect effect) => Subscribe(id, (IGraphLibrarySubscriber)effect);
+
+    internal void Subscribe(Guid id, IGraphLibrarySubscriber effect)
     {
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
@@ -373,12 +375,12 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         {
             if (!_subscribers.TryGetValue(id, out var list))
             {
-                list = new List<WeakReference<NodeEffect>>();
+                list = new List<WeakReference<IGraphLibrarySubscriber>>();
                 _subscribers[id] = list;
             }
 
             list.RemoveAll(wr => !wr.TryGetTarget(out var t) || ReferenceEquals(t, effect));
-            list.Add(new WeakReference<NodeEffect>(effect));
+            list.Add(new WeakReference<IGraphLibrarySubscriber>(effect));
             entry = SharedEntries.FirstOrDefault(candidate => candidate.Id == id);
         }
 
@@ -386,7 +388,9 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             effect.ApplyLibraryMetadata(entry.Name, entry.Order, _projectSession);
     }
 
-    public void Unsubscribe(Guid id, NodeEffect effect)
+    public void Unsubscribe(Guid id, NodeEffect effect) => Unsubscribe(id, (IGraphLibrarySubscriber)effect);
+
+    internal void Unsubscribe(Guid id, IGraphLibrarySubscriber effect)
     {
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
@@ -402,7 +406,10 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         }
     }
 
-    public void PropagateChange(Guid id, NodeEffect origin, GraphSnapshot snapshot)
+    public void PropagateChange(Guid id, NodeEffect origin, GraphSnapshot snapshot) =>
+        PropagateChange(id, (IGraphLibrarySubscriber)origin, snapshot);
+
+    internal void PropagateChange(Guid id, IGraphLibrarySubscriber origin, GraphSnapshot snapshot)
     {
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         if (dispatcher != null && !dispatcher.CheckAccess())
@@ -411,7 +418,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             return;
         }
 
-        List<NodeEffect>? targets = null;
+        List<IGraphLibrarySubscriber>? targets = null;
 
         lock (_lock)
         {
@@ -435,7 +442,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
 
             if (_subscribers.TryGetValue(id, out var list))
             {
-                targets = new List<NodeEffect>();
+                targets = new List<IGraphLibrarySubscriber>();
                 list.RemoveAll(wr =>
                 {
                     if (!wr.TryGetTarget(out var target)) return true; // GC済みなら間引く
@@ -637,7 +644,7 @@ public sealed class GraphLibraryViewModel : IToolViewModel
         if (sender is not NamedGraphSnapshot entry) return;
         if (e.PropertyName is not (nameof(NamedGraphSnapshot.Name) or nameof(NamedGraphSnapshot.Order))) return;
 
-        List<NodeEffect> targets = [];
+        List<IGraphLibrarySubscriber> targets = [];
         lock (state.Gate)
         {
             if (state.Subscribers.TryGetValue(entry.Id, out var list))

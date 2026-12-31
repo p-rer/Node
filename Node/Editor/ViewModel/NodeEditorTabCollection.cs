@@ -5,9 +5,8 @@ using YukkuriMovieMaker.Commons;
 namespace Node.Editor.ViewModel;
 
 /// <summary>
-/// Owns editor-tab lifecycle and identity binding independently of the WPF
-/// editor surface. Keeping this orchestration separate lets regression tests
-/// exercise the production behavior without compiling the entire editor UI.
+/// Owns editor-tab lifecycle and identity binding independently of the
+/// NodeEditorViewModel's command and persistence responsibilities.
 /// </summary>
 public sealed class NodeEditorTabCollection
 {

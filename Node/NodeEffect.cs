@@ -32,7 +32,7 @@ namespace Node;
 
 [VideoEffect(nameof(TextUi.Node), [VideoEffectCategories.Filtering], ["Node"], IsAviUtlSupported = false,
     ResourceType = typeof(TextUi))]
-public sealed class NodeEffect : VideoEffectBase
+public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
 {
     internal const int ArgumentSlotCount = ArgumentPortKinds.MaxCustomPorts;
 
@@ -476,6 +476,8 @@ public sealed class NodeEffect : VideoEffectBase
         return ProjectSessionResolver.TryGetProjectSession((Window?)null, out session);
     }
 
+    void IGraphLibrarySubscriber.DetachProjectSession(ProjectSessionId session) => DetachProjectSession(session);
+
     internal void DetachProjectSession(ProjectSessionId session)
     {
         if (!_uiDispatcher.CheckAccess())
@@ -817,6 +819,9 @@ public sealed class NodeEffect : VideoEffectBase
 
     // Compatibility path for the legacy library regression harness. Production
     // graph propagation is routed through Coordinator, not this method.
+    void IGraphLibrarySubscriber.ApplyExternalGraphUpdate(Guid graphId, GraphSnapshot snapshot) =>
+        ApplyExternalGraphUpdate(graphId, snapshot);
+
     internal void ApplyExternalGraphUpdate(Guid graphId, GraphSnapshot snapshot)
     {
         if (graphId != GraphId) return;
@@ -864,6 +869,10 @@ public sealed class NodeEffect : VideoEffectBase
         _uiDispatcher.BeginInvoke(InvokeGraphUpdated);
         return true;
     }
+
+    void IGraphLibrarySubscriber.ApplyLibraryMetadata(
+        string? name, int? order, ProjectSessionId? sourceSession) =>
+        ApplyLibraryMetadata(name, order, sourceSession);
 
     internal void ApplyLibraryMetadata(
         string? name, int? order, ProjectSessionId? sourceSession = null)

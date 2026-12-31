@@ -1,18 +1,26 @@
 # 共有グラフの回帰検査
 
-.NET 10 SDKで次のコマンドを実行する。
+.NET 10 SDKと、Nodeプロジェクトが通常参照するYMM4開発環境を使用する。次のコマンドを実行する。
 
-```sh
-dotnet run --project tests/SharedGraphRegression/SharedGraphRegression.csproj --configuration Release
+```powershell
+dotnet run --project tests\SharedGraphRegression\SharedGraphRegression.csproj --configuration Release
 ```
 
-このプロジェクトは、本番の共有更新状態管理、プロジェクトセッション識別、グラフライブラリ、タブ表示モデル、タブ管理ロジックを直接リンクする。YMM4、WPFのDispatcher、NodeEffectの映像処理、Direct2D描画グラフはHostStubs.csへ置き換える。したがって、この検査はWindows上のコントロール操作やDirect2D描画を検証するものではない。JSONの検査には.NET SDKに同梱されたNewtonsoft.Jsonを使用する。本番のYMM4プロジェクト保存形式とは区別する。
+## 参照構成
 
-**本番のNodeEditorViewModel.csは、このテストプロジェクトにリンクしない。** 同クラスはコマンド配線、GraphViewModel、NodeViewModel、ノードメニュー、YMM4 ToolStateの保存復元など、今回の共有グラフ回帰検査とは異なるWPF/YMM4依存をまとめて持つ。これをリンクしたうえでHostStubs.csに不完全なGraphViewModel・ToolStateを実装すると、テスト対象ではなくスタブのAPI不足をコンパイルエラーとして検出してしまう。今回のエラーはこのプロジェクト構成に起因する。
+このプロジェクトは本番の `Node/Node.csproj` を `ProjectReference` で参照する。製品ソースをテスト側へ個別に `Compile Link` する方式は使用しない。これにより、`Node.Editor.Command`、`GraphViewModel`、`NodeGraph`、`GraphSnapshot` などの型は、Node本体と同一のビルド成果物・依存関係から解決される。
 
-タブの新規作成・再利用・GraphId再バインド・背景更新・選択維持・閉鎖・破棄は、本番コードのNodeEditorTabCollection.csへ抽出した。NodeEditorViewModel.csはこの本番クラスへ委譲する。回帰検査はNodeEditorTabCollection.csとTabViewModel.csを直接コンパイルするため、テストと製品が同じタブ管理実装を実行する。HostStubs.csのNodeEditorViewModelはGraphViewModelの構築に必要な型境界だけを表す空のホストであり、本番のエディター機能を模倣しない。
+Nodeプロジェクトには `InternalsVisibleTo("SharedGraphRegression")` を設定し、テストアセンブリから本番の `internal` APIへアクセスできるようにする。これはテスト対象のアセンブリ境界を維持したまま内部実装を検査するための設定であり、`private` メンバーを外部公開するものではない。
 
-検査対象は、切替時の保留更新破棄、別IDからの遅延更新拒否、最新更新の採用、非同期保存の世代検査、保留更新中の旧状態の保存拒否、タブ再利用時の改名購読切替、背景更新時の選択維持、閉じたタブの再表示抑止、選択中タブの閉鎖時に隣接タブを選択する処理、タブ破棄時の購読解除、削除後の同一エントリー復元、共有先と配信元の分離、同名グラフの識別、並替のJSON保存復元、複製後のスナップショット置換の独立性である。加えて、Roslynで本番C#ソースの構文を検査する。構文検査は本番プラグインの型検査・ビルドの代用にはならない。
+Nodeの通常ビルドではYMM4参照をCopy Localしない。一方、回帰検査からNodeをプロジェクト参照してビルドする場合に限り、Nodeプロジェクトが宣言するYMM4参照をテスト出力へコピーする。回帰検査のためだけにNodeプラグインをYMM4のpluginフォルダーへ配置するPostBuild処理は実行しない。
+
+## テスト境界
+
+WPFのエントリーポイントはSTAで起動し、本番の `NodeEditorViewModel`、`NodeEditorTabCollection`、`TabViewModel`、`GraphViewModel` を利用する。グラフライブラリの通知先だけは、YMM4の映像エフェクト実行環境から分離するための内部インターフェース `IGraphLibrarySubscriber` を実装したテストダブルに置き換える。本番の `NodeEffect` も同じインターフェースを実装する。WPF描画やDirect2Dによる画面描画自体は検査対象としない。
+
+検査対象は、切替時の保留更新破棄、別IDからの遅延更新拒否、最新更新の採用、非同期保存の世代検査、保留更新中の旧状態の保存拒否、タブ再利用時の改名購読切替、背景更新時の選択維持、閉じたタブの再表示抑止、選択中タブの閉鎖時に隣接タブを選択する処理、タブ破棄時の購読解除、削除後の同一エントリー復元、共有先と配信元の分離、同名グラフの識別、並替のJSON保存復元、複製後のスナップショット置換の独立性である。加えて、Roslynで本番C#ソースの構文を検査する。
+
+この検査は本番Nodeアセンブリを参照してコンパイルするが、ソリューション全体のビルドやYMM4実機検証を置き換えるものではない。
 
 ## Windows / YMM4での確認事項
 
@@ -28,4 +36,4 @@ dotnet run --project tests/SharedGraphRegression/SharedGraphRegression.csproj --
 | エディターを何度も開閉し、エフェクトの選択を変える | 通知・ショートカットが重複せず、解除後のコントロールに通知しない |
 | グラフを複製し、別々に編集してプロジェクトを保存・再読込する | ID、名前、配線、各エフェクトの引数が保持される |
 
-プロジェクト切替時にYMM4がツールViewModelを再生成するかどうかは、この検査では確認しない。ライブラリのプロジェクト境界、削除情報のプロセスをまたいだ保持、64スロットのYMM4保存復元・再割当は別の検証対象である。
+プロジェクト切替時にYMM4がツールViewModelを再生成するかどうか、ライブラリのプロジェクト境界、削除情報のプロセスをまたいだ保持、64スロットのYMM4保存復元・再割当は、この回帰検査だけでは確認しない。
