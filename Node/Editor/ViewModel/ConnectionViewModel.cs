@@ -29,6 +29,9 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     };
 
     private readonly PropertyChangedEventHandler _portPropertyChangedHandler;
+    private Geometry? _geometry;
+    private Brush? _brush;
+    private Pen? _pen;
 
     public ConnectionViewModel(
         NodeConnection connection,
@@ -57,8 +60,12 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         {
             if (e.PropertyName == nameof(PortViewModel.Position))
             {
+                _geometry = null;
+                _brush = null;
+                _pen = null;
                 OnPropertyChanged(nameof(Geometry));
                 OnPropertyChanged(nameof(Brush));
+                OnPropertyChanged(nameof(Pen));
             }
         };
 
@@ -85,6 +92,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     {
         get
         {
+            if (_geometry is not null) return _geometry;
             var start = FromPort?.Position ?? default;
             var end = ToPort?.Position ?? default;
 
@@ -98,6 +106,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 
             var geometry = new PathGeometry([fig]);
             geometry.Freeze();
+            _geometry = geometry;
             return geometry;
         }
     }
@@ -106,11 +115,12 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     {
         get
         {
+            if (_brush is not null) return _brush;
             if (FromPort is null || ToPort is null)
-                return new SolidColorBrush(Colors.SlateGray);
+                return _brush = Brushes.SlateGray;
 
             if (HasProblem)
-                return Brushes.Red;
+                return _brush = Brushes.Red;
 
             var reverseX = ToPort.Position.X < FromPort.Position.X;
             var reverseY = ToPort.Position.Y < FromPort.Position.Y;
@@ -127,7 +137,20 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             brush.GradientStops.Add(new GradientStop(fromColor, 0.4));
             brush.GradientStops.Add(new GradientStop(toColor, 0.6));
             brush.Freeze();
+            _brush = brush;
             return brush;
+        }
+    }
+
+    public Pen Pen
+    {
+        get
+        {
+            if (_pen is not null) return _pen;
+            var pen = new Pen(Brush, 2);
+            pen.Freeze();
+            _pen = pen;
+            return pen;
         }
     }
 
