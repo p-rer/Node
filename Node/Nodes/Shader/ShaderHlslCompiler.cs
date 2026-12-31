@@ -89,7 +89,7 @@ internal static class ShaderHlslCompiler
 
         float SafeLog10(float value)
         {
-            return value <= 0.0f ? 0.0f : log10(value);
+            return value <= 0.0f ? 0.0f : log(value) * 0.4342944819032518f;
         }
 
         float SafeRemapAngle(float angle, float signedRange)
