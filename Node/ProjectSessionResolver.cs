@@ -42,21 +42,18 @@ internal static class ProjectSessionResolver
         var timeline = ResolveTimelineIdentity(viewModel);
         var projectPath = ResolveProjectPath(viewModel);
 
-        // Some YMM4 builds expose neither the timeline object nor a project path
-        // through the reflected members above. In that case, scope the library
-        // to the owning main-view-model lifetime instead of disabling the graph
-        // selector entirely. This fallback is per-window; it cannot distinguish
-        // project replacements inside the same main-view-model lifetime.
-        if (timeline == null && string.IsNullOrWhiteSpace(projectPath))
-        {
-            timeline = viewModel;
-            Debug.WriteLine("[Node] Project session is using the owning main-view-model fallback; project replacement detection is limited.");
-        }
-
         var state = Sessions.GetValue(viewModel, _ => new SessionState());
         var previousSession = state.Tracker.Session;
-        if (!state.Tracker.TryResolve(timeline, projectPath, out session))
+
+        // The tracker is scoped by this exact main-view-model instance. Do not
+        // substitute the owner object for a temporarily missing timeline: doing
+        // so changes the identity source from timeline to main-view-model and
+        // falsely invalidates every bound effect.
+        if (!state.Tracker.TryResolve(timeline, projectPath, viewModel, out session))
             return false;
+
+        if (timeline == null && string.IsNullOrWhiteSpace(projectPath))
+            Debug.WriteLine("[Node] Timeline and project path are unavailable; retaining the owner-scoped project session.");
 
         if (previousSession is { } previous && previous != session)
             GraphLibraryViewModel.ReleaseProjectSession(previous, session);
