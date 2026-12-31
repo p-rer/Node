@@ -41,9 +41,24 @@ public class OutputPort : Port
 
     public void SetValue(object? value)
     {
-        ReleaseSharedImageBuffer();
-        _cachedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
-        _isCached = true;
+        lock (this)
+        {
+            ReleaseSharedImageBuffer();
+            _cachedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
+            _isCached = true;
+        }
+    }
+
+    /// <summary>
+    ///     Returns the last evaluated value without triggering graph evaluation.
+    /// </summary>
+    internal bool TryGetCachedValue(out object? value)
+    {
+        lock (this)
+        {
+            value = _cachedValue;
+            return _isCached;
+        }
     }
 
     public async Task<object?> GetValue()
@@ -160,9 +175,13 @@ public class OutputPort : Port
     /// </summary>
     internal void Invalidate()
     {
-        if (!_isCached) return;
-        _isCached = false;
-        ReleaseSharedImageBuffer();
+        lock (this)
+        {
+            if (!_isCached) return;
+            _isCached = false;
+            _cachedValue = null;
+            ReleaseSharedImageBuffer();
+        }
         foreach (var input in _connection) input.Owner.Invalidate();
     }
 }
