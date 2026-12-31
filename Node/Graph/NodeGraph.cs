@@ -382,6 +382,20 @@ public sealed class NodeGraph
     }
 
     /// <summary>
+    ///     通常の戻り値とは独立した有効なプレビューノードを評価します。
+    ///     グラフ内のプレビューノードは、それぞれが上流依存関係の評価起点になります。
+    /// </summary>
+    internal async Task EvaluatePreviewNodes(EvaluationContext? context = null)
+    {
+        PreviewNode[] previewNodes;
+        lock (GraphLock)
+            previewNodes = _nodes.Values.OfType<PreviewNode>().ToArray();
+
+        foreach (var previewNode in previewNodes)
+            await previewNode.EvaluatePreviewAsync(context).ConfigureAwait(false);
+    }
+
+    /// <summary>
     ///     このグラフが管理しているすべてのノードを再計算待ち状態にします
     /// </summary>
     public void InvalidateAll()
