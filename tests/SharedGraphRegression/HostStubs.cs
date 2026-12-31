@@ -190,3 +190,15 @@ namespace Node
         }
     }
 }
+
+
+// NodeEditorViewModel only needs the localized tool title. The production
+// project supplies this generated type from CSV resources; the isolated
+// regression project deliberately avoids pulling the WPF source generator in.
+namespace Node.Localize
+{
+    internal static class TextUi
+    {
+        public static string Node => "Node";
+    }
+}
