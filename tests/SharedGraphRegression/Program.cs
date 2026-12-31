@@ -183,8 +183,8 @@ internal static class Program
             Equal(true, sink.HasEvaluationDuration);
             if (source.LastEvaluationDuration < TimeSpan.FromMilliseconds(180))
                 throw new Exception($"Expected source duration to include its own delay; actual {source.LastEvaluationDuration}.");
-            if (sink.LastEvaluationDuration >= TimeSpan.FromMilliseconds(150))
-                throw new Exception($"Expected sink duration to exclude the source evaluation; actual {sink.LastEvaluationDuration}.");
+            if (sink.LastEvaluationDuration.TotalMilliseconds >= source.LastEvaluationDuration.TotalMilliseconds * 0.75)
+                throw new Exception($"Expected sink duration to exclude the source evaluation; source {source.LastEvaluationDuration}, sink {sink.LastEvaluationDuration}.");
         });
         Check("parallel upstream evaluations are excluded without summing their durations", () =>
         {
@@ -200,8 +200,9 @@ internal static class Program
 
             _ = graph.GetOutputValue(sink.Id, "Output").GetAwaiter().GetResult();
 
-            if (sink.LastEvaluationDuration >= TimeSpan.FromMilliseconds(150))
-                throw new Exception($"Expected parallel source evaluations to be excluded; actual {sink.LastEvaluationDuration}.");
+            var longestSourceDuration = new[] { first.LastEvaluationDuration, second.LastEvaluationDuration }.Max();
+            if (sink.LastEvaluationDuration.TotalMilliseconds >= longestSourceDuration.TotalMilliseconds * 0.75)
+                throw new Exception($"Expected parallel source evaluations to be excluded; longest source {longestSourceDuration}, sink {sink.LastEvaluationDuration}.");
         });
 
         Check("input port edits commit when standalone and only once inside an explicit edit", () =>
