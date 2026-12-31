@@ -171,6 +171,12 @@ internal static class ShaderHlslCompiler
             Texture2D InputTexture : register(t0);
             SamplerState InputSampler : register(s0);
 
+            cbuffer constants : register(b0)
+            {
+                float _width : packoffset(c0.x);
+                float _height : packoffset(c0.y);
+            };
+
             {{Helpers}}
 
             float4 main(
@@ -178,8 +184,8 @@ internal static class ShaderHlslCompiler
                 float4 scenePosition : SCENE_POSITION,
                 float4 uv0 : TEXCOORD0) : SV_Target
             {
-                float u = uv0.x;
-                float v = uv0.y;
+                float u = _width > 1.0f ? saturate((uv0.x * _width - 0.5f) / (_width - 1.0f)) : 0.0f;
+                float v = _height > 1.0f ? saturate((uv0.y * _height - 0.5f) / (_height - 1.0f)) : 0.0f;
                 float red = {{channels[0]}};
                 float green = {{channels[1]}};
                 float blue = {{channels[2]}};
