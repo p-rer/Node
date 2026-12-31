@@ -124,8 +124,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         {
             var details = new List<string> { Description };
             if (NodeLogic.LastError is { } error)
-                details.Add($"実行エラー: {error.GetType().Name}: {error.Message}");
-            details.Add($"演算時間: {(NodeLogic.HasEvaluationDuration ? FormatEvaluationDuration(NodeLogic.LastEvaluationDuration) : "未計測")}");
+                details.Add(string.Format(TextUi.NodeExecutionErrorFormat, error.GetType().Name, error.Message));
+            details.Add(string.Format(TextUi.NodeEvaluationDurationFormat, NodeLogic.HasEvaluationDuration ? FormatEvaluationDuration(NodeLogic.LastEvaluationDuration) : TextUi.NodeEvaluationNotMeasured));
             return string.Join(Environment.NewLine + Environment.NewLine, details.Where(s => !string.IsNullOrWhiteSpace(s)));
         }
     }
