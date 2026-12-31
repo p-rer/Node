@@ -101,7 +101,7 @@ public sealed class ShaderTextureNode : NodeLogic
     protected override async Task Calculate()
     {
         if (EvaluationContext is null)
-            return Task.FromException(new NullReferenceException(nameof(EvaluationContext)));
+            throw new NullReferenceException(nameof(EvaluationContext));
 
         var width = Math.Clamp((int)MathF.Round(float.IsFinite(Width) ? Width : 128), 1, 512);
         var height = Math.Clamp((int)MathF.Round(float.IsFinite(Height) ? Height : 128), 1, 512);
@@ -228,22 +228,20 @@ public sealed class ShaderTextureNode : NodeLogic
 
         DisposeGpuResources();
 
-        var constantChannels = new byte?[channels.Length];
-        for (var i = 0; i < channels.Length; i++)
-            if (channels[i].Kind is ExpressionKind.Constant or ExpressionKind.SymbolicConstant)
-                constantChannels[i] = EvaluateChannel(channels[i], null);
-
-        var compiledChannels = channels
-            .Select(ShaderExpressionCompiler.Compile)
-            .ToArray();
-
-        // CPU fallback: evaluate independent rows in parallel, then upload one BGRA bitmap.
+        // CPU fallback: compile expressions and rasterize independent rows on workers.
+        // Return to the captured context only for Direct2D bitmap creation/upload.
         var pixels = new byte[checked(width * height * 4)];
-        // CPU fallback can be expensive for complex expressions. Rasterize all
-        // independent scanlines on workers and return to the captured context only
-        // for Direct2D bitmap creation/upload.
         await Task.Run(() =>
         {
+            var constantChannels = new byte?[channels.Length];
+            for (var i = 0; i < channels.Length; i++)
+                if (channels[i].Kind is ExpressionKind.Constant or ExpressionKind.SymbolicConstant)
+                    constantChannels[i] = EvaluateChannel(channels[i], null);
+
+            var compiledChannels = channels
+                .Select(ShaderExpressionCompiler.Compile)
+                .ToArray();
+
             Parallel.For(0, height, y =>
             {
                 var v = height > 1 ? y / (double)(height - 1) : 0d;
