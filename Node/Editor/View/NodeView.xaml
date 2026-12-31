@@ -15,7 +15,7 @@
              MouseMove="OnMouseMove"
              MouseLeftButtonUp="OnMouseLeftButtonUp"
              MouseRightButtonDown="OnMouseRightButtonDown"
-             ToolTip="{Binding Description}">
+             ToolTip="{Binding ToolTipText}">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -55,6 +55,10 @@
                         <DataTrigger Binding="{Binding IsSelected}" Value="True">
                             <Setter Property="BorderBrush"
                                     Value="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}" />
+                            <Setter Property="BorderThickness" Value="2" />
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsSlow}" Value="True">
+                            <Setter Property="BorderBrush" Value="DarkOrange" />
                             <Setter Property="BorderThickness" Value="2" />
                         </DataTrigger>
                         <DataTrigger Binding="{Binding IsError}" Value="True">
