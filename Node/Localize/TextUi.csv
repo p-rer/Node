@@ -157,3 +157,9 @@ OutputPreviewImage,画像出力のプレビュー表示,画像,Image,图像,影�
 OutputPreviewMask,マスク出力のプレビュー表示,マスク,Mask,蒙版,遮罩,마스크,Máscara,قناع,Masker
 OutputPreviewBrush,ブラシ出力のプレビュー表示,ブラシ,Brush,画笔,筆刷,브러시,Pincel,فرشاة,Kuas
 OutputPreviewOutline,アウトライン出力のプレビュー表示,アウトライン,Outline,轮廓,外框,윤곽선,Contorno,محيط,Garis luar
+ViewerPreviewNode,プレビューノード,プレビュー,Preview,预览,預覽,미리보기,Vista previa,معاينة,Pratinjau
+ViewerPreviewNodeDescription,プレビューノードの説明,値を表示し、独立した評価起点になります。,Displays a value and acts as an independent evaluation root.,显示值并作为独立的求值起点,顯示值並作為獨立的求值起點,값을 표시하고 독립적인 평가 시작점으로 작동합니다.,Muestra un valor y actúa como raíz de evaluación independiente.,يعرض قيمة ويعمل كنقطة تقييم مستقلة.,Menampilkan nilai dan bertindak sebagai akar evaluasi independen.
+ViewerPreviewValue,プレビュー値入力,値,Value,值,值,값,Valor,القيمة,Nilai
+ViewerPreviewValueDescription,プレビュー値入力の説明,表示する値です。,Value to display.,要显示的值,要顯示的值,표시할 값입니다.,Valor que se mostrará.,القيمة المراد عرضها.,Nilai yang ditampilkan.
+ViewerPreviewEnabled,プレビュー有効入力,有効,Enabled,启用,啟用,사용,Activado,مفعل,Aktif
+ViewerPreviewEnabledDescription,プレビュー有効入力の説明,無効にするとプレビューの評価起点から除外されます。,When disabled, this node is excluded from evaluation roots.,禁用时，此节点将从求值起点中排除,停用時，此節點會從求值起點中排除,비활성화하면 평가 시작점에서 제외됩니다.,Al desactivarlo, este nodo se excluye de las raíces de evaluación.,عند تعطيله، يتم استبعاده من نقاط بدء التقييم.,Saat dinonaktifkan, node ini dikecualikan dari akar evaluasi.
