@@ -104,7 +104,8 @@ public class ConnectionAdorner : Adorner
 
             foreach (var connection in vm.Connections)
             {
-                if (connection.FromPort is not { } from || connection.ToPort is not { } to)
+                if (connection.FromPort is not { HasPosition: true } from ||
+                    connection.ToPort is not { HasPosition: true } to)
                     continue;
 
                 var start = from.Position;
