@@ -34,7 +34,28 @@ public sealed class NodeGraph
     /// </summary>
     public bool IsInTransaction { get; private set; }
 
+    // EndEdit raises a final GraphChanged event immediately before Committed.
+    // Snapshot broadcasters must not treat that event as an uncommitted edit.
+    internal bool IsFinishingEdit { get; private set; }
+
     internal Action? SynchronizeBeforeEdit { get; set; }
+
+    private void ExecuteEditIfNeeded(Action edit)
+    {
+        var ownsTransaction = !IsInTransaction;
+        if (ownsTransaction)
+            BeginEdit();
+
+        try
+        {
+            edit();
+        }
+        finally
+        {
+            if (ownsTransaction)
+                EndEdit();
+        }
+    }
 
     public void UpdateGraph(NodeGraph graph)
     {
@@ -127,13 +148,12 @@ public sealed class NodeGraph
     /// <param name="y">Y座標</param>
     public void SetVisualState(Guid nodeId, double x, double y)
     {
-        var visual = new NodeVisualState { Id = nodeId, X = x, Y = y };
-        VisualStates[nodeId] = visual;
-
-        OnGraphChanged(new VisualStateChangedEventArgs(nodeId, visual));
-
-        if (!IsInTransaction)
-            Commit();
+        ExecuteEditIfNeeded(() =>
+        {
+            var visual = new NodeVisualState { Id = nodeId, X = x, Y = y };
+            VisualStates[nodeId] = visual;
+            OnGraphChanged(new VisualStateChangedEventArgs(nodeId, visual));
+        });
     }
 
     /// <summary>
@@ -167,14 +187,20 @@ public sealed class NodeGraph
     /// <param name="value">更新する新しい値</param>
     public void SetInputValue(Guid nodeId, string inputName, object? value)
     {
-        if (!_nodes.TryGetValue(nodeId, out var node)) return;
-        if (!node.Inputs.TryGetValue(inputName, out var input)) return;
+        ExecuteEditIfNeeded(() =>
+        {
+            // BeginEdit may first apply a pending shared-graph update, which can
+            // replace the NodeLogic instances. Resolve the input after the edit
+            // transaction has begun so the write always targets the live graph.
+            if (!_nodes.TryGetValue(nodeId, out var node)) return;
+            if (!node.Inputs.TryGetValue(inputName, out var input)) return;
 
-        input.SetValue(value);
-        node.OnInputValueChanged(inputName, value);
+            input.SetValue(value);
+            node.OnInputValueChanged(inputName, value);
 
-        PreviewNotifier.Notify();
-        OnGraphChanged(new ValueChangedEventArgs(nodeId, inputName, value));
+            PreviewNotifier.Notify();
+            OnGraphChanged(new ValueChangedEventArgs(nodeId, inputName, value));
+        });
     }
 
     /// <summary>
@@ -538,10 +564,17 @@ public sealed class NodeGraph
         if (!IsInTransaction) return;
         IsInTransaction = false;
 
-        PreviewNotifier.Notify();
-        OnGraphChanged(new GraphChangedEventArgs());
-
-        Commit();
-        InvalidateAll();
+        try
+        {
+            IsFinishingEdit = true;
+            PreviewNotifier.Notify();
+            OnGraphChanged(new GraphChangedEventArgs());
+            Commit();
+        }
+        finally
+        {
+            IsFinishingEdit = false;
+            InvalidateAll();
+        }
     }
 }
