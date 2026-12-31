@@ -16,10 +16,11 @@ internal static class ControlShortcutDetector
         if (focusedElement is not DependencyObject focused) return false;
 
         var activeModifiers = modifiers ?? keyArgs.KeyboardDevice.Modifiers;
-        for (DependencyObject? current = focused; current != null && !ReferenceEquals(current, editor); current = GetParent(current))
+        for (var current = focused; current != null && !ReferenceEquals(current, editor); current = GetParent(current))
         {
             if (current is UIElement ui && TryExecuteBinding(ui.InputBindings, focusedElement, keyArgs)) return true;
-            if (current is ContentElement content && TryExecuteBinding(content.InputBindings, focusedElement, keyArgs)) return true;
+            if (current is ContentElement content &&
+                TryExecuteBinding(content.InputBindings, focusedElement, keyArgs)) return true;
 
             if (activeModifiers == ModifierKeys.Control && keyArgs.Key == Key.A)
             {
@@ -46,7 +47,6 @@ internal static class ControlShortcutDetector
     private static RoutedCommand? TryGetTextEditingCommand(Key key, ModifierKeys modifiers)
     {
         if (modifiers == ModifierKeys.Control)
-        {
             return key switch
             {
                 Key.C => ApplicationCommands.Copy,
@@ -56,17 +56,14 @@ internal static class ControlShortcutDetector
                 Key.Y => ApplicationCommands.Redo,
                 _ => null
             };
-        }
 
         if (modifiers == ModifierKeys.None)
-        {
             return key switch
             {
                 Key.Delete => EditingCommands.Delete,
                 Key.Back => EditingCommands.Backspace,
                 _ => null
             };
-        }
 
         return null;
     }
@@ -102,6 +99,7 @@ internal static class ControlShortcutDetector
             var parent = VisualTreeHelper.GetParent(element);
             return parent ?? LogicalTreeHelper.GetParent(element);
         }
+
         if (element is ContentElement content)
             return ContentOperations.GetParent(content) ?? LogicalTreeHelper.GetParent(element);
         return LogicalTreeHelper.GetParent(element);

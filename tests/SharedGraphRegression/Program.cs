@@ -1,156 +1,702 @@
+using System.IO;
+using System.Windows;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Node.Coordinator;
 using Node.Editor.ViewModel;
 using Node.Graph;
+using Node.Graph.Attributes;
+using Node.Graph.Events;
+using Node.Graph.Port;
 using Node.Graph.Snapshot;
-using YukkuriMovieMaker.Plugin;
+using Node.Nodes.Effect.Transform;
 
-var passed = 0;
-void Check(string name, Action test)
+internal static class Program
 {
-    GraphLibraryViewModel.ResetSharedState();
-    test();
-    Console.WriteLine($"PASS {name}");
-    passed++;
-}
-void Equal<T>(T expected, T actual)
-{
-    if (!EqualityComparer<T>.Default.Equals(expected, actual))
-        throw new Exception($"Expected {expected}; actual {actual}");
-}
-
-Check("switch discards delayed update from old graph", () =>
-{
-    var a = Guid.NewGuid(); var b = Guid.NewGuid();
-    var state = new SharedGraphUpdateState<string>(a);
-    state.Queue(a, "A1"); state.Reset(b);
-    Equal<string?>(null, state.TakePending(b));
-    Equal(false, state.Queue(a, "A2"));
-    Equal(true, state.Queue(b, "B1"));
-    Equal("B1", state.TakePending(b));
-});
-Check("newest received snapshot wins and is consumed once", () =>
-{
-    var id = Guid.NewGuid(); var state = new SharedGraphUpdateState<string>(id);
-    state.Queue(id, "old"); state.Queue(id, "new");
-    Equal("new", state.TakePending(id)); Equal<string?>(null, state.TakePending(id));
-});
-Check("switch rejects a suspended asynchronous save", () =>
-{
-    var state = new SharedGraphUpdateState<string>(Guid.NewGuid());
-    var stamp = state.BeginSave(); state.Reset(Guid.NewGuid());
-    Equal(false, state.IsCurrent(stamp));
-});
-Check("external update rejects a suspended save on the same graph", () =>
-{
-    var id = Guid.NewGuid(); var state = new SharedGraphUpdateState<string>(id);
-    var stamp = state.BeginSave(); state.Queue(id, "remote");
-    Equal(false, state.IsCurrent(stamp));
-});
-Check("out of order local saves retain the latest request", () =>
-{
-    var state = new SharedGraphUpdateState<string>(Guid.NewGuid());
-    var older = state.BeginSave(); var newer = state.BeginSave();
-    Equal(false, state.IsCurrent(older)); Equal(true, state.IsCurrent(newer));
-});
-Check("same graph reset also rejects a save (Undo / reload)", () =>
-{
-    var id = Guid.NewGuid(); var state = new SharedGraphUpdateState<string>(id);
-    var stamp = state.BeginSave(); state.Reset(id);
-    Equal(false, state.IsCurrent(stamp));
-});
-Check("pending remote update blocks saves of the old live graph", () =>
-{
-    var id = Guid.NewGuid(); var state = new SharedGraphUpdateState<string>(id);
-    state.Queue(id, "remote"); var stamp = state.BeginSave();
-    Equal(false, state.IsCurrent(stamp)); Equal("remote", state.TakePending(id));
-    Equal(true, state.IsCurrent(state.BeginSave()));
-});
-Check("tab rebinding follows B renames and ignores A renames", () =>
-{
-    var library = new GraphLibraryViewModel();
-    var a = library.CreateNew("A"); var b = library.CreateNew("B");
-    using var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id);
-    tab.SetGraphIdentity(b.Id, "B");
-    library.Rename(b.Id, "B2"); Equal("B2", tab.Title);
-    library.Rename(a.Id, "A2"); Equal("B2", tab.Title);
-});
-Check("reused editor tab is rebound when the graph identity changes", () =>
-{
-    var library = new GraphLibraryViewModel(); var a = library.CreateNew("A"); var b = library.CreateNew("B");
-    var editor = new NodeEditorViewModel(); var graph = new NodeGraph();
-    editor.OpenGraph(graph, "A", graphId: a.Id); editor.OpenGraph(graph, "B", graphId: b.Id);
-    Equal(1, editor.Tabs.Count); library.Rename(b.Id, "B2"); Equal("B2", editor.Tabs[0].Title);
-    library.Rename(a.Id, "A2"); Equal("B2", editor.Tabs[0].Title);
-});
-Check("shared refresh does not steal the selected tab or reopen closed tabs", () =>
-{
-    var editor = new NodeEditorViewModel(); var a = new NodeGraph(); var b = new NodeGraph();
-    editor.OpenGraph(a, "A"); var tabA = editor.SelectedTab!;
-    editor.OpenGraph(b, "B"); var tabB = editor.SelectedTab!;
-    editor.RefreshGraph(a, "A2", null, null);
-    Equal(tabB, editor.SelectedTab); Equal(1, tabA.GraphViewModel.RefreshCount);
-    editor.CloseGraphTab(a); editor.RefreshGraph(a, "A3", null, null);
-    Equal(1, editor.Tabs.Count); Equal(tabB, editor.SelectedTab);
-});
-Check("disposed tabs unsubscribe from rename notifications", () =>
-{
-    var library = new GraphLibraryViewModel(); var a = library.CreateNew("A");
-    var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id);
-    tab.Dispose(); library.Rename(a.Id, "A2"); Equal("A", tab.Title);
-    Equal(true, tab.GraphViewModel.Disposed);
-});
-Check("deleted referenced entry is restored with identity, name and tab subscription", () =>
-{
-    var library = new GraphLibraryViewModel(); var a = library.CreateNew("Named A");
-    using var tab = new TabViewModel(new NodeGraph(), a.Name, new NodeEditorViewModel(), graphId: a.Id);
-    library.Delete(a.Id); Equal(false, library.TryGetEntry(a.Id, out _));
-    library.PropagateChange(a.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "restored" });
-    Equal(true, library.TryGetEntry(a.Id, out var restored)); Equal(true, ReferenceEquals(a, restored));
-    Equal("Named A", restored.Name); Equal("restored", restored.Graph.Marker);
-    library.Rename(a.Id, "renamed after restore"); Equal("renamed after restore", tab.Title);
-});
-Check("propagation carries graph identity and excludes origin", () =>
-{
-    var library = new GraphLibraryViewModel(); var a = library.CreateNew("A");
-    var origin = new Node.NodeEffect(); var peer = new Node.NodeEffect();
-    library.Subscribe(a.Id, origin); library.Subscribe(a.Id, peer);
-    var snapshot = new GraphSnapshot { Marker = "update" };
-    library.PropagateChange(a.Id, origin, snapshot);
-    Equal(0, origin.Received.Count); Equal(1, peer.Received.Count);
-    Equal(a.Id, peer.Received[0].Id); Equal(true, ReferenceEquals(snapshot, peer.Received[0].Snapshot));
-    library.Unsubscribe(a.Id, peer); library.PropagateChange(a.Id, origin, snapshot);
-    Equal(1, peer.Received.Count);
-});
-Check("duplicate display names retain separate graph identities", () =>
-{
-    var library = new GraphLibraryViewModel(); var a = library.CreateNew("same"); var b = library.CreateNew("same");
-    Equal(false, a.Id == b.Id); library.Rename(a.Id, "A"); Equal("same", b.Name);
-});
-Check("reordered library survives JSON save and reload", () =>
-{
-    var library = new GraphLibraryViewModel(); var a = library.CreateNew("A"); var b = library.CreateNew("B");
-    library.Move(b.Id, -1); var saved = library.SaveState();
-    GraphLibraryViewModel.ResetSharedState();
-    var restored = new GraphLibraryViewModel(); restored.LoadState(saved);
-    Equal(b.Id, restored.Entries[0].Id); Equal(a.Id, restored.Entries[1].Id);
-});
-Check("cloned entry gets a new identity and later snapshot replacements remain independent", () =>
-{
-    var library = new GraphLibraryViewModel(); var a = library.CreateNew("A");
-    var b = library.Clone(a.Id, "B", a.Graph); Equal(false, a.Id == b.Id);
-    var original = a.Graph;
-    library.PropagateChange(b.Id, new Node.NodeEffect(), new GraphSnapshot { Marker = "B" });
-    Equal(true, ReferenceEquals(original, a.Graph)); Equal("B", b.Graph.Marker);
-});
-Check("all production C# files parse with the C# compiler", () =>
-{
-    var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
-    foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "Node"), "*.cs", SearchOption.AllDirectories))
+    [STAThread]
+    private static void Main()
     {
-        var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(LanguageVersion.Preview), file);
-        var errors = tree.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
-        if (errors.Length != 0) throw new Exception(string.Join(Environment.NewLine, errors.Select(e => e.ToString())));
+        _ = new Application();
+
+        var passed = 0;
+
+        void Check(string name, Action test)
+        {
+            GraphLibraryViewModel.ResetSharedState();
+            test();
+            Console.WriteLine($"PASS {name}");
+            passed++;
+        }
+
+        void Equal<T>(T expected, T actual)
+        {
+            if (!EqualityComparer<T>.Default.Equals(expected, actual))
+                throw new Exception($"Expected {expected}; actual {actual}");
+        }
+
+        Check("switch discards delayed update from old graph", () =>
+        {
+            var a = Guid.NewGuid();
+            var b = Guid.NewGuid();
+            var state = new SharedGraphUpdateState<string>(a);
+            state.Queue(a, "A1");
+            state.Reset(b);
+            Equal(null, state.TakePending(b));
+            Equal(false, state.Queue(a, "A2"));
+            Equal(true, state.Queue(b, "B1"));
+            Equal("B1", state.TakePending(b));
+        });
+        Check("newest received snapshot wins and is consumed once", () =>
+        {
+            var id = Guid.NewGuid();
+            var state = new SharedGraphUpdateState<string>(id);
+            state.Queue(id, "old");
+            state.Queue(id, "new");
+            Equal("new", state.TakePending(id));
+            Equal(null, state.TakePending(id));
+        });
+        Check("switch rejects a suspended asynchronous save", () =>
+        {
+            var state = new SharedGraphUpdateState<string>(Guid.NewGuid());
+            var stamp = state.BeginSave();
+            state.Reset(Guid.NewGuid());
+            Equal(false, state.IsCurrent(stamp));
+        });
+        Check("external update rejects a suspended save on the same graph", () =>
+        {
+            var id = Guid.NewGuid();
+            var state = new SharedGraphUpdateState<string>(id);
+            var stamp = state.BeginSave();
+            state.Queue(id, "remote");
+            Equal(false, state.IsCurrent(stamp));
+        });
+        Check("out of order local saves retain the latest request", () =>
+        {
+            var state = new SharedGraphUpdateState<string>(Guid.NewGuid());
+            var older = state.BeginSave();
+            var newer = state.BeginSave();
+            Equal(false, state.IsCurrent(older));
+            Equal(true, state.IsCurrent(newer));
+        });
+        Check("same graph reset also rejects a save (Undo / reload)", () =>
+        {
+            var id = Guid.NewGuid();
+            var state = new SharedGraphUpdateState<string>(id);
+            var stamp = state.BeginSave();
+            state.Reset(id);
+            Equal(false, state.IsCurrent(stamp));
+        });
+        Check("pending remote update blocks saves of the old live graph", () =>
+        {
+            var id = Guid.NewGuid();
+            var state = new SharedGraphUpdateState<string>(id);
+            state.Queue(id, "remote");
+            var stamp = state.BeginSave();
+            Equal(false, state.IsCurrent(stamp));
+            Equal("remote", state.TakePending(id));
+            Equal(true, state.IsCurrent(state.BeginSave()));
+        });
+        Check("image outputs with multiple consumers require a shared Direct2D boundary", () =>
+        {
+            var graph = new NodeGraph();
+            var source = new TranslateNode { Id = Guid.NewGuid() };
+            var firstConsumer = new TranslateNode { Id = Guid.NewGuid() };
+            var secondConsumer = new TranslateNode { Id = Guid.NewGuid() };
+
+            graph.AddNode(source);
+            graph.AddNode(firstConsumer);
+            graph.AddNode(secondConsumer);
+
+            var output = source.Outputs["Output"];
+            Equal(false, output.RequiresSharedImageBuffer);
+
+            Equal(true, graph.Connect(source.Id, "Output", firstConsumer.Id, "Input"));
+            Equal(false, output.RequiresSharedImageBuffer);
+
+            Equal(true, graph.Connect(source.Id, "Output", secondConsumer.Id, "Input"));
+            Equal(true, output.RequiresSharedImageBuffer);
+
+            graph.Disconnect(source.Id, "Output", secondConsumer.Id, "Input");
+            Equal(false, output.RequiresSharedImageBuffer);
+        });
+
+        Check("input port edits commit when standalone and only once inside an explicit edit", () =>
+        {
+            var graph = new NodeGraph();
+            var node = new TranslateNode { Id = Guid.NewGuid() };
+            graph.AddNode(node);
+
+            var commits = 0;
+            var finishingNotifications = 0;
+            var nonUndoableNotifications = 0;
+            graph.Committed += (_, _) => commits++;
+            graph.GraphChanged += (_, args) =>
+            {
+                if (graph.IsFinishingEdit)
+                    finishingNotifications++;
+                if (args.IsNonUndoable)
+                    nonUndoableNotifications++;
+            };
+
+            // Editor-created defaults are hydrated without an undo commit or a
+            // persistence broadcast, while UI subscribers still receive the event.
+            graph.SetInputValueWithoutCommit(node.Id, "X", 2f);
+            Equal(0, commits);
+            Equal(0, finishingNotifications);
+            Equal(1, nonUndoableNotifications);
+            Equal(2f, node.Inputs["X"].LocalValue);
+
+            // A standalone value change owns and closes its own edit transaction.
+            graph.SetInputValue(node.Id, "X", 5f);
+            Equal(1, commits);
+            Equal(1, finishingNotifications);
+            Equal(5f, node.Inputs["X"].LocalValue);
+
+            graph.BeginEdit();
+            graph.SetInputValue(node.Id, "X", 10f);
+            Equal(1, commits);
+            graph.EndEdit();
+
+            Equal(2, commits);
+            Equal(2, finishingNotifications);
+            Equal(10f, node.Inputs["X"].LocalValue);
+        });
+
+        Check("graph-owned dynamic container changes commit as input edits", () =>
+        {
+            var graph = new NodeGraph();
+            var node = new DynamicContainerTestNode { Id = Guid.NewGuid() };
+            graph.AddNode(node);
+
+            var commits = 0;
+            var changed = 0;
+            graph.Committed += (_, _) => commits++;
+            graph.GraphChanged += (_, args) =>
+            {
+                if (args is ValueChangedEventArgs valueChanged && valueChanged.NodeId == node.Id)
+                    changed++;
+            };
+
+            node.Parameters.Amount = 4.5f;
+
+            Equal(1, commits);
+            Equal(1, changed);
+            Equal(4.5f, node.Inputs["Parameters.Amount"].LocalValue);
+        });
+
+        Check("standalone visual-state edits and explicit drag edits commit once", () =>
+        {
+            var graph = new NodeGraph();
+            var nodeId = Guid.NewGuid();
+            var commits = 0;
+            graph.Committed += (_, _) => commits++;
+
+            graph.SetVisualState(nodeId, 12, 34);
+            Equal(1, commits);
+
+            graph.BeginEdit();
+            graph.SetVisualState(nodeId, 56, 78);
+            Equal(1, commits);
+            graph.EndEdit();
+            Equal(2, commits);
+        });
+
+        Check("tab rebinding follows B renames and ignores A renames", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var a = library.CreateNew("A");
+            var b = library.CreateNew("B");
+            using var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id,
+                library: library);
+            tab.SetGraphIdentity(b.Id, "B", library);
+            library.Rename(b.Id, "B2");
+            Equal("B2", tab.Title);
+            library.Rename(a.Id, "A2");
+            Equal("B2", tab.Title);
+        });
+        Check("reused editor tab is rebound when the graph identity changes", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var a = library.CreateNew("A");
+            var b = library.CreateNew("B");
+            var editorOwner = new NodeEditorViewModel();
+            var editor = new NodeEditorTabCollection(editorOwner, _ => { });
+            var graph = new NodeGraph();
+
+            editor.OpenGraph(graph, "A", graphId: a.Id, library: library);
+            editor.OpenGraph(graph, "B", graphId: b.Id, library: library);
+
+            Equal(1, editor.Tabs.Count);
+            library.Rename(b.Id, "B2");
+            Equal("B2", editor.Tabs[0].Title);
+            library.Rename(a.Id, "A2");
+            Equal("B2", editor.Tabs[0].Title);
+        });
+        Check("shared graph opens only one tab per project-scoped identity", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var shared = library.CreateNew("Shared");
+            var other = library.CreateNew("Other");
+            var editor = new NodeEditorTabCollection(new NodeEditorViewModel(), _ => { });
+            var firstGraph = new NodeGraph();
+            var secondGraph = new NodeGraph();
+
+            editor.OpenGraph(firstGraph, "Shared", graphId: shared.Id, library: library);
+            var sharedTab = editor.SelectedTab!;
+            editor.OpenGraph(secondGraph, "Shared", graphId: shared.Id, library: library);
+
+            Equal(1, editor.Tabs.Count);
+            Equal(sharedTab, editor.SelectedTab);
+            Equal(true, ReferenceEquals(firstGraph, sharedTab.Graph));
+
+            editor.OpenGraph(secondGraph, "Other", graphId: other.Id, library: library);
+            Equal(2, editor.Tabs.Count);
+            library.Rename(shared.Id, "Shared renamed");
+            Equal("Shared renamed", sharedTab.Title);
+        });
+        Check("same GraphId in another project library remains a separate tab", () =>
+        {
+            var firstLibrary = new GraphLibraryViewModel();
+            var secondLibrary = new GraphLibraryViewModel();
+            var id = Guid.NewGuid();
+            firstLibrary.Entries.Add(new NamedGraphSnapshot { Id = id, Name = "First" });
+            secondLibrary.Entries.Add(new NamedGraphSnapshot { Id = id, Name = "Second" });
+            var editor = new NodeEditorTabCollection(new NodeEditorViewModel(), _ => { });
+
+            editor.OpenGraph(new NodeGraph(), "First", graphId: id, library: firstLibrary);
+            var firstTab = editor.SelectedTab!;
+            editor.OpenGraph(new NodeGraph(), "Second", graphId: id, library: secondLibrary);
+
+            Equal(2, editor.Tabs.Count);
+            Equal("First", firstTab.Title);
+            Equal("Second", editor.SelectedTab!.Title);
+        });
+        Check("background refresh preserves selection and does not reopen closed tabs", () =>
+        {
+            var editorOwner = new NodeEditorViewModel();
+            var selectedTabChanges = new List<TabViewModel?>();
+            var editor = new NodeEditorTabCollection(editorOwner, selectedTabChanges.Add);
+            var a = new NodeGraph();
+            var b = new NodeGraph();
+
+            editor.OpenGraph(a, "A");
+            var tabA = editor.SelectedTab!;
+            editor.OpenGraph(b, "B");
+            var tabB = editor.SelectedTab!;
+
+            editor.RefreshGraph(a, "A2", null, null);
+            Equal("A2", tabA.Title);
+            Equal(tabB, editor.SelectedTab);
+
+            editor.CloseGraphTab(a);
+            editor.RefreshGraph(a, "A3", null, null);
+            Equal(1, editor.Tabs.Count);
+            Equal(tabB, editor.SelectedTab);
+            Equal(true, tabA.GraphViewModel.IsDisposed);
+            Equal(true, selectedTabChanges.Count >= 2);
+        });
+        Check("closing the selected tab chooses the adjacent tab and disposes its view", () =>
+        {
+            var editor = new NodeEditorTabCollection(new NodeEditorViewModel(), _ => { });
+            var firstGraph = new NodeGraph();
+            var secondGraph = new NodeGraph();
+            var thirdGraph = new NodeGraph();
+
+            editor.OpenGraph(firstGraph, "First");
+            var first = editor.SelectedTab!;
+            editor.OpenGraph(secondGraph, "Second");
+            var second = editor.SelectedTab!;
+            editor.OpenGraph(thirdGraph, "Third");
+            var third = editor.SelectedTab!;
+
+            editor.Select(second);
+            editor.CloseGraphTab(secondGraph);
+            Equal(third, editor.SelectedTab);
+            Equal(true, second.GraphViewModel.IsDisposed);
+
+            editor.CloseGraphTab(thirdGraph);
+            Equal(first, editor.SelectedTab);
+            editor.CloseGraphTab(firstGraph);
+            Equal(null, editor.SelectedTab);
+            Equal(0, editor.Tabs.Count);
+        });
+
+        Check("disposed tabs unsubscribe from rename notifications", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var a = library.CreateNew("A");
+            var tab = new TabViewModel(new NodeGraph(), "A", new NodeEditorViewModel(), graphId: a.Id,
+                library: library);
+            tab.Dispose();
+            library.Rename(a.Id, "A2");
+            Equal("A", tab.Title);
+            Equal(true, tab.GraphViewModel.IsDisposed);
+        });
+        Check("deleted referenced entry is restored with identity, name and tab subscription", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var a = library.CreateNew("Named A");
+            using var tab = new TabViewModel(new NodeGraph(), a.Name, new NodeEditorViewModel(), graphId: a.Id,
+                library: library);
+            library.Delete(a.Id);
+            Equal(false, library.TryGetEntry(a.Id, out _));
+            var restoredSnapshot = new GraphSnapshot();
+            library.PropagateChange(a.Id, new RecordingGraphSubscriber(), restoredSnapshot);
+            Equal(true, library.TryGetEntry(a.Id, out var restored));
+            Equal(true, ReferenceEquals(a, restored));
+            Equal("Named A", restored.Name);
+            Equal(true, ReferenceEquals(restoredSnapshot, restored.Graph));
+            library.Rename(a.Id, "renamed after restore");
+            Equal("renamed after restore", tab.Title);
+        });
+        Check("propagation carries graph identity and excludes origin", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var a = library.CreateNew("A");
+            var origin = new RecordingGraphSubscriber();
+            var peer = new RecordingGraphSubscriber();
+            library.Subscribe(a.Id, origin);
+            library.Subscribe(a.Id, peer);
+            var snapshot = new GraphSnapshot();
+            library.PropagateChange(a.Id, origin, snapshot);
+            Equal(0, origin.Received.Count);
+            Equal(1, peer.Received.Count);
+            Equal(a.Id, peer.Received[0].Id);
+            Equal(true, ReferenceEquals(snapshot, peer.Received[0].Snapshot));
+            library.Unsubscribe(a.Id, peer);
+            library.PropagateChange(a.Id, origin, snapshot);
+            Equal(1, peer.Received.Count);
+        });
+        Check("project session identity survives complete timeline gaps and tracks real timeline replacements", () =>
+        {
+            var tracker = new ProjectSessionIdentityTracker();
+            var timelineA = new object();
+            var timelineB = new object();
+            var timelineC = new object();
+
+            Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A.ymmp", out var sessionA));
+            Equal(true, tracker.TryResolve(null, @"C:\Projects\A.ymmp", out var duringGap));
+            Equal(sessionA, duringGap);
+            Equal(true, tracker.TryResolve(null, @"C:\Projects\A-copy.ymmp", out var saveAsDuringGap));
+            Equal(sessionA, saveAsDuringGap);
+            Equal(true, tracker.TryResolve(null, null, out var completeGap));
+            Equal(sessionA, completeGap);
+            Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A-copy.ymmp", out var resumed));
+            Equal(sessionA, resumed);
+            Equal(true, tracker.TryResolve(timelineA, @"C:\Projects\A-copy.ymmp", out var afterSaveAs));
+            Equal(sessionA, afterSaveAs);
+
+            Equal(true, tracker.TryResolve(timelineB, @"C:\Projects\A-copy.ymmp", out var sessionB));
+            Equal(false, sessionA == sessionB);
+
+            Equal(true, tracker.TryResolve(null, @"C:\Projects\A-copy.ymmp", out var fallbackGap));
+            Equal(sessionB, fallbackGap);
+            // A changed path during a temporary timeline gap is ambiguous with Save As;
+            // the last resolved timeline object remains authoritative.
+            Equal(true, tracker.TryResolve(null, @"C:\Projects\B.ymmp", out var stillSessionB));
+            Equal(sessionB, stillSessionB);
+            Equal(true, tracker.TryResolve(null, @"c:\projects\b.ymmp", out var samePath));
+            Equal(sessionB, samePath);
+            Equal(true, tracker.TryResolve(timelineB, @"C:\Projects\B.ymmp", out var restored));
+            Equal(sessionB, restored);
+            Equal(true, tracker.TryResolve(timelineC, @"C:\Projects\B.ymmp", out var sessionC));
+            Equal(false, sessionB == sessionC);
+            Equal(true, tracker.TryResolve(null, null, out var finalGap));
+            Equal(sessionC, finalGap);
+        });
+        Check("owner-scoped session survives missing identity and upgrades to the first timeline", () =>
+        {
+            var tracker = new ProjectSessionIdentityTracker();
+            var mainViewModel = new object();
+            var timelineA = new object();
+            var timelineB = new object();
+
+            Equal(true, tracker.TryResolve(null, null, mainViewModel, out var ownerFallback));
+            Equal(true, tracker.TryResolve(null, null, mainViewModel, out var stillFallback));
+            Equal(ownerFallback, stillFallback);
+            Equal(true, tracker.TryResolve(timelineA, null, mainViewModel, out var adoptedTimeline));
+            Equal(ownerFallback, adoptedTimeline);
+            Equal(true, tracker.TryResolve(null, null, mainViewModel, out var timelineGap));
+            Equal(ownerFallback, timelineGap);
+            Equal(true, tracker.TryResolve(timelineB, null, mainViewModel, out var replacement));
+            Equal(false, ownerFallback == replacement);
+        });
+
+        Check("owner-scoped path fallback detects replacement until timeline identity is available", () =>
+        {
+            var tracker = new ProjectSessionIdentityTracker();
+            var mainViewModel = new object();
+            var timelineB = new object();
+
+            Equal(true, tracker.TryResolve(null, @"C:\Projects\A.ymmp", mainViewModel, out var sessionA));
+            Equal(true, tracker.TryResolve(null, @"C:\Projects\B.ymmp", mainViewModel, out var sessionB));
+            Equal(false, sessionA == sessionB);
+            Equal(true, tracker.TryResolve(timelineB, @"C:\Projects\B.ymmp", mainViewModel, out var adopted));
+            Equal(sessionB, adopted);
+            Equal(true, tracker.TryResolve(null, null, mainViewModel, out var duringGap));
+            Equal(sessionB, duringGap);
+        });
+
+        Check("separate main-view-model lifetimes receive isolated owner-fallback sessions", () =>
+        {
+            var tracker = new ProjectSessionIdentityTracker();
+            var mainViewModel = new object();
+            var otherMainViewModel = new object();
+
+            Equal(true, tracker.TryResolve(null, null, mainViewModel, out var first));
+            Equal(true, tracker.TryResolve(null, null, mainViewModel, out var repeated));
+            Equal(first, repeated);
+
+            var otherTracker = new ProjectSessionIdentityTracker();
+            Equal(true, otherTracker.TryResolve(null, null, otherMainViewModel, out var other));
+            Equal(false, first == other);
+        });
+        Check("project session affinity rejects stale effects after a project switch", () =>
+        {
+            var affinity = new ProjectSessionAffinity();
+            var sessionA = ProjectSessionId.Create();
+            var sessionB = ProjectSessionId.Create();
+            Equal(true, affinity.TryValidate(sessionA));
+            Equal(true, affinity.TryValidate(sessionA));
+            Equal(false, affinity.TryValidate(sessionB));
+            Equal(true, affinity.IsInvalidated);
+            Equal(false, affinity.TryValidate(sessionA));
+            affinity.Bind(sessionB);
+            Equal(false, affinity.IsInvalidated);
+            Equal(true, affinity.TryGetSession(out var rebound));
+            Equal(sessionB, rebound);
+        });
+        Check("unscoped graph-library state moves into the resolved project session", () =>
+        {
+            var viewModel = new GraphLibraryViewModel();
+            var restored = viewModel.CreateNew("restored before owner resolution");
+            var session = ProjectSessionId.Create();
+
+            viewModel.UseProjectSession(session);
+
+            Equal(session, GraphLibraryViewModel.CurrentProjectSession);
+            Equal(1, viewModel.Entries.Count);
+            Equal(restored.Id, viewModel.Entries[0].Id);
+            Equal("restored before owner resolution", GraphLibraryViewModel.ForProjectSession(session).Entries[0].Name);
+        });
+        Check("effect graph registration applies pending metadata and preserves existing snapshots", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var id = Guid.NewGuid();
+            var initial = new GraphSnapshot();
+
+            library.RestoreEntryMetadata(id, "Pending name", 3);
+            Equal(true, library.EnsureEntry(id, initial, "Serialized name", 1));
+            Equal(true, library.TryGetEntry(id, out var entry));
+            Equal("Pending name", entry.Name);
+            Equal(3, entry.Order);
+            Equal(true, ReferenceEquals(initial, entry.Graph));
+
+            var stale = new GraphSnapshot();
+            Equal(false, library.EnsureEntry(id, stale, "Stale name", 8));
+            Equal("Pending name", entry.Name);
+            Equal(3, entry.Order);
+            Equal(true, ReferenceEquals(initial, entry.Graph));
+        });
+
+        Check("released project session clears the global tool view when no replacement exists", () =>
+        {
+            var session = ProjectSessionId.Create();
+            var toolView = new GraphLibraryViewModel();
+            toolView.UseProjectSession(session);
+            toolView.CreateNew("old project entry");
+
+            GraphLibraryViewModel.ReleaseProjectSession(session);
+
+            Equal(null, GraphLibraryViewModel.CurrentProjectSession);
+            Equal(0, toolView.Entries.Count);
+            Equal(0, GraphLibraryViewModel.ForProjectSession(session).Entries.Count);
+        });
+        Check("releasing a project session detaches every live participant", () =>
+        {
+            var session = ProjectSessionId.Create();
+            var otherSession = ProjectSessionId.Create();
+            var toolView = new GraphLibraryViewModel();
+            toolView.UseProjectSession(session);
+            var library = GraphLibraryViewModel.ForProjectSession(session);
+            var otherLibrary = GraphLibraryViewModel.ForProjectSession(otherSession);
+            var entry = library.CreateNew("session graph");
+            var otherEntry = otherLibrary.CreateNew("other session graph");
+            var first = new RecordingGraphSubscriber { ActiveSession = session };
+            var second = new RecordingGraphSubscriber { ActiveSession = session };
+            var other = new RecordingGraphSubscriber { ActiveSession = otherSession };
+            library.Subscribe(entry.Id, first);
+            library.Subscribe(entry.Id, second);
+            otherLibrary.Subscribe(otherEntry.Id, other);
+
+            GraphLibraryViewModel.ReleaseProjectSession(session, otherSession);
+
+            Equal(otherSession, GraphLibraryViewModel.CurrentProjectSession);
+            Equal(1, toolView.Entries.Count);
+            Equal(otherEntry.Id, toolView.Entries[0].Id);
+            Equal(1, first.DetachCount);
+            Equal(1, second.DetachCount);
+            Equal(null, first.ActiveSession);
+            Equal(null, second.ActiveSession);
+            Equal(0, other.DetachCount);
+            var stillActiveSnapshot = new GraphSnapshot();
+            otherLibrary.PropagateChange(otherEntry.Id, new RecordingGraphSubscriber(), stillActiveSnapshot);
+            Equal(1, other.Received.Count);
+            Equal(true, ReferenceEquals(stillActiveSnapshot, other.Received[0].Snapshot));
+
+            var recreated = GraphLibraryViewModel.ForProjectSession(session);
+            Equal(0, recreated.Entries.Count);
+        });
+
+        Check("library state and subscribers are isolated by project session", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var sessionA = ProjectSessionId.Create();
+            var sessionB = ProjectSessionId.Create();
+            library.UseProjectSession(sessionA);
+            var entryA = library.CreateNew("A only");
+            var subscriberA = new RecordingGraphSubscriber { ActiveSession = sessionA };
+            library.Subscribe(entryA.Id, subscriberA);
+
+            library.UseProjectSession(sessionB);
+            Equal(0, library.Entries.Count);
+            var entryB = new NamedGraphSnapshot { Id = entryA.Id, Name = "B only" };
+            library.Entries.Add(entryB);
+            var bUpdate = new GraphSnapshot();
+            library.PropagateChange(entryB.Id, new RecordingGraphSubscriber(), bUpdate);
+            Equal(1, library.Entries.Count);
+            Equal(entryA.Id, library.Entries[0].Id);
+            Equal(true, ReferenceEquals(bUpdate, entryB.Graph));
+            Equal(0, subscriberA.Received.Count);
+
+            library.UseProjectSession(sessionA);
+            Equal(1, library.Entries.Count);
+            Equal("A only", library.Entries[0].Name);
+            var aUpdate = new GraphSnapshot();
+            library.PropagateChange(entryA.Id, new RecordingGraphSubscriber(), aUpdate);
+            Equal(1, subscriberA.Received.Count);
+            Equal(true, ReferenceEquals(aUpdate, subscriberA.Received[0].Snapshot));
+
+            var isolatedFacade = GraphLibraryViewModel.ForProjectSession(sessionB);
+            Equal(false, ReferenceEquals(library, isolatedFacade));
+            Equal(1, isolatedFacade.Entries.Count);
+            Equal(true, ReferenceEquals(bUpdate, isolatedFacade.Entries[0].Graph));
+
+            var subscriberB = new RecordingGraphSubscriber { ActiveSession = sessionB };
+            isolatedFacade.Subscribe(entryA.Id, subscriberB);
+            isolatedFacade.Rename(entryA.Id, "B renamed");
+            Equal("A only", subscriberA.GraphName);
+            Equal("B renamed", subscriberB.GraphName);
+
+            // A delayed event from A must not overwrite metadata after a participant
+            // has been rebound to the same GUID in B.
+            subscriberA.ActiveSession = sessionB;
+            library.Rename(entryA.Id, "late A rename");
+            Equal("A only", subscriberA.GraphName);
+            Equal("B renamed", subscriberB.GraphName);
+
+            GraphLibraryViewModel.ReleaseProjectSession(sessionB);
+            var recreatedSessionB = GraphLibraryViewModel.ForProjectSession(sessionB);
+            Equal(0, recreatedSessionB.Entries.Count);
+        });
+        Check("duplicate display names retain separate graph identities", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var a = library.CreateNew("same");
+            var b = library.CreateNew("same");
+            Equal(false, a.Id == b.Id);
+            library.Rename(a.Id, "A");
+            Equal("same", b.Name);
+        });
+        Check("reordered library survives JSON save and reload", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var a = library.CreateNew("A");
+            var b = library.CreateNew("B");
+            library.Move(b.Id, -1);
+            var saved = library.SaveState();
+            GraphLibraryViewModel.ResetSharedState();
+            var restored = new GraphLibraryViewModel();
+            restored.LoadState(saved);
+            Equal(b.Id, restored.Entries[0].Id);
+            Equal(a.Id, restored.Entries[1].Id);
+        });
+        Check("cloned entry gets a new identity and later snapshot replacements remain independent", () =>
+        {
+            var library = new GraphLibraryViewModel();
+            var a = library.CreateNew("A");
+            var b = library.Clone(a.Id, "B", a.Graph);
+            Equal(false, a.Id == b.Id);
+            var original = a.Graph;
+            var cloneSnapshot = new GraphSnapshot();
+            library.PropagateChange(b.Id, new RecordingGraphSubscriber(), cloneSnapshot);
+            Equal(true, ReferenceEquals(original, a.Graph));
+            Equal(true, ReferenceEquals(cloneSnapshot, b.Graph));
+        });
+        Check("all production C# files parse with the C# compiler", () =>
+        {
+            var root = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../"));
+            foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "Node"), "*.cs",
+                         SearchOption.AllDirectories))
+            {
+                var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file),
+                    new CSharpParseOptions(LanguageVersion.Preview), file);
+                var errors = tree.GetDiagnostics().Where(d => d.Severity == DiagnosticSeverity.Error).ToArray();
+                if (errors.Length != 0)
+                    throw new Exception(string.Join(Environment.NewLine, errors.Select(e => e.ToString())));
+            }
+        });
+        Console.WriteLine($"{passed} regression checks passed.");
     }
-});
-Console.WriteLine($"{passed} regression checks passed.");
+}
+
+internal sealed class RecordingGraphSubscriber : IGraphLibrarySubscriber
+{
+    public ProjectSessionId? ActiveSession { get; set; }
+    public string? GraphName { get; private set; }
+    public int? GraphOrder { get; private set; }
+    public int DetachCount { get; private set; }
+    public List<(Guid Id, GraphSnapshot Snapshot)> Received { get; } = [];
+
+    public void DetachProjectSession(ProjectSessionId session)
+    {
+        if (ActiveSession != session) return;
+        ActiveSession = null;
+        DetachCount++;
+    }
+
+    public void ApplyExternalGraphUpdate(Guid id, GraphSnapshot snapshot)
+    {
+        Received.Add((id, snapshot));
+    }
+
+    public void ApplyLibraryMetadata(string? name, int? order, ProjectSessionId? sourceSession = null)
+    {
+        if (ActiveSession != sourceSession) return;
+        GraphName = name;
+        GraphOrder = order;
+    }
+}
+
+internal sealed class DynamicContainerTestNode : NodeLogic
+{
+    [InputPort("Parameters", "", null, true)]
+    public DynamicContainerTestInputs Parameters { get; set; } = new();
+
+    protected override Task Calculate()
+    {
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class DynamicContainerTestInputs : InputsContainer
+{
+    private float _amount;
+
+    [InputPort("Amount", "")]
+    public float Amount
+    {
+        get => _amount;
+        set => Set(ref _amount, value);
+    }
+}

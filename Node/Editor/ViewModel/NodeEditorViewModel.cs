@@ -20,13 +20,16 @@ namespace Node.Editor.ViewModel;
 public sealed class NodeEditorViewModel : IToolViewModel
 {
     private readonly Dictionary<string, List<NodeTypeInfo>> _nodeCategories;
+    private readonly NodeEditorTabCollection _tabCollection;
     private AddNodePopup? _addNodePopup;
 
     private GraphSnapshot? _clipboard;
+    private TabViewModel? _selectedTab;
 
     public NodeEditorViewModel()
     {
-        Tabs = [];
+        _tabCollection = new NodeEditorTabCollection(this, selectedTab =>
+            SetField(ref _selectedTab, selectedTab, nameof(SelectedTab)));
 
         _nodeCategories = CollectNodeTypes();
 
@@ -50,12 +53,12 @@ public sealed class NodeEditorViewModel : IToolViewModel
             (SelectedTab?.GraphViewModel.SelectedNodes.First().CanEditPorts ?? false));
     }
 
-    public ObservableCollection<TabViewModel> Tabs { get; }
+    public ObservableCollection<TabViewModel> Tabs => _tabCollection.Tabs;
 
     public TabViewModel? SelectedTab
     {
-        get;
-        set => SetField(ref field, value);
+        get => _selectedTab;
+        set => _tabCollection.Select(value);
     }
 
     public ICommand AddNodeCommand { get; private set; }
@@ -153,49 +156,44 @@ public sealed class NodeEditorViewModel : IToolViewModel
         GraphUpdated?.Invoke(this, EventArgs.Empty);
     }
 
-    public void OpenGraph(NodeGraph graph, string title = "Main", IEditorInfo? editorInfo = null)
+    public void OpenGraph(NodeGraph graph, string title = "Main", IEditorInfo? editorInfo = null,
+        Guid? graphId = null, GraphLibraryViewModel? library = null)
     {
-        if (Tabs.Any(tab => tab.Graph == graph))
-        {
-            var existing = Tabs.First(tab => tab.Graph == graph);
-            if (editorInfo != null)
-                existing.SetEditorInfo(editorInfo);
-            existing.SetTitle(title);
-            SelectedTab = existing;
-            return;
-        }
+        _tabCollection.OpenGraph(graph, title, editorInfo, graphId, library);
+    }
 
-        var mainTab = new TabViewModel(graph, title, this, CloseTab, editorInfo);
-        Tabs.Add(mainTab);
-        SelectedTab = mainTab;
+    public void UpdateGraphIdentity(
+        NodeGraph graph, string title, Guid? graphId, GraphLibraryViewModel? library = null)
+    {
+        _tabCollection.UpdateGraphIdentity(graph, title, graphId, library);
     }
 
     // 背景からの更新では、タブを選択したり、閉じたタブを開き直したりしない。
+    public void RefreshGraph(
+        NodeGraph graph, string title, IEditorInfo? editorInfo, Guid? graphId,
+        GraphLibraryViewModel? library = null)
+    {
+        _tabCollection.RefreshGraph(graph, title, editorInfo, graphId, library);
+    }
+
     public void RefreshGraph(NodeGraph graph, IEditorInfo? editorInfo)
     {
-        var tab = Tabs.FirstOrDefault(t => t.Graph == graph);
-        if (tab == null) return;
-        tab.SetEditorInfo(editorInfo);
-        tab.GraphViewModel.Refresh();
+        _tabCollection.RefreshGraph(graph, editorInfo);
     }
 
     public void UpdateEditorInfo(NodeGraph graph, IEditorInfo? editorInfo)
     {
-        var tab = Tabs.FirstOrDefault(t => t.Graph == graph);
-        tab?.SetEditorInfo(editorInfo);
+        _tabCollection.UpdateEditorInfo(graph, editorInfo);
     }
 
     public void RefreshAllOpenGraphs()
     {
-        foreach (var tab in Tabs)
-            tab.GraphViewModel.Refresh();
+        _tabCollection.RefreshAllOpenGraphs();
     }
 
     public void CloseGraphTab(NodeGraph graph)
     {
-        var tab = Tabs.FirstOrDefault(t => t.Graph == graph);
-        if (tab != null)
-            CloseTab(tab);
+        _tabCollection.CloseGraphTab(graph);
     }
 
     private void ShowAddNodeMenu(Point? mousePosition)
@@ -300,22 +298,7 @@ public sealed class NodeEditorViewModel : IToolViewModel
 
     private void CloseTab(TabViewModel tab)
     {
-        var index = Tabs.IndexOf(tab);
-        Tabs.Remove(tab);
-        tab.Dispose();
-
-        if (SelectedTab == tab)
-        {
-            if (Tabs.Count > 0)
-            {
-                var newIndex = Math.Max(0, Math.Min(index, Tabs.Count - 1));
-                SelectedTab = Tabs[newIndex];
-            }
-            else
-            {
-                SelectedTab = null;
-            }
-        }
+        _tabCollection.CloseTab(tab);
     }
 
     private void FitToScreen()

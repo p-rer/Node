@@ -246,7 +246,7 @@ internal static class AngouriMathAdapter
         var context = EContext.ForPrecisionAndRounding(precision, ERounding.HalfEven);
         using var precisionScope = MathS.Settings.DecimalPrecisionContext.Set(context);
         var variables = new Dictionary<string, Expression>(StringComparer.Ordinal);
-        var input = ToEntity(expression, variables, resolveAssignedVariables: true)
+        var input = ToEntity(expression, variables, true)
             .Replace(node => node.WithCodomain(Domain.Real));
         var evaluated = input.EvalNumerical();
         if (evaluated is not Entity.Number.Complex complex ||
@@ -285,6 +285,7 @@ internal static class AngouriMathAdapter
                     return MathS.Numbers.Create(
                         EDecimal.FromDoubleBits(BitConverter.DoubleToInt64Bits(expression.VariableValue)));
                 }
+
                 return MathS.Var(GetOrAddVariableName(expression, variables));
             case ExpressionKind.Add:
                 return ToEntity(expression.Left!, variables, resolveAssignedVariables) +

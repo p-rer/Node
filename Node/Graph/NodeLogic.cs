@@ -20,8 +20,10 @@ public abstract class NodeLogic : IDisposable
     public readonly Dictionary<string, InputPort> Inputs = new();
     public readonly Dictionary<string, OutputPort> Outputs = new();
     public readonly Dictionary<string, NodeGraph> SubGraphs = new();
+    private bool _hasEvaluationDeviceContext;
 
     private bool _isEvaluated;
+    private nint _lastEvaluationDeviceContext;
 
     protected NodeLogic()
     {
@@ -49,7 +51,28 @@ public abstract class NodeLogic : IDisposable
     public virtual void Dispose()
     {
         InvalidateForce();
+        _lastEvaluationDeviceContext = nint.Zero;
+        _hasEvaluationDeviceContext = false;
         GC.SuppressFinalize(this);
+    }
+
+    internal void EnsureEvaluationDeviceContext(EvaluationContext? context)
+    {
+        if (context is null) return;
+
+        var nativeDeviceContext = context.Devices.DeviceContext.NativePointer;
+        if (nativeDeviceContext == nint.Zero)
+            throw new InvalidOperationException("The evaluation Direct2D device context is unavailable.");
+
+        if (_hasEvaluationDeviceContext && _lastEvaluationDeviceContext != nativeDeviceContext)
+            // NodeLogic instances (and their cached Direct2D Effects/Images) live
+            // with the graph, while YMM4 may evaluate that graph with another
+            // processor/device context. Release all resources created by the old
+            // context before this node is evaluated on the new one.
+            Dispose();
+
+        _lastEvaluationDeviceContext = nativeDeviceContext;
+        _hasEvaluationDeviceContext = true;
     }
 
     public event EventHandler? ErrorStateChanged;
@@ -116,7 +139,17 @@ public abstract class NodeLogic : IDisposable
             if (!Inputs.TryGetValue(key, out var port)) return;
             var subProp = containerType.GetProperty(args.PropertyName);
             if (subProp == null) return;
-            port.SetValue(subProp.GetValue(sender));
+
+            var value = subProp.GetValue(sender);
+            if (OwnerGraph is { } graph)
+                // A real graph-owned dynamic container is an editor-facing input
+                // surface. Route its write through NodeGraph so it shares the same
+                // history, graph notification, and dynamic-port refresh path as
+                // ordinary PortViewModel edits. Detached shadow/restoration nodes
+                // still update their local port directly.
+                graph.SetInputValue(Id, key, value);
+            else
+                port.SetValue(value);
         };
 
         container.PropertyChanged += handler;
@@ -155,6 +188,7 @@ public abstract class NodeLogic : IDisposable
 
     public async Task EvaluateInternal(EvaluationContext? context = null)
     {
+        EnsureEvaluationDeviceContext(context);
         if (_isEvaluated) return;
         EvaluationContext = context;
         var success = false;

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using Node.Editor.Command;
 using Node.Graph;
+using Node.Graph.Snapshot;
 using YukkuriMovieMaker.Commons;
 
 namespace Node.Editor.ViewModel;
@@ -10,6 +11,8 @@ namespace Node.Editor.ViewModel;
 public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
 {
     private readonly Action<TabViewModel>? _closeAction;
+    private PropertyChangedEventHandler? _entryPropertyChangedHandler;
+    private NamedGraphSnapshot? _subscribedEntry;
     private string _title;
 
     public TabViewModel(
@@ -17,7 +20,9 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
         string title,
         NodeEditorViewModel nodeEditorViewModel,
         Action<TabViewModel>? closeAction = null,
-        IEditorInfo? editorInfo = null)
+        IEditorInfo? editorInfo = null,
+        Guid? graphId = null,
+        GraphLibraryViewModel? library = null)
     {
         Graph = graph;
         _title = title;
@@ -25,6 +30,8 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
         _closeAction = closeAction;
 
         CloseCommand = new RelayCommand(Close, () => _closeAction != null);
+
+        SetGraphIdentity(graphId, title, library);
     }
 
     public string Title
@@ -33,20 +40,46 @@ public sealed class TabViewModel : INotifyPropertyChanged, IDisposable
         private set => SetField(ref _title, value);
     }
 
+    internal Guid? GraphId { get; private set; }
+
+    internal GraphLibraryViewModel? Library { get; private set; }
+
     public GraphViewModel GraphViewModel { get; }
     public ICommand CloseCommand { get; }
     public NodeGraph Graph { get; }
 
     public void Dispose()
     {
+        if (_subscribedEntry != null && _entryPropertyChangedHandler != null)
+            _subscribedEntry.PropertyChanged -= _entryPropertyChangedHandler;
+
         GraphViewModel.Dispose();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    internal void SetTitle(string title)
+    internal void SetGraphIdentity(
+        Guid? graphId, string title, GraphLibraryViewModel? library = null)
     {
+        if (_subscribedEntry != null && _entryPropertyChangedHandler != null)
+            _subscribedEntry.PropertyChanged -= _entryPropertyChangedHandler;
+        _subscribedEntry = null;
+        _entryPropertyChangedHandler = null;
         Title = title;
+        GraphId = graphId;
+        Library = library ?? Library;
+
+        if (graphId is { } id && Library is { } scopedLibrary &&
+            scopedLibrary.TryGetEntry(id, out var entry))
+        {
+            _subscribedEntry = entry;
+            _entryPropertyChangedHandler = (_, args) =>
+            {
+                if (args.PropertyName == nameof(NamedGraphSnapshot.Name)) Title = entry.Name;
+            };
+            entry.PropertyChanged += _entryPropertyChangedHandler;
+            Title = entry.Name;
+        }
     }
 
     internal void SetEditorInfo(IEditorInfo? info)

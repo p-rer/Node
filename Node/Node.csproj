@@ -15,6 +15,10 @@
         <PathMap>$(RepoRoot)=.</PathMap>
     </PropertyGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="SharedGraphRegression"/>
+    </ItemGroup>
+
     <!--バージョン指定 -->
     <PropertyGroup>
         <Version>1.4.1</Version>
@@ -24,55 +28,68 @@
     <ItemGroup Condition="'$(YMM4Proj)' == ''">
         <Reference Include="AvalonDock">
             <HintPath>$(YMM4DirPath)AvalonDock.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="Newtonsoft.Json">
             <HintPath>$(YMM4DirPath)Newtonsoft.Json.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="YukkuriMovieMaker.Controls">
             <HintPath>$(YMM4DirPath)YukkuriMovieMaker.Controls.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="YukkuriMovieMaker.Plugin">
             <HintPath>$(YMM4DirPath)YukkuriMovieMaker.Plugin.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="SharpGen.Runtime">
             <HintPath>$(YMM4DirPath)SharpGen.Runtime.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="Vortice.Direct2D1">
             <HintPath>$(YMM4DirPath)Vortice.Direct2D1.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="Vortice.Direct3D11">
             <HintPath>$(YMM4DirPath)Vortice.Direct3D11.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="Vortice.DirectX">
             <HintPath>$(YMM4DirPath)Vortice.DirectX.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="Vortice.DXGI">
             <HintPath>$(YMM4DirPath)Vortice.DXGI.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="Vortice.Mathematics">
             <HintPath>$(YMM4DirPath)Vortice.Mathematics.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="Vortice.MediaFoundation">
             <HintPath>$(YMM4DirPath)Vortice.MediaFoundation.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="System.Drawing.Common">
             <HintPath>$(YMM4DirPath)System.Drawing.Common.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
         <Reference Include="SharpGen.Runtime.COM">
             <HintPath>$(YMM4DirPath)SharpGen.Runtime.COM.dll</HintPath>
-            <Private>False</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' == 'true'">True</Private>
+            <Private Condition="'$(SharedGraphRegressionBuild)' != 'true'">False</Private>
         </Reference>
     </ItemGroup>
 
@@ -86,19 +103,14 @@
     </ItemGroup>
 
     <!--ビルド後、YMM4フォルダに関連ファイルをコピーする-->
-    <Target Condition="'$(YMM4Proj)' == ''" Name="PostBuild" AfterTargets="PostBuildEvent">
+    <Target Condition="'$(YMM4Proj)' == '' and '$(SharedGraphRegressionBuild)' != 'true'" Name="PostBuild" AfterTargets="PostBuildEvent">
         <Exec Command="xcopy &quot;$(TargetDir)&quot; &quot;$(YMM4DirPath)user\plugin\node\&quot; /y /s"/>
     </Target>
 
     <ItemGroup>
+        <ProjectReference Include="..\Node.Coordinator\Node.Coordinator.csproj"/>
         <ProjectReference Include="..\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator\YukkuriMovieMaker.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
         <AdditionalFiles Include="**/*.csv"/>
-    </ItemGroup>
-
-    <!--共有グラフ機能の一時撤廃: マネージャー用XAMLをビルド対象から外す。対応する.xaml.csは全体をコメントアウト済み。-->
-    <ItemGroup>
-        <Page Remove="Editor\View\GraphLibraryManageView.xaml"/>
-        <Page Remove="Editor\View\GraphLibraryManageWindow.xaml"/>
     </ItemGroup>
 
     <ItemGroup>

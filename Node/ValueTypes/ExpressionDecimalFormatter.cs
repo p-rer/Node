@@ -1,10 +1,9 @@
-using AngouriMath;
 using PeterO.Numbers;
 
 namespace Node.ValueTypes;
 
 /// <summary>
-/// Formats expressions through AngouriMath's arbitrary-precision numerical evaluator.
+///     Formats expressions through AngouriMath's arbitrary-precision numerical evaluator.
 /// </summary>
 public static class ExpressionDecimalFormatter
 {
