@@ -41,11 +41,17 @@ WPFのエントリーポイントはSTAで起動し、本番の `NodeEditorViewM
 
 ## Port edit history
 
-A user-originated input-port change goes through `NodeGraph.SetInputValue`. If no edit transaction is already active, that method opens and closes one itself; if a control already began an explicit transaction, the value write participates in that transaction and does not create a nested commit. Consequently, the final `Committed` notification is raised once in either case.
+A user-originated input-port change goes through `NodeGraph.SetInputValue`. If no edit transaction is already active, that method opens and closes one itself; if a control already began an explicit transaction, the value write participates in that transaction and does not create a nested commit. This also covers dynamic input-container properties: a graph-owned `InputsContainer.PropertyChanged` now routes its flattened input key through `SetInputValue`, rather than changing only the `InputPort` cache. The custom-editor shadow copy-back likewise writes through the owning graph when it reaches the real `NodeLogic`.
 
-Control defaults and dynamic-container value restoration use `SetInputValueWithoutCommit`. They update the graph and its preview state without creating a user undo record. The final `GraphChanged` notification raised by `EndEdit` is marked with `IsFinishingEdit`; the fallback graph broadcaster ignores that notification and lets the `Committed` path own the snapshot save.
+Control defaults and dynamic-container value restoration use `SetInputValueWithoutCommit` or detached-node local writes. They do not create a user undo record. The final `GraphChanged` notification raised by `EndEdit` is marked with `IsFinishingEdit`; the fallback graph broadcaster ignores that notification and lets the `Committed` path own the snapshot save.
 
-The regression checks cover standalone input writes, input writes inside explicit edit transactions, default hydration without a commit, standalone visual-state writes, and visual-state writes inside an explicit transaction. They also ensure the final notification is distinguished from uncommitted graph changes.
+The regression checks cover standalone input writes, writes inside explicit edit transactions, default hydration without a commit, graph-owned dynamic-container property changes, standalone visual-state writes, and visual-state writes inside an explicit transaction. They also ensure the final notification is distinguished from uncommitted graph changes.
+
+## Direct2D fan-out boundary
+
+An `OutputPort` can feed multiple `InputPort` instances. Before this change, all consumers received the same live `ImageWrapper` output, allowing separate downstream Direct2D Effect graphs to reference one active upstream Effect output directly. For an `ImageWrapper` output with more than one connected consumer, the port now records a single command-list boundary using the evaluation DeviceContext and returns that command list to every consumer. Single-consumer image outputs and non-image ports remain on the direct path. The boundary is released on output invalidation, fan-out reduction, or device-context change.
+
+The command list records a draw of the source image; it is not a bitmap copy. This makes the shared upstream input a single recorded graph node rather than wiring the same live effect output independently into multiple downstream graphs. The regression check verifies the fan-out threshold and its reduction after disconnecting a consumer, but only YMM4 runtime playback can confirm all effect combinations.
 
 ## Nested effects and Direct2D resources
 
