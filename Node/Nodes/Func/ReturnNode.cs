@@ -59,6 +59,10 @@ public class ReturnNode : NodeLogic, IPortDefinitionNode
         var results = new Dictionary<string, object?>();
         foreach (var (name, port) in Inputs)
             results[name] = await port.GetValue(context).ConfigureAwait(false);
+
+        if (OwnerGraph is { } graph)
+            await graph.EvaluatePreviewNodes(context).ConfigureAwait(false);
+
         return results;
     }
 
