@@ -135,6 +135,19 @@
             </ItemsControl.ItemTemplate>
         </ItemsControl>
 
+        <!-- プレビューノードの値表示 -->
+        <Border Grid.Row="3" Grid.Column="1" Margin="8,4,8,6" Padding="6"
+                Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}"
+                Visibility="{Binding HasPreview, Converter={StaticResource BoolToVisibilityConverter}}">
+            <StackPanel MaxWidth="280">
+                <TextBlock Text="{Binding PreviewText}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}" />
+                <Image Source="{Binding PreviewImage}" MaxWidth="240" MaxHeight="144"
+                       Stretch="Uniform" Margin="0,6,0,0"
+                       Visibility="{Binding HasPreviewImage, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </StackPanel>
+        </Border>
+
         <!-- 出力ポート -->
         <ItemsControl Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3" ItemsSource="{Binding OutputPorts}">
             <ItemsControl.ItemTemplate>
