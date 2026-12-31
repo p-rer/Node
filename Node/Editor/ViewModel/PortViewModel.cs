@@ -3,6 +3,8 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Node.Editor.Attributes;
 using Node.Editor.Command;
 using Node.Graph;
@@ -19,6 +21,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     private object? _currentValue;
     private string _outputPreviewText = "";
+    private ImageSource? _outputPreviewImage;
     private IEditorInfo? _editorInfo;
 
     public PortViewModel(
@@ -95,6 +98,11 @@ public sealed class PortViewModel : INotifyPropertyChanged
     {
         get => _outputPreviewText;
         private set => SetField(ref _outputPreviewText, value);
+    }
+    public ImageSource? OutputPreviewImage
+    {
+        get => _outputPreviewImage;
+        private set => SetField(ref _outputPreviewImage, value);
     }
     public string ToolTipText => string.IsNullOrWhiteSpace(OutputPreviewText)
         ? Description
@@ -186,10 +194,15 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    internal void UpdateOutputPreview(bool hasValue, object? value)
+    internal void UpdateOutputPreview(bool hasValue, object? value, OutputPreviewData? preview)
     {
         if (Direction != PortDirection.Output) return;
         OutputPreviewText = hasValue ? FormatOutputPreview(value) : "";
+        OutputPreviewImage = preview is null
+            ? null
+            : BitmapSource.Create(preview.Width, preview.Height, 96, 96, PixelFormats.Pbgra32,
+                null, preview.Pixels, preview.Stride);
+        if (OutputPreviewImage is BitmapSource bitmap) bitmap.Freeze();
         OnPropertyChanged(nameof(ToolTipText));
     }
 
