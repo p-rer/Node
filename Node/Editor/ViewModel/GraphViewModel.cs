@@ -246,30 +246,13 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     private void SynchronizeVisibleConnections(IReadOnlyList<ConnectionViewModel> visible)
     {
-        var desired = visible.ToHashSet();
-        for (var i = VisibleConnections.Count - 1; i >= 0; i--)
-            if (!desired.Contains(VisibleConnections[i]))
-                VisibleConnections.RemoveAt(i);
+        if (VisibleConnections.SequenceEqual(visible)) return;
 
-        for (var i = 0; i < visible.Count; i++)
-        {
-            var connection = visible[i];
-            if (i < VisibleConnections.Count && ReferenceEquals(VisibleConnections[i], connection))
-                continue;
-
-            var existingIndex = -1;
-            for (var j = i + 1; j < VisibleConnections.Count; j++)
-                if (ReferenceEquals(VisibleConnections[j], connection))
-                {
-                    existingIndex = j;
-                    break;
-                }
-
-            if (existingIndex >= 0)
-                VisibleConnections.Move(existingIndex, i);
-            else
-                VisibleConnections.Insert(i, connection);
-        }
+        // This collection has no item controls bound to it, so a single reset and
+        // linear repopulation is cheaper than moving many items individually.
+        VisibleConnections.Clear();
+        foreach (var connection in visible)
+            VisibleConnections.Add(connection);
     }
 
     private static Rect GetEstimatedNodeBounds(NodeViewModel node)
