@@ -156,7 +156,7 @@ public sealed class ShaderTextureNode : NodeLogic
                     _gpuInputHeight = height;
                 }
 
-                _gpuEffect.SetValue(width, height);
+                _gpuEffect.SetValue((float)width, (float)height);
                 if (!_gpuEffect.Update(out var gpuOutput, EvaluationContext, _gpuInputBitmap) ||
                     gpuOutput is null)
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
