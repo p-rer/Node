@@ -817,8 +817,8 @@ public sealed class NodeEffect : VideoEffectBase, IGraphLibrarySubscriber
         }
     }
 
-    // Compatibility path for the legacy library regression harness. Production
-    // graph propagation is routed through Coordinator, not this method.
+    // Adapt graph-library notifications to the effect's existing dispatcher
+    // and synchronization path without exposing that implementation publicly.
     void IGraphLibrarySubscriber.ApplyExternalGraphUpdate(Guid graphId, GraphSnapshot snapshot) =>
         ApplyExternalGraphUpdate(graphId, snapshot);
 
