@@ -158,7 +158,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 96f);
             bitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
 
-            bitmap.CopyFromMemory(pixels, (uint)(width * 4));
+            bitmap.CopyFromMemory(pixels, width * 4);
         }
         catch
         {
