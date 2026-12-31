@@ -172,15 +172,35 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
         var viewport = GraphViewport.GetVisibleCanvasBounds(Width, Height, Zoom, PanX, PanY);
         var visible = new List<NodeViewModel>();
+        var visibleIds = new HashSet<Guid>();
+        var nodesById = new Dictionary<Guid, NodeViewModel>(Nodes.Count);
         foreach (var node in Nodes)
         {
+            nodesById[node.Id] = node;
             var estimatedWidth = Math.Max(node.Width, 260);
             var estimatedHeight = Math.Max(
                 node.Height,
                 56 + (node.InputPorts.Count + node.OutputPorts.Count) * 24 + node.SubGraphs.Count * 28);
             var bounds = new Rect(node.X, node.Y, estimatedWidth, estimatedHeight);
             if (GraphViewport.Intersects(bounds, viewport))
+            {
                 visible.Add(node);
+                visibleIds.Add(node.Id);
+            }
+        }
+
+        // Realize one-hop connection endpoints as well. Their PortViews must be measured
+        // before the adorner can draw accurate edges to nodes outside the viewport.
+        foreach (var connection in Connections)
+        {
+            if (visibleIds.Contains(connection.FromNodeId) &&
+                nodesById.TryGetValue(connection.ToNodeId, out var target) &&
+                visibleIds.Add(target.Id))
+                visible.Add(target);
+            else if (visibleIds.Contains(connection.ToNodeId) &&
+                     nodesById.TryGetValue(connection.FromNodeId, out var source) &&
+                     visibleIds.Add(source.Id))
+                visible.Add(source);
         }
 
         SynchronizeVisibleNodes(visible);
