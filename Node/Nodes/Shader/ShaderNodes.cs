@@ -98,7 +98,7 @@ public sealed class ShaderTextureNode : NodeLogic
         set => SetOutput(value);
     }
 
-    protected override Task Calculate()
+    protected override async Task Calculate()
     {
         if (EvaluationContext is null)
             return Task.FromException(new NullReferenceException(nameof(EvaluationContext)));
@@ -128,9 +128,23 @@ public sealed class ShaderTextureNode : NodeLogic
         string? compileError = null;
         byte[] shaderBytecode = [];
         float[] shaderConstants = [];
-        var canCompileGpu = hasSpatialExpression &&
-                            ShaderHlslCompiler.TryCompile(
-                                channels, out shaderBytecode, out shaderConstants, out compileError);
+        var canCompileGpu = false;
+        if (hasSpatialExpression)
+        {
+            // D3DCompile is a synchronous native compiler. Keep its CPU work off the
+            // editor/evaluation dispatcher, then resume on the captured context before
+            // touching the Direct2D device context and its resources.
+            var compilation = await Task.Run(() =>
+            {
+                var success = ShaderHlslCompiler.TryCompile(
+                    channels, out var bytecode, out var constants, out var error);
+                return (success, bytecode, constants, error);
+            });
+            canCompileGpu = compilation.success;
+            shaderBytecode = compilation.bytecode;
+            shaderConstants = compilation.constants;
+            compileError = compilation.error;
+        }
         if (canCompileGpu)
         {
             try
