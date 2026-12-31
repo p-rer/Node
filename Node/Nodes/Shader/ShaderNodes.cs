@@ -109,6 +109,11 @@ public sealed class ShaderTextureNode : NodeLogic
             return Task.CompletedTask;
         }
 
+        var constantChannels = new byte?[channels.Length];
+        for (var i = 0; i < channels.Length; i++)
+            if (channels[i].Kind is ExpressionKind.Constant or ExpressionKind.SymbolicConstant)
+                constantChannels[i] = EvaluateChannel(channels[i], null);
+
         // Direct2D expects premultiplied BGRA for this bitmap format.
         // Generate independent rows in parallel, then upload the complete raster once.
         var pixels = new byte[checked(width * height * 4)];
@@ -129,10 +134,10 @@ public sealed class ShaderTextureNode : NodeLogic
                 var u = width > 1 ? x / (double)(width - 1) : 0d;
                 variables["x"] = variables["u"] = u;
 
-                var red = EvaluateChannel(channels[0], variables);
-                var green = EvaluateChannel(channels[1], variables);
-                var blue = EvaluateChannel(channels[2], variables);
-                var alpha = EvaluateChannel(channels[3], variables);
+                var red = constantChannels[0] ?? EvaluateChannel(channels[0], variables);
+                var green = constantChannels[1] ?? EvaluateChannel(channels[1], variables);
+                var blue = constantChannels[2] ?? EvaluateChannel(channels[2], variables);
+                var alpha = constantChannels[3] ?? EvaluateChannel(channels[3], variables);
 
                 pixels[offset++] = Premultiply(blue, alpha);
                 pixels[offset++] = Premultiply(green, alpha);
@@ -170,7 +175,7 @@ public sealed class ShaderTextureNode : NodeLogic
         return Task.CompletedTask;
     }
 
-    private static byte EvaluateChannel(Expression expression, IReadOnlyDictionary<string, double> variables)
+    private static byte EvaluateChannel(Expression expression, IReadOnlyDictionary<string, double>? variables)
     {
         try
         {
