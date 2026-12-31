@@ -22,6 +22,8 @@ public sealed class PortViewModel : INotifyPropertyChanged
     internal readonly Guid NodeId;
 
     private object? _currentValue;
+    private Point _position;
+    private bool _hasPosition;
     private string _outputPreviewText = "";
     private ImageSource? _outputPreviewImage;
     private IEditorInfo? _editorInfo;
@@ -190,8 +192,23 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     public Point Position
     {
-        get;
-        set => SetField(ref field, value);
+        get => _position;
+        set
+        {
+            if (!SetField(ref _position, value)) return;
+            if (_hasPosition) return;
+            _hasPosition = true;
+            OnPropertyChanged(nameof(HasPosition));
+        }
+    }
+
+    public bool HasPosition => _hasPosition;
+
+    internal void InvalidatePosition()
+    {
+        if (!_hasPosition) return;
+        _hasPosition = false;
+        OnPropertyChanged(nameof(HasPosition));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
