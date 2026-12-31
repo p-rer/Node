@@ -101,13 +101,13 @@ internal static class OutputPreviewRenderer
     {
         using var light = context.CreateSolidColorBrush(new Color4(0.72f, 0.72f, 0.72f, 1));
         using var dark = context.CreateSolidColorBrush(new Color4(0.42f, 0.42f, 0.42f, 1));
-        const int cell = 12;
+        const int cell = 6;
         for (var y = 0; y < height; y += cell)
         for (var x = 0; x < width; x += cell)
         {
             var brush = ((x / cell + y / cell) & 1) == 0 ? light : dark;
             context.FillRectangle(
-                new RectangleF(x, y, Math.Min(cell, width - x), Math.Min(cell, height - y)),
+                new RectangleF(x, y, x + Math.Min(cell, width - x), y + Math.Min(cell, height - y)),
                 brush);
         }
     }
