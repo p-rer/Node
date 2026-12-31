@@ -149,7 +149,9 @@ public sealed class ShaderTextureNode : NodeLogic
                 var gpuInputBitmap = _gpuInputBitmap;
                 if (gpuInputBitmap is null || _gpuInputWidth != width || _gpuInputHeight != height)
                 {
-                    gpuInputBitmap?.Dispose();
+                    _gpuInputBitmap?.Dispose();
+                    _gpuInputBitmap = null;
+                    gpuInputBitmap = null;
                     var properties = new BitmapProperties1(
                         new PixelFormat(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied),
                         96f,
