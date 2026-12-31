@@ -98,6 +98,60 @@ Check("reused editor tab is rebound when the graph identity changes", () =>
     library.Rename(b.Id, "B2"); Equal("B2", editor.Tabs[0].Title);
     library.Rename(a.Id, "A2"); Equal("B2", editor.Tabs[0].Title);
 });
+Check("shared graph opens only one tab per project-scoped identity", () =>
+{
+    var library = new GraphLibraryViewModel();
+    var shared = library.CreateNew("Shared");
+    var other = library.CreateNew("Other");
+    var editor = new NodeEditorTabCollection(new NodeEditorViewModel(), _ => { });
+    var firstGraph = new NodeGraph();
+    var secondGraph = new NodeGraph();
+
+    editor.OpenGraph(firstGraph, "Shared", graphId: shared.Id, library: library);
+    var sharedTab = editor.SelectedTab!;
+    editor.OpenGraph(secondGraph, "Shared", graphId: shared.Id, library: library);
+
+    Equal(1, editor.Tabs.Count);
+    Equal(sharedTab, editor.SelectedTab);
+    Equal(true, ReferenceEquals(firstGraph, sharedTab.Graph));
+
+    editor.OpenGraph(secondGraph, "Other", graphId: other.Id, library: library);
+    Equal(2, editor.Tabs.Count);
+    library.Rename(shared.Id, "Shared renamed");
+    Equal("Shared renamed", sharedTab.Title);
+});
+Check("same GraphId in another project library remains a separate tab", () =>
+{
+    var firstLibrary = new GraphLibraryViewModel();
+    var secondLibrary = new GraphLibraryViewModel();
+    var id = Guid.NewGuid();
+    firstLibrary.Entries.Add(new Node.Graph.Snapshot.NamedGraphSnapshot { Id = id, Name = "First" });
+    secondLibrary.Entries.Add(new Node.Graph.Snapshot.NamedGraphSnapshot { Id = id, Name = "Second" });
+    var editor = new NodeEditorTabCollection(new NodeEditorViewModel(), _ => { });
+
+    editor.OpenGraph(new NodeGraph(), "First", graphId: id, library: firstLibrary);
+    var firstTab = editor.SelectedTab!;
+    editor.OpenGraph(new NodeGraph(), "Second", graphId: id, library: secondLibrary);
+
+    Equal(2, editor.Tabs.Count);
+    Equal("First", firstTab.Title);
+    Equal("Second", editor.SelectedTab!.Title);
+});
+Check("graph coordinate helpers are inverse mappings", () =>
+{
+    var graphView = new GraphViewModel(new NodeGraph(), new NodeEditorViewModel(), null)
+    {
+        Zoom = 2.5,
+        PanX = 37,
+        PanY = -19
+    };
+    var graphPoint = new Point(123.5, -42.25);
+    var screenPoint = graphView.TransformToScreen(graphPoint);
+    var restored = graphView.TransformToCanvas(screenPoint);
+
+    Equal(graphPoint, restored);
+    graphView.Dispose();
+});
 Check("background refresh preserves selection and does not reopen closed tabs", () =>
 {
     var editorOwner = new NodeEditorViewModel();

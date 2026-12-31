@@ -37,12 +37,14 @@
         </ContextMenu>
     </UserControl.ContextMenu>
     <Grid x:Name="RootGrid" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-        <Canvas>
-            <Canvas.LayoutTransform>
-                <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
-            </Canvas.LayoutTransform>
+        <Canvas RenderTransformOrigin="0,0">
+            <!-- Keep graph-to-screen mapping in one visual transform. Input handling
+                 applies the exact inverse once through GraphViewModel.TransformToCanvas. -->
             <Canvas.RenderTransform>
-                <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
+                <TransformGroup>
+                    <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+                    <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
+                </TransformGroup>
             </Canvas.RenderTransform>
 
             <ItemsControl ItemsSource="{Binding Connections, UpdateSourceTrigger=PropertyChanged}"

@@ -785,13 +785,13 @@ public sealed class NodeEffect : VideoEffectBase
              string.Equals(snapshot.ContentHash, _coordinatorContentHash, StringComparison.Ordinal)))
             return;
 
-        ApplyCoordinatorSnapshot(snapshot);
+        ApplyCoordinatorSnapshot(snapshot, recordUndo: true);
     }
 
     /// <summary>
     /// Applies Coordinator data without entering YMM's user-edit/undo pipeline.
     /// </summary>
-    private void ApplyCoordinatorSnapshot(SharedGraphSnapshot snapshot)
+    private void ApplyCoordinatorSnapshot(SharedGraphSnapshot snapshot, bool recordUndo = false)
     {
         try
         {
@@ -801,7 +801,12 @@ public sealed class NodeEffect : VideoEffectBase
                 throw new InvalidOperationException("Coordinator payload did not contain a graph snapshot.");
 
             _sharedUpdates.Reset(GraphId);
-            SetWithoutUndoRedo(ref _graph, graphSnapshot, nameof(Graph));
+            // Initial reconciliation is state hydration; later coordinator notifications
+            // represent remote user edits and must participate in YMM's undo history.
+            if (recordUndo)
+                Set(ref _graph, graphSnapshot, nameof(Graph));
+            else
+                SetWithoutUndoRedo(ref _graph, graphSnapshot, nameof(Graph));
             NotifyArgumentDefinitionsIfChanged();
             _coordinatorRevision = snapshot.Revision;
             _coordinatorContentHash = snapshot.ContentHash;
@@ -831,7 +836,11 @@ public sealed class NodeEffect : VideoEffectBase
         }
 
         _sharedUpdates.Reset(GraphId);
-        SetWithoutUndoRedo(ref _graph, snapshot, nameof(Graph));
+        // A peer update is a real shared-graph edit from the project's point of
+        // view. Record it through the same YMM effect-property undo pipeline as
+        // a local edit, while keeping the live-graph application marked external
+        // so it cannot be re-published as a new edit.
+        Set(ref _graph, snapshot, nameof(Graph));
         NotifyArgumentDefinitionsIfChanged();
         GetProjectLibrary()?.UpdateSnapshot(GraphId, snapshot);
         if (InternalGraph is { } graph)

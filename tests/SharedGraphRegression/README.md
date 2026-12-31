@@ -37,3 +37,12 @@ WPFのエントリーポイントはSTAで起動し、本番の `NodeEditorViewM
 | グラフを複製し、別々に編集してプロジェクトを保存・再読込する | ID、名前、配線、各エフェクトの引数が保持される |
 
 プロジェクト切替時にYMM4がツールViewModelを再生成するかどうか、ライブラリのプロジェクト境界、削除情報のプロセスをまたいだ保持、64スロットのYMM4保存復元・再割当は、この回帰検査だけでは確認しない。
+
+
+## Shared graph history and tab identity
+
+Coordinator snapshots received after a subscription is established are treated as remote graph edits and assigned through the same YMM effect-property change path as local edits. The subsequent live-graph reconciliation remains marked as an external application, so it does not echo the update back into the Coordinator. Initial reconciliation during subscription setup remains state hydration and does not create a user-edit history entry.
+
+Editor tabs are deduplicated by the pair of project-scoped library identity and shared GraphId. A second effect instance referencing the same shared graph selects the existing tab rather than creating another one. Graphs with the same GUID in different project libraries remain separate. Tab title subscriptions follow the current library entry and are detached when the tab is disposed.
+
+The graph canvas expresses scale and pan in one RenderTransform group. Pointer-to-graph conversion remains the inverse mapping in GraphViewModel; node positions are stored and rendered in graph coordinates and are not independently scaled by NodeViewModel.

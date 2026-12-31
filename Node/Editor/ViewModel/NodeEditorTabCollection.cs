@@ -42,7 +42,9 @@ public sealed class NodeEditorTabCollection
     {
         ArgumentNullException.ThrowIfNull(graph);
 
-        var existing = Tabs.FirstOrDefault(tab => ReferenceEquals(tab.Graph, graph));
+        // A shared graph is identified by its project-scoped library plus GraphId,
+        // not by the NodeGraph object instance owned by a particular effect.
+        var existing = FindTab(graph, graphId, library);
         if (existing != null)
         {
             if (editorInfo != null)
@@ -64,8 +66,7 @@ public sealed class NodeEditorTabCollection
         Guid? graphId,
         GraphLibraryViewModel? library = null)
     {
-        Tabs.FirstOrDefault(tab => ReferenceEquals(tab.Graph, graph))
-            ?.SetGraphIdentity(graphId, title, library);
+        FindTab(graph, graphId, library)?.SetGraphIdentity(graphId, title, library);
     }
 
     /// <summary>
@@ -79,7 +80,7 @@ public sealed class NodeEditorTabCollection
         Guid? graphId,
         GraphLibraryViewModel? library = null)
     {
-        var tab = Tabs.FirstOrDefault(candidate => ReferenceEquals(candidate.Graph, graph));
+        var tab = FindTab(graph, graphId, library);
         if (tab == null) return;
 
         tab.SetGraphIdentity(graphId, title, library);
@@ -130,6 +131,19 @@ public sealed class NodeEditorTabCollection
                 : Tabs[Math.Max(0, Math.Min(index, Tabs.Count - 1))];
             SetSelectedTab(next);
         }
+    }
+
+    private TabViewModel? FindTab(
+        NodeGraph graph, Guid? graphId, GraphLibraryViewModel? library)
+    {
+        if (graphId is { } id && library != null)
+        {
+            var shared = Tabs.FirstOrDefault(tab => tab.GraphId == id &&
+                ReferenceEquals(tab.Library, library));
+            if (shared != null) return shared;
+        }
+
+        return Tabs.FirstOrDefault(tab => ReferenceEquals(tab.Graph, graph));
     }
 
     private void SetSelectedTab(TabViewModel? tab)
