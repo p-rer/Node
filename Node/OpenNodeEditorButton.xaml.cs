@@ -107,7 +107,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                 ((INotifyPropertyChanged)_selectionEffect).PropertyChanged += OnSelectionEffectChanged;
                 GraphLibraryViewModel.CurrentChanged += OnLibraryAvailable;
 
-                BindProjectSession(_selectionEffect);
+                BindProjectSession(_selectionEffect!);
             }
             SyncComboBox();
         }
@@ -330,7 +330,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     {
         try
         {
-            if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem || GetProjectLibrary(pluginItem) is null) return;
+            if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
 
             var library = GetProjectLibrary(pluginItem);
             if (library == null) return;
