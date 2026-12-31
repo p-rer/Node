@@ -70,6 +70,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         SubGraphs = new ObservableCollection<SubGraphViewModel>(
             CreateSubGraphs(nodeLogic)
         );
+        Width = 260;
+        Height = Math.Max(80,
+            56 + (InputPorts.Count + OutputPorts.Count) * 24 + SubGraphs.Count * 28);
         _portSignature = CreatePortSignature(nodeLogic);
 
         HasSubGraph = nodeLogic.SubGraphs.Count > 0;
