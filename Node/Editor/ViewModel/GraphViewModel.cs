@@ -209,8 +209,9 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             {
                 visible.Add(node);
                 visibleIds.Add(node.Id);
-                viewportNodeIds.Add(node.Id);
             }
+            if (isInViewport)
+                viewportNodeIds.Add(node.Id);
         }
 
         // Realize endpoints for visible nodes and for edges that cross the viewport.
@@ -229,7 +230,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             if (!viewportNodeIds.Contains(source.Id) &&
                 !viewportNodeIds.Contains(target.Id) &&
-                !GraphViewport.Intersects(edgeBounds, viewport))
+                !GraphViewport.Intersects(edgeBounds, currentViewport))
                 continue;
 
             if (visibleIds.Add(source.Id))
