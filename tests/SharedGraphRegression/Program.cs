@@ -2,6 +2,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Node.Editor.ViewModel;
 using Node.Graph;
+using Node.Graph.Attributes;
+using Node.Graph.Port;
 using Node.Graph.Snapshot;
 using Node.Nodes.Effect.Transform;
 using YukkuriMovieMaker.Plugin;
@@ -134,6 +136,28 @@ Check("input port edits commit when standalone and only once inside an explicit 
     Equal(2, commits);
     Equal(2, finishingNotifications);
     Equal(10f, node.Inputs["X"].LocalValue);
+});
+
+Check("graph-owned dynamic container changes commit as input edits", () =>
+{
+    var graph = new NodeGraph();
+    var node = new DynamicContainerTestNode { Id = Guid.NewGuid() };
+    graph.AddNode(node);
+
+    var commits = 0;
+    var changed = 0;
+    graph.Committed += (_, _) => commits++;
+    graph.GraphChanged += (_, args) =>
+    {
+        if (args is ValueChangedEventArgs valueChanged && valueChanged.NodeId == node.Id)
+            changed++;
+    };
+
+    node.Parameters.Amount = 4.5f;
+
+    Equal(1, commits);
+    Equal(1, changed);
+    Equal(4.5f, node.Inputs["Parameters.Amount"].LocalValue);
 });
 
 Check("standalone visual-state edits and explicit drag edits commit once", () =>
@@ -585,5 +609,25 @@ internal sealed class RecordingGraphSubscriber : IGraphLibrarySubscriber
         if (ActiveSession != sourceSession) return;
         GraphName = name;
         GraphOrder = order;
+    }
+}
+
+internal sealed class DynamicContainerTestNode : NodeLogic
+{
+    [InputPort("Parameters", "", isDynamic: true)]
+    public DynamicContainerTestInputs Parameters { get; set; } = new();
+
+    protected override Task Calculate() => Task.CompletedTask;
+}
+
+internal sealed class DynamicContainerTestInputs : InputsContainer
+{
+    private float _amount;
+
+    [InputPort("Amount", "")]
+    public float Amount
+    {
+        get => _amount;
+        set => Set(ref _amount, value);
     }
 }
