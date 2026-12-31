@@ -232,7 +232,7 @@ public partial class NodeView
             vm.Width = ActualWidth;
             vm.Height = ActualHeight;
             if (FindParent<GraphView>(this)?.DataContext is GraphViewModel graph)
-                graph.RequestVisibleNodesRefresh();
+                graph.RequestVisibleNodesRefresh(invalidateSnapshot: true);
         }
     }
 
