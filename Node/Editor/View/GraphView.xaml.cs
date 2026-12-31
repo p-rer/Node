@@ -134,6 +134,7 @@ public partial class GraphView
         CancelInteraction();
         ObserveGraph(IsLoaded ? e.NewValue as GraphViewModel : null);
         UpdateViewportSize();
+        ConnectionLayer.DataContext = e.NewValue;
         if (_connectionAdorner != null)
         {
             _connectionAdorner.DataContext = e.NewValue;
