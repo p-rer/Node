@@ -49,7 +49,7 @@ internal static class Program
         {
             var from = new PortViewModel { Position = new Point(20, 20) };
             var to = new PortViewModel { Position = new Point(180, 120) };
-            f.Vm.Connections.Add(new ConnectionViewModel { FromPort = from, ToPort = to });
+            f.Vm.VisibleConnections.Add(new ConnectionViewModel { FromPort = from, ToPort = to });
             Check(ConnectionLayerDrawingCount(f) > 0, "connection layer did not draw the graph edge");
         }),
         ("focused text control executes Ctrl+A before editor shortcuts", f =>
