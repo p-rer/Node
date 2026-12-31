@@ -185,7 +185,11 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         if (Interlocked.Exchange(ref _visibleNodesSnapshotInvalidated, 0) == 0 &&
             _hasVisibleCanvasBounds &&
             _lastVisibleCanvasBounds.Contains(currentViewport))
+        {
+            foreach (var node in VisibleNodes)
+                node.SetInViewport(GraphViewport.Intersects(GetEstimatedNodeBounds(node), currentViewport));
             return;
+        }
 
         var viewport = GraphViewport.GetVisibleCanvasBounds(Width, Height, Zoom, PanX, PanY);
         var visible = new List<NodeViewModel>();
@@ -196,15 +200,12 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         foreach (var node in Nodes)
         {
             nodesById[node.Id] = node;
-            var estimatedWidth = Math.Max(node.Width, 260);
-            var estimatedHeight = Math.Max(
-                node.Height,
-                56 + (node.InputPorts.Count + node.OutputPorts.Count) * 24 + node.SubGraphs.Count * 28);
-            var bounds = new Rect(node.X, node.Y, estimatedWidth, estimatedHeight);
+            var bounds = GetEstimatedNodeBounds(node);
             nodeBoundsById[node.Id] = bounds;
-            var isInViewport = GraphViewport.Intersects(bounds, viewport);
+            var isInViewport = GraphViewport.Intersects(bounds, currentViewport);
+            var shouldRealize = GraphViewport.Intersects(bounds, viewport);
             node.SetInViewport(isInViewport);
-            if (isInViewport)
+            if (shouldRealize)
             {
                 visible.Add(node);
                 visibleIds.Add(node.Id);
@@ -240,6 +241,15 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         SynchronizeVisibleNodes(visible);
         _lastVisibleCanvasBounds = viewport;
         _hasVisibleCanvasBounds = true;
+    }
+
+    private static Rect GetEstimatedNodeBounds(NodeViewModel node)
+    {
+        var estimatedWidth = Math.Max(node.Width, 260);
+        var estimatedHeight = Math.Max(
+            node.Height,
+            56 + (node.InputPorts.Count + node.OutputPorts.Count) * 24 + node.SubGraphs.Count * 28);
+        return new Rect(node.X, node.Y, estimatedWidth, estimatedHeight);
     }
 
     private void SynchronizeVisibleNodes(IReadOnlyList<NodeViewModel> visible)
