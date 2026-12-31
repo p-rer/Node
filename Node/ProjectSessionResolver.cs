@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using Node.Coordinator;
@@ -38,16 +39,18 @@ internal static class ProjectSessionResolver
         }
 
         var viewModel = mainViewModel;
-        var area = GetMember(viewModel, "TimelineAreaViewModel");
-        var areaViewModel = GetMember(area, "ViewModel");
-        var areaValue = GetMember(areaViewModel, "Value");
-        var timeline = GetMember(areaValue, "timeline");
-        var projectPath = GetMember(viewModel, "ProjectFilePath") as string;
+        var timeline = ResolveTimelineIdentity(viewModel);
+        var projectPath = ResolveProjectPath(viewModel);
 
+        // Some YMM4 builds expose neither the timeline object nor a project path
+        // through the reflected members above. In that case, scope the library
+        // to the owning main-view-model lifetime instead of disabling the graph
+        // selector entirely. This fallback is per-window; it cannot distinguish
+        // project replacements inside the same main-view-model lifetime.
         if (timeline == null && string.IsNullOrWhiteSpace(projectPath))
         {
-            session = default;
-            return false;
+            timeline = viewModel;
+            Debug.WriteLine("[Node] Project session is using the owning main-view-model fallback; project replacement detection is limited.");
         }
 
         var state = Sessions.GetValue(viewModel, _ => new SessionState());
@@ -60,6 +63,43 @@ internal static class ProjectSessionResolver
 
         state.LastSession = session;
         return true;
+    }
+
+    private static object? ResolveTimelineIdentity(object viewModel)
+    {
+        // Prefer the actual timeline object. The nested path used by current
+        // YMM4 builds is retained, with alternate public/private member names
+        // for version tolerance.
+        var direct = GetMember(viewModel, "Timeline") ??
+                     GetMember(viewModel, "CurrentTimeline");
+        if (direct != null) return direct;
+
+        var area = GetMember(viewModel, "TimelineAreaViewModel");
+        if (area == null) return null;
+
+        var areaViewModel = GetMember(area, "ViewModel") ?? area;
+        var value = GetMember(areaViewModel, "Value");
+        return GetMember(value, "timeline") ??
+               GetMember(value, "Timeline") ??
+               GetMember(areaViewModel, "Timeline") ??
+               GetMember(areaViewModel, "CurrentTimeline") ??
+               GetMember(area, "Timeline");
+    }
+
+    private static string? ResolveProjectPath(object viewModel)
+    {
+        foreach (var name in new[]
+                 {
+                     "ProjectFilePath", "ProjectPath", "CurrentProjectPath",
+                     "CurrentProjectFilePath", "FilePath"
+                 })
+        {
+            if (GetMember(viewModel, name) is string path &&
+                !string.IsNullOrWhiteSpace(path))
+                return path;
+        }
+
+        return null;
     }
 
     private static object? FindMainViewModel(Window? ownerWindow)
