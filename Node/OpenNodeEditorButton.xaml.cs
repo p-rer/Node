@@ -83,6 +83,15 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     {
         BindProjectSession(effect);
         var library = effect.GetProjectLibrary();
+
+        // A click may be the first interaction after a project switch. Keep
+        // the selector's ItemsSource aligned with the newly resolved facade,
+        // including actions such as Rename that do not otherwise refresh it.
+        if (!_suppressSelectionChanged &&
+            ReferenceEquals(effect, _selectionEffect) &&
+            !ReferenceEquals(library, _selectionLibrary))
+            Dispatcher.BeginInvoke(SyncComboBox);
+
         if (library == null)
             Debug.WriteLine($"[OpenNodeEditorButton] No project graph library is available for effect {effect.GraphId}.");
         return library;
