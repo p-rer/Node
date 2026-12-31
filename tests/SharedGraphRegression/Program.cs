@@ -78,20 +78,40 @@ Check("tab rebinding follows B renames and ignores A renames", () =>
 Check("reused editor tab is rebound when the graph identity changes", () =>
 {
     var library = new GraphLibraryViewModel(); var a = library.CreateNew("A"); var b = library.CreateNew("B");
-    var editor = new NodeEditorViewModel(); var graph = new NodeGraph();
-    editor.OpenGraph(graph, "A", graphId: a.Id, library: library); editor.OpenGraph(graph, "B", graphId: b.Id, library: library);
-    Equal(1, editor.Tabs.Count); library.Rename(b.Id, "B2"); Equal("B2", editor.Tabs[0].Title);
+    var editorOwner = new NodeEditorViewModel();
+    var editor = new NodeEditorTabCollection(editorOwner, _ => { });
+    var graph = new NodeGraph();
+
+    editor.OpenGraph(graph, "A", graphId: a.Id, library: library);
+    editor.OpenGraph(graph, "B", graphId: b.Id, library: library);
+
+    Equal(1, editor.Tabs.Count);
+    library.Rename(b.Id, "B2"); Equal("B2", editor.Tabs[0].Title);
     library.Rename(a.Id, "A2"); Equal("B2", editor.Tabs[0].Title);
 });
-Check("shared refresh does not steal the selected tab or reopen closed tabs", () =>
+Check("background refresh preserves selection and does not reopen closed tabs", () =>
 {
-    var editor = new NodeEditorViewModel(); var a = new NodeGraph(); var b = new NodeGraph();
-    editor.OpenGraph(a, "A"); var tabA = editor.SelectedTab!;
-    editor.OpenGraph(b, "B"); var tabB = editor.SelectedTab!;
+    var editorOwner = new NodeEditorViewModel();
+    var selectedTabChanges = new List<TabViewModel?>();
+    var editor = new NodeEditorTabCollection(editorOwner, selectedTabChanges.Add);
+    var a = new NodeGraph();
+    var b = new NodeGraph();
+
+    editor.OpenGraph(a, "A");
+    var tabA = editor.SelectedTab!;
+    editor.OpenGraph(b, "B");
+    var tabB = editor.SelectedTab!;
+
     editor.RefreshGraph(a, "A2", null, null);
-    Equal(tabB, editor.SelectedTab); Equal(1, tabA.GraphViewModel.RefreshCount);
-    editor.CloseGraphTab(a); editor.RefreshGraph(a, "A3", null, null);
-    Equal(1, editor.Tabs.Count); Equal(tabB, editor.SelectedTab);
+    Equal(tabB, editor.SelectedTab);
+    Equal(1, tabA.GraphViewModel.RefreshCount);
+
+    editor.CloseGraphTab(a);
+    editor.RefreshGraph(a, "A3", null, null);
+    Equal(1, editor.Tabs.Count);
+    Equal(tabB, editor.SelectedTab);
+    Equal(true, tabA.GraphViewModel.Disposed);
+    Equal(true, selectedTabChanges.Count >= 2);
 });
 Check("disposed tabs unsubscribe from rename notifications", () =>
 {
