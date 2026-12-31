@@ -118,7 +118,7 @@ public sealed class ShaderTextureNode : NodeLogic
             Equals(_cachedAlpha, channels[3]))
         {
             Output = new ImageWrapper { Image = _cachedOutput };
-            return Task.CompletedTask;
+            return;
         }
 
         // Constant textures are cheaper to fill once on the CPU than to create a GPU effect.
@@ -212,7 +212,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 _cachedOutput = gpuOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
                 Output = new ImageWrapper { Image = gpuOutput };
-                return Task.CompletedTask;
+                return;
             }
             catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
             {
@@ -245,33 +245,33 @@ public sealed class ShaderTextureNode : NodeLogic
         await Task.Run(() =>
         {
             Parallel.For(0, height, y =>
-        {
-            var v = height > 1 ? y / (double)(height - 1) : 0d;
-            var variables = new Dictionary<string, double>(StringComparer.Ordinal)
             {
-                ["x"] = 0,
-                ["y"] = v,
-                ["u"] = 0,
-                ["v"] = v
-            };
+                var v = height > 1 ? y / (double)(height - 1) : 0d;
+                var variables = new Dictionary<string, double>(StringComparer.Ordinal)
+                {
+                    ["x"] = 0,
+                    ["y"] = v,
+                    ["u"] = 0,
+                    ["v"] = v
+                };
 
-            var offset = y * width * 4;
-            for (var x = 0; x < width; x++)
-            {
-                var u = width > 1 ? x / (double)(width - 1) : 0d;
-                variables["x"] = variables["u"] = u;
+                var offset = y * width * 4;
+                for (var x = 0; x < width; x++)
+                {
+                    var u = width > 1 ? x / (double)(width - 1) : 0d;
+                    variables["x"] = variables["u"] = u;
 
-                var red = constantChannels[0] ?? EvaluateChannel(compiledChannels[0], u, v, variables);
-                var green = constantChannels[1] ?? EvaluateChannel(compiledChannels[1], u, v, variables);
-                var blue = constantChannels[2] ?? EvaluateChannel(compiledChannels[2], u, v, variables);
-                var alpha = constantChannels[3] ?? EvaluateChannel(compiledChannels[3], u, v, variables);
+                    var red = constantChannels[0] ?? EvaluateChannel(compiledChannels[0], u, v, variables);
+                    var green = constantChannels[1] ?? EvaluateChannel(compiledChannels[1], u, v, variables);
+                    var blue = constantChannels[2] ?? EvaluateChannel(compiledChannels[2], u, v, variables);
+                    var alpha = constantChannels[3] ?? EvaluateChannel(compiledChannels[3], u, v, variables);
 
-                pixels[offset++] = Premultiply(blue, alpha);
-                pixels[offset++] = Premultiply(green, alpha);
-                pixels[offset++] = Premultiply(red, alpha);
-                pixels[offset++] = alpha;
-            }
-        });
+                    pixels[offset++] = Premultiply(blue, alpha);
+                    pixels[offset++] = Premultiply(green, alpha);
+                    pixels[offset++] = Premultiply(red, alpha);
+                    pixels[offset++] = alpha;
+                }
+            });
         });
 
         ID2D1Bitmap1? bitmap = null;
@@ -295,7 +295,7 @@ public sealed class ShaderTextureNode : NodeLogic
         _cachedOutput = _bitmap;
         CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
         Output = new ImageWrapper { Image = _bitmap };
-        return Task.CompletedTask;
+        return;
     }
 
     private void CacheInputs(Expression[] channels, int width, int height, IntPtr deviceContext, object devices)
