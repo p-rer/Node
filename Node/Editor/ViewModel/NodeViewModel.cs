@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Node.Editor.Attributes;
 using Node.Editor.Command;
 using Node.Editor.View;
@@ -150,6 +151,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             if (_isDisposed || !_isViewRealized || !_isInViewport)
             {
                 cancellation.Cancel();
+                Interlocked.CompareExchange(ref _previewMaterializationCancellation, null, cancellation);
                 cancellation.Dispose();
                 return;
             }
@@ -211,7 +213,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     return;
 
                 foreach (var item in materialized.portPreviews)
-                    item.Port.UpdateOutputPreview(item.HasValue, item.Value, item.Bitmap);
+                    item.Port.ApplyOutputPreview(item.HasValue, item.Value, item.Bitmap);
 
                 PreviewImage = materialized.NodeBitmap;
                 OnPropertyChanged(nameof(PreviewImage));
