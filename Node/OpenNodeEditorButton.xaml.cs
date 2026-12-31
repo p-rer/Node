@@ -46,6 +46,31 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     public OpenNodeEditorButton()
     {
         InitializeComponent();
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        // YMM4 can assign ItemProperties before this control is attached to its
+        // owning Window. Retry session resolution once the visual-tree owner is
+        // available, otherwise the graph selector remains permanently empty.
+        BindProjectSession();
+        SyncComboBox();
+    }
+
+    private void BindProjectSession()
+    {
+        if (_selectionEffect == null) return;
+
+        if (ProjectSessionResolver.TryGetProjectSession(
+                Window.GetWindow(this), out var projectSession, out var mainViewModel))
+        {
+            _selectionEffect.SetProjectSession(projectSession, mainViewModel);
+        }
+        else
+        {
+            Debug.WriteLine("[OpenNodeEditorButton] The owning YMM4 project session could not be resolved yet.");
+        }
     }
 
     public ItemProperty[]? ItemProperties
@@ -67,9 +92,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                 ((INotifyPropertyChanged)_selectionEffect).PropertyChanged += OnSelectionEffectChanged;
                 GraphLibraryViewModel.CurrentChanged += OnLibraryAvailable;
 
-                if (ProjectSessionResolver.TryGetProjectSession(
-                        Window.GetWindow(this), out var projectSession, out var mainViewModel))
-                    _selectionEffect.SetProjectSession(projectSession, mainViewModel);
+                BindProjectSession();
             }
             SyncComboBox();
         }
