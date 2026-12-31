@@ -221,7 +221,17 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
         if (GraphComboBox.SelectedValue is not Guid newGraphId) return;
         if (newGraphId == pluginItem.GraphId) return;
-        if (GetProjectLibrary(pluginItem) is null) return;
+        var library = GetProjectLibrary(pluginItem);
+        if (library == null) return;
+
+        // SelectionChanged may be raised from the previous project's
+        // ItemsSource while a lazy rebind is in progress. Never import that
+        // stale GraphId into the newly resolved project.
+        if (!library.TryGetEntry(newGraphId, out _))
+        {
+            SyncComboBox();
+            return;
+        }
 
         BeginEdit?.Invoke(this, EventArgs.Empty);
         try
