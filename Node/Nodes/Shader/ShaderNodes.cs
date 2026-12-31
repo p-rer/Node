@@ -136,7 +136,11 @@ public sealed class ShaderTextureNode : NodeLogic
                 if (_gpuEffect is null || _gpuShaderId != shaderId)
                 {
                     DisposeGpuResources();
-                    _gpuEffect = VideoEffectsLoader.LoadEffectSync([], shaderId, EvaluationContext, 1);
+                    _gpuEffect = VideoEffectsLoader.LoadEffectSync(
+                        [(typeof(float), "Width"), (typeof(float), "Height")],
+                        shaderId,
+                        EvaluationContext,
+                        1);
                     _gpuShaderId = shaderId;
                 }
 
@@ -152,6 +156,7 @@ public sealed class ShaderTextureNode : NodeLogic
                     _gpuInputHeight = height;
                 }
 
+                _gpuEffect.SetValue(width, height);
                 if (!_gpuEffect.Update(out var gpuOutput, EvaluationContext, _gpuInputBitmap) ||
                     gpuOutput is null)
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
