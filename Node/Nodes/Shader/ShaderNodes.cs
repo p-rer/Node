@@ -29,6 +29,7 @@ public sealed class ShaderTextureNode : NodeLogic
     private int _cachedWidth;
     private int _cachedHeight;
     private IntPtr _cachedDeviceContext;
+    private Func<double, double, double, double, IReadOnlyDictionary<string, double>, double>[]? _compiledChannels;
 
     [InputPort(nameof(TextNode.ShaderRedChannel), nameof(TextNode.ShaderChannelDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
@@ -114,6 +115,10 @@ public sealed class ShaderTextureNode : NodeLogic
             if (channels[i].Kind is ExpressionKind.Constant or ExpressionKind.SymbolicConstant)
                 constantChannels[i] = EvaluateChannel(channels[i], null);
 
+        var compiledChannels = channels
+            .Select(ShaderExpressionCompiler.Compile)
+            .ToArray();
+
         // Direct2D expects premultiplied BGRA for this bitmap format.
         // Generate independent rows in parallel, then upload the complete raster once.
         var pixels = new byte[checked(width * height * 4)];
@@ -134,10 +139,10 @@ public sealed class ShaderTextureNode : NodeLogic
                 var u = width > 1 ? x / (double)(width - 1) : 0d;
                 variables["x"] = variables["u"] = u;
 
-                var red = constantChannels[0] ?? EvaluateChannel(channels[0], variables);
-                var green = constantChannels[1] ?? EvaluateChannel(channels[1], variables);
-                var blue = constantChannels[2] ?? EvaluateChannel(channels[2], variables);
-                var alpha = constantChannels[3] ?? EvaluateChannel(channels[3], variables);
+                var red = constantChannels[0] ?? EvaluateChannel(compiledChannels[0], u, v, variables);
+                var green = constantChannels[1] ?? EvaluateChannel(compiledChannels[1], u, v, variables);
+                var blue = constantChannels[2] ?? EvaluateChannel(compiledChannels[2], u, v, variables);
+                var alpha = constantChannels[3] ?? EvaluateChannel(compiledChannels[3], u, v, variables);
 
                 pixels[offset++] = Premultiply(blue, alpha);
                 pixels[offset++] = Premultiply(green, alpha);
@@ -171,6 +176,7 @@ public sealed class ShaderTextureNode : NodeLogic
         _cachedWidth = width;
         _cachedHeight = height;
         _cachedDeviceContext = dc.NativePointer;
+        _compiledChannels = compiledChannels;
         Output = new ImageWrapper { Image = _bitmap };
         return Task.CompletedTask;
     }
@@ -180,13 +186,34 @@ public sealed class ShaderTextureNode : NodeLogic
         try
         {
             var value = expression.Evaluate(variables);
-            return (byte)Math.Clamp(
-                double.IsFinite(value) ? Math.Round(value * 255d) : 0d, 0d, 255d);
+            return ToByte(value);
         }
         catch (ArithmeticException)
         {
             return 0;
         }
+    }
+
+    private static byte EvaluateChannel(
+        Func<double, double, double, double, IReadOnlyDictionary<string, double>, double> evaluator,
+        double u,
+        double v,
+        IReadOnlyDictionary<string, double> variables)
+    {
+        try
+        {
+            return ToByte(evaluator(u, v, u, v, variables));
+        }
+        catch (ArithmeticException)
+        {
+            return 0;
+        }
+    }
+
+    private static byte ToByte(double value)
+    {
+        return (byte)Math.Clamp(
+            double.IsFinite(value) ? Math.Round(value * 255d) : 0d, 0d, 255d);
     }
 
     private static byte Premultiply(byte channel, byte alpha)
@@ -200,6 +227,7 @@ public sealed class ShaderTextureNode : NodeLogic
         _bitmap = null;
         _cachedRed = _cachedGreen = _cachedBlue = _cachedAlpha = null;
         _cachedDeviceContext = IntPtr.Zero;
+        _compiledChannels = null;
         base.Dispose();
     }
 }
