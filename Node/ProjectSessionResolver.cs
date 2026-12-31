@@ -52,7 +52,7 @@ internal static class ProjectSessionResolver
             return false;
 
         if (timeline == null && string.IsNullOrWhiteSpace(projectPath))
-            Debug.WriteLine("[Node] Timeline and project path are unavailable; retaining the owner-scoped project session.");
+            Debug.WriteLine("[Node] Timeline and project path are temporarily unavailable; retaining the current project session.");
 
         if (previousSession is { } previous && previous != session)
             GraphLibraryViewModel.ReleaseProjectSession(previous, session);
