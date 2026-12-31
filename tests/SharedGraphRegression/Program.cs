@@ -97,6 +97,28 @@ Check("reused editor tab is rebound when the graph identity changes", () =>
     library.Rename(b.Id, "B2"); Equal("B2", editor.Tabs[0].Title);
     library.Rename(a.Id, "A2"); Equal("B2", editor.Tabs[0].Title);
 });
+Check("shared graph opens only one tab per project-scoped identity", () =>
+{
+    var library = new GraphLibraryViewModel();
+    var shared = library.CreateNew("Shared");
+    var other = library.CreateNew("Other");
+    var editor = new NodeEditorTabCollection(new NodeEditorViewModel(), _ => { });
+    var firstGraph = new NodeGraph();
+    var secondGraph = new NodeGraph();
+
+    editor.OpenGraph(firstGraph, "Shared", graphId: shared.Id, library: library);
+    var sharedTab = editor.SelectedTab!;
+    editor.OpenGraph(secondGraph, "Shared", graphId: shared.Id, library: library);
+
+    Equal(1, editor.Tabs.Count);
+    Equal(sharedTab, editor.SelectedTab);
+    Equal(true, ReferenceEquals(firstGraph, sharedTab.Graph));
+
+    editor.OpenGraph(secondGraph, "Other", graphId: other.Id, library: library);
+    Equal(2, editor.Tabs.Count);
+    library.Rename(shared.Id, "Shared renamed");
+    Equal("Shared renamed", sharedTab.Title);
+});
 Check("background refresh preserves selection and does not reopen closed tabs", () =>
 {
     var editorOwner = new NodeEditorViewModel();
