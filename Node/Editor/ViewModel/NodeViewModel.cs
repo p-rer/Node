@@ -29,6 +29,9 @@ namespace Node.Editor.ViewModel;
 
 public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 {
+    private static readonly SemaphoreSlim PreviewMaterializationSemaphore =
+        new(Math.Clamp(Environment.ProcessorCount / 2, 1, 4));
+
     private readonly EventHandler _evaluationStateChangedHandler;
     private readonly NodeGraph _graph;
     private readonly GraphViewModel _graphViewModel;
@@ -178,7 +181,13 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         try
         {
-            var materialized = await Task.Run(() =>
+            await PreviewMaterializationSemaphore.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (version != Volatile.Read(ref _previewMaterializationVersion))
+                    return;
+
+                var materialized = await Task.Run(() =>
             {
                 var portPreviews = new (PortViewModel Port, bool HasValue, object? Value, BitmapSource? Bitmap)[outputs.Count];
                 for (var i = 0; i < outputs.Count; i++)
@@ -200,19 +209,27 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 return (PortPreviews: portPreviews, NodeBitmap: bitmap);
             }).ConfigureAwait(false);
 
-            dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
-            {
-                if (version != Volatile.Read(ref _previewMaterializationVersion) ||
-                    _isDisposed || !_isViewRealized || !_isInViewport)
+                if (version != Volatile.Read(ref _previewMaterializationVersion))
                     return;
 
-                foreach (var item in materialized.PortPreviews)
-                    item.Port.ApplyOutputPreview(item.HasValue, item.Value, item.Bitmap);
+                dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                {
+                    if (version != Volatile.Read(ref _previewMaterializationVersion) ||
+                        _isDisposed || !_isViewRealized || !_isInViewport)
+                        return;
 
-                PreviewImage = materialized.NodeBitmap;
-                OnPropertyChanged(nameof(PreviewImage));
-                OnPropertyChanged(nameof(HasPreviewImage));
-            }));
+                    foreach (var item in materialized.PortPreviews)
+                        item.Port.ApplyOutputPreview(item.HasValue, item.Value, item.Bitmap);
+
+                    PreviewImage = materialized.NodeBitmap;
+                    OnPropertyChanged(nameof(PreviewImage));
+                    OnPropertyChanged(nameof(HasPreviewImage));
+                }));
+            }
+            finally
+            {
+                PreviewMaterializationSemaphore.Release();
+            }
         }
         catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
         {
