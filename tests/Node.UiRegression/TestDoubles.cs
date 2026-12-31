@@ -23,12 +23,20 @@ namespace Node.Editor.ViewModel
         public Point Position { get; set; }
         public Brush Color => Brushes.White;
     }
-    public sealed class ConnectionViewModel
+    public sealed class ConnectionViewModel : INotifyPropertyChanged
     {
+        public event PropertyChangedEventHandler? PropertyChanged;
         public Guid FromNodeId { get; set; }
         public Guid ToNodeId { get; set; }
         public string FromPortName { get; set; } = "";
         public string ToPortName { get; set; } = "";
+        public PortViewModel? FromPort { get; set; }
+        public PortViewModel? ToPort { get; set; }
+        public Geometry Geometry => Geometry.Empty;
+        public Brush Brush => Brushes.White;
+        public Pen Pen => new(Brushes.White, 2);
+        public bool HasProblem => false;
+        public string? ProblemMessage => null;
     }
     public sealed class NodeViewModel
     {
@@ -59,6 +67,8 @@ namespace Node.Editor.ViewModel
         public double PanY { get; set { field = value; Notify(); } }
         public double Width { get; set; }
         public double Height { get; set; }
+        public void SetViewportSize(double width, double height) { Width = width; Height = height; }
+        public void RequestVisibleNodesRefresh() { }
         public Point? PendingContextPoint { get; set; }
         public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
         public ObservableCollection<NodeViewModel> Nodes { get; } = [];
