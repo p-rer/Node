@@ -1429,21 +1429,10 @@ ViewerPreviewValueDescription,プレビュー値入力の説明,表示する値�
 ViewerPreviewEnabled,プレビュー有効入力,有効,Enabled,启用,啟用,사용,Activado,مفعل,Aktif
 ViewerPreviewEnabledDescription,プレビュー有効入力の説明,無効にするとプレビューの評価起点から除外されます。,"When disabled, this node is excluded from evaluation roots.",禁用时，此节点将从求值起点中排除,停用時，此節點會從求值起點中排除,비활성화하면 평가 시작점에서 제외됩니다.,"Al desactivarlo, este nodo se excluye de las raíces de evaluación.",عند تعطيله، يتم استبعاده من نقاط بدء التقييم.,"Saat dinonaktifkan, node ini dikecualikan dari akar evaluasi."
 ShaderCategoryName,シェーダーカテゴリ名,シェーダー,Shader,着色器,著色器,셰이더,Shader,تظليل,Shader
-ShaderValue,シェーダー値ポート,シェーダー値,Shader Value,着色器值,著色器值,셰이더 값,Valor de shader,قيمة التظليل,Nilai Shader
-ShaderValueDescription,シェーダー値ポート説明,座標に応じて評価されるシェーダー式です。,A shader expression evaluated at each coordinate.,按坐标求值的着色器表达式。,依座標求值的著色器表達式。,좌표에 따라 평가되는 셰이더 표현식입니다.,Expresión de shader evaluada según las coordenadas.,تعبير تظليل يُقيّم وفق الإحداثيات.,Ekspresi shader yang dievaluasi berdasarkan koordinat.
-ShaderCoordinatesNode,シェーダー座標ノード名,テクスチャ座標,Texture Coordinates,纹理坐标,紋理座標,텍스처 좌표,Coordenadas de textura,إحداثيات النسيج,Koordinat Tekstur
-ShaderCoordinatesNodeDescription,シェーダー座標ノード説明,正規化されたテクスチャ座標を出力します。,Outputs normalized texture coordinates.,输出归一化纹理坐标。,輸出正規化紋理座標。,정규화된 텍스처 좌표를 출력합니다.,Genera coordenadas de textura normalizadas.,يُخرج إحداثيات نسيج مطبّعة.,Menghasilkan koordinat tekstur ternormalisasi.
-ShaderConstantNode,シェーダー定数ノード名,シェーダー定数,Shader Constant,着色器常量,著色器常數,셰이더 상수,Constante de shader,ثابت التظليل,Konstanta Shader
-ShaderConstantNodeDescription,シェーダー定数ノード説明,スカラー定数をシェーダー値として出力します。,Outputs a scalar constant as a shader value.,将标量常量输出为着色器值。,將純量常數輸出為著色器值。,스칼라 상수를 셰이더 값으로 출력합니다.,Genera una constante escalar como valor de shader.,يُخرج ثابتًا قياسيًا كقيمة تظليل.,Menghasilkan konstanta skalar sebagai nilai shader.
-ShaderColorNode,シェーダー色ノード名,シェーダー色,Shader Color,着色器颜色,著色器色彩,셰이더 색상,Color de shader,لون التظليل,Warna Shader
-ShaderColorNodeDescription,シェーダー色ノード説明,色をシェーダー値として出力します。,Outputs a color as a shader value.,将颜色输出为着色器值。,將色彩輸出為著色器值。,색상을 셰이더 값으로 출력합니다.,Genera un color como valor de shader.,يُخرج لونًا كقيمة تظليل.,Menghasilkan warna sebagai nilai shader.
-ShaderAddNode,シェーダー加算ノード名,加算,Add,加法,加法,더하기,Sumar,جمع,Tambah
-ShaderAddNodeDescription,シェーダー加算ノード説明,2つのシェーダー値を成分ごとに加算します。,Adds two shader values component-wise.,逐分量相加两个着色器值。,逐分量相加兩個著色器值。,두 셰이더 값을 성분별로 더합니다.,Suma dos valores de shader por componente.,يجمع قيمتي تظليل مركّبيًا.,Menjumlahkan dua nilai shader per komponen.
-ShaderMultiplyNode,シェーダー乗算ノード名,乗算,Multiply,乘法,乘法,곱하기,Multiplicar,ضرب,Kali
-ShaderMultiplyNodeDescription,シェーダー乗算ノード説明,2つのシェーダー値を成分ごとに乗算します。,Multiplies two shader values component-wise.,逐分量相乘两个着色器值。,逐分量相乘兩個著色器值。,두 셰이더 값을 성분별로 곱합니다.,Multiplica dos valores de shader por componente.,يضرب قيمتي تظليل مركّبيًا.,Mengalikan dua nilai shader per komponen.
-ShaderSineNode,シェーダー正弦ノード名,正弦,Sine,正弦,正弦,사인,Seno,جيب,Sinus
-ShaderSineNodeDescription,シェーダー正弦ノード説明,RGB成分に正弦関数を適用します。,Applies the sine function to RGB components.,对 RGB 分量应用正弦函数。,對 RGB 分量套用正弦函數。,RGB 성분에 사인 함수를 적용합니다.,Aplica la función seno a los componentes RGB.,يطبّق دالة الجيب على مكونات RGB.,Menerapkan fungsi sinus pada komponen RGB.
-ShaderMixNode,シェーダー補間ノード名,補間,Mix,混合,混合,혼합,Mezclar,مزج,Campur
-ShaderMixNodeDescription,シェーダー補間ノード説明,2つのシェーダー値を係数で線形補間します。,Linearly interpolates two shader values by a factor.,按系数对两个着色器值进行线性插值。,依係數對兩個著色器值進行線性插值。,계수에 따라 두 셰이더 값을 선형 보간합니다.,Interpola linealmente dos valores de shader mediante un factor.,يستوفي خطيًا بين قيمتي تظليل باستخدام معامل.,Menginterpolasi dua nilai shader secara linear berdasarkan faktor.
 ShaderTextureNode,シェーダーテクスチャノード名,シェーダーテクスチャ,Shader Texture,着色器纹理,著色器紋理,셰이더 텍스처,Textura de shader,نسيج التظليل,Tekstur Shader
 ShaderTextureNodeDescription,シェーダーテクスチャノード説明,シェーダー式を画素ごとに評価して画像を生成します。,Evaluates a shader expression per pixel to generate an image.,逐像素计算着色器表达式以生成图像。,逐像素計算著色器表達式以產生影像。,셰이더 표현식을 픽셀별로 평가하여 이미지를 생성합니다.,Evalúa una expresión de shader por píxel para generar una imagen.,يقيّم تعبير التظليل لكل بكسل لإنشاء صورة.,Mengevaluasi ekspresi shader per piksel untuk menghasilkan gambar.
+ShaderRedChannel,シェーダー赤チャンネル,赤,Red,红,紅,빨강,Rojo,أحمر,Merah
+ShaderGreenChannel,シェーダー緑チャンネル,緑,Green,绿,綠,초록,Verde,أخضر,Hijau
+ShaderBlueChannel,シェーダー青チャンネル,青,Blue,蓝,藍,파랑,Azul,أزرق,Biru
+ShaderAlphaChannel,シェーダーアルファチャンネル,アルファ,Alpha,透明度,透明度,알파,Alfa,ألفا,Alfa
+ShaderChannelDescription,シェーダーチャンネル説明,既存の数学ノードから接続するチャンネル値の式です。値域は0から1です。,A channel expression connected from existing math nodes. Values range from 0 to 1.,从现有数学节点连接的通道表达式。取值范围为0到1。,從現有數學節點連接的通道表達式。值域為0到1。,기존 수학 노드에서 연결하는 채널 표현식입니다. 값의 범위는 0부터 1입니다.,Expresión de canal conectada desde nodos matemáticos existentes. Los valores van de 0 a 1.,تعبير قناة متصل من عقد الرياضيات الموجودة. تتراوح القيم من 0 إلى 1.,Ekspresi kanal yang dihubungkan dari node matematika yang ada. Nilai berkisar dari 0 hingga 1.
