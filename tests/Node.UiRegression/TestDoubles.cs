@@ -70,7 +70,7 @@ namespace Node.Editor.ViewModel
         public double Width { get; set; }
         public double Height { get; set; }
         public void SetViewportSize(double width, double height) { Width = width; Height = height; }
-        public void RequestVisibleNodesRefresh() { }
+        public void RequestVisibleNodesRefresh(bool invalidateSnapshot = false) { }
         public Point? PendingContextPoint { get; set; }
         public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
         public ObservableCollection<ConnectionViewModel> ProblemConnections { get; } = [];
