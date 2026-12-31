@@ -95,6 +95,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             RefreshEvaluationState();
         };
         nodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
+        RefreshOutputPreviews();
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
@@ -118,6 +119,26 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     public bool IsSlow => NodeLogic.LastEvaluationDuration >= TimeSpan.FromSeconds(1);
 
+    private void RefreshOutputPreviews()
+    {
+        lock (_graph.GraphLock)
+        {
+            if (_isDisposed) return;
+            foreach (var portViewModel in OutputPorts)
+            {
+                if (NodeLogic.Outputs.TryGetValue(portViewModel.Name, out var output))
+                {
+                    var hasValue = output.TryGetCachedValue(out var value);
+                    portViewModel.UpdateOutputPreview(hasValue, value);
+                }
+                else
+                {
+                    portViewModel.UpdateOutputPreview(false, null);
+                }
+            }
+        }
+    }
+
     public string ToolTipText
     {
         get
@@ -139,6 +160,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private void RefreshEvaluationState()
     {
         IsError = NodeLogic.HasError;
+        RefreshOutputPreviews();
         OnPropertyChanged(nameof(IsSlow));
         OnPropertyChanged(nameof(ToolTipText));
     }
