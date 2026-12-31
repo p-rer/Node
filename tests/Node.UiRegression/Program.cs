@@ -30,12 +30,12 @@ internal static class Program
             Check(!GraphViewport.Intersects(new Rect(1000, 1000, 100, 100), bounds), "distant node was not culled");
             Check(GraphViewport.GetVisibleCanvasBounds(0, 600, 1, 0, 0).IsEmpty, "zero-sized viewport was accepted");
         }),
-        ("connection adorner draws graph edges in one visual", f =>
+        ("connection layer draws graph edges behind node controls", f =>
         {
             var from = new PortViewModel { Position = new Point(20, 20) };
             var to = new PortViewModel { Position = new Point(180, 120) };
             f.Vm.Connections.Add(new ConnectionViewModel { FromPort = from, ToPort = to });
-            Check(DrawingCount(f) > 0, "connection adorner did not draw the graph edge");
+            Check(ConnectionLayerDrawingCount(f) > 0, "connection layer did not draw the graph edge");
         }),
         ("focused text control executes Ctrl+A before editor shortcuts", f =>
         {
@@ -318,6 +318,13 @@ internal static class Program
         Pump(); var bitmap = new RenderTargetBitmap(500, 400, 96, 96, PixelFormats.Pbgra32); bitmap.Render(f.Adorner);
         return VisualTreeHelper.GetDrawing(f.Adorner)?.Children.Count ?? 0;
     }
+    private static int ConnectionLayerDrawingCount(Fixture f)
+    {
+        Pump();
+        var bitmap = new RenderTargetBitmap(500, 400, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(f.ConnectionLayer);
+        return VisualTreeHelper.GetDrawing(f.ConnectionLayer)?.Children.Count ?? 0;
+    }
     private static T? Find<T>(DependencyObject o) where T : DependencyObject
     {
         if (o is T found) return found;
@@ -333,6 +340,7 @@ internal static class Program
         private readonly AdornerDecorator _decorator;
         private readonly Window _window;
         public ConnectionAdorner Adorner => Get<ConnectionAdorner>(Graph, "_connectionAdorner");
+        public ConnectionLayer ConnectionLayer => (ConnectionLayer)Graph.FindName("ConnectionLayer");
         public Fixture()
         {
             Graph.DataContext = Vm;
