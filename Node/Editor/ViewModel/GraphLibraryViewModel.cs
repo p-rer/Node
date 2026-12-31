@@ -520,6 +520,17 @@ public sealed class GraphLibraryViewModel : IToolViewModel
             if (order is { } requestedOrder)
                 entry.Order = requestedOrder;
 
+            // Metadata can arrive before the first graph snapshot (for example,
+            // while YMM4 restores effect properties before the project library).
+            // Apply that queued metadata when the referenced graph is first seeded.
+            if (_pendingMetadata.Remove(id, out var pending))
+            {
+                if (!string.IsNullOrEmpty(pending.Name))
+                    entry.Name = pending.Name;
+                if (pending.Order is { } pendingOrder)
+                    entry.Order = pendingOrder;
+            }
+
             SharedEntries.Add(entry);
             SortEntry(entry);
             return true;
