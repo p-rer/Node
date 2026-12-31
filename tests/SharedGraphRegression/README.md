@@ -39,10 +39,20 @@ WPFのエントリーポイントはSTAで起動し、本番の `NodeEditorViewM
 プロジェクト切替時にYMM4がツールViewModelを再生成するかどうか、ライブラリのプロジェクト境界、削除情報のプロセスをまたいだ保持、64スロットのYMM4保存復元・再割当は、この回帰検査だけでは確認しない。
 
 
-## Shared graph history and tab identity
+## Port edit history
 
-Coordinator snapshots received after a subscription is established are treated as remote graph edits and assigned through the same YMM effect-property change path as local edits. The subsequent live-graph reconciliation remains marked as an external application, so it does not echo the update back into the Coordinator. Initial reconciliation during subscription setup remains state hydration and does not create a user-edit history entry.
+A user-originated input-port change goes through `NodeGraph.SetInputValue`. If no edit transaction is already active, that method opens and closes one itself; if a control already began an explicit transaction, the value write participates in that transaction and does not create a nested commit. Consequently, the final `Committed` notification is raised once in either case.
 
-Editor tabs are deduplicated by the pair of project-scoped library identity and shared GraphId. A second effect instance referencing the same shared graph selects the existing tab rather than creating another one. Graphs with the same GUID in different project libraries remain separate. Tab title subscriptions follow the current library entry and are detached when the tab is disposed.
+Control defaults and dynamic-container value restoration use `SetInputValueWithoutCommit`. They update the graph and its preview state without creating a user undo record. The final `GraphChanged` notification raised by `EndEdit` is marked with `IsFinishingEdit`; the fallback graph broadcaster ignores that notification and lets the `Committed` path own the snapshot save.
 
-The graph canvas expresses scale and pan in one RenderTransform group. Pointer-to-graph conversion remains the inverse mapping in GraphViewModel; node positions are stored and rendered in graph coordinates and are not independently scaled by NodeViewModel.
+The regression checks cover standalone input writes, input writes inside explicit edit transactions, default hydration without a commit, standalone visual-state writes, and visual-state writes inside an explicit transaction. They also ensure the final notification is distinguished from uncommitted graph changes.
+
+## Nested effects and Direct2D resources
+
+A generated effect node inside the Node graph produces an intermediate image, not a timeline item. Its nested processor still receives YMM4's `EffectDescription` because the processor API uses it for item timing and animation, but the returned `DrawDescription` is not applied to that intermediate image. The enclosing `NodeEffect` returns the timeline `DrawDescription` to YMM4, so item placement, scale, rotation, and opacity are applied at the outer timeline boundary rather than once for every nested effect node.
+
+No transform metadata is added to `ImageWrapper` or `GraphContext`. The intermediate image pipeline carries the image only; it does not carry or apply a second item-level transform.
+
+Each `NodeLogic` records the native pointer of the Direct2D device context used for its cached resources. If a later evaluation uses a different device context, the node disposes its cached Direct2D resources and invalidates its output before recalculating. This covers effect nodes, image sources, and other nodes whose output depends on device-context-bound resources.
+
+This protects against reuse of a graph's cached Direct2D objects across processor/device-context changes. It does not substitute for YMM4 runtime verification of all possible causes of Direct2D graph-configuration failures.
