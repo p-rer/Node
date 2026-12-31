@@ -209,4 +209,12 @@
 <data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/초</value></data>
 <data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0}분 {1}초</value></data>
 <data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0}초</value></data>
+<data name="NodeExecutionErrorFormat" xml:space="preserve"><value>노드 실행 오류: {0}: {1}</value></data>
+<data name="NodeEvaluationDurationFormat" xml:space="preserve"><value>연산 시간: {0}</value></data>
+<data name="NodeEvaluationNotMeasured" xml:space="preserve"><value>측정되지 않음</value></data>
+<data name="OutputPreviewNull" xml:space="preserve"><value>null</value></data>
+<data name="OutputPreviewImage" xml:space="preserve"><value>이미지</value></data>
+<data name="OutputPreviewMask" xml:space="preserve"><value>마스크</value></data>
+<data name="OutputPreviewBrush" xml:space="preserve"><value>브러시</value></data>
+<data name="OutputPreviewOutline" xml:space="preserve"><value>윤곽선</value></data>
 </root>

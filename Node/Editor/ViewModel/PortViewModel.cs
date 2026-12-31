@@ -3,11 +3,16 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Node.Editor.Attributes;
 using Node.Editor.Command;
 using Node.Graph;
 using Node.Graph.Port;
+using Node.Localize;
+using Node.ValueTypes;
 using YukkuriMovieMaker.Commons;
+using Expression = Node.ValueTypes.Expression;
 
 namespace Node.Editor.ViewModel;
 
@@ -17,6 +22,8 @@ public sealed class PortViewModel : INotifyPropertyChanged
     internal readonly Guid NodeId;
 
     private object? _currentValue;
+    private string _outputPreviewText = "";
+    private ImageSource? _outputPreviewImage;
     private IEditorInfo? _editorInfo;
 
     public PortViewModel(
@@ -89,6 +96,21 @@ public sealed class PortViewModel : INotifyPropertyChanged
     public string Name { get; }
     public string Label { get; }
     public string Description { get; }
+    public string OutputPreviewText
+    {
+        get => _outputPreviewText;
+        private set => SetField(ref _outputPreviewText, value);
+    }
+    public ImageSource? OutputPreviewImage
+    {
+        get => _outputPreviewImage;
+        private set => SetField(ref _outputPreviewImage, value);
+    }
+    public string ToolTipText => string.IsNullOrWhiteSpace(OutputPreviewText)
+        ? Description
+        : string.IsNullOrWhiteSpace(Description)
+            ? OutputPreviewText
+            : Description + Environment.NewLine + Environment.NewLine + OutputPreviewText;
     public string Color { get; }
     public Type ValueType { get; }
     public PortContext? Context { get; }
@@ -173,6 +195,66 @@ public sealed class PortViewModel : INotifyPropertyChanged
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void UpdateOutputPreview(bool hasValue, object? value, OutputPreviewData? preview)
+    {
+        if (Direction != PortDirection.Output) return;
+        OutputPreviewText = hasValue ? FormatOutputPreview(value) : "";
+        BitmapSource? bitmap = null;
+        if (preview is not null)
+        {
+            bitmap = BitmapSource.Create(preview.Width, preview.Height, 96, 96, PixelFormats.Pbgra32,
+                null, preview.Pixels, preview.Stride);
+            bitmap.Freeze();
+        }
+        OutputPreviewImage = bitmap;
+        OnPropertyChanged(nameof(ToolTipText));
+    }
+
+    private static string FormatOutputPreview(object? value)
+    {
+        return value switch
+        {
+            null => TextUi.OutputPreviewNull,
+            ImageWrapper => TextUi.OutputPreviewImage,
+            MaskWrapper => TextUi.OutputPreviewMask,
+            BrushWrapper => TextUi.OutputPreviewBrush,
+            OutlineWrapper => TextUi.OutputPreviewOutline,
+            Expression expression => FormatExpression(expression),
+            IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture)
+                ?? value.GetType().Name,
+            _ => value.ToString() ?? value.GetType().Name
+        };
+    }
+
+    private static string FormatExpression(Expression expression)
+    {
+        return expression.Kind switch
+        {
+            ExpressionKind.Constant => expression.ExactRationalValue is { } rational && !expression.IsApproximate
+                ? rational.ToString()
+                : expression.ConstantValue.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+            ExpressionKind.SymbolicConstant => expression.SymbolName switch
+            {
+                "Pi" => "π",
+                "E" => "e",
+                _ => expression.SymbolName ?? "?"
+            },
+            ExpressionKind.Variable => expression.HasVariableValue
+                ? $"{expression.VariableName ?? "?"} = {expression.VariableValue.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}"
+                : expression.VariableName ?? "?",
+            ExpressionKind.Add => $"({FormatExpression(expression.Left!)} + {FormatExpression(expression.Right!)})",
+            ExpressionKind.Subtract => $"({FormatExpression(expression.Left!)} - {FormatExpression(expression.Right!)})",
+            ExpressionKind.Multiply => $"({FormatExpression(expression.Left!)} × {FormatExpression(expression.Right!)})",
+            ExpressionKind.Divide => $"({FormatExpression(expression.Left!)} ÷ {FormatExpression(expression.Right!)})",
+            ExpressionKind.Power => $"({FormatExpression(expression.Left!)} ^ {FormatExpression(expression.Right!)})",
+            ExpressionKind.Sin => $"sin({FormatExpression(expression.Left!)})",
+            ExpressionKind.Cos => $"cos({FormatExpression(expression.Left!)})",
+            ExpressionKind.Negate => $"-({FormatExpression(expression.Left!)})",
+            ExpressionKind.Function => $"{expression.FunctionName}({string.Join(", ", expression.Arguments!.Select(FormatExpression))})",
+            _ => expression.Kind.ToString()
+        };
+    }
 
     public void UpdateValueFromGraph(object? value)
     {

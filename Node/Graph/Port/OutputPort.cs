@@ -9,6 +9,8 @@ public class OutputPort : Port
     private readonly HashSet<InputPort> _connection = [];
     private object? _cachedValue;
     private bool _isCached;
+    private OutputPreviewData? _cachedPreview;
+    private readonly object _cacheLock = new();
 
     // A live ID2D1Effect output cannot safely be wired directly into multiple
     // independent downstream effect graphs. Materialize a command-list boundary
@@ -39,17 +41,46 @@ public class OutputPort : Port
         Invalidate();
     }
 
-    public void SetValue(object? value)
+    public void SetValue(object? value, EvaluationContext? evaluationContext = null)
     {
-        ReleaseSharedImageBuffer();
-        _cachedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
-        _isCached = true;
+        var convertedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
+        var preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
+        lock (_cacheLock)
+        {
+            ReleaseSharedImageBuffer();
+            _cachedValue = convertedValue;
+            _cachedPreview = preview;
+            _isCached = true;
+        }
+    }
+
+    /// <summary>
+    ///     Returns the last evaluated value without triggering graph evaluation.
+    /// </summary>
+    internal bool TryGetCachedValue(out object? value)
+    {
+        lock (_cacheLock)
+        {
+            value = _cachedValue;
+            return _isCached;
+        }
+    }
+
+    internal bool TryGetCachedPreview(out OutputPreviewData? preview)
+    {
+        lock (_cacheLock)
+        {
+            preview = _cachedPreview;
+            return preview is not null;
+        }
     }
 
     public async Task<object?> GetValue()
     {
-        if (!_isCached) await Owner.EvaluateInternal().ConfigureAwait(false);
-        return _cachedValue;
+        bool isCached;
+        lock (_cacheLock) isCached = _isCached;
+        if (!isCached) await Owner.EvaluateInternal().ConfigureAwait(false);
+        lock (_cacheLock) return _cachedValue;
     }
 
     public async Task<object?> GetValue(EvaluationContext? context)
@@ -59,7 +90,9 @@ public class OutputPort : Port
         // belongs to the previous Direct2D device context without reevaluation.
         Owner.EnsureEvaluationDeviceContext(context);
 
-        if (!_isCached)
+        bool isCached;
+        lock (_cacheLock) isCached = _isCached;
+        if (!isCached)
             await Owner.EvaluateInternal(context).ConfigureAwait(false);
 
         return GetValueForContext(context);
@@ -67,22 +100,25 @@ public class OutputPort : Port
 
     private object? GetValueForContext(EvaluationContext? context)
     {
-        if (!RequiresSharedImageBuffer || context is null ||
-            _cachedValue is not ImageWrapper { Image: { } image } ||
-            image.NativePointer == nint.Zero)
-            return _cachedValue;
+        lock (_cacheLock)
+        {
+            if (!RequiresSharedImageBuffer || context is null ||
+                _cachedValue is not ImageWrapper { Image: { } image } ||
+                image.NativePointer == nint.Zero)
+                return _cachedValue;
 
-        var deviceContext = context.Devices.DeviceContext;
-        var deviceContextPointer = deviceContext.NativePointer;
-        if (deviceContextPointer == nint.Zero)
-            throw new InvalidOperationException("The evaluation Direct2D device context is unavailable.");
+            var deviceContext = context.Devices.DeviceContext;
+            var deviceContextPointer = deviceContext.NativePointer;
+            if (deviceContextPointer == nint.Zero)
+                throw new InvalidOperationException("The evaluation Direct2D device context is unavailable.");
 
-        if (_sharedImageBuffer == null ||
-            _sharedImageBufferDeviceContext != deviceContextPointer ||
-            _sharedImageBufferSource != image.NativePointer)
-            CreateSharedImageBuffer(deviceContext, image, deviceContextPointer);
+            if (_sharedImageBuffer == null ||
+                _sharedImageBufferDeviceContext != deviceContextPointer ||
+                _sharedImageBufferSource != image.NativePointer)
+                CreateSharedImageBuffer(deviceContext, image, deviceContextPointer);
 
-        return _sharedImageBufferValue ?? _cachedValue;
+            return _sharedImageBufferValue ?? _cachedValue;
+        }
     }
 
     private void CreateSharedImageBuffer(
@@ -160,9 +196,14 @@ public class OutputPort : Port
     /// </summary>
     internal void Invalidate()
     {
-        if (!_isCached) return;
-        _isCached = false;
-        ReleaseSharedImageBuffer();
+        lock (_cacheLock)
+        {
+            if (!_isCached) return;
+            _isCached = false;
+            _cachedValue = null;
+            _cachedPreview = null;
+            ReleaseSharedImageBuffer();
+        }
         foreach (var input in _connection) input.Owner.Invalidate();
     }
 }

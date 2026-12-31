@@ -209,4 +209,12 @@
 <data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/秒</value></data>
 <data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0}分{1}秒</value></data>
 <data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0}秒</value></data>
+<data name="NodeExecutionErrorFormat" xml:space="preserve"><value>節點執行錯誤：{0}: {1}</value></data>
+<data name="NodeEvaluationDurationFormat" xml:space="preserve"><value>運算時間：{0}</value></data>
+<data name="NodeEvaluationNotMeasured" xml:space="preserve"><value>尚未測量</value></data>
+<data name="OutputPreviewNull" xml:space="preserve"><value>空值</value></data>
+<data name="OutputPreviewImage" xml:space="preserve"><value>影像</value></data>
+<data name="OutputPreviewMask" xml:space="preserve"><value>遮罩</value></data>
+<data name="OutputPreviewBrush" xml:space="preserve"><value>筆刷</value></data>
+<data name="OutputPreviewOutline" xml:space="preserve"><value>外框</value></data>
 </root>
