@@ -125,10 +125,15 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             var details = new List<string> { Description };
             if (NodeLogic.LastError is { } error)
                 details.Add($"実行エラー: {error.GetType().Name}: {error.Message}");
-            if (IsSlow)
-                details.Add($"演算時間: {NodeLogic.LastEvaluationDuration.TotalMilliseconds:F1} ms");
+            details.Add($"演算時間: {(NodeLogic.HasEvaluationDuration ? FormatEvaluationDuration(NodeLogic.LastEvaluationDuration) : "未計測")}");
             return string.Join(Environment.NewLine + Environment.NewLine, details.Where(s => !string.IsNullOrWhiteSpace(s)));
         }
+    }
+
+    private static string FormatEvaluationDuration(TimeSpan duration)
+    {
+        var milliseconds = duration.TotalMilliseconds;
+        return milliseconds < 1 ? "<1ms" : $"{milliseconds:F1} ms";
     }
 
     private void RefreshEvaluationState()
