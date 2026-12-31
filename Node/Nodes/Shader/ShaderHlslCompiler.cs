@@ -330,11 +330,24 @@ internal static class ShaderHlslCompiler
     private static bool TryAddUniform(double value, List<float> constants, out string result)
     {
         result = "";
-        if (constants.Count >= MaxUniformConstants || !TryFormatFloat(value, out _))
+        if (!TryFormatFloat(value, out _))
             return false;
 
-        result = $"_constant{constants.Count}";
-        constants.Add((float)value);
+        // HLSL uniforms are float32. Reuse an existing slot for every value that
+        // has the same float32 representation, including repeated graph literals.
+        var uniformValue = (float)value;
+        var bits = BitConverter.SingleToInt32Bits(uniformValue);
+        var index = constants.FindIndex(
+            existing => BitConverter.SingleToInt32Bits(existing) == bits);
+        if (index < 0)
+        {
+            if (constants.Count >= MaxUniformConstants)
+                return false;
+            index = constants.Count;
+            constants.Add(uniformValue);
+        }
+
+        result = $"_constant{index}";
         return true;
     }
 
