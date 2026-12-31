@@ -229,7 +229,9 @@ public sealed class ShaderTextureNode : NodeLogic
         DisposeGpuResources();
 
         // CPU fallback: compile expressions and rasterize independent rows on workers.
-        // Return to the captured context only for Direct2D bitmap creation/upload.
+        // Reserve one logical core for the editor/host so unsupported expressions do not
+        // monopolize the machine while a preview is being generated.
+        var cpuTimer = Stopwatch.StartNew();
         var pixels = new byte[checked(width * height * 4)];
         await Task.Run(() =>
         {
@@ -242,7 +244,10 @@ public sealed class ShaderTextureNode : NodeLogic
                 .Select(ShaderExpressionCompiler.Compile)
                 .ToArray();
 
-            Parallel.For(0, height, y =>
+            Parallel.For(0, height, new ParallelOptions
+            {
+                MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1)
+            }, y =>
             {
                 var v = height > 1 ? y / (double)(height - 1) : 0d;
                 var variables = new Dictionary<string, double>(StringComparer.Ordinal)
@@ -271,6 +276,8 @@ public sealed class ShaderTextureNode : NodeLogic
                 }
             });
         });
+
+        Debug.WriteLine($"[ShaderTextureNode] CPU fallback rasterization: {cpuTimer.ElapsedMilliseconds} ms ({width}x{height}, reason: {compileError ?? "GPU effect unavailable"}).");
 
         ID2D1Bitmap1? bitmap = null;
         try
