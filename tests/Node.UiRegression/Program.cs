@@ -30,6 +30,21 @@ internal static class Program
             Check(!GraphViewport.Intersects(new Rect(1000, 1000, 100, 100), bounds), "distant node was not culled");
             Check(GraphViewport.GetVisibleCanvasBounds(0, 600, 1, 0, 0).IsEmpty, "zero-sized viewport was accepted");
         }),
+        ("graph zoom uses render transforms without relayout", f =>
+        {
+            var root = (Grid)f.Graph.FindName("RootGrid");
+            var canvas = root.Children.OfType<Canvas>().First();
+            f.Vm.Zoom = 2;
+            f.Vm.PanX = 30;
+            f.Vm.PanY = 40;
+            Pump();
+            Check(canvas.LayoutTransform.Value.IsIdentity, "graph zoom still changes layout");
+            var matrix = canvas.RenderTransform.Value;
+            Check(Math.Abs(matrix.M11 - 2) < 0.001 && Math.Abs(matrix.M22 - 2) < 0.001,
+                $"unexpected render scale: {matrix}");
+            Check(Math.Abs(matrix.OffsetX - 30) < 0.001 && Math.Abs(matrix.OffsetY - 40) < 0.001,
+                $"unexpected render translation: {matrix}");
+        }),
         ("connection layer draws graph edges behind node controls", f =>
         {
             var from = new PortViewModel { Position = new Point(20, 20) };
