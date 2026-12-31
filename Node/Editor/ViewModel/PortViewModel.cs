@@ -226,7 +226,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
                 null, preview.Pixels, preview.Stride);
             bitmap.Freeze();
         }
-        UpdateOutputPreview(hasValue, value, bitmap);
+        ApplyOutputPreview(hasValue, value, bitmap);
     }
 
     internal void ApplyOutputPreview(bool hasValue, object? value, BitmapSource? bitmap)
