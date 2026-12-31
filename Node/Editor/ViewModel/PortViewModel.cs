@@ -229,7 +229,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
         UpdateOutputPreview(hasValue, value, bitmap);
     }
 
-    internal void UpdateOutputPreview(bool hasValue, object? value, BitmapSource? bitmap)
+    internal void ApplyOutputPreview(bool hasValue, object? value, BitmapSource? bitmap)
     {
         if (Direction != PortDirection.Output) return;
         OutputPreviewText = hasValue ? FormatOutputPreview(value) : "";
