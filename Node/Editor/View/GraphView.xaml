@@ -45,24 +45,9 @@
                 <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
             </Canvas.RenderTransform>
 
-            <ItemsControl ItemsSource="{Binding Connections, UpdateSourceTrigger=PropertyChanged}"
-                          IsHitTestVisible="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <Canvas />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
+            
 
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Path Stroke="{Binding Brush}"
-                              StrokeThickness="2"
-                              Data="{Binding Geometry}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <ItemsControl ItemsSource="{Binding Connections, UpdateSourceTrigger=PropertyChanged}">
+            <ItemsControl ItemsSource="{Binding ProblemConnections, UpdateSourceTrigger=PropertyChanged}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Canvas />
@@ -92,7 +77,7 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ItemsControl ItemsSource="{Binding Nodes}">
+            <ItemsControl ItemsSource="{Binding VisibleNodes}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Canvas />
