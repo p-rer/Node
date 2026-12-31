@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 using Node.Editor.Command;
 using Node.Graph;
 using Node.Graph.Events;
@@ -23,6 +24,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private readonly NodeGraph _graph;
     private readonly EventHandler _graphUpdatedHandler;
     private int _syncQueued;
+    private int _visibleNodesRefreshQueued;
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -46,7 +48,9 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public NodeEditorViewModel ParentEditor { get; }
     public ObservableCollection<NodeViewModel> Nodes { get; } = [];
+    public ObservableCollection<NodeViewModel> VisibleNodes { get; } = [];
     public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
+    public ObservableCollection<ConnectionViewModel> ProblemConnections { get; } = [];
 
     public IEditorInfo? EditorInfo
     {
@@ -117,9 +121,98 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         set => SetField(ref field, value);
     } = 0.0;
 
-    public double Width { get; set; }
+    public double Width { get; private set; }
 
-    public double Height { get; set; }
+    public double Height { get; private set; }
+
+    public void SetViewportSize(double width, double height)
+    {
+        Width = Math.Max(0, width);
+        Height = Math.Max(0, height);
+        RequestVisibleNodesRefresh();
+    }
+
+    /// <summary>
+    /// Coalesces viewport changes so continuous panning does not repeatedly rebuild
+    /// the visible-node collection within the same dispatcher frame.
+    /// </summary>
+    internal void RequestVisibleNodesRefresh()
+    {
+        if (IsDisposed) return;
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null)
+        {
+            RefreshVisibleNodes();
+            return;
+        }
+
+        if (!dispatcher.CheckAccess())
+        {
+            dispatcher.BeginInvoke(new Action(RequestVisibleNodesRefresh));
+            return;
+        }
+
+        if (Interlocked.Exchange(ref _visibleNodesRefreshQueued, 1) != 0) return;
+        dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
+        {
+            Interlocked.Exchange(ref _visibleNodesRefreshQueued, 0);
+            if (!IsDisposed)
+                RefreshVisibleNodes();
+        }));
+    }
+
+    private void RefreshVisibleNodes()
+    {
+        if (Width <= 0 || Height <= 0 || Zoom <= 0)
+        {
+            VisibleNodes.Clear();
+            return;
+        }
+
+        var viewport = GraphViewport.GetVisibleCanvasBounds(Width, Height, Zoom, PanX, PanY);
+        var visible = new List<NodeViewModel>();
+        foreach (var node in Nodes)
+        {
+            var estimatedWidth = Math.Max(node.Width, 260);
+            var estimatedHeight = Math.Max(
+                node.Height,
+                56 + (node.InputPorts.Count + node.OutputPorts.Count) * 24 + node.SubGraphs.Count * 28);
+            var bounds = new Rect(node.X, node.Y, estimatedWidth, estimatedHeight);
+            if (GraphViewport.Intersects(bounds, viewport))
+                visible.Add(node);
+        }
+
+        SynchronizeVisibleNodes(visible);
+    }
+
+    private void SynchronizeVisibleNodes(IReadOnlyList<NodeViewModel> visible)
+    {
+        var desired = visible.ToHashSet();
+        for (var i = VisibleNodes.Count - 1; i >= 0; i--)
+            if (!desired.Contains(VisibleNodes[i]))
+                VisibleNodes.RemoveAt(i);
+
+        for (var i = 0; i < visible.Count; i++)
+        {
+            var node = visible[i];
+            if (i < VisibleNodes.Count && ReferenceEquals(VisibleNodes[i], node))
+                continue;
+
+            var existingIndex = -1;
+            for (var j = i + 1; j < VisibleNodes.Count; j++)
+                if (ReferenceEquals(VisibleNodes[j], node))
+                {
+                    existingIndex = j;
+                    break;
+                }
+
+            if (existingIndex >= 0)
+                VisibleNodes.Move(existingIndex, i);
+            else
+                VisibleNodes.Insert(i, node);
+        }
+    }
 
     /// <summary>
     ///     タブを閉じる際に呼び出す。_graph.GraphChanged と ParentEditor.GraphUpdated への
@@ -136,10 +229,12 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         foreach (var node in Nodes)
             node.Dispose();
         Nodes.Clear();
+        VisibleNodes.Clear();
 
         foreach (var connection in Connections)
             connection.Dispose();
         Connections.Clear();
+        ProblemConnections.Clear();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -282,12 +377,16 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 oldConnection.Dispose();
             Connections.Clear();
 
+            ProblemConnections.Clear();
             foreach (var conn in _graph.Connections)
             {
                 if (!resolved.ContainsKey(conn.FromId) || !resolved.ContainsKey(conn.ToId))
                     continue;
 
-                Connections.Add(new ConnectionViewModel(conn, resolved));
+                var connection = new ConnectionViewModel(conn, resolved);
+                Connections.Add(connection);
+                if (connection.HasProblem)
+                    ProblemConnections.Add(connection);
             }
 
             // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
@@ -301,6 +400,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             foreach (var port in node.InputPorts)
                 port.ApplyDefaultToGraph();
         }
+
+        RequestVisibleNodesRefresh();
     }
 
     private void OnGraphChanged(object? sender, GraphChangedEventArgs e)
@@ -359,6 +460,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 break;
             }
         }
+
+        RequestVisibleNodesRefresh();
     }
 
     private void AddNode(Type? nodeType)
@@ -674,7 +777,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
         var index = Nodes.IndexOf(node);
         if (index >= 0 && index != Nodes.Count - 1)
+        {
             Nodes.Move(index, Nodes.Count - 1);
+            RequestVisibleNodesRefresh();
+        }
     }
 
     public void SelectSingle(NodeViewModel node)
@@ -712,6 +818,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 _graph.EndEdit();
             }
         }
+
+        RequestVisibleNodesRefresh();
     }
 
     public Point TransformToCanvas(Point screenPoint)
