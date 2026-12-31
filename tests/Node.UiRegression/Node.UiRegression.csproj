@@ -25,6 +25,7 @@
     <Compile Include="../../Node/Editor/View/ControlShortcutDetector.cs" Link="ControlShortcutDetector.cs" />
     <Compile Include="../../Node/Editor/View/GraphView.xaml.cs" Link="GraphView.xaml.cs" />
     <Compile Include="../../Node/Editor/View/GraphViewport.cs" Link="GraphViewport.cs" />
+    <Compile Include="../../Node/Editor/View/ConnectionLayer.cs" Link="ConnectionLayer.cs" />
     <Compile Include="../../Node/Editor/View/PortView.xaml.cs" Link="PortView.xaml.cs" />
     <Compile Include="../../Node/Editor/View/NodeView.xaml.cs" Link="NodeView.xaml.cs" />
     <Compile Include="../../Node/Editor/View/ConnectionAdorner.cs" Link="ConnectionAdorner.cs" />
