@@ -202,8 +202,10 @@ public abstract class NodeLogic : IDisposable
         // AsyncLocal により非同期継続へ評価スコープを引き継ぎ、並列に評価される
         // 複数の上流ノードについても、すべての評価が完了するまで親側を停止状態に保つ。
         var parentTimingScope = CurrentEvaluationTimingScope.Value;
-        parentTimingScope?.PauseForChild();
-        var timingScope = new EvaluationTimingScope();
+        var pausesParent = parentTimingScope?.BelongsTo(OwnerGraph) == true;
+        if (pausesParent)
+            parentTimingScope!.PauseForChild();
+        var timingScope = new EvaluationTimingScope(OwnerGraph);
         CurrentEvaluationTimingScope.Value = timingScope;
 
         EvaluationContext = context;
@@ -238,7 +240,8 @@ public abstract class NodeLogic : IDisposable
             if (success) _isEvaluated = true;
 
             CurrentEvaluationTimingScope.Value = parentTimingScope;
-            parentTimingScope?.ResumeAfterChild();
+            if (pausesParent)
+                parentTimingScope!.ResumeAfterChild();
             EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -247,14 +250,18 @@ public abstract class NodeLogic : IDisposable
     ///     子ノードの評価区間を除外し、現在のノード自身が処理している時間だけを計測する。
     ///     複数の子ノードが並列評価される場合は、すべての子ノードが終了するまで計測を停止する。
     /// </summary>
-    private sealed class EvaluationTimingScope
+    private sealed class EvaluationTimingScope(NodeGraph? ownerGraph)
     {
         private readonly object _sync = new();
+        private readonly NodeGraph? _ownerGraph = ownerGraph;
         private long _elapsedTimestampTicks;
         private long _segmentStartTimestamp = Stopwatch.GetTimestamp();
         private int _activeChildren;
         private bool _isRunning = true;
         private bool _isStopped;
+
+        public bool BelongsTo(NodeGraph? ownerGraph) =>
+            ownerGraph is not null && ReferenceEquals(_ownerGraph, ownerGraph);
 
         public void PauseForChild()
         {
