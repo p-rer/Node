@@ -212,4 +212,9 @@
 <data name="NodeExecutionErrorFormat" xml:space="preserve"><value>Execution error: {0}: {1}</value></data>
 <data name="NodeEvaluationDurationFormat" xml:space="preserve"><value>Evaluation time: {0}</value></data>
 <data name="NodeEvaluationNotMeasured" xml:space="preserve"><value>Not measured</value></data>
+<data name="OutputPreviewNull" xml:space="preserve"><value>null</value></data>
+<data name="OutputPreviewImage" xml:space="preserve"><value>Image</value></data>
+<data name="OutputPreviewMask" xml:space="preserve"><value>Mask</value></data>
+<data name="OutputPreviewBrush" xml:space="preserve"><value>Brush</value></data>
+<data name="OutputPreviewOutline" xml:space="preserve"><value>Outline</value></data>
 </root>
