@@ -76,7 +76,7 @@ internal static class ShaderExpressionCompiler
                 var denominator = CompileCore(expression.Right!, x, y, u, v, variables);
                 var numerator = CompileCore(expression.Left!, x, y, u, v, variables);
                 return LinqExpression.Block(
-                    [divisor],
+                    new[] { divisor },
                     LinqExpression.Assign(divisor, denominator),
                     LinqExpression.Condition(
                         LinqExpression.Equal(divisor, LinqExpression.Constant(0d)),
