@@ -185,7 +185,9 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 56 + (node.InputPorts.Count + node.OutputPorts.Count) * 24 + node.SubGraphs.Count * 28);
             var bounds = new Rect(node.X, node.Y, estimatedWidth, estimatedHeight);
             nodeBoundsById[node.Id] = bounds;
-            if (GraphViewport.Intersects(bounds, viewport))
+            var isInViewport = GraphViewport.Intersects(bounds, viewport);
+            node.SetInViewport(isInViewport);
+            if (isInViewport)
             {
                 visible.Add(node);
                 visibleIds.Add(node.Id);
