@@ -239,7 +239,12 @@ public sealed class ShaderTextureNode : NodeLogic
 
         // CPU fallback: evaluate independent rows in parallel, then upload one BGRA bitmap.
         var pixels = new byte[checked(width * height * 4)];
-        Parallel.For(0, height, y =>
+        // CPU fallback can be expensive for complex expressions. Rasterize all
+        // independent scanlines on workers and return to the captured context only
+        // for Direct2D bitmap creation/upload.
+        await Task.Run(() =>
+        {
+            Parallel.For(0, height, y =>
         {
             var v = height > 1 ? y / (double)(height - 1) : 0d;
             var variables = new Dictionary<string, double>(StringComparer.Ordinal)
@@ -266,6 +271,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 pixels[offset++] = Premultiply(red, alpha);
                 pixels[offset++] = alpha;
             }
+        });
         });
 
         ID2D1Bitmap1? bitmap = null;
