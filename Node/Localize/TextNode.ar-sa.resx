@@ -1488,4 +1488,12 @@
 <data name="ViewerPreviewValueDescription" xml:space="preserve"><value>القيمة المراد عرضها.</value></data>
 <data name="ViewerPreviewEnabled" xml:space="preserve"><value>مفعل</value></data>
 <data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>عند تعطيله، يتم استبعاده من نقاط بدء التقييم.</value></data>
+<data name="ShaderCategoryName" xml:space="preserve"><value>تظليل</value></data>
+<data name="ShaderTextureNode" xml:space="preserve"><value>نسيج التظليل</value></data>
+<data name="ShaderTextureNodeDescription" xml:space="preserve"><value>يقيّم تعبير التظليل لكل بكسل لإنشاء صورة.</value></data>
+<data name="ShaderRedChannel" xml:space="preserve"><value>أحمر</value></data>
+<data name="ShaderGreenChannel" xml:space="preserve"><value>أخضر</value></data>
+<data name="ShaderBlueChannel" xml:space="preserve"><value>أزرق</value></data>
+<data name="ShaderAlphaChannel" xml:space="preserve"><value>ألفا</value></data>
+<data name="ShaderChannelDescription" xml:space="preserve"><value>تعبير قناة متصل من عقد الرياضيات الموجودة. تتراوح القيم من 0 إلى 1.</value></data>
 </root>
