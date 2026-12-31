@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using Node.ValueTypes;
 using ValueExpression = Node.ValueTypes.Expression;
 
