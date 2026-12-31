@@ -73,7 +73,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         // The project may have changed after this editor was loaded, or the
         // previous attempt may have bound while YMM4 was still restoring its
         // timeline. Rebind explicitly only when the resolved session differs.
-        if (!effect.IsBoundToProjectSession(projectSession))
+        if (!effect.IsBoundToProjectSession(projectSession, mainViewModel))
             effect.SetProjectSession(projectSession, mainViewModel);
 
         return effect.IsBoundToProjectSession(projectSession);
@@ -349,7 +349,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     {
         if (ProjectSessionResolver.TryGetProjectSession(
                 ownerWindow, out var projectSession, out var mainViewModel) &&
-            !pluginItem.IsBoundToProjectSession(projectSession))
+            !pluginItem.IsBoundToProjectSession(projectSession, mainViewModel))
             pluginItem.SetProjectSession(projectSession, mainViewModel);
 
         pluginItem.EnsureCoordinatorSynchronized();
