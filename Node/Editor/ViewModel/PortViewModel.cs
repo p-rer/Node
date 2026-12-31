@@ -202,7 +202,8 @@ public sealed class PortViewModel : INotifyPropertyChanged
             MaskWrapper => "マスク",
             BrushWrapper => "ブラシ",
             Expression expression => FormatExpression(expression),
-            IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
+            IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture)
+                ?? value.GetType().Name,
             _ => value.ToString() ?? value.GetType().Name
         };
     }
@@ -211,7 +212,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
     {
         return expression.Kind switch
         {
-            ExpressionKind.Constant => expression.ExactRationalValue is { } rational
+            ExpressionKind.Constant => expression.ExactRationalValue is { } rational && !expression.IsApproximate
                 ? rational.ToString()
                 : expression.ConstantValue.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
             ExpressionKind.SymbolicConstant => expression.SymbolName switch
@@ -220,7 +221,9 @@ public sealed class PortViewModel : INotifyPropertyChanged
                 "E" => "e",
                 _ => expression.SymbolName ?? "?"
             },
-            ExpressionKind.Variable => expression.VariableName ?? "?",
+            ExpressionKind.Variable => expression.HasVariableValue
+                ? $"{expression.VariableName ?? "?"} = {expression.VariableValue.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}"
+                : expression.VariableName ?? "?",
             ExpressionKind.Add => $"({FormatExpression(expression.Left!)} + {FormatExpression(expression.Right!)})",
             ExpressionKind.Subtract => $"({FormatExpression(expression.Left!)} - {FormatExpression(expression.Right!)})",
             ExpressionKind.Multiply => $"({FormatExpression(expression.Left!)} × {FormatExpression(expression.Right!)})",
