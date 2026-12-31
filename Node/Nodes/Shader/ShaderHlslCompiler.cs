@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Runtime.InteropServices;
-using System.Text;
 using Node.ValueTypes;
 using ValueExpression = Node.ValueTypes.Expression;
 
@@ -17,6 +16,7 @@ internal static class ShaderHlslCompiler
     private const uint EnableStrictness = 1;
     private const uint OptimizationLevel3 = 1u << 15;
     private const string ShaderTarget = "ps_4_1";
+    private const int MaxCachedShaderVariants = 128;
 
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
         new(StringComparer.Ordinal);
@@ -138,11 +138,21 @@ internal static class ShaderHlslCompiler
 
         try
         {
-            var cached = BytecodeCache.GetOrAdd(
-                source,
-                static text => new Lazy<byte[]>(
-                    () => CompileSource(text),
-                    LazyThreadSafetyMode.ExecutionAndPublication));
+            if (!BytecodeCache.TryGetValue(source, out var cached))
+            {
+                if (BytecodeCache.Count >= MaxCachedShaderVariants)
+                {
+                    error = "The per-process GPU shader variant limit has been reached.";
+                    return false;
+                }
+
+                cached = BytecodeCache.GetOrAdd(
+                    source,
+                    static text => new Lazy<byte[]>(
+                        () => CompileSource(text),
+                        LazyThreadSafetyMode.ExecutionAndPublication));
+            }
+
             bytecode = cached.Value;
             return true;
         }
@@ -258,7 +268,6 @@ internal static class ShaderHlslCompiler
     private static bool TryWriteFunction(string name, IReadOnlyList<string> a, out string result)
     {
         result = "";
-        string Arg(int index) => index < a.Count ? a[index] : "";
         string Unary(string function) => a.Count == 1 ? $"{function}({a[0]})" : "";
         switch (name)
         {
