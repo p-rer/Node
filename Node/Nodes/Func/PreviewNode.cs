@@ -51,9 +51,8 @@ public sealed class PreviewNode : NodeLogic
 
     protected override async Task Calculate()
     {
-        var value = await GetInputAsync<object?>(nameof(Value)).ConfigureAwait(false);
+        var value = await GetInputAsync<object>(nameof(Value)).ConfigureAwait(false);
         _previewText = PortViewModel.FormatOutputPreview(value);
         _previewImage = OutputPreviewRenderer.Create(value, EvaluationContext);
     }
-
 }
