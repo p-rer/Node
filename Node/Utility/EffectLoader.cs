@@ -36,6 +36,7 @@ public class VideoEffectsLoader : IDisposable
     private bool _disposed;
     private IVideoEffectProcessor? _processor;
     private IGraphicsDevicesAndContext? _processorDevices;
+    private nint _processorDeviceContext;
     private ShaderEffect? _shaderEffect;
     private ID2D1Image? _shaderOutput;
     private IBrushSource? _source;
@@ -95,6 +96,7 @@ public class VideoEffectsLoader : IDisposable
         _processor?.Dispose();
         _processor = null;
         _processorDevices = null;
+        _processorDeviceContext = nint.Zero;
 
     }
 
@@ -388,16 +390,18 @@ public class VideoEffectsLoader : IDisposable
                     if (_disposed) return false;
                     try
                     {
-                        if (!ReferenceEquals(_processorDevices, evaluationContext.Devices))
+                        var deviceContextPointer = evaluationContext.Devices.DeviceContext.NativePointer;
+                        if (deviceContextPointer == nint.Zero)
+                            return false;
+
+                        if (!ReferenceEquals(_processorDevices, evaluationContext.Devices) ||
+                            _processorDeviceContext != deviceContextPointer ||
+                            _processor == null)
                         {
                             DisposeProcessorLocked();
                             _processor = _videoEffect.CreateVideoEffect(evaluationContext.Devices);
                             _processorDevices = evaluationContext.Devices;
-                        }
-                        else if (_processor == null)
-                        {
-                            _processor = _videoEffect.CreateVideoEffect(evaluationContext.Devices);
-                            _processorDevices = evaluationContext.Devices;
+                            _processorDeviceContext = deviceContextPointer;
                         }
                         else
                         {
