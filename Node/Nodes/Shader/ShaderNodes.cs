@@ -123,14 +123,14 @@ public sealed class ShaderTextureNode : NodeLogic
         var pixels = new byte[checked(width * height * 4)];
         Parallel.For(0, height, y =>
         {
+            var v = height > 1 ? y / (double)(height - 1) : 0d;
             var variables = new Dictionary<string, double>(StringComparer.Ordinal)
             {
                 ["x"] = 0,
-                ["y"] = 0,
+                ["y"] = v,
                 ["u"] = 0,
-                ["v"] = height > 1 ? y / (double)(height - 1) : 0d
+                ["v"] = v
             };
-            variables["y"] = variables["v"];
 
             var offset = y * width * 4;
             for (var x = 0; x < width; x++)
