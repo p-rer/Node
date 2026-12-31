@@ -56,8 +56,27 @@ internal static class Program
             if (!ShaderHlslCompiler.TryCompile(
                     [red, green, blue, Expression.Rational(1)],
                     out var bytecode,
+                    out var shaderConstants,
                     out var error))
                 throw new Exception($"GPU shader compilation failed: {error}");
+
+            if (shaderConstants.Length == 0)
+                throw new Exception("Expression constants were not emitted as GPU uniforms.");
+
+            var alternateRed = Expression.Rational(1, 2) +
+                               Expression.Rational(1, 2) * Expression.Sin(
+                                   Expression.Rational(15) * u + Expression.Rational(4) * v);
+            if (!ShaderHlslCompiler.TryCompile(
+                    [alternateRed, green, blue, Expression.Rational(1)],
+                    out var alternateBytecode,
+                    out var alternateConstants,
+                    out error))
+                throw new Exception($"GPU shader recompilation failed: {error}");
+
+            if (!bytecode.SequenceEqual(alternateBytecode))
+                throw new Exception("Changing only expression constants generated a new GPU shader variant.");
+            if (shaderConstants.SequenceEqual(alternateConstants))
+                throw new Exception("Changing an expression constant did not update its GPU uniform value.");
 
             if (bytecode.Length < 4 ||
                 bytecode[0] != (byte)'D' ||
@@ -77,6 +96,7 @@ internal static class Program
                 Expression.Rational(0));
             if (ShaderHlslCompiler.TryCompile(
                     [expression, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out _,
                     out _,
                     out _))
                 throw new Exception("An unsupported expression was incorrectly accepted by the GPU compiler.");
