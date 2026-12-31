@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Localize;
+using Node.Utility;
 using Node.ValueTypes;
 using Vortice.DCommon;
 using Vortice.Direct2D1;
@@ -13,15 +15,20 @@ using MediaColors = System.Windows.Media.Colors;
 namespace Node.Nodes.Shader;
 
 /// <summary>
-/// Evaluates existing mathematical expressions over normalized texture coordinates.
-/// The math graph remains responsible for constructing scalar expressions; this node
-/// only supplies per-pixel variables and converts the four channels to an image.
+/// Evaluates the existing math expression graph as a Direct2D custom pixel shader.
+/// Expressions outside the supported HLSL subset retain the CPU rasterizer fallback.
 /// </summary>
 [Node(typeof(ShaderCategory), nameof(TextNode.ShaderTextureNode),
     nameof(TextNode.ShaderTextureNodeDescription), typeof(TextNode))]
 public sealed class ShaderTextureNode : NodeLogic
 {
     private ID2D1Bitmap1? _bitmap;
+    private VideoEffectsLoader? _gpuEffect;
+    private ID2D1Bitmap1? _gpuInputBitmap;
+    private ID2D1Image? _cachedOutput;
+    private Guid _gpuShaderId;
+    private int _gpuInputWidth;
+    private int _gpuInputHeight;
     private Expression? _cachedRed;
     private Expression? _cachedGreen;
     private Expression? _cachedBlue;
@@ -29,6 +36,9 @@ public sealed class ShaderTextureNode : NodeLogic
     private int _cachedWidth;
     private int _cachedHeight;
     private IntPtr _cachedDeviceContext;
+    private object? _cachedDevices;
+    private object? _gpuDevices;
+    private IntPtr _gpuDeviceContext;
 
     [InputPort(nameof(TextNode.ShaderRedChannel), nameof(TextNode.ShaderChannelDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
@@ -88,67 +98,192 @@ public sealed class ShaderTextureNode : NodeLogic
         set => SetOutput(value);
     }
 
-    protected override Task Calculate()
+    protected override async Task Calculate()
     {
         if (EvaluationContext is null)
-            return Task.FromException(new NullReferenceException(nameof(EvaluationContext)));
+            throw new NullReferenceException(nameof(EvaluationContext));
 
         var width = Math.Clamp((int)MathF.Round(float.IsFinite(Width) ? Width : 128), 1, 512);
         var height = Math.Clamp((int)MathF.Round(float.IsFinite(Height) ? Height : 128), 1, 512);
         var channels = new[] { Red, Green, Blue, Alpha };
         var dc = EvaluationContext.Devices.DeviceContext;
-        if (_bitmap is not null &&
+
+        if (_cachedOutput is not null &&
             _cachedWidth == width && _cachedHeight == height &&
             _cachedDeviceContext == dc.NativePointer &&
+            ReferenceEquals(_cachedDevices, EvaluationContext.Devices) &&
             Equals(_cachedRed, channels[0]) &&
             Equals(_cachedGreen, channels[1]) &&
             Equals(_cachedBlue, channels[2]) &&
             Equals(_cachedAlpha, channels[3]))
         {
-            Output = new ImageWrapper { Image = _bitmap };
-            return Task.CompletedTask;
+            Output = new ImageWrapper { Image = _cachedOutput };
+            return;
         }
 
-        var constantChannels = new byte?[channels.Length];
-        for (var i = 0; i < channels.Length; i++)
-            if (channels[i].Kind is ExpressionKind.Constant or ExpressionKind.SymbolicConstant)
-                constantChannels[i] = EvaluateChannel(channels[i], null);
+        // Constant textures are cheaper to fill once on the CPU than to create a GPU effect.
+        var hasSpatialExpression = channels.Any(channel =>
+            channel.Kind is not ExpressionKind.Constant and not ExpressionKind.SymbolicConstant);
 
-        var compiledChannels = channels
-            .Select(ShaderExpressionCompiler.Compile)
-            .ToArray();
-
-        // Direct2D expects premultiplied BGRA for this bitmap format.
-        // Generate independent rows in parallel, then upload the complete raster once.
-        var pixels = new byte[checked(width * height * 4)];
-        Parallel.For(0, height, y =>
+        string? compileError = null;
+        byte[] shaderBytecode = [];
+        float[] shaderConstants = [];
+        var canCompileGpu = false;
+        if (hasSpatialExpression)
         {
-            var v = height > 1 ? y / (double)(height - 1) : 0d;
-            var variables = new Dictionary<string, double>(StringComparer.Ordinal)
+            // D3DCompile is a synchronous native compiler. Keep its CPU work off the
+            // editor/evaluation dispatcher, then resume on the captured context before
+            // touching the Direct2D device context and its resources.
+            var compilation = await Task.Run(() =>
             {
-                ["x"] = 0,
-                ["y"] = v,
-                ["u"] = 0,
-                ["v"] = v
-            };
+                var success = ShaderHlslCompiler.TryCompile(
+                    channels, out var bytecode, out var constants, out var error);
+                return (success, bytecode, constants, error);
+            });
+            canCompileGpu = compilation.success;
+            shaderBytecode = compilation.bytecode;
+            shaderConstants = compilation.constants;
+            compileError = compilation.error;
+        }
+        if (!InputsStillMatch(channels, width, height))
+        {
+            await Calculate();
+            return;
+        }
 
-            var offset = y * width * 4;
-            for (var x = 0; x < width; x++)
+        if (canCompileGpu)
+        {
+            try
             {
-                var u = width > 1 ? x / (double)(width - 1) : 0d;
-                variables["x"] = variables["u"] = u;
+                if (_gpuEffect is not null &&
+                    (!ReferenceEquals(_gpuDevices, EvaluationContext.Devices) ||
+                     _gpuDeviceContext != dc.NativePointer))
+                {
+                    DisposeGpuResources();
+                    _cachedOutput = null;
+                }
 
-                var red = constantChannels[0] ?? EvaluateChannel(compiledChannels[0], u, v, variables);
-                var green = constantChannels[1] ?? EvaluateChannel(compiledChannels[1], u, v, variables);
-                var blue = constantChannels[2] ?? EvaluateChannel(compiledChannels[2], u, v, variables);
-                var alpha = constantChannels[3] ?? EvaluateChannel(compiledChannels[3], u, v, variables);
+                var shaderId = VideoEffectsLoader.RegisterShader(shaderBytecode);
+                if (shaderId == Guid.Empty)
+                    throw new InvalidOperationException("The runtime GPU shader variant limit has been reached.");
 
-                pixels[offset++] = Premultiply(blue, alpha);
-                pixels[offset++] = Premultiply(green, alpha);
-                pixels[offset++] = Premultiply(red, alpha);
-                pixels[offset++] = alpha;
+                var gpuEffect = _gpuEffect;
+                if (gpuEffect is null || _gpuShaderId != shaderId)
+                {
+                    DisposeGpuResources();
+                    var properties = new List<(Type type, string name)>
+                    {
+                        (typeof(float), "Width"),
+                        (typeof(float), "Height")
+                    };
+                    for (var i = 0; i < shaderConstants.Length; i++)
+                        properties.Add((typeof(float), $"Constant{i}"));
+
+                    gpuEffect = VideoEffectsLoader.LoadEffectSync(
+                        properties, shaderId, EvaluationContext, 1);
+                    _gpuEffect = gpuEffect;
+                    _gpuShaderId = shaderId;
+                    _gpuDevices = EvaluationContext.Devices;
+                    _gpuDeviceContext = dc.NativePointer;
+                }
+
+                var gpuInputBitmap = _gpuInputBitmap;
+                if (gpuInputBitmap is null || _gpuInputWidth != width || _gpuInputHeight != height)
+                {
+                    _gpuInputBitmap?.Dispose();
+                    _gpuInputBitmap = null;
+                    gpuInputBitmap = null;
+                    var properties = new BitmapProperties1(
+                        new PixelFormat(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied),
+                        96f,
+                        96f);
+                    gpuInputBitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
+                    _gpuInputBitmap = gpuInputBitmap;
+                    _gpuInputWidth = width;
+                    _gpuInputHeight = height;
+                }
+
+                var shaderValues = new object[shaderConstants.Length + 2];
+                shaderValues[0] = (float)width;
+                shaderValues[1] = (float)height;
+                for (var i = 0; i < shaderConstants.Length; i++)
+                    shaderValues[i + 2] = shaderConstants[i];
+                gpuEffect.SetValue(shaderValues);
+                if (!gpuEffect.Update(out var gpuOutput, EvaluationContext, gpuInputBitmap) ||
+                    gpuOutput is null)
+                    throw new InvalidOperationException("Direct2D did not produce a shader output image.");
+
+                _bitmap?.Dispose();
+                _bitmap = null;
+                _cachedOutput = gpuOutput;
+                CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
+                Output = new ImageWrapper { Image = gpuOutput };
+                return;
             }
+            catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
+            {
+                Debug.WriteLine($"[ShaderTextureNode] GPU rendering failed; using CPU fallback: {ex}");
+                DisposeGpuResources();
+                _cachedOutput = null;
+            }
+        }
+        else if (hasSpatialExpression && compileError is not null)
+        {
+            Debug.WriteLine($"[ShaderTextureNode] GPU compilation unavailable; using CPU fallback: {compileError}");
+        }
+
+        DisposeGpuResources();
+
+        // CPU fallback: compile expressions and rasterize independent rows on workers.
+        // Return to the captured context only for Direct2D bitmap creation/upload.
+        var pixels = new byte[checked(width * height * 4)];
+        await Task.Run(() =>
+        {
+            var constantChannels = new byte?[channels.Length];
+            for (var i = 0; i < channels.Length; i++)
+                if (channels[i].Kind is ExpressionKind.Constant or ExpressionKind.SymbolicConstant)
+                    constantChannels[i] = EvaluateChannel(channels[i], null);
+
+            var compiledChannels = channels
+                .Select(ShaderExpressionCompiler.Compile)
+                .ToArray();
+
+            Parallel.For(0, height, y =>
+            {
+                var v = height > 1 ? y / (double)(height - 1) : 0d;
+                var variables = new Dictionary<string, double>(StringComparer.Ordinal)
+                {
+                    ["x"] = 0,
+                    ["y"] = v,
+                    ["u"] = 0,
+                    ["v"] = v
+                };
+
+                var offset = y * width * 4;
+                for (var x = 0; x < width; x++)
+                {
+                    var u = width > 1 ? x / (double)(width - 1) : 0d;
+                    variables["x"] = variables["u"] = u;
+
+                    var red = constantChannels[0] ?? EvaluateChannel(compiledChannels[0], u, v, variables);
+                    var green = constantChannels[1] ?? EvaluateChannel(compiledChannels[1], u, v, variables);
+                    var blue = constantChannels[2] ?? EvaluateChannel(compiledChannels[2], u, v, variables);
+                    var alpha = constantChannels[3] ?? EvaluateChannel(compiledChannels[3], u, v, variables);
+
+                    pixels[offset++] = Premultiply(blue, alpha);
+                    pixels[offset++] = Premultiply(green, alpha);
+                    pixels[offset++] = Premultiply(red, alpha);
+                    pixels[offset++] = alpha;
+                }
+            });
         });
+
+        if (!InputsStillMatch(channels, width, height))
+        {
+            await Calculate();
+            return;
+        }
+
         ID2D1Bitmap1? bitmap = null;
         try
         {
@@ -157,7 +292,6 @@ public sealed class ShaderTextureNode : NodeLogic
                 96f,
                 96f);
             bitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
-
             bitmap.CopyFromMemory(pixels, width * 4);
         }
         catch
@@ -168,23 +302,54 @@ public sealed class ShaderTextureNode : NodeLogic
 
         _bitmap?.Dispose();
         _bitmap = bitmap;
+        _cachedOutput = _bitmap;
+        CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
+        Output = new ImageWrapper { Image = _bitmap };
+        return;
+    }
+
+    private bool InputsStillMatch(Expression[] channels, int width, int height)
+    {
+        if (EvaluationContext is null) return false;
+        var currentWidth = Math.Clamp((int)MathF.Round(float.IsFinite(Width) ? Width : 128), 1, 512);
+        var currentHeight = Math.Clamp((int)MathF.Round(float.IsFinite(Height) ? Height : 128), 1, 512);
+        return currentWidth == width && currentHeight == height &&
+               Equals(Red, channels[0]) &&
+               Equals(Green, channels[1]) &&
+               Equals(Blue, channels[2]) &&
+               Equals(Alpha, channels[3]);
+    }
+
+    private void CacheInputs(Expression[] channels, int width, int height, IntPtr deviceContext, object devices)
+    {
         _cachedRed = channels[0];
         _cachedGreen = channels[1];
         _cachedBlue = channels[2];
         _cachedAlpha = channels[3];
         _cachedWidth = width;
         _cachedHeight = height;
-        _cachedDeviceContext = dc.NativePointer;
-        Output = new ImageWrapper { Image = _bitmap };
-        return Task.CompletedTask;
+        _cachedDeviceContext = deviceContext;
+        _cachedDevices = devices;
+    }
+
+    private void DisposeGpuResources()
+    {
+        _gpuEffect?.Dispose();
+        _gpuEffect = null;
+        _gpuInputBitmap?.Dispose();
+        _gpuInputBitmap = null;
+        _gpuShaderId = Guid.Empty;
+        _gpuInputWidth = 0;
+        _gpuInputHeight = 0;
+        _gpuDevices = null;
+        _gpuDeviceContext = IntPtr.Zero;
     }
 
     private static byte EvaluateChannel(Expression expression, IReadOnlyDictionary<string, double>? variables)
     {
         try
         {
-            var value = expression.Evaluate(variables);
-            return ToByte(value);
+            return ToByte(expression.Evaluate(variables));
         }
         catch (ArithmeticException)
         {
@@ -221,10 +386,13 @@ public sealed class ShaderTextureNode : NodeLogic
 
     public override void Dispose()
     {
+        DisposeGpuResources();
         _bitmap?.Dispose();
         _bitmap = null;
+        _cachedOutput = null;
         _cachedRed = _cachedGreen = _cachedBlue = _cachedAlpha = null;
         _cachedDeviceContext = IntPtr.Zero;
+        _cachedDevices = null;
         base.Dispose();
     }
 }
