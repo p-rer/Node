@@ -28,6 +28,8 @@ public class VideoEffectsLoader : IDisposable
     private static readonly ConcurrentDictionary<string, byte[]> ShaderDictionaries = [];
     private static readonly ConcurrentDictionary<string, Guid> ShaderIdsByName = [];
     private static readonly Lock ShaderRegistrationLock = new();
+    // Reflection.Emit effect types are process-lifetime objects and cannot be unloaded individually.
+    // Cap runtime variants; ShaderTextureNode falls back to CPU rendering after this limit.
     private static int _runtimeShaderCount;
     private const int MaxRuntimeShaderCount = 128;
     private readonly IBrushParameter? _brushParameter;
