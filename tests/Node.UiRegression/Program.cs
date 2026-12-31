@@ -25,7 +25,7 @@ internal static class Program
         ("graph viewport bounds account for zoom, pan, and overscan", f =>
         {
             var bounds = GraphViewport.GetVisibleCanvasBounds(800, 600, 2, -200, -100, 100);
-            Check(bounds == new Rect(0, -50, 500, 400), $"unexpected canvas viewport: {bounds}");
+            Check(bounds == new Rect(50, 0, 500, 400), $"unexpected canvas viewport: {bounds}");
             Check(GraphViewport.Intersects(new Rect(490, 0, 20, 20), bounds), "overscan did not retain a nearby node");
             Check(!GraphViewport.Intersects(new Rect(1000, 1000, 100, 100), bounds), "distant node was not culled");
             Check(GraphViewport.GetVisibleCanvasBounds(0, 600, 1, 0, 0).IsEmpty, "zero-sized viewport was accepted");
