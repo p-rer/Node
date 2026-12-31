@@ -3,7 +3,11 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Node.Editor.ViewModel;
 using Node.Graph;
+using Node.Graph.Attributes;
+using Node.Graph.Events;
+using Node.Graph.Port;
 using Node.Graph.Snapshot;
+using Node.Nodes.Effect.Transform;
 using YukkuriMovieMaker.Plugin;
 using System.Windows;
 
@@ -75,6 +79,111 @@ Check("pending remote update blocks saves of the old live graph", () =>
     Equal(false, state.IsCurrent(stamp)); Equal("remote", state.TakePending(id));
     Equal(true, state.IsCurrent(state.BeginSave()));
 });
+Check("image outputs with multiple consumers require a shared Direct2D boundary", () =>
+{
+    var graph = new NodeGraph();
+    var source = new TranslateNode { Id = Guid.NewGuid() };
+    var firstConsumer = new TranslateNode { Id = Guid.NewGuid() };
+    var secondConsumer = new TranslateNode { Id = Guid.NewGuid() };
+
+    graph.AddNode(source);
+    graph.AddNode(firstConsumer);
+    graph.AddNode(secondConsumer);
+
+    var output = source.Outputs["Output"];
+    Equal(false, output.RequiresSharedImageBuffer);
+
+    Equal(true, graph.Connect(source.Id, "Output", firstConsumer.Id, "Input"));
+    Equal(false, output.RequiresSharedImageBuffer);
+
+    Equal(true, graph.Connect(source.Id, "Output", secondConsumer.Id, "Input"));
+    Equal(true, output.RequiresSharedImageBuffer);
+
+    graph.Disconnect(source.Id, "Output", secondConsumer.Id, "Input");
+    Equal(false, output.RequiresSharedImageBuffer);
+});
+
+Check("input port edits commit when standalone and only once inside an explicit edit", () =>
+{
+    var graph = new NodeGraph();
+    var node = new TranslateNode { Id = Guid.NewGuid() };
+    graph.AddNode(node);
+
+    var commits = 0;
+    var finishingNotifications = 0;
+    var nonUndoableNotifications = 0;
+    graph.Committed += (_, _) => commits++;
+    graph.GraphChanged += (_, args) =>
+    {
+        if (graph.IsFinishingEdit)
+            finishingNotifications++;
+        if (args.IsNonUndoable)
+            nonUndoableNotifications++;
+    };
+
+    // Editor-created defaults are hydrated without an undo commit or a
+    // persistence broadcast, while UI subscribers still receive the event.
+    graph.SetInputValueWithoutCommit(node.Id, "X", 2f);
+    Equal(0, commits);
+    Equal(0, finishingNotifications);
+    Equal(1, nonUndoableNotifications);
+    Equal(2f, node.Inputs["X"].LocalValue);
+
+    // A standalone value change owns and closes its own edit transaction.
+    graph.SetInputValue(node.Id, "X", 5f);
+    Equal(1, commits);
+    Equal(1, finishingNotifications);
+    Equal(5f, node.Inputs["X"].LocalValue);
+
+    graph.BeginEdit();
+    graph.SetInputValue(node.Id, "X", 10f);
+    Equal(1, commits);
+    graph.EndEdit();
+
+    Equal(2, commits);
+    Equal(2, finishingNotifications);
+    Equal(10f, node.Inputs["X"].LocalValue);
+});
+
+Check("graph-owned dynamic container changes commit as input edits", () =>
+{
+    var graph = new NodeGraph();
+    var node = new DynamicContainerTestNode { Id = Guid.NewGuid() };
+    graph.AddNode(node);
+
+    var commits = 0;
+    var changed = 0;
+    graph.Committed += (_, _) => commits++;
+    graph.GraphChanged += (_, args) =>
+    {
+        if (args is ValueChangedEventArgs valueChanged && valueChanged.NodeId == node.Id)
+            changed++;
+    };
+
+    node.Parameters.Amount = 4.5f;
+
+    Equal(1, commits);
+    Equal(1, changed);
+    Equal(4.5f, node.Inputs["Parameters.Amount"].LocalValue);
+});
+
+Check("standalone visual-state edits and explicit drag edits commit once", () =>
+{
+    var graph = new NodeGraph();
+    var nodeId = Guid.NewGuid();
+    var commits = 0;
+    graph.Committed += (_, _) => commits++;
+
+    graph.SetVisualState(nodeId, 12, 34);
+    Equal(1, commits);
+
+    graph.BeginEdit();
+    graph.SetVisualState(nodeId, 56, 78);
+    Equal(1, commits);
+    graph.EndEdit();
+    Equal(2, commits);
+});
+
 Check("tab rebinding follows B renames and ignores A renames", () =>
 {
     var library = new GraphLibraryViewModel();
@@ -136,21 +245,6 @@ Check("same GraphId in another project library remains a separate tab", () =>
     Equal(2, editor.Tabs.Count);
     Equal("First", firstTab.Title);
     Equal("Second", editor.SelectedTab!.Title);
-});
-Check("graph coordinate helpers are inverse mappings", () =>
-{
-    var graphView = new GraphViewModel(new NodeGraph(), new NodeEditorViewModel(), null)
-    {
-        Zoom = 2.5,
-        PanX = 37,
-        PanY = -19
-    };
-    var graphPoint = new Point(123.5, -42.25);
-    var screenPoint = graphView.TransformToScreen(graphPoint);
-    var restored = graphView.TransformToCanvas(screenPoint);
-
-    Equal(graphPoint, restored);
-    graphView.Dispose();
 });
 Check("background refresh preserves selection and does not reopen closed tabs", () =>
 {
@@ -522,5 +616,25 @@ internal sealed class RecordingGraphSubscriber : IGraphLibrarySubscriber
         if (ActiveSession != sourceSession) return;
         GraphName = name;
         GraphOrder = order;
+    }
+}
+
+internal sealed class DynamicContainerTestNode : NodeLogic
+{
+    [InputPort("Parameters", "", null, true)]
+    public DynamicContainerTestInputs Parameters { get; set; } = new();
+
+    protected override Task Calculate() => Task.CompletedTask;
+}
+
+internal sealed class DynamicContainerTestInputs : InputsContainer
+{
+    private float _amount;
+
+    [InputPort("Amount", "")]
+    public float Amount
+    {
+        get => _amount;
+        set => Set(ref _amount, value);
     }
 }

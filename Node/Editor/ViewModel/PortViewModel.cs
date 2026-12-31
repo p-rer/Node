@@ -196,7 +196,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
         if (ControlAttribute == null) return;
         var defaultValue = ControlAttribute.GetDefaultValue();
         if (defaultValue == null) return;
-        _graph.SetInputValue(NodeId, Name, defaultValue);
+        _graph.SetInputValueWithoutCommit(NodeId, Name, defaultValue);
     }
 
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)

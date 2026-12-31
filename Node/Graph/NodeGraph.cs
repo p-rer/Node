@@ -9,6 +9,7 @@ namespace Node.Graph;
 public sealed class NodeGraph
 {
     private readonly Dictionary<Guid, NodeLogic> _nodes = new();
+    private bool _isApplyingNonUndoableInput;
     public readonly List<NodeConnection> Connections = [];
     public readonly Lock GraphLock = new();
     public readonly Dictionary<string, string> UnresolvedBrushTypeNames = new();
@@ -34,7 +35,28 @@ public sealed class NodeGraph
     /// </summary>
     public bool IsInTransaction { get; private set; }
 
+    // EndEdit raises a final GraphChanged event immediately before Committed.
+    // Snapshot broadcasters must not treat that event as an uncommitted edit.
+    internal bool IsFinishingEdit { get; private set; }
+
     internal Action? SynchronizeBeforeEdit { get; set; }
+
+    private void ExecuteEditIfNeeded(Action edit)
+    {
+        var ownsTransaction = !IsInTransaction;
+        if (ownsTransaction)
+            BeginEdit();
+
+        try
+        {
+            edit();
+        }
+        finally
+        {
+            if (ownsTransaction)
+                EndEdit();
+        }
+    }
 
     public void UpdateGraph(NodeGraph graph)
     {
@@ -127,13 +149,12 @@ public sealed class NodeGraph
     /// <param name="y">Y座標</param>
     public void SetVisualState(Guid nodeId, double x, double y)
     {
-        var visual = new NodeVisualState { Id = nodeId, X = x, Y = y };
-        VisualStates[nodeId] = visual;
-
-        OnGraphChanged(new VisualStateChangedEventArgs(nodeId, visual));
-
-        if (!IsInTransaction)
-            Commit();
+        ExecuteEditIfNeeded(() =>
+        {
+            var visual = new NodeVisualState { Id = nodeId, X = x, Y = y };
+            VisualStates[nodeId] = visual;
+            OnGraphChanged(new VisualStateChangedEventArgs(nodeId, visual));
+        });
     }
 
     /// <summary>
@@ -167,6 +188,33 @@ public sealed class NodeGraph
     /// <param name="value">更新する新しい値</param>
     public void SetInputValue(Guid nodeId, string inputName, object? value)
     {
+        ExecuteEditIfNeeded(() => SetInputValueCore(nodeId, inputName, value));
+    }
+
+    /// <summary>
+    /// Initializes or restores an input without creating a user-edit transaction.
+    /// GraphChanged is still raised for UI subscribers, marked IsNonUndoable so
+    /// persistence broadcasters do not treat hydration as a user edit.
+    /// </summary>
+    internal void SetInputValueWithoutCommit(Guid nodeId, string inputName, object? value)
+    {
+        var previous = _isApplyingNonUndoableInput;
+        _isApplyingNonUndoableInput = true;
+        try
+        {
+            SetInputValueCore(nodeId, inputName, value);
+        }
+        finally
+        {
+            _isApplyingNonUndoableInput = previous;
+        }
+    }
+
+    private void SetInputValueCore(Guid nodeId, string inputName, object? value)
+    {
+        // BeginEdit may first apply a pending shared-graph update, which can
+        // replace the NodeLogic instances. Resolve the input only after that
+        // synchronization has completed.
         if (!_nodes.TryGetValue(nodeId, out var node)) return;
         if (!node.Inputs.TryGetValue(inputName, out var input)) return;
 
@@ -511,6 +559,7 @@ public sealed class NodeGraph
     public void OnGraphChanged(GraphChangedEventArgs args)
     {
         args.IsInTransaction = IsInTransaction;
+        args.IsNonUndoable = _isApplyingNonUndoableInput;
         GraphChanged?.Invoke(this, args);
     }
 
@@ -538,10 +587,17 @@ public sealed class NodeGraph
         if (!IsInTransaction) return;
         IsInTransaction = false;
 
-        PreviewNotifier.Notify();
-        OnGraphChanged(new GraphChangedEventArgs());
-
-        Commit();
-        InvalidateAll();
+        try
+        {
+            IsFinishingEdit = true;
+            PreviewNotifier.Notify();
+            OnGraphChanged(new GraphChangedEventArgs());
+            Commit();
+        }
+        finally
+        {
+            IsFinishingEdit = false;
+            InvalidateAll();
+        }
     }
 }

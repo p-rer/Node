@@ -399,7 +399,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     var restoreValue = saved.LocalValue
                                        ?? @event.NewContainer.GetType().GetProperty(subName)
                                            ?.GetValue(@event.NewContainer);
-                    _graph.SetInputValue(Id, saved.Name, restoreValue);
+                    _graph.SetInputValueWithoutCommit(Id, saved.Name, restoreValue);
                 }
             }
 

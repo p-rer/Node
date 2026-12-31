@@ -79,7 +79,25 @@ public sealed partial class NumberPort
             if (_isClicking && !_isEditing && e.OriginalSource is TextBox)
                 CancelNumericDrag();
         }), true);
-        Unloaded += (_, _) => CancelNumericDrag();
+        Unloaded += (_, _) =>
+        {
+            if (_isEditing)
+            {
+                _isEditing = false;
+                try
+                {
+                    Update();
+                }
+                finally
+                {
+                    EndEditCommand?.Execute(null);
+                }
+            }
+            else
+            {
+                CancelNumericDrag();
+            }
+        };
     }
 
     public bool IsFocusable
@@ -323,7 +341,18 @@ public sealed partial class NumberPort
         if (e.Key is not Key.Return) return;
         if (!_isEditing)
         {
-            Update();
+            // The TextBox can be reached by keyboard focus without the mouse
+            // path that normally opens the edit transaction. Treat Enter as
+            // an explicit one-shot edit in that case.
+            BeginEditCommand?.Execute(null);
+            try
+            {
+                Update();
+            }
+            finally
+            {
+                EndEditCommand?.Execute(null);
+            }
             return;
         }
 

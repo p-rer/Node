@@ -1,3 +1,7 @@
+using System.Numerics;
+using Node.ValueTypes;
+using Vortice.Direct2D1;
+
 namespace Node.Graph.Port;
 
 public class OutputPort : Port
@@ -5,6 +9,14 @@ public class OutputPort : Port
     private readonly HashSet<InputPort> _connection = [];
     private object? _cachedValue;
     private bool _isCached;
+
+    // A live ID2D1Effect output cannot safely be wired directly into multiple
+    // independent downstream effect graphs. Materialize a command-list boundary
+    // once per fan-out output and share that boundary instead.
+    private ID2D1CommandList? _sharedImageBuffer;
+    private ImageWrapper? _sharedImageBufferValue;
+    private nint _sharedImageBufferDeviceContext;
+    private nint _sharedImageBufferSource;
 
     public OutputPort(NodeLogic owner, Type valueType)
         : this(owner, valueType, null)
@@ -16,6 +28,9 @@ public class OutputPort : Port
     {
     }
 
+    internal bool RequiresSharedImageBuffer =>
+        ValueType == typeof(ImageWrapper) && _connection.Count > 1;
+
     internal void SetContext(PortContext? context)
     {
         PortValueAdapterRegistry.ValidatePort(ValueType, context);
@@ -26,6 +41,7 @@ public class OutputPort : Port
 
     public void SetValue(object? value)
     {
+        ReleaseSharedImageBuffer();
         _cachedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
         _isCached = true;
     }
@@ -38,8 +54,92 @@ public class OutputPort : Port
 
     public async Task<object?> GetValue(EvaluationContext? context)
     {
-        if (!_isCached) await Owner.EvaluateInternal(context).ConfigureAwait(false);
-        return _cachedValue;
+        // Check device affinity even when this output is cached. Otherwise a
+        // graph reused by another YMM processor can return an image/effect that
+        // belongs to the previous Direct2D device context without reevaluation.
+        Owner.EnsureEvaluationDeviceContext(context);
+
+        if (!_isCached)
+            await Owner.EvaluateInternal(context).ConfigureAwait(false);
+
+        return GetValueForContext(context);
+    }
+
+    private object? GetValueForContext(EvaluationContext? context)
+    {
+        if (!RequiresSharedImageBuffer || context is null ||
+            _cachedValue is not ImageWrapper { Image: { } image } ||
+            image.NativePointer == nint.Zero)
+            return _cachedValue;
+
+        var deviceContext = context.Devices.DeviceContext;
+        var deviceContextPointer = deviceContext.NativePointer;
+        if (deviceContextPointer == nint.Zero)
+            throw new InvalidOperationException("The evaluation Direct2D device context is unavailable.");
+
+        if (_sharedImageBuffer == null ||
+            _sharedImageBufferDeviceContext != deviceContextPointer ||
+            _sharedImageBufferSource != image.NativePointer)
+            CreateSharedImageBuffer(deviceContext, image, deviceContextPointer);
+
+        return _sharedImageBufferValue ?? _cachedValue;
+    }
+
+    private void CreateSharedImageBuffer(
+        ID2D1DeviceContext deviceContext,
+        ID2D1Image source,
+        nint deviceContextPointer)
+    {
+        ReleaseSharedImageBuffer();
+
+        var commandList = deviceContext.CreateCommandList();
+        var previousTransform = deviceContext.Transform;
+        try
+        {
+            using var previousTarget = deviceContext.Target;
+            try
+            {
+                deviceContext.Target = commandList;
+                deviceContext.Transform = Matrix3x2.Identity;
+                deviceContext.BeginDraw();
+                try
+                {
+                    // The command list is the graph boundary: downstream effects
+                    // consume this recorded image instead of sharing the live
+                    // upstream effect output directly.
+                    deviceContext.DrawImage(source, Vector2.Zero);
+                }
+                finally
+                {
+                    deviceContext.EndDraw();
+                }
+            }
+            finally
+            {
+                deviceContext.Transform = previousTransform;
+                deviceContext.Target = previousTarget;
+            }
+
+            commandList.Close();
+            _sharedImageBuffer = commandList;
+            _sharedImageBufferValue = new ImageWrapper { Image = commandList };
+            _sharedImageBufferDeviceContext = deviceContextPointer;
+            _sharedImageBufferSource = source.NativePointer;
+        }
+        catch
+        {
+            commandList.Dispose();
+            throw;
+        }
+    }
+
+    private void ReleaseSharedImageBuffer()
+    {
+        _sharedImageBufferValue = null;
+        _sharedImageBufferDeviceContext = nint.Zero;
+        _sharedImageBufferSource = nint.Zero;
+        _sharedImageBuffer?.Dispose();
+        _sharedImageBuffer = null;
     }
 
     internal void RegisterConnection(InputPort inputPort)
@@ -50,6 +150,8 @@ public class OutputPort : Port
     internal void UnregisterConnection(InputPort inputPort)
     {
         _connection.Remove(inputPort);
+        if (!RequiresSharedImageBuffer)
+            ReleaseSharedImageBuffer();
     }
 
     /// <summary>
@@ -60,6 +162,7 @@ public class OutputPort : Port
     {
         if (!_isCached) return;
         _isCached = false;
+        ReleaseSharedImageBuffer();
         foreach (var input in _connection) input.Owner.Invalidate();
     }
 }
