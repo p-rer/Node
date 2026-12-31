@@ -157,7 +157,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
         if (!dispatcher.CheckAccess())
         {
-            dispatcher.BeginInvoke(new Action(RequestVisibleNodesRefresh));
+            dispatcher.BeginInvoke(new Action(() => RequestVisibleNodesRefresh()));
             return;
         }
 
