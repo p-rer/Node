@@ -26,6 +26,16 @@
             <BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
             <converters:PortControlTemplateSelector x:Key="PortControlTemplateSelector" />
             <converters:ColorToBrushConverter x:Key="ColorToBrushConverter" />
+            <DataTemplate x:Key="OutputPortToolTipTemplate">
+                <StackPanel MaxWidth="280">
+                    <TextBlock Text="{Binding ToolTipText}" TextWrapping="Wrap" />
+                    <Image Source="{Binding OutputPreviewImage}"
+                           MaxWidth="240"
+                           MaxHeight="144"
+                           Stretch="Uniform"
+                           Margin="0,6,0,0" />
+                </StackPanel>
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid>
@@ -132,7 +142,8 @@
                     <StackPanel Orientation="Horizontal"
                                 HorizontalAlignment="Right"
                                 Margin="0,2"
-                                ToolTip="{Binding ToolTipText}">
+                                ToolTip="{Binding}"
+                                ToolTipService.ToolTipTemplate="{StaticResource OutputPortToolTipTemplate}">
                         <!-- ラベル -->
                         <TextBlock Text="{Binding Label}"
                                    Foreground="{DynamicResource {x:Static SystemColors.ControlTextBrushKey}}"
