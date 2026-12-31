@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using Node.Graph.Attributes;
@@ -40,6 +41,9 @@ public abstract class NodeLogic : IDisposable
 
     public bool HasError { get; private set; }
     public Exception? LastError { get; private set; }
+    public TimeSpan LastEvaluationDuration { get; private set; }
+
+    public event EventHandler? EvaluationStateChanged;
 
     protected EvaluationContext? EvaluationContext { get; private set; }
 
@@ -192,6 +196,7 @@ public abstract class NodeLogic : IDisposable
         if (_isEvaluated) return;
         EvaluationContext = context;
         var success = false;
+        var stopwatch = Stopwatch.StartNew();
         try
         {
             await Calculate().ConfigureAwait(false);
@@ -216,8 +221,11 @@ public abstract class NodeLogic : IDisposable
         }
         finally
         {
+            stopwatch.Stop();
+            LastEvaluationDuration = stopwatch.Elapsed;
             EvaluationContext = null;
             if (success) _isEvaluated = true;
+            EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
         }
     }
 
