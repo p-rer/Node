@@ -17,6 +17,7 @@ public sealed class PreviewNode : NodeLogic
 {
     private string _previewText = "";
     private OutputPreviewData? _previewImage;
+    private bool _hasPreview;
 
     public PreviewNode()
     {
@@ -33,7 +34,7 @@ public sealed class PreviewNode : NodeLogic
 
     public string PreviewText => _previewText;
     internal OutputPreviewData? PreviewImage => _previewImage;
-    public bool HasPreview => _previewText.Length > 0 || _previewImage is not null;
+    public bool HasPreview => _hasPreview;
 
     internal async Task EvaluatePreviewAsync(EvaluationContext? context)
     {
@@ -42,6 +43,7 @@ public sealed class PreviewNode : NodeLogic
         {
             _previewText = "";
             _previewImage = null;
+            _hasPreview = false;
             NotifyEvaluationStateChanged();
             return;
         }
@@ -54,5 +56,6 @@ public sealed class PreviewNode : NodeLogic
         var value = await GetInputAsync<object>(nameof(Value)).ConfigureAwait(false);
         _previewText = PortViewModel.FormatOutputPreview(value);
         _previewImage = OutputPreviewRenderer.Create(value, EvaluationContext);
+        _hasPreview = true;
     }
 }
