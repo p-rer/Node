@@ -7,8 +7,8 @@ using Node.Editor.ViewModel;
 namespace Node.Editor.View;
 
 /// <summary>
-/// Draws all graph edges into one visual below the node controls. This avoids per-edge
-/// WPF Path elements while preserving the original connection-behind-nodes z-order.
+/// Draws viewport-scoped graph edges into one visual below the node controls. This avoids
+/// per-edge WPF Path elements while preserving the original connection-behind-nodes z-order.
 /// </summary>
 public sealed class ConnectionLayer : FrameworkElement
 {
