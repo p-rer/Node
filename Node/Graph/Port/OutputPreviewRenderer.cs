@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using SkiaSharp;
 using Node.ValueTypes;
 using Vortice;
 using Vortice.DCommon;
@@ -25,10 +26,12 @@ internal static class OutputPreviewRenderer
 
     public static OutputPreviewData? Create(object? value, EvaluationContext? evaluationContext)
     {
-        if (evaluationContext is null) return null;
-
         try
         {
+            if (value is OutlineWrapper { Path: { } outline })
+                return RenderOutline(outline);
+            if (evaluationContext is null) return null;
+
             return value switch
             {
                 ImageWrapper { Image: { } image } when image.NativePointer != nint.Zero =>
@@ -46,6 +49,48 @@ internal static class OutputPreviewRenderer
             Debug.WriteLine($"Output preview failed: {exception}");
             return null;
         }
+    }
+
+    private static OutputPreviewData? RenderOutline(SKPath path)
+    {
+        var bounds = path.Bounds;
+        if (!float.IsFinite(bounds.Left) || !float.IsFinite(bounds.Top) ||
+            !float.IsFinite(bounds.Right) || !float.IsFinite(bounds.Bottom))
+            return null;
+
+        const float padding = 10f;
+        var sourceWidth = Math.Max(bounds.Width, 1f);
+        var sourceHeight = Math.Max(bounds.Height, 1f);
+        var scale = Math.Min(
+            (MaximumWidth - padding * 2f) / sourceWidth,
+            (MaximumHeight - padding * 2f) / sourceHeight);
+        if (!float.IsFinite(scale) || scale <= 0) return null;
+
+        var width = Math.Clamp((int)Math.Ceiling(sourceWidth * scale + padding * 2f), 1, MaximumWidth);
+        var height = Math.Clamp((int)Math.Ceiling(sourceHeight * scale + padding * 2f), 1, MaximumHeight);
+        var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        using var bitmap = new SKBitmap(info);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Transparent);
+        canvas.Translate(padding - bounds.Left * scale, padding - bounds.Top * scale);
+        canvas.Scale(scale);
+
+        using var paint = new SKPaint
+        {
+            Color = new SKColor(32, 32, 32, 255),
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 2f / scale,
+            StrokeCap = SKStrokeCap.Round,
+            StrokeJoin = SKStrokeJoin.Round,
+            IsAntialias = true
+        };
+        canvas.DrawPath(path, paint);
+        canvas.Flush();
+
+        var stride = bitmap.RowBytes;
+        var pixels = new byte[checked(stride * height)];
+        Marshal.Copy(bitmap.GetPixels(), pixels, 0, pixels.Length);
+        return new OutputPreviewData(width, height, stride, pixels);
     }
 
     private static OutputPreviewData? RenderImage(EvaluationContext evaluationContext, ID2D1Image image)
