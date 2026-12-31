@@ -29,7 +29,6 @@ public sealed class ShaderTextureNode : NodeLogic
     private int _cachedWidth;
     private int _cachedHeight;
     private IntPtr _cachedDeviceContext;
-    private Func<double, double, double, double, IReadOnlyDictionary<string, double>, double>[]? _compiledChannels;
 
     [InputPort(nameof(TextNode.ShaderRedChannel), nameof(TextNode.ShaderChannelDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
@@ -176,7 +175,6 @@ public sealed class ShaderTextureNode : NodeLogic
         _cachedWidth = width;
         _cachedHeight = height;
         _cachedDeviceContext = dc.NativePointer;
-        _compiledChannels = compiledChannels;
         Output = new ImageWrapper { Image = _bitmap };
         return Task.CompletedTask;
     }
@@ -227,7 +225,6 @@ public sealed class ShaderTextureNode : NodeLogic
         _bitmap = null;
         _cachedRed = _cachedGreen = _cachedBlue = _cachedAlpha = null;
         _cachedDeviceContext = IntPtr.Zero;
-        _compiledChannels = null;
         base.Dispose();
     }
 }
