@@ -58,19 +58,34 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         SyncComboBox();
     }
 
-    private void BindProjectSession()
+    private bool BindProjectSession(NodeEffect? effect = null)
     {
-        if (_selectionEffect == null) return;
+        effect ??= _selectionEffect;
+        if (effect == null) return false;
 
-        if (ProjectSessionResolver.TryGetProjectSession(
+        if (!ProjectSessionResolver.TryGetProjectSession(
                 Window.GetWindow(this), out var projectSession, out var mainViewModel))
         {
-            _selectionEffect.SetProjectSession(projectSession, mainViewModel);
-        }
-        else
-        {
             Debug.WriteLine("[OpenNodeEditorButton] The owning YMM4 project session could not be resolved yet.");
+            return false;
         }
+
+        // The project may have changed after this editor was loaded, or the
+        // previous attempt may have bound while YMM4 was still restoring its
+        // timeline. Rebind explicitly only when the resolved session differs.
+        if (!effect.IsBoundToProjectSession(projectSession))
+            effect.SetProjectSession(projectSession, mainViewModel);
+
+        return effect.IsBoundToProjectSession(projectSession);
+    }
+
+    private GraphLibraryViewModel? GetProjectLibrary(NodeEffect effect)
+    {
+        BindProjectSession(effect);
+        var library = effect.GetProjectLibrary();
+        if (library == null)
+            Debug.WriteLine($"[OpenNodeEditorButton] No project graph library is available for effect {effect.GraphId}.");
+        return library;
     }
 
     public ItemProperty[]? ItemProperties
@@ -92,7 +107,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                 ((INotifyPropertyChanged)_selectionEffect).PropertyChanged += OnSelectionEffectChanged;
                 GraphLibraryViewModel.CurrentChanged += OnLibraryAvailable;
 
-                BindProjectSession();
+                BindProjectSession(_selectionEffect);
             }
             SyncComboBox();
         }
@@ -163,7 +178,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         _suppressSelectionChanged = true;
         try
         {
-            var library = _selectionEffect?.GetProjectLibrary();
+            var library = _selectionEffect == null ? null : GetProjectLibrary(_selectionEffect);
             if (!ReferenceEquals(library, _selectionLibrary))
             {
                 if (_selectionLibrary != null) _selectionLibrary.Entries.CollectionChanged -= OnLibraryEntriesChanged;
@@ -197,6 +212,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
         if (GraphComboBox.SelectedValue is not Guid newGraphId) return;
         if (newGraphId == pluginItem.GraphId) return;
+        if (GetProjectLibrary(pluginItem) is null) return;
 
         BeginEdit?.Invoke(this, EventArgs.Empty);
         try
@@ -219,7 +235,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         try
         {
             if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
-            var library = pluginItem.GetProjectLibrary();
+            var library = GetProjectLibrary(pluginItem);
             if (library is null) return;
 
             var parentWindow = Window.GetWindow(this);
@@ -254,7 +270,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         try
         {
             if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
-            var library = pluginItem.GetProjectLibrary();
+            var library = GetProjectLibrary(pluginItem);
             if (library is null || !library.TryGetEntry(pluginItem.GraphId, out var entry)) return;
 
             var parentWindow = Window.GetWindow(this);
@@ -277,7 +293,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         try
         {
             if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem) return;
-            var library = pluginItem.GetProjectLibrary();
+            var library = GetProjectLibrary(pluginItem);
             if (library is null) return;
 
             var parentWindow = Window.GetWindow(this);
@@ -314,9 +330,9 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     {
         try
         {
-            if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem || pluginItem.GetProjectLibrary() is null) return;
+            if (ItemProperties is not { Length: > 0 } || ItemProperties[0].Item is not NodeEffect pluginItem || GetProjectLibrary(pluginItem) is null) return;
 
-            var library = pluginItem.GetProjectLibrary();
+            var library = GetProjectLibrary(pluginItem);
             if (library == null) return;
 
             var parentWindow = Window.GetWindow(this);
@@ -332,7 +348,8 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
     private static void EnsureInternalGraph(NodeEffect pluginItem, Window? ownerWindow)
     {
         if (ProjectSessionResolver.TryGetProjectSession(
-                ownerWindow, out var projectSession, out var mainViewModel))
+                ownerWindow, out var projectSession, out var mainViewModel) &&
+            !pluginItem.IsBoundToProjectSession(projectSession))
             pluginItem.SetProjectSession(projectSession, mainViewModel);
 
         pluginItem.EnsureCoordinatorSynchronized();
@@ -396,6 +413,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         if (ItemProperties is null) throw new InvalidOperationException(TextUi.ItemPropertiesNotSet);
 
         var pluginItem = (NodeEffect)ItemProperties[0].Item;
+        BindProjectSession(pluginItem);
 
         var parentWindow = Window.GetWindow(this)!;
         var mainViewModel = parentWindow.DataContext!;
@@ -428,14 +446,14 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         if (pluginItem.InternalGraph is null)
             throw new InvalidOperationException("グラフの解決に失敗しました。");
 
-        var title = pluginItem.GetProjectLibrary() is { } library &&
+        var title = GetProjectLibrary(pluginItem) is { } library &&
                     library.TryGetEntry(pluginItem.GraphId, out var entry)
             ? entry.Name
             : "Main";
 
         vm?.OpenGraph(
             pluginItem.InternalGraph!, title, _editorInfo, pluginItem.GraphId,
-            pluginItem.GetProjectLibrary());
+            GetProjectLibrary(pluginItem));
 
         if (vm != null)
         {
@@ -503,14 +521,14 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
                     previousGraph = newGraph;
                 }
 
-                var newTitle = pluginItem.GetProjectLibrary() is { } lib &&
+                var newTitle = GetProjectLibrary(pluginItem) is { } lib &&
                                lib.TryGetEntry(pluginItem.GraphId, out var newEntry)
                     ? newEntry.Name
                     : "Main";
 
                 vm?.RefreshGraph(
                     newGraph, newTitle, _editorInfo, pluginItem.GraphId,
-                    pluginItem.GetProjectLibrary());
+                    GetProjectLibrary(pluginItem));
 
                 SyncComboBox();
             }
