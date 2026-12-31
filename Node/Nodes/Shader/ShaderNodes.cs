@@ -135,7 +135,6 @@ public sealed class ShaderTextureNode : NodeLogic
             // editor/evaluation dispatcher, then resume on the captured context before
             // touching the Direct2D device context and its resources.
             var compileTimer = Stopwatch.StartNew();
-            var compileTimer = Stopwatch.StartNew();
             var compilation = await Task.Run(() =>
             {
                 var success = ShaderHlslCompiler.TryCompile(
