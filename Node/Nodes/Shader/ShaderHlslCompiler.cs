@@ -21,6 +21,7 @@ internal static class ShaderHlslCompiler
 
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
         new(StringComparer.Ordinal);
+    private static readonly Lock BytecodeCacheLock = new();
 
     private const string Helpers = """
         float SafeDivide(float a, float b)
@@ -141,17 +142,23 @@ internal static class ShaderHlslCompiler
         {
             if (!BytecodeCache.TryGetValue(source, out var cached))
             {
-                if (BytecodeCache.Count >= MaxCachedShaderVariants)
+                lock (BytecodeCacheLock)
                 {
-                    error = "The per-process GPU shader variant limit has been reached.";
-                    return false;
-                }
+                    if (!BytecodeCache.TryGetValue(source, out cached))
+                    {
+                        if (BytecodeCache.Count >= MaxCachedShaderVariants)
+                        {
+                            error = "The per-process GPU shader variant limit has been reached.";
+                            return false;
+                        }
 
-                cached = BytecodeCache.GetOrAdd(
-                    source,
-                    static text => new Lazy<byte[]>(
-                        () => CompileSource(text),
-                        LazyThreadSafetyMode.ExecutionAndPublication));
+                        cached = BytecodeCache.GetOrAdd(
+                            source,
+                            static text => new Lazy<byte[]>(
+                                () => CompileSource(text),
+                                LazyThreadSafetyMode.ExecutionAndPublication));
+                    }
+                }
             }
 
             bytecode = cached.Value;
