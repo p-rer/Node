@@ -1488,4 +1488,12 @@
 <data name="ViewerPreviewValueDescription" xml:space="preserve"><value>Nilai yang ditampilkan.</value></data>
 <data name="ViewerPreviewEnabled" xml:space="preserve"><value>Aktif</value></data>
 <data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>Saat dinonaktifkan, node ini dikecualikan dari akar evaluasi.</value></data>
+<data name="ShaderCategoryName" xml:space="preserve"><value>Shader</value></data>
+<data name="ShaderTextureNode" xml:space="preserve"><value>Tekstur Shader</value></data>
+<data name="ShaderTextureNodeDescription" xml:space="preserve"><value>Mengevaluasi ekspresi shader per piksel untuk menghasilkan gambar.</value></data>
+<data name="ShaderRedChannel" xml:space="preserve"><value>Merah</value></data>
+<data name="ShaderGreenChannel" xml:space="preserve"><value>Hijau</value></data>
+<data name="ShaderBlueChannel" xml:space="preserve"><value>Biru</value></data>
+<data name="ShaderAlphaChannel" xml:space="preserve"><value>Alfa</value></data>
+<data name="ShaderChannelDescription" xml:space="preserve"><value>Ekspresi kanal yang dihubungkan dari node matematika yang ada. Nilai berkisar dari 0 hingga 1.</value></data>
 </root>

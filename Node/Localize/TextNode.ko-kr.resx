@@ -1488,4 +1488,12 @@
 <data name="ViewerPreviewValueDescription" xml:space="preserve"><value>표시할 값입니다.</value></data>
 <data name="ViewerPreviewEnabled" xml:space="preserve"><value>사용</value></data>
 <data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>비활성화하면 평가 시작점에서 제외됩니다.</value></data>
+<data name="ShaderCategoryName" xml:space="preserve"><value>셰이더</value></data>
+<data name="ShaderTextureNode" xml:space="preserve"><value>셰이더 텍스처</value></data>
+<data name="ShaderTextureNodeDescription" xml:space="preserve"><value>셰이더 표현식을 픽셀별로 평가하여 이미지를 생성합니다.</value></data>
+<data name="ShaderRedChannel" xml:space="preserve"><value>빨강</value></data>
+<data name="ShaderGreenChannel" xml:space="preserve"><value>초록</value></data>
+<data name="ShaderBlueChannel" xml:space="preserve"><value>파랑</value></data>
+<data name="ShaderAlphaChannel" xml:space="preserve"><value>알파</value></data>
+<data name="ShaderChannelDescription" xml:space="preserve"><value>기존 수학 노드에서 연결하는 채널 표현식입니다. 값의 범위는 0부터 1입니다.</value></data>
 </root>

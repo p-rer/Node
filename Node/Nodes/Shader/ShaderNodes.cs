@@ -1,3 +1,4 @@
+using System.Numerics;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;

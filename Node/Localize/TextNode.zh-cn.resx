@@ -1488,4 +1488,12 @@
 <data name="ViewerPreviewValueDescription" xml:space="preserve"><value>要显示的值</value></data>
 <data name="ViewerPreviewEnabled" xml:space="preserve"><value>启用</value></data>
 <data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>禁用时，此节点将从求值起点中排除</value></data>
+<data name="ShaderCategoryName" xml:space="preserve"><value>着色器</value></data>
+<data name="ShaderTextureNode" xml:space="preserve"><value>着色器纹理</value></data>
+<data name="ShaderTextureNodeDescription" xml:space="preserve"><value>逐像素计算着色器表达式以生成图像。</value></data>
+<data name="ShaderRedChannel" xml:space="preserve"><value>红</value></data>
+<data name="ShaderGreenChannel" xml:space="preserve"><value>绿</value></data>
+<data name="ShaderBlueChannel" xml:space="preserve"><value>蓝</value></data>
+<data name="ShaderAlphaChannel" xml:space="preserve"><value>透明度</value></data>
+<data name="ShaderChannelDescription" xml:space="preserve"><value>从现有数学节点连接的通道表达式。取值范围为0到1。</value></data>
 </root>

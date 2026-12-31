@@ -1488,4 +1488,12 @@
 <data name="ViewerPreviewValueDescription" xml:space="preserve"><value>Value to display.</value></data>
 <data name="ViewerPreviewEnabled" xml:space="preserve"><value>Enabled</value></data>
 <data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>When disabled, this node is excluded from evaluation roots.</value></data>
+<data name="ShaderCategoryName" xml:space="preserve"><value>Shader</value></data>
+<data name="ShaderTextureNode" xml:space="preserve"><value>Shader Texture</value></data>
+<data name="ShaderTextureNodeDescription" xml:space="preserve"><value>Evaluates a shader expression per pixel to generate an image.</value></data>
+<data name="ShaderRedChannel" xml:space="preserve"><value>Red</value></data>
+<data name="ShaderGreenChannel" xml:space="preserve"><value>Green</value></data>
+<data name="ShaderBlueChannel" xml:space="preserve"><value>Blue</value></data>
+<data name="ShaderAlphaChannel" xml:space="preserve"><value>Alpha</value></data>
+<data name="ShaderChannelDescription" xml:space="preserve"><value>A channel expression connected from existing math nodes. Values range from 0 to 1.</value></data>
 </root>
