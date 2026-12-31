@@ -212,4 +212,9 @@
 <data name="NodeExecutionErrorFormat" xml:space="preserve"><value>Kesalahan eksekusi node: {0}: {1}</value></data>
 <data name="NodeEvaluationDurationFormat" xml:space="preserve"><value>Waktu evaluasi: {0}</value></data>
 <data name="NodeEvaluationNotMeasured" xml:space="preserve"><value>Belum diukur</value></data>
+<data name="OutputPreviewNull" xml:space="preserve"><value>null</value></data>
+<data name="OutputPreviewImage" xml:space="preserve"><value>Gambar</value></data>
+<data name="OutputPreviewMask" xml:space="preserve"><value>Masker</value></data>
+<data name="OutputPreviewBrush" xml:space="preserve"><value>Kuas</value></data>
+<data name="OutputPreviewOutline" xml:space="preserve"><value>Garis luar</value></data>
 </root>
