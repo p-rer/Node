@@ -107,7 +107,7 @@ public class OutputPort : Port
                     // The command list is the graph boundary: downstream effects
                     // consume this recorded image instead of sharing the live
                     // upstream effect output directly.
-                    deviceContext.DrawImage(source);
+                    deviceContext.DrawImage(source, Vector2.Zero);
                 }
                 finally
                 {
