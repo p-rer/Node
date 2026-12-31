@@ -26,7 +26,7 @@ namespace Node.Editor.ViewModel;
 
 public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 {
-    private readonly EventHandler _errorStateChangedHandler;
+    private readonly EventHandler _evaluationStateChangedHandler;
     private readonly NodeGraph _graph;
     private readonly GraphViewModel _graphViewModel;
     private readonly EventHandler<NeedToReinitializeInputPortsEvent> _needToReinitializeInputPortsHandler;
@@ -78,7 +78,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         _y = visualState?.Y ?? 0;
 
         IsError = nodeLogic.HasError;
-        _errorStateChangedHandler = (sender, _) =>
+        _evaluationStateChangedHandler = (sender, _) =>
         {
             if (_isDisposed) return;
             var dispatcher = Application.Current?.Dispatcher;
@@ -87,14 +87,14 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 dispatcher.BeginInvoke(() =>
                 {
                     if (!_isDisposed)
-                        IsError = ((NodeLogic)sender!).HasError;
+                        RefreshEvaluationState();
                 });
                 return;
             }
 
-            IsError = ((NodeLogic)sender!).HasError;
+            RefreshEvaluationState();
         };
-        nodeLogic.ErrorStateChanged += _errorStateChangedHandler;
+        nodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
@@ -114,6 +114,33 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         get;
         private set => SetField(ref field, value);
+    }
+
+    public bool IsSlow => NodeLogic.LastEvaluationDuration >= TimeSpan.FromSeconds(1);
+
+    public string ToolTipText
+    {
+        get
+        {
+            var details = new List<string> { Description };
+            if (NodeLogic.LastError is { } error)
+                details.Add(string.Format(TextUi.NodeExecutionErrorFormat, error.GetType().Name, error.Message));
+            details.Add(string.Format(TextUi.NodeEvaluationDurationFormat, NodeLogic.HasEvaluationDuration ? FormatEvaluationDuration(NodeLogic.LastEvaluationDuration) : TextUi.NodeEvaluationNotMeasured));
+            return string.Join(Environment.NewLine + Environment.NewLine, details.Where(s => !string.IsNullOrWhiteSpace(s)));
+        }
+    }
+
+    private static string FormatEvaluationDuration(TimeSpan duration)
+    {
+        var milliseconds = duration.TotalMilliseconds;
+        return milliseconds < 1 ? "<1ms" : $"{milliseconds:F1} ms";
+    }
+
+    private void RefreshEvaluationState()
+    {
+        IsError = NodeLogic.HasError;
+        OnPropertyChanged(nameof(IsSlow));
+        OnPropertyChanged(nameof(ToolTipText));
     }
 
     public string DisplayName { get; }
@@ -213,7 +240,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (_isDisposed) return;
         _isDisposed = true;
 
-        NodeLogic.ErrorStateChanged -= _errorStateChangedHandler;
+        NodeLogic.EvaluationStateChanged -= _evaluationStateChangedHandler;
         NodeLogic.NeedToReinitializeInputPorts -= _needToReinitializeInputPortsHandler;
 
         foreach (var subGraph in SubGraphs)

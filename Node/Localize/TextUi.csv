@@ -149,3 +149,6 @@ UpdateTerabytesUnit,容量単位TB,TB,TB,TB,TB,TB,TB,TB,TB
 UpdateTransferSpeedFormat,転送速度表示（0番目に容量が入る）,{0}/秒,{0}/s,{0}/秒,{0}/秒,{0}/초,{0}/s,{0}/ثانية,{0}/detik
 UpdateRemainingMinutesSeconds,残り時間の分秒表示（0番目に分、1番目に秒が入る）,{0}分{1}秒,{0}m {1}s,{0}分{1}秒,{0}分{1}秒,{0}분 {1}초,{0} min {1} s,{0} دقيقة و{1} ثانية,{0} m {1} dtk
 UpdateRemainingSeconds,残り時間の秒表示（0番目に秒が入る）,{0}秒,{0}s,{0}秒,{0}秒,{0}초,{0} s,{0} ثانية,{0} dtk
+NodeExecutionErrorFormat,ノード実行エラーのツールチップ表示書式（0番目に例外型名、1番目にエラーメッセージ）,実行エラー: {0}: {1},Execution error: {0}: {1},节点执行错误：{0}: {1},節點執行錯誤：{0}: {1},노드 실행 오류: {0}: {1},Error de ejecución del nodo: {0}: {1},خطأ تنفيذ العقدة: {0}: {1},Kesalahan eksekusi node: {0}: {1}
+NodeEvaluationDurationFormat,ノード演算時間のツールチップ表示書式（0番目に時間）,演算時間: {0},Evaluation time: {0},计算时间：{0},運算時間：{0},연산 시간: {0},Tiempo de evaluación: {0},وقت التقييم: {0},Waktu evaluasi: {0}
+NodeEvaluationNotMeasured,ノードがまだ評価されていない場合の演算時間表示,未計測,Not measured,尚未测量,尚未測量,측정되지 않음,No medido,لم يتم القياس,Belum diukur
