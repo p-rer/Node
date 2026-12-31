@@ -13,6 +13,7 @@ using Node.Nodes.Effect.Transform;
 using Node.Nodes.Func;
 using Node.Nodes.Shader;
 using Node.ValueTypes;
+using Expression = Node.ValueTypes.Expression;
 
 internal static class Program
 {
