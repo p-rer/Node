@@ -219,7 +219,6 @@ public sealed class PortViewModel : INotifyPropertyChanged
     internal void UpdateOutputPreview(bool hasValue, object? value, OutputPreviewData? preview)
     {
         if (Direction != PortDirection.Output) return;
-        OutputPreviewText = hasValue ? FormatOutputPreview(value) : "";
         BitmapSource? bitmap = null;
         if (preview is not null)
         {
@@ -227,6 +226,13 @@ public sealed class PortViewModel : INotifyPropertyChanged
                 null, preview.Pixels, preview.Stride);
             bitmap.Freeze();
         }
+        UpdateOutputPreview(hasValue, value, bitmap);
+    }
+
+    internal void UpdateOutputPreview(bool hasValue, object? value, BitmapSource? bitmap)
+    {
+        if (Direction != PortDirection.Output) return;
+        OutputPreviewText = hasValue ? FormatOutputPreview(value) : "";
         OutputPreviewImage = bitmap;
         OnPropertyChanged(nameof(ToolTipText));
     }
