@@ -204,11 +204,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             var sourceBounds = nodeBoundsById[source.Id];
             var targetBounds = nodeBoundsById[target.Id];
-            var sourceCenter = new Point(sourceBounds.X + sourceBounds.Width / 2,
-                sourceBounds.Y + sourceBounds.Height / 2);
-            var targetCenter = new Point(targetBounds.X + targetBounds.Width / 2,
-                targetBounds.Y + targetBounds.Height / 2);
-            var edgeBounds = new Rect(sourceCenter, targetCenter);
+            var edgeBounds = Rect.Union(sourceBounds, targetBounds);
             edgeBounds.Inflate(24, 24);
 
             if (!viewportNodeIds.Contains(source.Id) &&
