@@ -434,8 +434,18 @@ public sealed class NodeEffect : VideoEffectBase
     }
 
 
-    internal bool IsBoundToProjectSession(ProjectSessionId session)
+    internal bool IsBoundToProjectSession(ProjectSessionId session, object? mainViewModel = null)
     {
+        // A session may initially have been discovered without an owning
+        // Window (for example during processor initialization). When the
+        // property editor later identifies the owner, require that exact
+        // reference to be retained even if the session token itself matches.
+        if (mainViewModel != null &&
+            (_projectMainViewModel == null ||
+             !_projectMainViewModel.TryGetTarget(out var boundMainViewModel) ||
+             !ReferenceEquals(boundMainViewModel, mainViewModel)))
+            return false;
+
         return _coordinatorProjectSession == session &&
                !_sessionAffinity.IsInvalidated &&
                _sessionAffinity.TryGetSession(out var boundSession) &&
