@@ -214,7 +214,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 actualViewportNodeIds.Add(node.Id);
         }
 
-        // Realize endpoints for visible nodes and for edges that cross the viewport.
+        // Realize endpoints for nodes in the actual viewport and edges crossing it.
         // PortViews are needed to obtain accurate edge endpoints even when both nodes
         // themselves are outside the visible rectangle.
         foreach (var connection in Connections)
