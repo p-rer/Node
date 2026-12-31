@@ -76,7 +76,7 @@ public partial class OpenNodeEditorButton : IPropertyEditorControl2
         if (!effect.IsBoundToProjectSession(projectSession, mainViewModel))
             effect.SetProjectSession(projectSession, mainViewModel);
 
-        return effect.IsBoundToProjectSession(projectSession);
+        return effect.IsBoundToProjectSession(projectSession, mainViewModel);
     }
 
     private GraphLibraryViewModel? GetProjectLibrary(NodeEffect effect)
