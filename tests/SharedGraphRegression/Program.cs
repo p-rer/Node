@@ -64,6 +64,18 @@ internal static class Program
             if (shaderConstants.Length == 0)
                 throw new Exception("Expression constants were not emitted as GPU uniforms.");
 
+            var repeated = Expression.Rational(7) * u + Expression.Rational(7) * v;
+            if (!ShaderHlslCompiler.TryCompile(
+                    [repeated, repeated, repeated, Expression.Rational(1)],
+                    out _,
+                    out var repeatedConstants,
+                    out error))
+                throw new Exception($"Repeated-constant shader compilation failed: {error}");
+            if (repeatedConstants.Length != 2 ||
+                repeatedConstants[0] != 7f ||
+                repeatedConstants[1] != 1f)
+                throw new Exception("Repeated scalar literals were not deduplicated into shared uniforms.");
+
             var alternateRed = Expression.Rational(1, 2) +
                                Expression.Rational(1, 2) * Expression.Sin(
                                    Expression.Rational(15) * u + Expression.Rational(4) * v);
