@@ -6,6 +6,7 @@ using System.IO;
 using System.Numerics;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Security.Cryptography;
 using System.Windows;
 using Node.Graph;
 using Node.Localize;
