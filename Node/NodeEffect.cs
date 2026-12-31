@@ -519,9 +519,9 @@ public sealed class NodeEffect : VideoEffectBase
         // authoritative and cannot be replaced by stale serialized effect data.
         library.EnsureEntry(GraphId, _graph, _graphName, _graphOrder);
 
-        if (!string.IsNullOrEmpty(_graphName) || _graphOrder is not null)
-            library.RestoreEntryMetadata(GraphId, _graphName, _graphOrder);
-
+        // The library entry is authoritative once it exists. Subscribe after
+        // the ensure step so this effect receives its current metadata rather
+        // than replaying potentially stale per-effect name/order fields.
         // Ensure subscription even when the facade was recreated after a
         // project-session release.
         library.Subscribe(GraphId, this);
