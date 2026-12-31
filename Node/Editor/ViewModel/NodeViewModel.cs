@@ -129,11 +129,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 if (NodeLogic.Outputs.TryGetValue(portViewModel.Name, out var output))
                 {
                     var hasValue = output.TryGetCachedValue(out var value);
-                    portViewModel.UpdateOutputPreview(hasValue, value);
+                    output.TryGetCachedPreview(out var preview);
+                    portViewModel.UpdateOutputPreview(hasValue, value, preview);
                 }
                 else
                 {
-                    portViewModel.UpdateOutputPreview(false, null);
+                    portViewModel.UpdateOutputPreview(false, null, null);
                 }
             }
         }
