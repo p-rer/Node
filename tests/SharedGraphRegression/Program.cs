@@ -808,7 +808,7 @@ internal sealed class ParallelDelayedSinkNode(int delayMilliseconds) : NodeLogic
             GetInputAsync<float>(nameof(InputA)),
             GetInputAsync<float>(nameof(InputB)));
         await Task.Delay(delayMilliseconds);
-        SetOutput(inputs.Sum(value => value ?? 0f));
+        SetOutput(inputs.Sum(value => value));
     }
 }
 

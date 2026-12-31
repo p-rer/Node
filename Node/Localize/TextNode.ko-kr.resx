@@ -417,9 +417,9 @@
 <data name="TextOriginYLabel" xml:space="preserve"><value>기준점 Y</value></data>
 <data name="TextOriginYDescription" xml:space="preserve"><value>문자열 베이스라인 기준점의 Y 좌표</value></data>
 <data name="TextHorizontalOffsetLabel" xml:space="preserve"><value>가로 오프셋</value></data>
-<data name="TextHorizontalOffsetDescription" xml:space="preserve"><value>默认0.00:居中)</value></data>
+<data name="TextHorizontalOffsetDescription" xml:space="preserve"><value>텍스트 외접 사각형에 대한 수평 기준점 비율(-1.00: 왼쪽 정렬 〜 1.00: 오른쪽 정렬, 기본값 0.00: 가운데)</value></data>
 <data name="TextVerticalOffsetLabel" xml:space="preserve"><value>세로 오프셋</value></data>
-<data name="TextVerticalOffsetDescription" xml:space="preserve"><value>默认0.00:居中)</value></data>
+<data name="TextVerticalOffsetDescription" xml:space="preserve"><value>텍스트 외접 사각형에 대한 수직 기준점 비율(-1.00: 위쪽 정렬 〜 1.00: 아래쪽 정렬, 기본값 0.00: 가운데)</value></data>
 <data name="TextOutlineOutputDescription" xml:space="preserve"><value>생성된 문자열의 아웃라인 데이터</value></data>
 <data name="PathCombineNode" xml:space="preserve"><value>패스 결합</value></data>
 <data name="PathCombineNodeDescription" xml:space="preserve"><value>두 아웃라인을 지정한 연산 방법으로 결합합니다.</value></data>
@@ -596,17 +596,17 @@
 <data name="CmykKey" xml:space="preserve"><value>키 플레이트(검정)</value></data>
 <data name="CmykKeyDescription" xml:space="preserve"><value>키/검정 채널(0-100%)입니다.</value></data>
 <data name="Luma" xml:space="preserve"><value>휘도(Y)</value></data>
-<data name="LumaDescription" xml:space="preserve"><value>亮度通道（0-255，BT.601 全範圍）。</value></data>
+<data name="LumaDescription" xml:space="preserve"><value>휘도 채널(0-255, BT.601 전체 범위)입니다.</value></data>
 <data name="ChromaBlue" xml:space="preserve"><value>청색 색차(Cb)</value></data>
-<data name="ChromaBlueDescription" xml:space="preserve"><value>Cb 色度通道（0-255，BT.601 全範圍）。</value></data>
+<data name="ChromaBlueDescription" xml:space="preserve"><value>Cb 색차 채널(0-255, BT.601 전체 범위)입니다.</value></data>
 <data name="ChromaRed" xml:space="preserve"><value>적색 색차(Cr)</value></data>
-<data name="ChromaRedDescription" xml:space="preserve"><value>Cr 色度通道（0-255，BT.601 全範圍）。</value></data>
+<data name="ChromaRedDescription" xml:space="preserve"><value>Cr 색차 채널(0-255, BT.601 전체 범위)입니다.</value></data>
 <data name="LabLightness" xml:space="preserve"><value>명도(L)</value></data>
 <data name="LabLightnessDescription" xml:space="preserve"><value>CIE Lab 명도 채널(0-100)입니다.</value></data>
 <data name="LabA" xml:space="preserve"><value>a 성분</value></data>
-<data name="LabADescription" xml:space="preserve"><value>CIE Lab a* 通道，綠-紅軸（-128 至 127）。</value></data>
+<data name="LabADescription" xml:space="preserve"><value>CIE Lab a* 채널, 녹색-빨간색 축(-128~127)입니다.</value></data>
 <data name="LabB" xml:space="preserve"><value>b 성분</value></data>
-<data name="LabBDescription" xml:space="preserve"><value>CIE Lab b* 通道，藍-黃軸（-128 至 127）。</value></data>
+<data name="LabBDescription" xml:space="preserve"><value>CIE Lab b* 채널, 파란색-노란색 축(-128~127)입니다.</value></data>
 <data name="OklchLightness" xml:space="preserve"><value>명도(L)</value></data>
 <data name="OklchLightnessDescription" xml:space="preserve"><value>Oklch 명도 채널(0-1)입니다.</value></data>
 <data name="OklchChroma" xml:space="preserve"><value>채도(C)</value></data>
@@ -679,67 +679,67 @@
 <data name="SymbolStyleLabel" xml:space="preserve"><value>기호</value></data>
 <data name="FillerStyleLabel" xml:space="preserve"><value>필러</value></data>
 <data name="OtherStyleLabel" xml:space="preserve"><value>기타</value></data>
-<data name="GeometryGroupLabel" xml:space="preserve"><value>Grupo de geometría</value></data>
-<data name="PointCloudLabel" xml:space="preserve"><value>Nube de puntos</value></data>
-<data name="OutlineGroupLabel" xml:space="preserve"><value>Grupo de contornos</value></data>
-<data name="OutlineLabel" xml:space="preserve"><value>Contorno</value></data>
-<data name="RotationLabel" xml:space="preserve"><value>Rotación</value></data>
-<data name="OutlineToPointCloudNode" xml:space="preserve"><value>Contorno a nube de puntos</value></data>
-<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>Coloca puntos a lo largo de un contorno y genera una nube de puntos cuyos puntos tienen posición y orientación (la dirección tangente al contorno).</value></data>
-<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>Contorno sobre el que se colocarán los puntos.</value></data>
-<data name="SamplingModeLabel" xml:space="preserve"><value>Muestreo</value></data>
-<data name="SamplingModeDescription" xml:space="preserve"><value>Cómo se colocan los puntos: por espaciado, por cantidad o en los vértices.</value></data>
-<data name="SamplingSpacing" xml:space="preserve"><value>Por espaciado</value></data>
-<data name="SamplingCount" xml:space="preserve"><value>Por cantidad</value></data>
-<data name="SamplingVertices" xml:space="preserve"><value>En los vértices</value></data>
-<data name="SpacingLabel" xml:space="preserve"><value>Espaciado</value></data>
-<data name="SpacingDescription" xml:space="preserve"><value>Distancia entre puntos a lo largo del contorno al muestrear por espaciado.</value></data>
-<data name="PointCountLabel" xml:space="preserve"><value>Cantidad</value></data>
-<data name="PointCountDescription" xml:space="preserve"><value>Número de puntos por contorno al muestrear por cantidad.</value></data>
-<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>Nube de puntos colocada a lo largo del contorno. La orientación de cada punto sigue la tangente del contorno.</value></data>
-<data name="PlaceOutlineNode" xml:space="preserve"><value>Colocar contorno sobre puntos</value></data>
-<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>Coloca un contorno en cada punto de un grupo de geometría y genera un grupo de contornos.</value></data>
-<data name="PlacePointsDescription" xml:space="preserve"><value>Nube de puntos (grupo de geometría) sobre la que se colocarán los contornos.</value></data>
-<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>Contorno que se colocará en cada punto. Su origen de coordenadas coincide con la posición del punto.</value></data>
-<data name="PlacementModeLabel" xml:space="preserve"><value>Colocación</value></data>
-<data name="PlacementModeDescription" xml:space="preserve"><value>Indica si solo se usa la posición del punto o también su orientación y escala.</value></data>
-<data name="PlacementFull" xml:space="preserve"><value>Posición, rotación y escala</value></data>
-<data name="PlacementPositionRotation" xml:space="preserve"><value>Posición y rotación</value></data>
-<data name="PlacementPositionOnly" xml:space="preserve"><value>Solo posición</value></data>
-<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>Grupo de contornos colocados en cada punto.</value></data>
-<data name="GeometryTransformNode" xml:space="preserve"><value>Aplicar transformación de coordenadas al grupo de geometría</value></data>
-<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>Aplica una transformación de coordenadas a cada elemento de un grupo de geometría. Al conectar a los puertos de transformación valores calculados a partir de «Contexto de geometría» o «Valor de contexto», cada elemento puede recibir una transformación distinta.</value></data>
-<data name="GeometryTransformInputDescription" xml:space="preserve"><value>Grupo de geometría al que se aplicará la transformación de coordenadas.</value></data>
-<data name="TransformSpaceLabel" xml:space="preserve"><value>Espacio</value></data>
-<data name="TransformSpaceDescription" xml:space="preserve"><value>En espacio de grupo, transforma en el sistema de coordenadas de todo el grupo; en espacio local, en el sistema de coordenadas del propio elemento.</value></data>
-<data name="TransformSpaceGroup" xml:space="preserve"><value>Espacio de grupo</value></data>
-<data name="TransformSpaceLocal" xml:space="preserve"><value>Espacio local del elemento</value></data>
-<data name="TransformMoveXLabel" xml:space="preserve"><value>Mover X</value></data>
-<data name="TransformMoveXDescription" xml:space="preserve"><value>Traslación en X. Puede variar según el elemento.</value></data>
-<data name="TransformMoveYLabel" xml:space="preserve"><value>Mover Y</value></data>
-<data name="TransformMoveYDescription" xml:space="preserve"><value>Traslación en Y. Puede variar según el elemento.</value></data>
-<data name="TransformScaleXLabel" xml:space="preserve"><value>Escala X</value></data>
-<data name="TransformScaleXDescription" xml:space="preserve"><value>Escala en X. Puede variar según el elemento.</value></data>
-<data name="TransformScaleYLabel" xml:space="preserve"><value>Escala Y</value></data>
-<data name="TransformScaleYDescription" xml:space="preserve"><value>Escala en Y. Puede variar según el elemento.</value></data>
-<data name="TransformRotationDescription" xml:space="preserve"><value>Rotación en grados alrededor del origen. Puede variar según el elemento.</value></data>
-<data name="TransformSkewXLabel" xml:space="preserve"><value>Sesgo X</value></data>
-<data name="TransformSkewXDescription" xml:space="preserve"><value>Factor de sesgo en X. Puede variar según el elemento.</value></data>
-<data name="TransformSkewYLabel" xml:space="preserve"><value>Sesgo Y</value></data>
-<data name="TransformSkewYDescription" xml:space="preserve"><value>Factor de sesgo en Y. Puede variar según el elemento.</value></data>
-<data name="TransformOriginXLabel" xml:space="preserve"><value>Origen X</value></data>
-<data name="TransformOriginXDescription" xml:space="preserve"><value>Coordenada X del origen para la escala, el sesgo y la rotación. Puede variar según el elemento.</value></data>
-<data name="TransformOriginYLabel" xml:space="preserve"><value>Origen Y</value></data>
-<data name="TransformOriginYDescription" xml:space="preserve"><value>Coordenada Y del origen para la escala, el sesgo y la rotación. Puede variar según el elemento.</value></data>
-<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>Grupo de geometría transformado. Se mantiene el mismo tipo que la entrada (nube de puntos o grupo de contornos).</value></data>
-<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>Materializar grupo de contornos</value></data>
-<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>Aplica la transformación de cada elemento a su contorno y los combina en un único contorno.</value></data>
-<data name="RealizeInputDescription" xml:space="preserve"><value>Grupo de contornos (grupo de geometría) que se materializará. Los elementos sin contorno se ignoran.</value></data>
-<data name="RealizeModeLabel" xml:space="preserve"><value>Combinación</value></data>
-<data name="RealizeModeDescription" xml:space="preserve"><value>Indica si los contornos se concatenan tal cual o se fusionan como una unión.</value></data>
-<data name="RealizeMerge" xml:space="preserve"><value>Concatenar</value></data>
-<data name="RealizeUnion" xml:space="preserve"><value>Unión</value></data>
-<data name="RealizeOutputDescription" xml:space="preserve"><value>Contorno combinado.</value></data>
+<data name="GeometryGroupLabel" xml:space="preserve"><value>기하 그룹</value></data>
+<data name="PointCloudLabel" xml:space="preserve"><value>점군</value></data>
+<data name="OutlineGroupLabel" xml:space="preserve"><value>아웃라인 그룹</value></data>
+<data name="OutlineLabel" xml:space="preserve"><value>아웃라인</value></data>
+<data name="RotationLabel" xml:space="preserve"><value>회전</value></data>
+<data name="OutlineToPointCloudNode" xml:space="preserve"><value>아웃라인에서 점군</value></data>
+<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>아웃라인을 따라 점을 배치하고 위치와 방향(윤곽의 접선 방향)을 가진 점군을 만듭니다.</value></data>
+<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>점을 배치할 대상 아웃라인입니다.</value></data>
+<data name="SamplingModeLabel" xml:space="preserve"><value>샘플링</value></data>
+<data name="SamplingModeDescription" xml:space="preserve"><value>점을 배치하는 방법입니다. 간격, 개수 또는 꼭짓점을 그대로 사용하는 방법 중 하나입니다.</value></data>
+<data name="SamplingSpacing" xml:space="preserve"><value>간격으로</value></data>
+<data name="SamplingCount" xml:space="preserve"><value>개수로</value></data>
+<data name="SamplingVertices" xml:space="preserve"><value>꼭짓점 사용</value></data>
+<data name="SpacingLabel" xml:space="preserve"><value>간격</value></data>
+<data name="SpacingDescription" xml:space="preserve"><value>‘간격으로’ 샘플링할 때 윤곽을 따라 점 사이의 거리입니다.</value></data>
+<data name="PointCountLabel" xml:space="preserve"><value>개수</value></data>
+<data name="PointCountDescription" xml:space="preserve"><value>‘개수로’ 샘플링할 때 윤곽 하나당 점의 수입니다.</value></data>
+<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>아웃라인을 따라 배치된 점군입니다. 각 점의 방향은 윤곽의 접선 방향입니다.</value></data>
+<data name="PlaceOutlineNode" xml:space="preserve"><value>점에 아웃라인 배치</value></data>
+<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>기하 그룹의 각 점에 아웃라인을 배치하고 아웃라인 그룹으로 출력합니다.</value></data>
+<data name="PlacePointsDescription" xml:space="preserve"><value>아웃라인을 배치할 점군(기하 그룹)입니다.</value></data>
+<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>각 점에 배치할 아웃라인입니다. 좌표 원점이 점의 위치와 겹칩니다.</value></data>
+<data name="PlacementModeLabel" xml:space="preserve"><value>배치 방법</value></data>
+<data name="PlacementModeDescription" xml:space="preserve"><value>점의 위치만 사용할지, 방향과 크기도 이어받을지 설정합니다.</value></data>
+<data name="PlacementFull" xml:space="preserve"><value>위치, 회전 및 크기</value></data>
+<data name="PlacementPositionRotation" xml:space="preserve"><value>위치 및 회전</value></data>
+<data name="PlacementPositionOnly" xml:space="preserve"><value>위치만</value></data>
+<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>각 점에 배치된 아웃라인 그룹입니다.</value></data>
+<data name="GeometryTransformNode" xml:space="preserve"><value>기하 그룹에 좌표 변환 적용</value></data>
+<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>기하 그룹의 각 요소에 좌표 변환을 적용합니다. 변환 값 포트에 ‘기하 컨텍스트’나 ‘컨텍스트 값’에서 계산한 값을 연결하면 요소마다 다른 변환을 적용할 수 있습니다.</value></data>
+<data name="GeometryTransformInputDescription" xml:space="preserve"><value>좌표 변환을 적용할 기하 그룹입니다.</value></data>
+<data name="TransformSpaceLabel" xml:space="preserve"><value>공간</value></data>
+<data name="TransformSpaceDescription" xml:space="preserve"><value>그룹 공간에서는 요소 외부의 전체 그룹 좌표계에서, 요소 로컬 공간에서는 요소 자체의 좌표계에서 변환합니다.</value></data>
+<data name="TransformSpaceGroup" xml:space="preserve"><value>그룹 공간</value></data>
+<data name="TransformSpaceLocal" xml:space="preserve"><value>요소 로컬 공간</value></data>
+<data name="TransformMoveXLabel" xml:space="preserve"><value>X 이동</value></data>
+<data name="TransformMoveXDescription" xml:space="preserve"><value>X 방향 이동량입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformMoveYLabel" xml:space="preserve"><value>Y 이동</value></data>
+<data name="TransformMoveYDescription" xml:space="preserve"><value>Y 방향 이동량입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformScaleXLabel" xml:space="preserve"><value>X 배율</value></data>
+<data name="TransformScaleXDescription" xml:space="preserve"><value>X 방향 배율입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformScaleYLabel" xml:space="preserve"><value>Y 배율</value></data>
+<data name="TransformScaleYDescription" xml:space="preserve"><value>Y 방향 배율입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformRotationDescription" xml:space="preserve"><value>원점을 중심으로 한 회전 각도(도)입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformSkewXLabel" xml:space="preserve"><value>X 기울이기</value></data>
+<data name="TransformSkewXDescription" xml:space="preserve"><value>X 방향 전단 계수입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformSkewYLabel" xml:space="preserve"><value>Y 기울이기</value></data>
+<data name="TransformSkewYDescription" xml:space="preserve"><value>Y 방향 전단 계수입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformOriginXLabel" xml:space="preserve"><value>원점 X</value></data>
+<data name="TransformOriginXDescription" xml:space="preserve"><value>크기 조절, 전단 및 회전의 기준점 X 좌표입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="TransformOriginYLabel" xml:space="preserve"><value>원점 Y</value></data>
+<data name="TransformOriginYDescription" xml:space="preserve"><value>크기 조절, 전단 및 회전의 기준점 Y 좌표입니다. 요소마다 다른 값을 사용할 수 있습니다.</value></data>
+<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>좌표 변환 후의 기하 그룹입니다. 입력과 같은 종류(점군 또는 아웃라인 그룹)로 출력됩니다.</value></data>
+<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>아웃라인 그룹 실체화</value></data>
+<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>아웃라인 그룹의 각 아웃라인에 요소 변환을 적용하고 하나의 아웃라인으로 합칩니다.</value></data>
+<data name="RealizeInputDescription" xml:space="preserve"><value>실체화할 아웃라인 그룹(기하 그룹)입니다. 아웃라인이 없는 요소는 무시됩니다.</value></data>
+<data name="RealizeModeLabel" xml:space="preserve"><value>결합 방법</value></data>
+<data name="RealizeModeDescription" xml:space="preserve"><value>아웃라인을 그대로 하나로 연결할지, 겹치는 부분을 합집합으로 합성할지 설정합니다.</value></data>
+<data name="RealizeMerge" xml:space="preserve"><value>그대로 결합</value></data>
+<data name="RealizeUnion" xml:space="preserve"><value>합집합</value></data>
+<data name="RealizeOutputDescription" xml:space="preserve"><value>하나로 합쳐진 아웃라인입니다.</value></data>
 <data name="ContextFoundLabel" xml:space="preserve"><value>찾음</value></data>
 <data name="ContextFoundDescription" xml:space="preserve"><value>컨텍스트가 설정되어 있으면 참입니다.</value></data>
 <data name="ContextFallbackLabel" xml:space="preserve"><value>기본값</value></data>
@@ -1482,4 +1482,10 @@
 <data name="VariableContextDescription" xml:space="preserve"><value>변수를 고유하게 지정하는 식별 컨텍스트입니다.</value></data>
 <data name="AssignedValue" xml:space="preserve"><value>대입값</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>선택한 변수에 대입할 식입니다.</value></data>
+<data name="ViewerPreviewNode" xml:space="preserve"><value>미리보기</value></data>
+<data name="ViewerPreviewNodeDescription" xml:space="preserve"><value>값을 표시하고 독립적인 평가 시작점으로 작동합니다.</value></data>
+<data name="ViewerPreviewValue" xml:space="preserve"><value>값</value></data>
+<data name="ViewerPreviewValueDescription" xml:space="preserve"><value>표시할 값입니다.</value></data>
+<data name="ViewerPreviewEnabled" xml:space="preserve"><value>사용</value></data>
+<data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>비활성화하면 평가 시작점에서 제외됩니다.</value></data>
 </root>

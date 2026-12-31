@@ -1482,4 +1482,10 @@
 <data name="VariableContextDescription" xml:space="preserve"><value>変数を一意に指定する識別情報です。</value></data>
 <data name="AssignedValue" xml:space="preserve"><value>代入値</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>選択した変数に代入する式です。</value></data>
+<data name="ViewerPreviewNode" xml:space="preserve"><value>プレビュー</value></data>
+<data name="ViewerPreviewNodeDescription" xml:space="preserve"><value>値を表示し、独立した評価起点になります。</value></data>
+<data name="ViewerPreviewValue" xml:space="preserve"><value>値</value></data>
+<data name="ViewerPreviewValueDescription" xml:space="preserve"><value>表示する値です。</value></data>
+<data name="ViewerPreviewEnabled" xml:space="preserve"><value>有効</value></data>
+<data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>無効にするとプレビューの評価起点から除外されます。</value></data>
 </root>

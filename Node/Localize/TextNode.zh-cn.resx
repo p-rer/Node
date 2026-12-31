@@ -417,9 +417,9 @@
 <data name="TextOriginYLabel" xml:space="preserve"><value>原点Y</value></data>
 <data name="TextOriginYDescription" xml:space="preserve"><value>字符串基线原点的Y坐标</value></data>
 <data name="TextHorizontalOffsetLabel" xml:space="preserve"><value>水平偏移</value></data>
-<data name="TextHorizontalOffsetDescription" xml:space="preserve"><value>default 0.00: centered)</value></data>
+<data name="TextHorizontalOffsetDescription" xml:space="preserve"><value>文本外接矩形的水平基准点比例(-1.00:左对齐 〜 1.00:右对齐,默认0.00:居中)</value></data>
 <data name="TextVerticalOffsetLabel" xml:space="preserve"><value>垂直偏移</value></data>
-<data name="TextVerticalOffsetDescription" xml:space="preserve"><value>default 0.00: centered)</value></data>
+<data name="TextVerticalOffsetDescription" xml:space="preserve"><value>文本外接矩形的垂直基准点比例(-1.00:顶对齐 〜 1.00:底对齐,默认0.00:居中)</value></data>
 <data name="TextOutlineOutputDescription" xml:space="preserve"><value>生成的字符串轮廓数据</value></data>
 <data name="PathCombineNode" xml:space="preserve"><value>路径结合</value></data>
 <data name="PathCombineNodeDescription" xml:space="preserve"><value>以指定的运算方式结合两个轮廓。</value></data>
@@ -596,17 +596,17 @@
 <data name="CmykKey" xml:space="preserve"><value>黑版</value></data>
 <data name="CmykKeyDescription" xml:space="preserve"><value>黑版通道（0-100%）。</value></data>
 <data name="Luma" xml:space="preserve"><value>亮度（Y）</value></data>
-<data name="LumaDescription" xml:space="preserve"><value>BT.601 full range).</value></data>
+<data name="LumaDescription" xml:space="preserve"><value>亮度通道（0-255，BT.601 全范围）。</value></data>
 <data name="ChromaBlue" xml:space="preserve"><value>蓝色色度（Cb）</value></data>
-<data name="ChromaBlueDescription" xml:space="preserve"><value>BT.601 full range).</value></data>
+<data name="ChromaBlueDescription" xml:space="preserve"><value>Cb 色度通道（0-255，BT.601 全范围）。</value></data>
 <data name="ChromaRed" xml:space="preserve"><value>红色色度（Cr）</value></data>
-<data name="ChromaRedDescription" xml:space="preserve"><value>BT.601 full range).</value></data>
+<data name="ChromaRedDescription" xml:space="preserve"><value>Cr 色度通道（0-255，BT.601 全范围）。</value></data>
 <data name="LabLightness" xml:space="preserve"><value>明度（L）</value></data>
 <data name="LabLightnessDescription" xml:space="preserve"><value>CIE Lab 明度通道（0-100）。</value></data>
 <data name="LabA" xml:space="preserve"><value>a 分量</value></data>
-<data name="LabADescription" xml:space="preserve"><value>green-red axis (-128 to 127).</value></data>
+<data name="LabADescription" xml:space="preserve"><value>CIE Lab a* 通道，绿-红轴（-128 至 127）。</value></data>
 <data name="LabB" xml:space="preserve"><value>b 分量</value></data>
-<data name="LabBDescription" xml:space="preserve"><value>blue-yellow axis (-128 to 127).</value></data>
+<data name="LabBDescription" xml:space="preserve"><value>CIE Lab b* 通道，蓝-黄轴（-128 至 127）。</value></data>
 <data name="OklchLightness" xml:space="preserve"><value>明度（L）</value></data>
 <data name="OklchLightnessDescription" xml:space="preserve"><value>Oklch 明度通道（0-1）。</value></data>
 <data name="OklchChroma" xml:space="preserve"><value>色度（C）</value></data>
@@ -679,67 +679,67 @@
 <data name="SymbolStyleLabel" xml:space="preserve"><value>符号</value></data>
 <data name="FillerStyleLabel" xml:space="preserve"><value>语气词</value></data>
 <data name="OtherStyleLabel" xml:space="preserve"><value>其他</value></data>
-<data name="GeometryGroupLabel" xml:space="preserve"><value>幾何圖形組</value></data>
-<data name="PointCloudLabel" xml:space="preserve"><value>點雲</value></data>
-<data name="OutlineGroupLabel" xml:space="preserve"><value>輪廓組</value></data>
-<data name="OutlineLabel" xml:space="preserve"><value>輪廓</value></data>
-<data name="RotationLabel" xml:space="preserve"><value>旋轉</value></data>
-<data name="OutlineToPointCloudNode" xml:space="preserve"><value>從輪廓產生點雲</value></data>
-<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>沿輪廓排列點，並產生具有位置與方向（輪廓切線方向）的點雲。</value></data>
-<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>要沿其排列點的輪廓。</value></data>
-<data name="SamplingModeLabel" xml:space="preserve"><value>取樣方式</value></data>
-<data name="SamplingModeDescription" xml:space="preserve"><value>點的排列方式：依間距、依數量，或直接使用頂點。</value></data>
-<data name="SamplingSpacing" xml:space="preserve"><value>依間距</value></data>
-<data name="SamplingCount" xml:space="preserve"><value>依數量</value></data>
-<data name="SamplingVertices" xml:space="preserve"><value>使用頂點</value></data>
-<data name="SpacingLabel" xml:space="preserve"><value>間距</value></data>
-<data name="SpacingDescription" xml:space="preserve"><value>選擇「依間距」時，沿輪廓的點之間的距離。</value></data>
-<data name="PointCountLabel" xml:space="preserve"><value>點數</value></data>
-<data name="PointCountDescription" xml:space="preserve"><value>選擇「依數量」時，每條輪廓上的點數。</value></data>
-<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>沿輪廓排列的點雲。每個點的方向為輪廓的切線方向。</value></data>
-<data name="PlaceOutlineNode" xml:space="preserve"><value>在點上放置輪廓</value></data>
-<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>在幾何圖形組的每個點上放置輪廓，並輸出輪廓組。</value></data>
-<data name="PlacePointsDescription" xml:space="preserve"><value>要放置輪廓的點雲（幾何圖形組）。</value></data>
-<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>要放置到每個點上的輪廓。其座標原點與點的位置重合。</value></data>
+<data name="GeometryGroupLabel" xml:space="preserve"><value>几何图形组</value></data>
+<data name="PointCloudLabel" xml:space="preserve"><value>点云</value></data>
+<data name="OutlineGroupLabel" xml:space="preserve"><value>轮廓组</value></data>
+<data name="OutlineLabel" xml:space="preserve"><value>轮廓</value></data>
+<data name="RotationLabel" xml:space="preserve"><value>旋转</value></data>
+<data name="OutlineToPointCloudNode" xml:space="preserve"><value>从轮廓生成点云</value></data>
+<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>沿轮廓排列点，并生成带有位置和方向（轮廓切线方向）的点云。</value></data>
+<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>要沿其排列点的轮廓。</value></data>
+<data name="SamplingModeLabel" xml:space="preserve"><value>采样方式</value></data>
+<data name="SamplingModeDescription" xml:space="preserve"><value>点的排列方式：按间距、按数量或直接使用顶点。</value></data>
+<data name="SamplingSpacing" xml:space="preserve"><value>按间距</value></data>
+<data name="SamplingCount" xml:space="preserve"><value>按数量</value></data>
+<data name="SamplingVertices" xml:space="preserve"><value>使用顶点</value></data>
+<data name="SpacingLabel" xml:space="preserve"><value>间距</value></data>
+<data name="SpacingDescription" xml:space="preserve"><value>选择“按间距”时，沿轮廓的点之间的距离。</value></data>
+<data name="PointCountLabel" xml:space="preserve"><value>点数</value></data>
+<data name="PointCountDescription" xml:space="preserve"><value>选择“按数量”时，每条轮廓上的点数。</value></data>
+<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>沿轮廓排列的点云。每个点的方向为轮廓的切线方向。</value></data>
+<data name="PlaceOutlineNode" xml:space="preserve"><value>在点上放置轮廓</value></data>
+<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>在几何图形组的每个点上放置轮廓，并输出轮廓组。</value></data>
+<data name="PlacePointsDescription" xml:space="preserve"><value>要放置轮廓的点云（几何图形组）。</value></data>
+<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>要放置到每个点上的轮廓。其坐标原点与点的位置重合。</value></data>
 <data name="PlacementModeLabel" xml:space="preserve"><value>放置方式</value></data>
-<data name="PlacementModeDescription" xml:space="preserve"><value>僅使用點的位置，或同時繼承方向與大小。</value></data>
-<data name="PlacementFull" xml:space="preserve"><value>位置、旋轉與縮放</value></data>
-<data name="PlacementPositionRotation" xml:space="preserve"><value>位置與旋轉</value></data>
-<data name="PlacementPositionOnly" xml:space="preserve"><value>僅位置</value></data>
-<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>已放置到各點的輪廓組。</value></data>
-<data name="GeometryTransformNode" xml:space="preserve"><value>對幾何圖形組套用座標變換</value></data>
-<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>對幾何圖形組的每個元素套用座標變換。將由「幾何圖形內容」或「內容值」計算的值連接到變換端子後，即可讓每個元素使用不同的變換。</value></data>
-<data name="GeometryTransformInputDescription" xml:space="preserve"><value>要進行座標變換的幾何圖形組。</value></data>
-<data name="TransformSpaceLabel" xml:space="preserve"><value>套用空間</value></data>
-<data name="TransformSpaceDescription" xml:space="preserve"><value>在群組空間中，變換使用元素外部的整個群組座標系；在元素區域空間中，變換使用元素自身的座標系。</value></data>
-<data name="TransformSpaceGroup" xml:space="preserve"><value>群組空間</value></data>
-<data name="TransformSpaceLocal" xml:space="preserve"><value>元素區域空間</value></data>
-<data name="TransformMoveXLabel" xml:space="preserve"><value>X移動</value></data>
-<data name="TransformMoveXDescription" xml:space="preserve"><value>X方向的平移量。可為每個元素設定不同的值。</value></data>
-<data name="TransformMoveYLabel" xml:space="preserve"><value>Y移動</value></data>
-<data name="TransformMoveYDescription" xml:space="preserve"><value>Y方向的平移量。可為每個元素設定不同的值。</value></data>
-<data name="TransformScaleXLabel" xml:space="preserve"><value>X縮放</value></data>
-<data name="TransformScaleXDescription" xml:space="preserve"><value>X方向的縮放比例。可為每個元素設定不同的值。</value></data>
-<data name="TransformScaleYLabel" xml:space="preserve"><value>Y縮放</value></data>
-<data name="TransformScaleYDescription" xml:space="preserve"><value>Y方向的縮放比例。可為每個元素設定不同的值。</value></data>
-<data name="TransformRotationDescription" xml:space="preserve"><value>以原點為中心的旋轉角度（度）。可為每個元素設定不同的值。</value></data>
+<data name="PlacementModeDescription" xml:space="preserve"><value>仅使用点的位置，还是同时继承方向和大小。</value></data>
+<data name="PlacementFull" xml:space="preserve"><value>位置、旋转和缩放</value></data>
+<data name="PlacementPositionRotation" xml:space="preserve"><value>位置和旋转</value></data>
+<data name="PlacementPositionOnly" xml:space="preserve"><value>仅位置</value></data>
+<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>已放置到各点的轮廓组。</value></data>
+<data name="GeometryTransformNode" xml:space="preserve"><value>对几何图形组应用坐标变换</value></data>
+<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>对几何图形组的每个元素应用坐标变换。将由“几何图形上下文”或“上下文值”计算出的值连接到变换端口后，可以对每个元素使用不同的变换。</value></data>
+<data name="GeometryTransformInputDescription" xml:space="preserve"><value>要进行坐标变换的几何图形组。</value></data>
+<data name="TransformSpaceLabel" xml:space="preserve"><value>空间</value></data>
+<data name="TransformSpaceDescription" xml:space="preserve"><value>在组空间中，变换使用元素外部的整个组坐标系；在元素局部空间中，变换使用元素自身的坐标系。</value></data>
+<data name="TransformSpaceGroup" xml:space="preserve"><value>组空间</value></data>
+<data name="TransformSpaceLocal" xml:space="preserve"><value>元素局部空间</value></data>
+<data name="TransformMoveXLabel" xml:space="preserve"><value>X移动</value></data>
+<data name="TransformMoveXDescription" xml:space="preserve"><value>X方向的平移量。可为每个元素设置不同的值。</value></data>
+<data name="TransformMoveYLabel" xml:space="preserve"><value>Y移动</value></data>
+<data name="TransformMoveYDescription" xml:space="preserve"><value>Y方向的平移量。可为每个元素设置不同的值。</value></data>
+<data name="TransformScaleXLabel" xml:space="preserve"><value>X缩放</value></data>
+<data name="TransformScaleXDescription" xml:space="preserve"><value>X方向的缩放比例。可为每个元素设置不同的值。</value></data>
+<data name="TransformScaleYLabel" xml:space="preserve"><value>Y缩放</value></data>
+<data name="TransformScaleYDescription" xml:space="preserve"><value>Y方向的缩放比例。可为每个元素设置不同的值。</value></data>
+<data name="TransformRotationDescription" xml:space="preserve"><value>以原点为中心的旋转角度（度）。可为每个元素设置不同的值。</value></data>
 <data name="TransformSkewXLabel" xml:space="preserve"><value>X剪切</value></data>
-<data name="TransformSkewXDescription" xml:space="preserve"><value>X方向的剪切係數。可為每個元素設定不同的值。</value></data>
+<data name="TransformSkewXDescription" xml:space="preserve"><value>X方向的剪切系数。可为每个元素设置不同的值。</value></data>
 <data name="TransformSkewYLabel" xml:space="preserve"><value>Y剪切</value></data>
-<data name="TransformSkewYDescription" xml:space="preserve"><value>Y方向的剪切係數。可為每個元素設定不同的值。</value></data>
-<data name="TransformOriginXLabel" xml:space="preserve"><value>原點 X</value></data>
-<data name="TransformOriginXDescription" xml:space="preserve"><value>縮放、剪切與旋轉的原點X座標。可為每個元素設定不同的值。</value></data>
-<data name="TransformOriginYLabel" xml:space="preserve"><value>原點 Y</value></data>
-<data name="TransformOriginYDescription" xml:space="preserve"><value>縮放、剪切與旋轉的原點Y座標。可為每個元素設定不同的值。</value></data>
-<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>座標變換後的幾何圖形組。輸出維持與輸入相同的類型（點雲或輪廓組）。</value></data>
-<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>實體化輪廓組</value></data>
-<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>對輪廓組中的每個輪廓套用元素變換，並合併為一個輪廓。</value></data>
-<data name="RealizeInputDescription" xml:space="preserve"><value>要實體化的輪廓組（幾何圖形組）。沒有輪廓的元素會被忽略。</value></data>
-<data name="RealizeModeLabel" xml:space="preserve"><value>合併方式</value></data>
-<data name="RealizeModeDescription" xml:space="preserve"><value>將輪廓直接連接為一個，或將重疊部分合成為聯集。</value></data>
-<data name="RealizeMerge" xml:space="preserve"><value>直接連接</value></data>
-<data name="RealizeUnion" xml:space="preserve"><value>聯集</value></data>
-<data name="RealizeOutputDescription" xml:space="preserve"><value>合併後的單一輪廓。</value></data>
+<data name="TransformSkewYDescription" xml:space="preserve"><value>Y方向的剪切系数。可为每个元素设置不同的值。</value></data>
+<data name="TransformOriginXLabel" xml:space="preserve"><value>原点 X</value></data>
+<data name="TransformOriginXDescription" xml:space="preserve"><value>缩放、剪切和旋转的原点X坐标。可为每个元素设置不同的值。</value></data>
+<data name="TransformOriginYLabel" xml:space="preserve"><value>原点 Y</value></data>
+<data name="TransformOriginYDescription" xml:space="preserve"><value>缩放、剪切和旋转的原点Y坐标。可为每个元素设置不同的值。</value></data>
+<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>坐标变换后的几何图形组。输出保持与输入相同的类型（点云或轮廓组）。</value></data>
+<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>实体化轮廓组</value></data>
+<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>对轮廓组中的每个轮廓应用元素变换，并合并为一个轮廓。</value></data>
+<data name="RealizeInputDescription" xml:space="preserve"><value>要实体化的轮廓组（几何图形组）。没有轮廓的元素会被忽略。</value></data>
+<data name="RealizeModeLabel" xml:space="preserve"><value>合并方式</value></data>
+<data name="RealizeModeDescription" xml:space="preserve"><value>将轮廓直接连接为一个，还是将重叠部分合成为并集。</value></data>
+<data name="RealizeMerge" xml:space="preserve"><value>直接连接</value></data>
+<data name="RealizeUnion" xml:space="preserve"><value>并集</value></data>
+<data name="RealizeOutputDescription" xml:space="preserve"><value>合并后的单个轮廓。</value></data>
 <data name="ContextFoundLabel" xml:space="preserve"><value>已找到</value></data>
 <data name="ContextFoundDescription" xml:space="preserve"><value>如果已设置上下文，则为真。</value></data>
 <data name="ContextFallbackLabel" xml:space="preserve"><value>默认值</value></data>
@@ -1482,4 +1482,10 @@
 <data name="VariableContextDescription" xml:space="preserve"><value>唯一指定变量的身份上下文。</value></data>
 <data name="AssignedValue" xml:space="preserve"><value>赋值</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>要代入所选变量的表达式。</value></data>
+<data name="ViewerPreviewNode" xml:space="preserve"><value>预览</value></data>
+<data name="ViewerPreviewNodeDescription" xml:space="preserve"><value>显示值并作为独立的求值起点</value></data>
+<data name="ViewerPreviewValue" xml:space="preserve"><value>值</value></data>
+<data name="ViewerPreviewValueDescription" xml:space="preserve"><value>要显示的值</value></data>
+<data name="ViewerPreviewEnabled" xml:space="preserve"><value>启用</value></data>
+<data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>禁用时，此节点将从求值起点中排除</value></data>
 </root>

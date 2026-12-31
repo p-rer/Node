@@ -417,9 +417,9 @@
 <data name="TextOriginYLabel" xml:space="preserve"><value>Origin Y</value></data>
 <data name="TextOriginYDescription" xml:space="preserve"><value>Y coordinate of the text baseline origin</value></data>
 <data name="TextHorizontalOffsetLabel" xml:space="preserve"><value>Horizontal Offset</value></data>
-<data name="TextHorizontalOffsetDescription" xml:space="preserve"><value>Horizontal anchor ratio within the text bounding box (-1.00: left-aligned to 1.00: right-aligned</value></data>
+<data name="TextHorizontalOffsetDescription" xml:space="preserve"><value>Horizontal anchor ratio within the text bounding box (-1.00: left-aligned to 1.00: right-aligned, default 0.00: centered)</value></data>
 <data name="TextVerticalOffsetLabel" xml:space="preserve"><value>Vertical Offset</value></data>
-<data name="TextVerticalOffsetDescription" xml:space="preserve"><value>Vertical anchor ratio within the text bounding box (-1.00: top-aligned to 1.00: bottom-aligned</value></data>
+<data name="TextVerticalOffsetDescription" xml:space="preserve"><value>Vertical anchor ratio within the text bounding box (-1.00: top-aligned to 1.00: bottom-aligned, default 0.00: centered)</value></data>
 <data name="TextOutlineOutputDescription" xml:space="preserve"><value>Outline data of the generated text string</value></data>
 <data name="PathCombineNode" xml:space="preserve"><value>Combine Paths</value></data>
 <data name="PathCombineNodeDescription" xml:space="preserve"><value>Combines two outlines using the specified operation.</value></data>
@@ -596,17 +596,17 @@
 <data name="CmykKey" xml:space="preserve"><value>Key (Black)</value></data>
 <data name="CmykKeyDescription" xml:space="preserve"><value>The key/black channel (0-100%).</value></data>
 <data name="Luma" xml:space="preserve"><value>Luma (Y)</value></data>
-<data name="LumaDescription" xml:space="preserve"><value>The luma channel (0-255</value></data>
+<data name="LumaDescription" xml:space="preserve"><value>The luma channel (0-255, BT.601 full range).</value></data>
 <data name="ChromaBlue" xml:space="preserve"><value>Chroma Blue (Cb)</value></data>
-<data name="ChromaBlueDescription" xml:space="preserve"><value>The Cb chroma channel (0-255</value></data>
+<data name="ChromaBlueDescription" xml:space="preserve"><value>The Cb chroma channel (0-255, BT.601 full range).</value></data>
 <data name="ChromaRed" xml:space="preserve"><value>Chroma Red (Cr)</value></data>
-<data name="ChromaRedDescription" xml:space="preserve"><value>The Cr chroma channel (0-255</value></data>
+<data name="ChromaRedDescription" xml:space="preserve"><value>The Cr chroma channel (0-255, BT.601 full range).</value></data>
 <data name="LabLightness" xml:space="preserve"><value>Lightness (L)</value></data>
 <data name="LabLightnessDescription" xml:space="preserve"><value>The CIE Lab lightness channel (0-100).</value></data>
 <data name="LabA" xml:space="preserve"><value>a</value></data>
-<data name="LabADescription" xml:space="preserve"><value>The CIE Lab a* channel</value></data>
+<data name="LabADescription" xml:space="preserve"><value>The CIE Lab a* channel, green-red axis (-128 to 127).</value></data>
 <data name="LabB" xml:space="preserve"><value>b</value></data>
-<data name="LabBDescription" xml:space="preserve"><value>The CIE Lab b* channel</value></data>
+<data name="LabBDescription" xml:space="preserve"><value>The CIE Lab b* channel, blue-yellow axis (-128 to 127).</value></data>
 <data name="OklchLightness" xml:space="preserve"><value>Lightness (L)</value></data>
 <data name="OklchLightnessDescription" xml:space="preserve"><value>The Oklch lightness channel (0-1).</value></data>
 <data name="OklchChroma" xml:space="preserve"><value>Chroma (C)</value></data>
@@ -679,67 +679,67 @@
 <data name="SymbolStyleLabel" xml:space="preserve"><value>Symbol</value></data>
 <data name="FillerStyleLabel" xml:space="preserve"><value>Filler</value></data>
 <data name="OtherStyleLabel" xml:space="preserve"><value>Other</value></data>
-<data name="GeometryGroupLabel" xml:space="preserve"><value>几何图形组</value></data>
-<data name="PointCloudLabel" xml:space="preserve"><value>点云</value></data>
-<data name="OutlineGroupLabel" xml:space="preserve"><value>轮廓组</value></data>
-<data name="OutlineLabel" xml:space="preserve"><value>轮廓</value></data>
-<data name="RotationLabel" xml:space="preserve"><value>旋转</value></data>
-<data name="OutlineToPointCloudNode" xml:space="preserve"><value>从轮廓生成点云</value></data>
-<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>沿轮廓排列点，并生成带有位置和方向（轮廓切线方向）的点云。</value></data>
-<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>要沿其排列点的轮廓。</value></data>
-<data name="SamplingModeLabel" xml:space="preserve"><value>采样方式</value></data>
-<data name="SamplingModeDescription" xml:space="preserve"><value>点的排列方式：按间距、按数量或直接使用顶点。</value></data>
-<data name="SamplingSpacing" xml:space="preserve"><value>按间距</value></data>
-<data name="SamplingCount" xml:space="preserve"><value>按数量</value></data>
-<data name="SamplingVertices" xml:space="preserve"><value>使用顶点</value></data>
-<data name="SpacingLabel" xml:space="preserve"><value>间距</value></data>
-<data name="SpacingDescription" xml:space="preserve"><value>选择“按间距”时，沿轮廓的点之间的距离。</value></data>
-<data name="PointCountLabel" xml:space="preserve"><value>点数</value></data>
-<data name="PointCountDescription" xml:space="preserve"><value>选择“按数量”时，每条轮廓上的点数。</value></data>
-<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>沿轮廓排列的点云。每个点的方向为轮廓的切线方向。</value></data>
-<data name="PlaceOutlineNode" xml:space="preserve"><value>在点上放置轮廓</value></data>
-<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>在几何图形组的每个点上放置轮廓，并输出轮廓组。</value></data>
-<data name="PlacePointsDescription" xml:space="preserve"><value>要放置轮廓的点云（几何图形组）。</value></data>
-<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>要放置到每个点上的轮廓。其坐标原点与点的位置重合。</value></data>
-<data name="PlacementModeLabel" xml:space="preserve"><value>放置方式</value></data>
-<data name="PlacementModeDescription" xml:space="preserve"><value>仅使用点的位置，还是同时继承方向和大小。</value></data>
-<data name="PlacementFull" xml:space="preserve"><value>位置、旋转和缩放</value></data>
-<data name="PlacementPositionRotation" xml:space="preserve"><value>位置和旋转</value></data>
-<data name="PlacementPositionOnly" xml:space="preserve"><value>仅位置</value></data>
-<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>已放置到各点的轮廓组。</value></data>
-<data name="GeometryTransformNode" xml:space="preserve"><value>对几何图形组应用坐标变换</value></data>
-<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>对几何图形组的每个元素应用坐标变换。将由“几何图形上下文”或“上下文值”计算出的值连接到变换端口后，可以对每个元素使用不同的变换。</value></data>
-<data name="GeometryTransformInputDescription" xml:space="preserve"><value>要进行坐标变换的几何图形组。</value></data>
-<data name="TransformSpaceLabel" xml:space="preserve"><value>空间</value></data>
-<data name="TransformSpaceDescription" xml:space="preserve"><value>在组空间中，变换使用元素外部的整个组坐标系；在元素局部空间中，变换使用元素自身的坐标系。</value></data>
-<data name="TransformSpaceGroup" xml:space="preserve"><value>组空间</value></data>
-<data name="TransformSpaceLocal" xml:space="preserve"><value>元素局部空间</value></data>
-<data name="TransformMoveXLabel" xml:space="preserve"><value>X移动</value></data>
-<data name="TransformMoveXDescription" xml:space="preserve"><value>X方向的平移量。可为每个元素设置不同的值。</value></data>
-<data name="TransformMoveYLabel" xml:space="preserve"><value>Y移动</value></data>
-<data name="TransformMoveYDescription" xml:space="preserve"><value>Y方向的平移量。可为每个元素设置不同的值。</value></data>
-<data name="TransformScaleXLabel" xml:space="preserve"><value>X缩放</value></data>
-<data name="TransformScaleXDescription" xml:space="preserve"><value>X方向的缩放比例。可为每个元素设置不同的值。</value></data>
-<data name="TransformScaleYLabel" xml:space="preserve"><value>Y缩放</value></data>
-<data name="TransformScaleYDescription" xml:space="preserve"><value>Y方向的缩放比例。可为每个元素设置不同的值。</value></data>
-<data name="TransformRotationDescription" xml:space="preserve"><value>以原点为中心的旋转角度（度）。可为每个元素设置不同的值。</value></data>
-<data name="TransformSkewXLabel" xml:space="preserve"><value>X剪切</value></data>
-<data name="TransformSkewXDescription" xml:space="preserve"><value>X方向的剪切系数。可为每个元素设置不同的值。</value></data>
-<data name="TransformSkewYLabel" xml:space="preserve"><value>Y剪切</value></data>
-<data name="TransformSkewYDescription" xml:space="preserve"><value>Y方向的剪切系数。可为每个元素设置不同的值。</value></data>
-<data name="TransformOriginXLabel" xml:space="preserve"><value>原点 X</value></data>
-<data name="TransformOriginXDescription" xml:space="preserve"><value>缩放、剪切和旋转的原点X坐标。可为每个元素设置不同的值。</value></data>
-<data name="TransformOriginYLabel" xml:space="preserve"><value>原点 Y</value></data>
-<data name="TransformOriginYDescription" xml:space="preserve"><value>缩放、剪切和旋转的原点Y坐标。可为每个元素设置不同的值。</value></data>
-<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>坐标变换后的几何图形组。输出保持与输入相同的类型（点云或轮廓组）。</value></data>
-<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>实体化轮廓组</value></data>
-<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>对轮廓组中的每个轮廓应用元素变换，并合并为一个轮廓。</value></data>
-<data name="RealizeInputDescription" xml:space="preserve"><value>要实体化的轮廓组（几何图形组）。没有轮廓的元素会被忽略。</value></data>
-<data name="RealizeModeLabel" xml:space="preserve"><value>合并方式</value></data>
-<data name="RealizeModeDescription" xml:space="preserve"><value>将轮廓直接连接为一个，还是将重叠部分合成为并集。</value></data>
-<data name="RealizeMerge" xml:space="preserve"><value>直接连接</value></data>
-<data name="RealizeUnion" xml:space="preserve"><value>并集</value></data>
-<data name="RealizeOutputDescription" xml:space="preserve"><value>合并后的单个轮廓。</value></data>
+<data name="GeometryGroupLabel" xml:space="preserve"><value>Geometry Group</value></data>
+<data name="PointCloudLabel" xml:space="preserve"><value>Point Cloud</value></data>
+<data name="OutlineGroupLabel" xml:space="preserve"><value>Outline Group</value></data>
+<data name="OutlineLabel" xml:space="preserve"><value>Outline</value></data>
+<data name="RotationLabel" xml:space="preserve"><value>Rotation</value></data>
+<data name="OutlineToPointCloudNode" xml:space="preserve"><value>Outline to Point Cloud</value></data>
+<data name="OutlineToPointCloudNodeDescription" xml:space="preserve"><value>Places points along an outline and outputs a point cloud whose points carry a position and an orientation (the contour tangent).</value></data>
+<data name="OutlineToPointCloudInputDescription" xml:space="preserve"><value>The outline to place points on.</value></data>
+<data name="SamplingModeLabel" xml:space="preserve"><value>Sampling</value></data>
+<data name="SamplingModeDescription" xml:space="preserve"><value>How points are placed: by spacing, by count, or at the vertices.</value></data>
+<data name="SamplingSpacing" xml:space="preserve"><value>By spacing</value></data>
+<data name="SamplingCount" xml:space="preserve"><value>By count</value></data>
+<data name="SamplingVertices" xml:space="preserve"><value>At vertices</value></data>
+<data name="SpacingLabel" xml:space="preserve"><value>Spacing</value></data>
+<data name="SpacingDescription" xml:space="preserve"><value>Distance between points along the contour when sampling by spacing.</value></data>
+<data name="PointCountLabel" xml:space="preserve"><value>Count</value></data>
+<data name="PointCountDescription" xml:space="preserve"><value>Number of points per contour when sampling by count.</value></data>
+<data name="OutlineToPointCloudOutputDescription" xml:space="preserve"><value>The point cloud placed along the outline. Each point is oriented along the contour tangent.</value></data>
+<data name="PlaceOutlineNode" xml:space="preserve"><value>Place Outline on Points</value></data>
+<data name="PlaceOutlineNodeDescription" xml:space="preserve"><value>Places an outline on every point of a geometry group and outputs an outline group.</value></data>
+<data name="PlacePointsDescription" xml:space="preserve"><value>The points (geometry group) to place the outline on.</value></data>
+<data name="PlaceOutlineInputDescription" xml:space="preserve"><value>The outline to place on each point. Its origin is put on the point.</value></data>
+<data name="PlacementModeLabel" xml:space="preserve"><value>Placement</value></data>
+<data name="PlacementModeDescription" xml:space="preserve"><value>Whether only the point position is used, or its orientation and scale too.</value></data>
+<data name="PlacementFull" xml:space="preserve"><value>Position, rotation and scale</value></data>
+<data name="PlacementPositionRotation" xml:space="preserve"><value>Position and rotation</value></data>
+<data name="PlacementPositionOnly" xml:space="preserve"><value>Position only</value></data>
+<data name="PlaceOutlineOutputDescription" xml:space="preserve"><value>The outline group with an outline on each point.</value></data>
+<data name="GeometryTransformNode" xml:space="preserve"><value>Transform Geometry Group</value></data>
+<data name="GeometryTransformNodeDescription" xml:space="preserve"><value>Applies a coordinate transform to every element of a geometry group. Connect values derived from Geometry Context or Context Value nodes to the transform ports to transform each element differently.</value></data>
+<data name="GeometryTransformInputDescription" xml:space="preserve"><value>The geometry group to transform.</value></data>
+<data name="TransformSpaceLabel" xml:space="preserve"><value>Space</value></data>
+<data name="TransformSpaceDescription" xml:space="preserve"><value>Group space transforms in the coordinate system of the whole group; local space transforms in the coordinate system of each element.</value></data>
+<data name="TransformSpaceGroup" xml:space="preserve"><value>Group space</value></data>
+<data name="TransformSpaceLocal" xml:space="preserve"><value>Element local space</value></data>
+<data name="TransformMoveXLabel" xml:space="preserve"><value>Move X</value></data>
+<data name="TransformMoveXDescription" xml:space="preserve"><value>Translation along X. May differ per element.</value></data>
+<data name="TransformMoveYLabel" xml:space="preserve"><value>Move Y</value></data>
+<data name="TransformMoveYDescription" xml:space="preserve"><value>Translation along Y. May differ per element.</value></data>
+<data name="TransformScaleXLabel" xml:space="preserve"><value>Scale X</value></data>
+<data name="TransformScaleXDescription" xml:space="preserve"><value>Scale along X. May differ per element.</value></data>
+<data name="TransformScaleYLabel" xml:space="preserve"><value>Scale Y</value></data>
+<data name="TransformScaleYDescription" xml:space="preserve"><value>Scale along Y. May differ per element.</value></data>
+<data name="TransformRotationDescription" xml:space="preserve"><value>Rotation in degrees around the origin. May differ per element.</value></data>
+<data name="TransformSkewXLabel" xml:space="preserve"><value>Skew X</value></data>
+<data name="TransformSkewXDescription" xml:space="preserve"><value>Skew factor along X. May differ per element.</value></data>
+<data name="TransformSkewYLabel" xml:space="preserve"><value>Skew Y</value></data>
+<data name="TransformSkewYDescription" xml:space="preserve"><value>Skew factor along Y. May differ per element.</value></data>
+<data name="TransformOriginXLabel" xml:space="preserve"><value>Origin X</value></data>
+<data name="TransformOriginXDescription" xml:space="preserve"><value>X of the origin for scale, skew and rotation. May differ per element.</value></data>
+<data name="TransformOriginYLabel" xml:space="preserve"><value>Origin Y</value></data>
+<data name="TransformOriginYDescription" xml:space="preserve"><value>Y of the origin for scale, skew and rotation. May differ per element.</value></data>
+<data name="GeometryTransformOutputDescription" xml:space="preserve"><value>The transformed geometry group, of the same kind as the input (point cloud or outline group).</value></data>
+<data name="RealizeOutlineGroupNode" xml:space="preserve"><value>Realize Outline Group</value></data>
+<data name="RealizeOutlineGroupNodeDescription" xml:space="preserve"><value>Applies each element's transform to its outline and merges them all into a single outline.</value></data>
+<data name="RealizeInputDescription" xml:space="preserve"><value>The outline group (geometry group) to realize. Elements without an outline are ignored.</value></data>
+<data name="RealizeModeLabel" xml:space="preserve"><value>Combine</value></data>
+<data name="RealizeModeDescription" xml:space="preserve"><value>Whether outlines are simply concatenated or merged as a union.</value></data>
+<data name="RealizeMerge" xml:space="preserve"><value>Concatenate</value></data>
+<data name="RealizeUnion" xml:space="preserve"><value>Union</value></data>
+<data name="RealizeOutputDescription" xml:space="preserve"><value>The merged outline.</value></data>
 <data name="ContextFoundLabel" xml:space="preserve"><value>Found</value></data>
 <data name="ContextFoundDescription" xml:space="preserve"><value>True when the context is set.</value></data>
 <data name="ContextFallbackLabel" xml:space="preserve"><value>Default</value></data>
@@ -1482,4 +1482,10 @@
 <data name="VariableContextDescription" xml:space="preserve"><value>Identity context that uniquely selects a variable.</value></data>
 <data name="AssignedValue" xml:space="preserve"><value>Assigned value</value></data>
 <data name="AssignedValueDescription" xml:space="preserve"><value>Expression to substitute for the selected variable.</value></data>
+<data name="ViewerPreviewNode" xml:space="preserve"><value>Preview</value></data>
+<data name="ViewerPreviewNodeDescription" xml:space="preserve"><value>Displays a value and acts as an independent evaluation root.</value></data>
+<data name="ViewerPreviewValue" xml:space="preserve"><value>Value</value></data>
+<data name="ViewerPreviewValueDescription" xml:space="preserve"><value>Value to display.</value></data>
+<data name="ViewerPreviewEnabled" xml:space="preserve"><value>Enabled</value></data>
+<data name="ViewerPreviewEnabledDescription" xml:space="preserve"><value>When disabled, this node is excluded from evaluation roots.</value></data>
 </root>
