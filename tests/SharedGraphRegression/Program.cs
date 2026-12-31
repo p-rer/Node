@@ -156,7 +156,8 @@ Check("project session identity survives complete timeline gaps and tracks real 
     Equal(sessionB, restored);
     Equal(true, tracker.TryResolve(timelineC, @"C:\Projects\B.ymmp", out var sessionC));
     Equal(false, sessionB == sessionC);
-    Equal(false, tracker.TryResolve(null, null, out _));
+    Equal(true, tracker.TryResolve(null, null, out var finalGap));
+    Equal(sessionC, finalGap);
 });
 Check("owner-scoped session survives missing identity and upgrades to the first timeline", () =>
 {
