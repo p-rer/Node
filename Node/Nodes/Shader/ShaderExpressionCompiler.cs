@@ -72,12 +72,16 @@ internal static class ShaderExpressionCompiler
                     CompileCore(expression.Right!, x, y, u, v, variables));
             case ExpressionKind.Divide:
             {
-                var numerator = CompileCore(expression.Left!, x, y, u, v, variables);
+                var divisor = LinqExpression.Variable(typeof(double), "divisor");
                 var denominator = CompileCore(expression.Right!, x, y, u, v, variables);
-                return LinqExpression.Condition(
-                    LinqExpression.Equal(denominator, LinqExpression.Constant(0d)),
-                    LinqExpression.Constant(0d),
-                    LinqExpression.Divide(numerator, denominator));
+                var numerator = CompileCore(expression.Left!, x, y, u, v, variables);
+                return LinqExpression.Block(
+                    [divisor],
+                    LinqExpression.Assign(divisor, denominator),
+                    LinqExpression.Condition(
+                        LinqExpression.Equal(divisor, LinqExpression.Constant(0d)),
+                        LinqExpression.Constant(0d),
+                        LinqExpression.Divide(numerator, divisor)));
             }
             case ExpressionKind.Sin:
                 return LinqExpression.Call(SinMethod,
