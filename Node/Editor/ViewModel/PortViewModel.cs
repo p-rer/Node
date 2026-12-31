@@ -9,6 +9,7 @@ using Node.Editor.Attributes;
 using Node.Editor.Command;
 using Node.Graph;
 using Node.Graph.Port;
+using Node.Localize;
 using Node.ValueTypes;
 using YukkuriMovieMaker.Commons;
 using Expression = Node.ValueTypes.Expression;
@@ -214,10 +215,11 @@ public sealed class PortViewModel : INotifyPropertyChanged
     {
         return value switch
         {
-            null => "null",
-            ImageWrapper => "画像",
-            MaskWrapper => "マスク",
-            BrushWrapper => "ブラシ",
+            null => TextUi.OutputPreviewNull,
+            ImageWrapper => TextUi.OutputPreviewImage,
+            MaskWrapper => TextUi.OutputPreviewMask,
+            BrushWrapper => TextUi.OutputPreviewBrush,
+            OutlineWrapper => TextUi.OutputPreviewOutline,
             Expression expression => FormatExpression(expression),
             IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture)
                 ?? value.GetType().Name,
