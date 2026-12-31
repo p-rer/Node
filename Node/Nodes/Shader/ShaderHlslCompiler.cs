@@ -210,7 +210,7 @@ internal static class ShaderHlslCompiler
                 .AppendLine(");");
         }
 
-        return $"""
+        return $$"""
             Texture2D InputTexture : register(t0);
             SamplerState InputSampler : register(s0);
 
