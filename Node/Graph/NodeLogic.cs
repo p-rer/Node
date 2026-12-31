@@ -361,7 +361,7 @@ public abstract class NodeLogic : IDisposable
 
     protected void SetOutput(object? value, [CallerMemberName] string name = null!)
     {
-        Outputs[name].SetValue(value);
+        Outputs[name].SetValue(value, EvaluationContext);
     }
 
     protected async Task<T?> GetOutputAsync<T>([CallerMemberName] string name = null!)
