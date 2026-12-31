@@ -201,9 +201,36 @@ public sealed class PortViewModel : INotifyPropertyChanged
             ImageWrapper => "画像",
             MaskWrapper => "マスク",
             BrushWrapper => "ブラシ",
-            Expression expression => expression.ToString(),
+            Expression expression => FormatExpression(expression),
             IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture),
             _ => value.ToString() ?? value.GetType().Name
+        };
+    }
+
+    private static string FormatExpression(Expression expression)
+    {
+        return expression.Kind switch
+        {
+            ExpressionKind.Constant => expression.ExactRationalValue is { } rational
+                ? rational.ToString()
+                : expression.ConstantValue.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+            ExpressionKind.SymbolicConstant => expression.SymbolName switch
+            {
+                "Pi" => "π",
+                "E" => "e",
+                _ => expression.SymbolName ?? "?"
+            },
+            ExpressionKind.Variable => expression.VariableName ?? "?",
+            ExpressionKind.Add => $"({FormatExpression(expression.Left!)} + {FormatExpression(expression.Right!)})",
+            ExpressionKind.Subtract => $"({FormatExpression(expression.Left!)} - {FormatExpression(expression.Right!)})",
+            ExpressionKind.Multiply => $"({FormatExpression(expression.Left!)} × {FormatExpression(expression.Right!)})",
+            ExpressionKind.Divide => $"({FormatExpression(expression.Left!)} ÷ {FormatExpression(expression.Right!)})",
+            ExpressionKind.Power => $"({FormatExpression(expression.Left!)} ^ {FormatExpression(expression.Right!)})",
+            ExpressionKind.Sin => $"sin({FormatExpression(expression.Left!)})",
+            ExpressionKind.Cos => $"cos({FormatExpression(expression.Left!)})",
+            ExpressionKind.Negate => $"-({FormatExpression(expression.Left!)})",
+            ExpressionKind.Function => $"{expression.FunctionName}({string.Join(", ", expression.Arguments!.Select(FormatExpression))})",
+            _ => expression.Kind.ToString()
         };
     }
 
