@@ -110,17 +110,22 @@ Check("input port edits commit when standalone and only once inside an explicit 
 
     var commits = 0;
     var finishingNotifications = 0;
+    var nonUndoableNotifications = 0;
     graph.Committed += (_, _) => commits++;
-    graph.GraphChanged += (_, _) =>
+    graph.GraphChanged += (_, args) =>
     {
         if (graph.IsFinishingEdit)
             finishingNotifications++;
+        if (args.IsNonUndoable)
+            nonUndoableNotifications++;
     };
 
-    // Editor-created defaults are hydrated without an undo commit.
+    // Editor-created defaults are hydrated without an undo commit or a
+    // persistence broadcast, while UI subscribers still receive the event.
     graph.SetInputValueWithoutCommit(node.Id, "X", 2f);
     Equal(0, commits);
     Equal(0, finishingNotifications);
+    Equal(1, nonUndoableNotifications);
     Equal(2f, node.Inputs["X"].LocalValue);
 
     // A standalone value change owns and closes its own edit transaction.
