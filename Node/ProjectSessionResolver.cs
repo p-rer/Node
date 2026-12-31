@@ -31,7 +31,7 @@ internal static class ProjectSessionResolver
     public static bool TryGetProjectSessionForViewModel(
         object? mainViewModel, out ProjectSessionId session)
     {
-        if (!IsMainViewModel(mainViewModel))
+        if (mainViewModel is null || !IsMainViewModel(mainViewModel))
         {
             session = default;
             return false;
