@@ -25,7 +25,7 @@ internal static class ShaderHlslCompiler
     private const int MaxCachedShaderSourceCharacters = 32 * 1024 * 1024;
 
     // Shader Model 4 constant buffers contain at most 4096 float4 registers.
-    // c0 is reserved for Width, Height and padding; c1-c4095 hold scalar uniforms.
+    // c0 is reserved for Width, Height and padding; c1-c4093 hold packed scalar uniforms.
     // Eight trailing integers are reserved by the Direct2D effect constant-buffer layout.
     private const int MaxUniformConstants = 4093 * 4;
     private const int MaxShaderSourceLength = 16 * 1024 * 1024;
