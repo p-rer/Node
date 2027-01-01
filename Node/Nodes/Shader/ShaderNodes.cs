@@ -28,7 +28,6 @@ public sealed class ShaderTextureNode : NodeLogic
     private const int MaxCpuFallbackParallelism = 8;
     private const long MaxCpuFallbackNodeEvaluations = 16_000_000;
 
-    private ID2D1Bitmap1? _bitmap;
     private VideoEffectsLoader? _gpuEffect;
     private ID2D1Bitmap1? _gpuInputBitmap;
     private ID2D1Image? _cachedOutput;
@@ -258,8 +257,6 @@ public sealed class ShaderTextureNode : NodeLogic
                 }
 
                 var centeredOutput = CenterOrigin(gpuOutput, width, height);
-                _bitmap?.Dispose();
-                _bitmap = centeredOutput;
                 _cachedOutput = centeredOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
                 SetOutputWithoutPreview(new ImageWrapper { Image = centeredOutput }, nameof(Output));
@@ -428,8 +425,6 @@ public sealed class ShaderTextureNode : NodeLogic
             bitmap.Dispose();
         }
 
-        _bitmap?.Dispose();
-        _bitmap = centeredBitmap;
         _cachedOutput = centeredBitmap;
         CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
         SetOutputWithoutPreview(new ImageWrapper { Image = centeredBitmap }, nameof(Output));
@@ -572,8 +567,6 @@ public sealed class ShaderTextureNode : NodeLogic
     public override void Dispose()
     {
         DisposeGpuResources();
-        _bitmap?.Dispose();
-        _bitmap = null;
         _cachedOutput = null;
         _cachedRed = _cachedGreen = _cachedBlue = _cachedAlpha = null;
         _cachedDeviceContext = IntPtr.Zero;
