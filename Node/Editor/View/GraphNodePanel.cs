@@ -38,6 +38,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private GraphViewModel? _graph;
     private INotifyCollectionChanged? _connectionsCollection;
     private bool _indexDirty = true;
+    private bool _reattachGeneratedContainers;
 
     public GraphNodePanel()
     {
@@ -98,20 +99,13 @@ public sealed class GraphNodePanel : VirtualizingPanel
     {
         base.OnItemsChanged(sender, args);
 
-        if (args.Action is System.Collections.Specialized.NotifyCollectionChangedAction.Remove
-            or System.Collections.Specialized.NotifyCollectionChangedAction.Replace)
-        {
-            if (args.Position.Index >= 0 && args.ItemUICount > 0 &&
-                args.Position.Index + args.ItemUICount <= InternalChildren.Count)
-                RemoveInternalChildRange(args.Position.Index, args.ItemUICount);
-        }
-        else if (args.Action is System.Collections.Specialized.NotifyCollectionChangedAction.Reset
-                 or System.Collections.Specialized.NotifyCollectionChangedAction.Move)
-        {
-            if (InternalChildren.Count > 0)
-                RemoveInternalChildRange(0, InternalChildren.Count);
-        }
+        // The generator has already updated its item-to-container mapping when this callback runs.
+        // Detach the current visual order; the next measure restores surviving generated containers
+        // in the new item order before releasing those that are no longer in the viewport.
+        if (InternalChildren.Count > 0)
+            RemoveInternalChildRange(0, InternalChildren.Count);
 
+        _reattachGeneratedContainers = true;
         _indexDirty = true;
         InvalidateMeasure();
     }
@@ -342,7 +336,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         if (queryCellCount > MaximumQueryCells)
         {
             foreach (var node in _bounds.Keys)
-                if (GetBounds(node).IntersectsWith(viewport))
+                if (_bounds[node].IntersectsWith(viewport))
                     result.Add(node);
             return result;
         }
@@ -434,6 +428,12 @@ public sealed class GraphNodePanel : VirtualizingPanel
         var generator = ItemContainerGenerator;
         var containers = owner.ItemContainerGenerator;
 
+        if (_reattachGeneratedContainers)
+        {
+            RestoreGeneratedContainers(owner, generator, containers);
+            _reattachGeneratedContainers = false;
+        }
+
         // Remove in reverse visual order so generator positions remain valid.
         for (var i = InternalChildren.Count - 1; i >= 0; i--)
         {
@@ -473,6 +473,23 @@ public sealed class GraphNodePanel : VirtualizingPanel
             InsertInternalChild(Math.Clamp(childIndex, 0, InternalChildren.Count), child);
             if (newlyRealized)
                 generator.PrepareItemContainer(child);
+        }
+    }
+
+    private void RestoreGeneratedContainers(
+        ItemsControl owner,
+        System.Windows.Controls.Primitives.IItemContainerGenerator generator,
+        ItemContainerGenerator containers)
+    {
+        for (var itemIndex = 0; itemIndex < owner.Items.Count; itemIndex++)
+        {
+            if (containers.ContainerFromIndex(itemIndex) is not UIElement child ||
+                InternalChildren.Contains(child))
+                continue;
+
+            var position = generator.GeneratorPositionFromIndex(itemIndex);
+            var childIndex = position.Index + (position.Offset == 0 ? 0 : 1);
+            InsertInternalChild(Math.Clamp(childIndex, 0, InternalChildren.Count), child);
         }
     }
 
