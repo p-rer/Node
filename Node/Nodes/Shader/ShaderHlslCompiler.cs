@@ -24,7 +24,9 @@ internal static class ShaderHlslCompiler
     private const int MaxShaderExpressionNodes = 4096;
     private const int MaxShaderExpressionDepth = 16384;
     private const int MaxShaderSourceLength = 1024 * 1024;
+    private const int MaxCachedShaderSourceCharacters = 32 * 1024 * 1024;
 
+    private static int _cachedShaderSourceCharacters;
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
         new(StringComparer.Ordinal);
     private static readonly Lock BytecodeCacheLock = new();
@@ -194,11 +196,18 @@ internal static class ShaderHlslCompiler
                             return false;
                         }
 
+                        if (_cachedShaderSourceCharacters + source.Length > MaxCachedShaderSourceCharacters)
+                        {
+                            error = "The per-process GPU shader source cache budget has been reached.";
+                            return false;
+                        }
+
                         cached = BytecodeCache.GetOrAdd(
                             source,
                             static text => new Lazy<byte[]>(
                                 () => CompileSource(text),
                                 LazyThreadSafetyMode.ExecutionAndPublication));
+                        _cachedShaderSourceCharacters += source.Length;
                     }
                 }
             }
@@ -212,7 +221,12 @@ internal static class ShaderHlslCompiler
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
-            BytecodeCache.TryRemove(source, out _);
+            lock (BytecodeCacheLock)
+            {
+                if (BytecodeCache.TryRemove(source, out _))
+                    _cachedShaderSourceCharacters = Math.Max(0, _cachedShaderSourceCharacters - source.Length);
+            }
+
             constants = [];
             error = ex.Message;
             return false;
