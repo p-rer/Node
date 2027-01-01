@@ -11,6 +11,9 @@ using Node.Graph.Port;
 using Node.Graph.Snapshot;
 using Node.Nodes.Effect.Transform;
 using Node.Nodes.Func;
+using Node.Nodes.Shader;
+using Node.ValueTypes;
+using Expression = Node.ValueTypes.Expression;
 
 internal static class Program
 {
@@ -34,6 +37,182 @@ internal static class Program
             if (!EqualityComparer<T>.Default.Equals(expected, actual))
                 throw new Exception($"Expected {expected}; actual {actual}");
         }
+
+        Check("shader expression trees compile to Direct2D DXBC", () =>
+        {
+            var u = Expression.Variable("u");
+            var v = Expression.Variable("v");
+            var red = Expression.Rational(1, 2) +
+                      Expression.Rational(1, 2) * Expression.Sin(
+                          Expression.Rational(14) * u + Expression.Rational(4) * v);
+            var green = Expression.Rational(1, 2) +
+                        Expression.Rational(1, 2) * Expression.Cos(
+                            Expression.Rational(5) * u - Expression.Rational(17) * v);
+            var blue = Expression.Rational(1, 2) +
+                       Expression.Rational(1, 2) * Expression.Sin(
+                           Expression.Rational(22) * (u - v) +
+                           Expression.Rational(2) * Expression.Sin(
+                               Expression.Rational(9) * u + Expression.Rational(6) * v));
+
+            if (!ShaderHlslCompiler.TryCompile(
+                    [red, green, blue, Expression.Rational(1)],
+                    out var bytecode,
+                    out var shaderConstants,
+                    out var error))
+                throw new Exception($"GPU shader compilation failed: {error}");
+
+            if (shaderConstants.Length == 0)
+                throw new Exception("Expression constants were not emitted as GPU uniforms.");
+
+            var repeated = Expression.Rational(7) * u + Expression.Rational(7) * v;
+            if (!ShaderHlslCompiler.TryCompile(
+                    [repeated, repeated, repeated, Expression.Rational(1)],
+                    out _,
+                    out var repeatedConstants,
+                    out error))
+                throw new Exception($"Repeated-constant shader compilation failed: {error}");
+            if (repeatedConstants.Length != 2 ||
+                repeatedConstants[0] != 7f ||
+                repeatedConstants[1] != 1f)
+                throw new Exception("Repeated scalar literals were not deduplicated into shared uniforms.");
+
+            var alternateRed = Expression.Rational(1, 2) +
+                               Expression.Rational(1, 2) * Expression.Sin(
+                                   Expression.Rational(15) * u + Expression.Rational(4) * v);
+            if (!ShaderHlslCompiler.TryCompile(
+                    [alternateRed, green, blue, Expression.Rational(1)],
+                    out var alternateBytecode,
+                    out var alternateConstants,
+                    out error))
+                throw new Exception($"GPU shader recompilation failed: {error}");
+
+            if (!bytecode.SequenceEqual(alternateBytecode))
+                throw new Exception("Changing only expression constants generated a new GPU shader variant.");
+            if (shaderConstants.SequenceEqual(alternateConstants))
+                throw new Exception("Changing an expression constant did not update its GPU uniform value.");
+
+            if (bytecode.Length < 4 ||
+                bytecode[0] != (byte)'D' ||
+                bytecode[1] != (byte)'X' ||
+                bytecode[2] != (byte)'B' ||
+                bytecode[3] != (byte)'C')
+                throw new Exception("The HLSL compiler did not return DXBC bytecode.");
+
+            // Uniform constants are packed four per Vector4 effect property.
+            // This must exceed the previous 256-scalar limit without growing the
+            // Direct2D property count one-for-one with the number of literals.
+            Expression manyUniforms = Expression.Variable("uniform-0", 0.125);
+            const int uniformCount = 300;
+            for (var i = 1; i < uniformCount; i++)
+            {
+                manyUniforms = Expression.Restore(
+                    ExpressionKind.Add,
+                    0,
+                    null,
+                    manyUniforms,
+                    Expression.Variable($"uniform-{i}", i + 0.125),
+                    0,
+                    false,
+                    null,
+                    null);
+            }
+
+            if (!ShaderHlslCompiler.TryCompile(
+                    [manyUniforms, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out var manyUniformBytecode,
+                    out var manyUniformValues,
+                    out error))
+                throw new Exception($"Shader with more than 256 uniforms failed GPU compilation: {error}");
+            if (manyUniformValues.Length != uniformCount ||
+                manyUniformBytecode.Length < 4 ||
+                !manyUniformBytecode.AsSpan(0, 4).SequenceEqual("DXBC"u8))
+                throw new Exception("Packed shader uniforms were not compiled and retained correctly.");
+
+            // Build a compact DAG whose naïve recursive string expansion is exponential.
+            // The shader source should contain one temporary per shared object, not one
+            // copy per path through the expression graph.
+            var sharedDag = Expression.Sin(u + v);
+            for (var i = 0; i < 20; i++)
+                sharedDag = Expression.Restore(
+                    ExpressionKind.Multiply,
+                    0,
+                    null,
+                    sharedDag,
+                    sharedDag,
+                    0,
+                    false,
+                    null,
+                    null);
+
+            if (!ShaderHlslCompiler.TryCompile(
+                    [sharedDag, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out var sharedDagBytecode,
+                    out _,
+                    out error))
+                throw new Exception($"Shared expression DAG failed GPU compilation: {error}");
+            if (sharedDagBytecode.Length < 4 ||
+                sharedDagBytecode[0] != (byte)'D' ||
+                sharedDagBytecode[1] != (byte)'X' ||
+                sharedDagBytecode[2] != (byte)'B' ||
+                sharedDagBytecode[3] != (byte)'C')
+                throw new Exception("The shared expression DAG did not produce DXBC bytecode.");
+
+            if (ShaderExpressionCompiler.TryMeasureEvaluationComplexity(
+                    sharedDag,
+                    65536,
+                    256,
+                    out _,
+                    out _))
+                throw new Exception("The CPU fallback complexity estimator did not detect the expanded DAG workload.");
+
+            if (!ShaderExpressionCompiler.TryMeasureEvaluationComplexity(
+                    repeated,
+                    65536,
+                    256,
+                    out var repeatedNodeCount,
+                    out var repeatedDepth) ||
+                repeatedNodeCount == 0 ||
+                repeatedDepth == 0)
+                throw new Exception("The CPU fallback complexity estimator rejected a small supported expression.");
+
+            var oversizedTree = u;
+            for (var i = 0; i < 4096; i++)
+                oversizedTree = Expression.Restore(
+                    ExpressionKind.Multiply,
+                    0,
+                    null,
+                    oversizedTree,
+                    v,
+                    0,
+                    false,
+                    null,
+                    null);
+            if (!ShaderHlslCompiler.TryCompile(
+                    [oversizedTree, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out var largeShaderBytecode,
+                    out _,
+                    out error))
+                throw new Exception($"A shader with more than 4,096 expression nodes failed GPU compilation: {error}");
+            if (largeShaderBytecode.Length < 4 ||
+                !largeShaderBytecode.AsSpan(0, 4).SequenceEqual("DXBC"u8))
+                throw new Exception("A shader larger than the previous node limit did not produce DXBC.");
+        });
+        Check("unsupported shader expressions remain eligible for CPU fallback", () =>
+        {
+            var expression = Expression.Apply(
+                "FloatCurve",
+                Expression.Variable("u"),
+                Expression.Rational(1),
+                Expression.Rational(0.5m),
+                Expression.Rational(0.5m),
+                Expression.Rational(0));
+            if (ShaderHlslCompiler.TryCompile(
+                    [expression, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out _,
+                    out _,
+                    out _))
+                throw new Exception("An unsupported expression was incorrectly accepted by the GPU compiler.");
+        });
 
         Check("argument node outputs survive graph invalidation and preserve every port value", () =>
         {
@@ -203,6 +382,87 @@ internal static class Program
             var longestSourceDuration = new[] { first.LastEvaluationDuration, second.LastEvaluationDuration }.Max();
             if (sink.LastEvaluationDuration.TotalMilliseconds >= longestSourceDuration.TotalMilliseconds * 0.75)
                 throw new Exception($"Expected parallel source evaluations to be excluded; longest source {longestSourceDuration}, sink {sink.LastEvaluationDuration}.");
+        });
+
+        Check("return extraction does not reacquire the graph lock after async upstream evaluation", () =>
+        {
+            var graph = new NodeGraph();
+            var source = new DelayedSourceNode(80) { Id = Guid.NewGuid() };
+            var preview = new PreviewNode { Id = Guid.NewGuid() };
+            var returns = new ReturnNode(new PortDefinition("Output", typeof(float))) { Id = Guid.NewGuid() };
+            graph.AddNode(source);
+            graph.AddNode(preview);
+            graph.AddNode(returns);
+            Equal(true, graph.Connect(source.Id, "Output", returns.Id, "Output"));
+            Equal(true, graph.Connect(source.Id, "Output", preview.Id, "Value"));
+
+            Task<Dictionary<string, object?>> extraction;
+            lock (graph.GraphLock)
+            {
+                extraction = returns.ExtractReturns(evaluatePreviews: false);
+                if (!extraction.Wait(TimeSpan.FromSeconds(5)))
+                    throw new Exception("Return extraction waited on a graph lock held by the synchronous processor caller.");
+            }
+
+            Equal(1f, (float)extraction.Result["Output"]!);
+            Equal(false, preview.HasPreview);
+        });
+
+        Check("runtime evaluation context disables intermediate output preview materialization", () =>
+        {
+            var context = new EvaluationContext(null!, default!, createOutputPreviews: false);
+            Equal(false, context.CreateOutputPreviews);
+            var editorContext = new EvaluationContext(null!, default!);
+            Equal(true, editorContext.CreateOutputPreviews);
+        });
+
+        Check("concurrent output readers share one evaluation and cannot observe a partial cached result", () =>
+        {
+            var source = new CountingDelayedSourceNode(180) { Id = Guid.NewGuid() };
+            var first = source.Outputs["Output"].GetValue();
+            if (!source.OutputPublished.Wait(TimeSpan.FromSeconds(2)))
+                throw new Exception("The source did not publish its output before the evaluation delay.");
+
+            // SetOutput has already populated the port cache, but Calculate is
+            // deliberately still running. A cached read must wait for its gate.
+            var cachedRead = source.Outputs["Output"].GetValue();
+            if (cachedRead.Wait(TimeSpan.FromMilliseconds(30)))
+                throw new Exception("A cached read returned before the owning calculation completed.");
+
+            var remaining = Enumerable.Range(0, 7)
+                .Select(_ => source.Outputs["Output"].GetValue())
+                .ToArray();
+            var reads = new[] { first, cachedRead }.Concat(remaining).ToArray();
+            if (!Task.WaitAll(reads, TimeSpan.FromSeconds(5)))
+                throw new Exception("Concurrent output reads did not complete within the timeout.");
+            Equal(1, source.CalculationCount);
+            foreach (var read in reads)
+                Equal(1f, (float)read.Result!);
+        });
+
+        Check("synchronous input getters do not deadlock async upstream evaluation on a dispatcher context", () =>
+        {
+            var graph = new NodeGraph();
+            var source = new DispatcherCapturingSourceNode(80) { Id = Guid.NewGuid() };
+            var sink = new SynchronousInputSinkNode { Id = Guid.NewGuid() };
+            graph.AddNode(source);
+            graph.AddNode(sink);
+            Equal(true, graph.Connect(source.Id, "Output", sink.Id, "Input"));
+
+            var previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
+            try
+            {
+                var pending = sink.Outputs["Output"].GetValue();
+                if (!pending.Wait(TimeSpan.FromSeconds(5)))
+                    throw new Exception("A synchronous input getter blocked the dispatcher needed by an upstream async calculation.");
+                Equal(1f, (float)pending.Result!);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
         });
 
         Check("input port edits commit when standalone and only once inside an explicit edit", () =>
@@ -771,7 +1031,7 @@ internal sealed class DelayedSourceNode(int delayMilliseconds) : NodeLogic
     protected override async Task Calculate()
     {
         await Task.Delay(delayMilliseconds);
-        SetOutput(1f);
+        SetOutput(1f, nameof(Output));
     }
 }
 
@@ -787,7 +1047,7 @@ internal sealed class DelayedSinkNode(int delayMilliseconds) : NodeLogic
     {
         var input = await GetInputAsync<float>();
         await Task.Delay(delayMilliseconds);
-        SetOutput(input);
+        SetOutput(input, nameof(Output));
     }
 }
 
@@ -808,7 +1068,58 @@ internal sealed class ParallelDelayedSinkNode(int delayMilliseconds) : NodeLogic
             GetInputAsync<float>(nameof(InputA)),
             GetInputAsync<float>(nameof(InputB)));
         await Task.Delay(delayMilliseconds);
-        SetOutput(inputs.Sum(value => value));
+        SetOutput(inputs.Sum(value => value), nameof(Output));
+    }
+}
+
+internal sealed class CountingDelayedSourceNode(int delayMilliseconds) : NodeLogic
+{
+    private int _calculationCount;
+    internal int CalculationCount => Volatile.Read(ref _calculationCount);
+    internal ManualResetEventSlim OutputPublished { get; } = new(false);
+
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override async Task Calculate()
+    {
+        Interlocked.Increment(ref _calculationCount);
+        SetOutput(1f, nameof(Output));
+        OutputPublished.Set();
+        await Task.Delay(delayMilliseconds);
+    }
+}
+
+internal sealed class DispatcherCapturingSourceNode(int delayMilliseconds) : NodeLogic
+{
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override async Task Calculate()
+    {
+        // Deliberately omit ConfigureAwait(false): EvaluateInternal must prevent
+        // accidental capture of the caller's dispatcher for graph computation.
+        await Task.Delay(delayMilliseconds);
+        SetOutput(1f, nameof(Output));
+    }
+}
+
+internal sealed class SynchronousInputSinkNode : NodeLogic
+{
+    [InputPort("Input", "")]
+    public float Input
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
+
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override Task Calculate()
+    {
+        SetOutput(Input, nameof(Output));
+        return Task.CompletedTask;
     }
 }
 

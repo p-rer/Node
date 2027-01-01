@@ -6,6 +6,7 @@ using System.IO;
 using System.Numerics;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Security.Cryptography;
 using System.Windows;
 using Node.Graph;
 using Node.Localize;
@@ -24,9 +25,15 @@ namespace Node.Utility;
 
 public class VideoEffectsLoader : IDisposable
 {
+    private const int MaxRuntimeShaderCount = 128;
     private static readonly ConcurrentDictionary<string, byte[]> ShaderDictionaries = [];
     private static readonly ConcurrentDictionary<string, Guid> ShaderIdsByName = [];
+
     private static readonly Lock ShaderRegistrationLock = new();
+
+    // Reflection.Emit effect types are process-lifetime objects and cannot be unloaded individually.
+    // Cap runtime variants; ShaderTextureNode falls back to CPU rendering after this limit.
+    private static int _runtimeShaderCount;
     private readonly IBrushParameter? _brushParameter;
     private readonly SemaphoreSlim _semaphore = new(1, 1);
     private readonly Lock _stateLock = new();
@@ -612,6 +619,31 @@ public class VideoEffectsLoader : IDisposable
             ShaderDictionaries[id.ToString("N")] = shader;
             ShaderIdsByName[shaderName] = id;
 
+            return id;
+        }
+    }
+
+    public static Guid RegisterShader(byte[] shaderBytecode)
+    {
+        ArgumentNullException.ThrowIfNull(shaderBytecode);
+        if (shaderBytecode.Length == 0)
+            throw new ArgumentException("Shader bytecode cannot be empty.", nameof(shaderBytecode));
+
+        var shaderKey = "runtime:" + Convert.ToHexString(SHA256.HashData(shaderBytecode));
+        if (ShaderIdsByName.TryGetValue(shaderKey, out var existingId))
+            return existingId;
+
+        lock (ShaderRegistrationLock)
+        {
+            if (ShaderIdsByName.TryGetValue(shaderKey, out existingId))
+                return existingId;
+            if (_runtimeShaderCount >= MaxRuntimeShaderCount)
+                return Guid.Empty;
+
+            var id = Guid.NewGuid();
+            ShaderDictionaries[id.ToString("N")] = shaderBytecode.ToArray();
+            ShaderIdsByName[shaderKey] = id;
+            _runtimeShaderCount++;
             return id;
         }
     }

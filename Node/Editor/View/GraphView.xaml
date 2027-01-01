@@ -21,19 +21,6 @@
              ContextMenuOpening="OnContextMenuOpening">
     <UserControl.ContextMenu>
         <ContextMenu>
-            <MenuItem Header="{x:Static loc:TextUi.AddNodeMenu}" Command="{Binding ParentEditor.AddNodeCommand}" />
-            <Separator />
-            <MenuItem Header="{x:Static loc:TextUi.CopyMenu}" Command="{Binding ParentEditor.CopyCommand}"
-                      InputGestureText="Ctrl+C" />
-            <MenuItem Header="{x:Static loc:TextUi.CutMenu}" Command="{Binding ParentEditor.CutCommand}"
-                      InputGestureText="Ctrl+X" />
-            <MenuItem Header="{x:Static loc:TextUi.PasteMenu}" Command="{Binding ParentEditor.PasteCommand}"
-                      InputGestureText="Ctrl+V" />
-            <MenuItem Header="{x:Static loc:TextUi.DeleteMenu}" Command="{Binding ParentEditor.DeleteSelectedCommand}"
-                      InputGestureText="Delete" />
-            <Separator />
-            <MenuItem Header="{x:Static loc:TextUi.EditArgumentPortsTitle}"
-                      Command="{Binding ParentEditor.EditArgumentCommand}" />
         </ContextMenu>
     </UserControl.ContextMenu>
     <Grid x:Name="RootGrid" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">

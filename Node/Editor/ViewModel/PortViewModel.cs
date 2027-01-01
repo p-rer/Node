@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Windows;
@@ -22,9 +23,9 @@ public sealed class PortViewModel : INotifyPropertyChanged
     internal readonly Guid NodeId;
 
     private object? _currentValue;
-    private string _outputPreviewText = "";
-    private ImageSource? _outputPreviewImage;
     private IEditorInfo? _editorInfo;
+    private ImageSource? _outputPreviewImage;
+    private string _outputPreviewText = "";
 
     public PortViewModel(
         string name,
@@ -96,21 +97,25 @@ public sealed class PortViewModel : INotifyPropertyChanged
     public string Name { get; }
     public string Label { get; }
     public string Description { get; }
+
     public string OutputPreviewText
     {
         get => _outputPreviewText;
         private set => SetField(ref _outputPreviewText, value);
     }
+
     public ImageSource? OutputPreviewImage
     {
         get => _outputPreviewImage;
         private set => SetField(ref _outputPreviewImage, value);
     }
+
     public string ToolTipText => string.IsNullOrWhiteSpace(OutputPreviewText)
         ? Description
         : string.IsNullOrWhiteSpace(Description)
             ? OutputPreviewText
             : Description + Environment.NewLine + Environment.NewLine + OutputPreviewText;
+
     public string Color { get; }
     public Type ValueType { get; }
     public PortContext? Context { get; }
@@ -207,6 +212,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
                 null, preview.Pixels, preview.Stride);
             bitmap.Freeze();
         }
+
         OutputPreviewImage = bitmap;
         OnPropertyChanged(nameof(ToolTipText));
     }
@@ -221,8 +227,8 @@ public sealed class PortViewModel : INotifyPropertyChanged
             BrushWrapper => TextUi.OutputPreviewBrush,
             OutlineWrapper => TextUi.OutputPreviewOutline,
             Expression expression => FormatExpression(expression),
-            IFormattable formattable => formattable.ToString(null, System.Globalization.CultureInfo.InvariantCulture)
-                ?? value.GetType().Name,
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture)
+                                        ?? value.GetType().Name,
             _ => value.ToString() ?? value.GetType().Name
         };
     }
@@ -233,7 +239,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
         {
             ExpressionKind.Constant => expression.ExactRationalValue is { } rational && !expression.IsApproximate
                 ? rational.ToString()
-                : expression.ConstantValue.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
+                : expression.ConstantValue.ToString("R", CultureInfo.InvariantCulture),
             ExpressionKind.SymbolicConstant => expression.SymbolName switch
             {
                 "Pi" => "π",
@@ -241,17 +247,20 @@ public sealed class PortViewModel : INotifyPropertyChanged
                 _ => expression.SymbolName ?? "?"
             },
             ExpressionKind.Variable => expression.HasVariableValue
-                ? $"{expression.VariableName ?? "?"} = {expression.VariableValue.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}"
+                ? $"{expression.VariableName ?? "?"} = {expression.VariableValue.ToString("R", CultureInfo.InvariantCulture)}"
                 : expression.VariableName ?? "?",
             ExpressionKind.Add => $"({FormatExpression(expression.Left!)} + {FormatExpression(expression.Right!)})",
-            ExpressionKind.Subtract => $"({FormatExpression(expression.Left!)} - {FormatExpression(expression.Right!)})",
-            ExpressionKind.Multiply => $"({FormatExpression(expression.Left!)} × {FormatExpression(expression.Right!)})",
+            ExpressionKind.Subtract =>
+                $"({FormatExpression(expression.Left!)} - {FormatExpression(expression.Right!)})",
+            ExpressionKind.Multiply =>
+                $"({FormatExpression(expression.Left!)} × {FormatExpression(expression.Right!)})",
             ExpressionKind.Divide => $"({FormatExpression(expression.Left!)} ÷ {FormatExpression(expression.Right!)})",
             ExpressionKind.Power => $"({FormatExpression(expression.Left!)} ^ {FormatExpression(expression.Right!)})",
             ExpressionKind.Sin => $"sin({FormatExpression(expression.Left!)})",
             ExpressionKind.Cos => $"cos({FormatExpression(expression.Left!)})",
             ExpressionKind.Negate => $"-({FormatExpression(expression.Left!)})",
-            ExpressionKind.Function => $"{expression.FunctionName}({string.Join(", ", expression.Arguments!.Select(FormatExpression))})",
+            ExpressionKind.Function =>
+                $"{expression.FunctionName}({string.Join(", ", expression.Arguments!.Select(FormatExpression))})",
             _ => expression.Kind.ToString()
         };
     }

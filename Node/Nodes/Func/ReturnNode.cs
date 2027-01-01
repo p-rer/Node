@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Graph.Port;
@@ -54,14 +55,34 @@ public class ReturnNode : NodeLogic, IPortDefinitionNode
     {
     }
 
-    public async Task<Dictionary<string, object?>> ExtractReturns(EvaluationContext? context = null)
+    public async Task<Dictionary<string, object?>> ExtractReturns(
+        EvaluationContext? context = null,
+        bool evaluatePreviews = true,
+        Action<string>? reportProgress = null)
     {
         var results = new Dictionary<string, object?>();
         foreach (var (name, port) in Inputs)
+        {
+            reportProgress?.Invoke($"reading return port '{name}'");
+            var started = Stopwatch.GetTimestamp();
             results[name] = await port.GetValue(context).ConfigureAwait(false);
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            if (elapsed >= TimeSpan.FromMilliseconds(100))
+                Debug.WriteLine(
+                    $"[ReturnNode] Port '{name}' completed in {elapsed.TotalMilliseconds:F0} ms; " +
+                    $"context={context is not null}.");
+        }
 
-        if (OwnerGraph is { } graph)
+        if (evaluatePreviews && OwnerGraph is { } graph)
+        {
+            reportProgress?.Invoke("evaluating editor preview nodes");
+            var started = Stopwatch.GetTimestamp();
             await graph.EvaluatePreviewNodes(context).ConfigureAwait(false);
+            var elapsed = Stopwatch.GetElapsedTime(started);
+            if (elapsed >= TimeSpan.FromMilliseconds(100))
+                Debug.WriteLine(
+                    $"[ReturnNode] Editor preview-node evaluation completed in {elapsed.TotalMilliseconds:F0} ms.");
+        }
 
         return results;
     }

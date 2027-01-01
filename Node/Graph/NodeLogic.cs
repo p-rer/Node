@@ -1,7 +1,9 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Threading;
 using Node.Graph.Attributes;
 using Node.Graph.Events;
 using Node.Graph.Port;
@@ -11,8 +13,16 @@ namespace Node.Graph;
 
 public abstract class NodeLogic : IDisposable
 {
+    private static readonly ConcurrentDictionary<NodeLogic, long> ActiveEvaluations = new();
+    private static readonly Thread EvaluationWatchdogThread = StartEvaluationWatchdog();
+
+    private static readonly AsyncLocal<EvaluationTimingScope?> CurrentEvaluationTimingScope = new();
+
     private readonly Dictionary<string, (InputsContainer container, PropertyChangedEventHandler handler)>
         _dynamicHandlers = new();
+
+    // A node's calculation state and device-bound resources are not reentrant.
+    private readonly SemaphoreSlim _evaluationSemaphore = new(1, 1);
 
     private readonly Dictionary<string, object?> _pendingDynamicValues = new();
 
@@ -21,12 +31,13 @@ public abstract class NodeLogic : IDisposable
     public readonly Dictionary<string, InputPort> Inputs = new();
     public readonly Dictionary<string, OutputPort> Outputs = new();
     public readonly Dictionary<string, NodeGraph> SubGraphs = new();
+
+    private string _evaluationStage = "idle";
+    private int _evaluationThreadId;
     private bool _hasEvaluationDeviceContext;
 
     private bool _isEvaluated;
     private nint _lastEvaluationDeviceContext;
-
-    private static readonly AsyncLocal<EvaluationTimingScope?> CurrentEvaluationTimingScope = new();
 
     protected NodeLogic()
     {
@@ -46,13 +57,6 @@ public abstract class NodeLogic : IDisposable
     public TimeSpan LastEvaluationDuration { get; private set; }
     public bool HasEvaluationDuration { get; private set; }
 
-    public event EventHandler? EvaluationStateChanged;
-
-    protected void NotifyEvaluationStateChanged()
-    {
-        EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
-    }
-
     protected EvaluationContext? EvaluationContext { get; private set; }
 
     /// <summary>
@@ -66,6 +70,55 @@ public abstract class NodeLogic : IDisposable
         _lastEvaluationDeviceContext = nint.Zero;
         _hasEvaluationDeviceContext = false;
         GC.SuppressFinalize(this);
+    }
+
+    private static Thread StartEvaluationWatchdog()
+    {
+        var thread = new Thread(() =>
+        {
+            while (true)
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(5));
+                ReportActiveEvaluations(null);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Node graph evaluation watchdog"
+        };
+        thread.Start();
+        return thread;
+    }
+
+    private static void ReportActiveEvaluations(object? state)
+    {
+        GC.KeepAlive(EvaluationWatchdogThread);
+        foreach (var entry in ActiveEvaluations)
+        {
+            var elapsed = Stopwatch.GetElapsedTime(entry.Value);
+            if (elapsed < TimeSpan.FromSeconds(5)) continue;
+
+            ThreadPool.GetAvailableThreads(out var availableWorkers, out var availableIo);
+            ThreadPool.GetMaxThreads(out var maxWorkers, out var maxIo);
+            Debug.WriteLine(
+                $"[NodeLogic] Node evaluation is still running after {elapsed.TotalSeconds:F1}s; " +
+                $"node={entry.Key.GetType().FullName}; id={entry.Key.Id}; " +
+                $"stage={Volatile.Read(ref entry.Key._evaluationStage)}; thread={Volatile.Read(ref entry.Key._evaluationThreadId)}; " +
+                $"threadPoolWorkers={availableWorkers}/{maxWorkers}; threadPoolIo={availableIo}/{maxIo}.");
+        }
+    }
+
+    protected void SetEvaluationStage(string stage)
+    {
+        Volatile.Write(ref _evaluationStage, stage);
+        Volatile.Write(ref _evaluationThreadId, Environment.CurrentManagedThreadId);
+    }
+
+    public event EventHandler? EvaluationStateChanged;
+
+    protected void NotifyEvaluationStateChanged()
+    {
+        EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     internal void EnsureEvaluationDeviceContext(EvaluationContext? context)
@@ -200,6 +253,52 @@ public abstract class NodeLogic : IDisposable
 
     public async Task EvaluateInternal(EvaluationContext? context = null)
     {
+        await _evaluationSemaphore.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await EvaluateExclusiveAsync(context).ConfigureAwait(false);
+        }
+        finally
+        {
+            _evaluationSemaphore.Release();
+        }
+    }
+
+    /// <summary>
+    ///     Serializes device-context checks with node evaluation, including reads of already-cached outputs.
+    /// </summary>
+    internal async Task SynchronizeEvaluationAsync(EvaluationContext? context)
+    {
+        await _evaluationSemaphore.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            EnsureEvaluationDeviceContext(context);
+        }
+        finally
+        {
+            _evaluationSemaphore.Release();
+        }
+    }
+
+    private async Task EvaluateExclusiveAsync(EvaluationContext? context)
+    {
+        var started = Stopwatch.GetTimestamp();
+        ActiveEvaluations[this] = started;
+        SetEvaluationStage("waiting for node evaluation setup");
+        try
+        {
+            await EvaluateExclusiveCoreAsync(context).ConfigureAwait(false);
+        }
+        finally
+        {
+            ActiveEvaluations.TryRemove(this, out _);
+            SetEvaluationStage("idle");
+        }
+    }
+
+    private async Task EvaluateExclusiveCoreAsync(EvaluationContext? context)
+    {
+        SetEvaluationStage("checking device context");
         EnsureEvaluationDeviceContext(context);
         if (_isEvaluated) return;
 
@@ -217,7 +316,28 @@ public abstract class NodeLogic : IDisposable
         var success = false;
         try
         {
-            await Calculate().ConfigureAwait(false);
+            // NodeLogic.Calculate is graph computation, not UI work. Do not let it
+            // capture a WPF Dispatcher: synchronous legacy input getters may wait for
+            // an upstream async node whose continuation would otherwise need that
+            // blocked Dispatcher. Preserve any non-WPF host synchronization context.
+            SetEvaluationStage("starting Calculate");
+            Task calculation;
+            var previousSynchronizationContext = SynchronizationContext.Current;
+            var suppressDispatcherContext = previousSynchronizationContext is DispatcherSynchronizationContext;
+            try
+            {
+                if (suppressDispatcherContext)
+                    SynchronizationContext.SetSynchronizationContext(null);
+                calculation = Calculate();
+            }
+            finally
+            {
+                if (suppressDispatcherContext)
+                    SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+            }
+
+            await calculation.ConfigureAwait(false);
+            SetEvaluationStage("finalizing Calculate");
             success = true;
             SetError(null);
         }
@@ -241,6 +361,10 @@ public abstract class NodeLogic : IDisposable
         {
             LastEvaluationDuration = timingScope.Stop();
             HasEvaluationDuration = true;
+            if (LastEvaluationDuration >= TimeSpan.FromMilliseconds(250))
+                Debug.WriteLine(
+                    $"[NodeLogic] Node calculation completed in {LastEvaluationDuration.TotalMilliseconds:F0} ms; " +
+                    $"node={GetType().FullName}; id={Id}; thread={Environment.CurrentManagedThreadId}.");
             EvaluationContext = null;
             if (success) _isEvaluated = true;
 
@@ -248,67 +372,6 @@ public abstract class NodeLogic : IDisposable
             if (pausesParent)
                 parentTimingScope!.ResumeAfterChild();
             EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
-        }
-    }
-
-    /// <summary>
-    ///     子ノードの評価区間を除外し、現在のノード自身が処理している時間だけを計測する。
-    ///     複数の子ノードが並列評価される場合は、すべての子ノードが終了するまで計測を停止する。
-    /// </summary>
-    private sealed class EvaluationTimingScope(NodeGraph? ownerGraph)
-    {
-        private readonly object _sync = new();
-        private readonly NodeGraph? _ownerGraph = ownerGraph;
-        private long _elapsedTimestampTicks;
-        private long _segmentStartTimestamp = Stopwatch.GetTimestamp();
-        private int _activeChildren;
-        private bool _isRunning = true;
-        private bool _isStopped;
-
-        public bool BelongsTo(NodeGraph? ownerGraph) =>
-            ownerGraph is not null && ReferenceEquals(_ownerGraph, ownerGraph);
-
-        public void PauseForChild()
-        {
-            lock (_sync)
-            {
-                if (_isStopped) return;
-                if (_activeChildren++ == 0 && _isRunning)
-                {
-                    _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
-                    _isRunning = false;
-                }
-            }
-        }
-
-        public void ResumeAfterChild()
-        {
-            lock (_sync)
-            {
-                if (_isStopped || _activeChildren == 0) return;
-                _activeChildren--;
-                if (_activeChildren == 0)
-                {
-                    _segmentStartTimestamp = Stopwatch.GetTimestamp();
-                    _isRunning = true;
-                }
-            }
-        }
-
-        public TimeSpan Stop()
-        {
-            lock (_sync)
-            {
-                if (!_isStopped)
-                {
-                    if (_isRunning)
-                        _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
-                    _isRunning = false;
-                    _isStopped = true;
-                }
-
-                return Stopwatch.GetElapsedTime(0, _elapsedTimestampTicks);
-            }
         }
     }
 
@@ -347,7 +410,17 @@ public abstract class NodeLogic : IDisposable
 
     protected async Task<T?> GetInputAsync<T>([CallerMemberName] string name = null!)
     {
-        var value = await Inputs[name].GetValue(EvaluationContext).ConfigureAwait(false);
+        SetEvaluationStage("waiting for input");
+        object? value;
+        try
+        {
+            value = await Inputs[name].GetValue(EvaluationContext).ConfigureAwait(false);
+        }
+        finally
+        {
+            SetEvaluationStage("calculating");
+        }
+
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -364,7 +437,17 @@ public abstract class NodeLogic : IDisposable
 
     protected T? GetInput<T>([CallerMemberName] string name = null!)
     {
-        var value = Inputs[name].GetValue(EvaluationContext).GetAwaiter().GetResult();
+        SetEvaluationStage("synchronously waiting for input");
+        object? value;
+        try
+        {
+            value = Inputs[name].GetValue(EvaluationContext).GetAwaiter().GetResult();
+        }
+        finally
+        {
+            SetEvaluationStage("calculating");
+        }
+
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -445,12 +528,33 @@ public abstract class NodeLogic : IDisposable
 
     protected void SetOutput(object? value, [CallerMemberName] string name = null!)
     {
+        SetEvaluationStage("publishing output");
         Outputs[name].SetValue(value, EvaluationContext);
+    }
+
+    /// <summary>
+    ///     Sets an output without synchronously materializing its optional UI preview.
+    ///     Use for deferred GPU images whose preview readback would force execution.
+    /// </summary>
+    protected void SetOutputWithoutPreview(object? value, [CallerMemberName] string name = null!)
+    {
+        SetEvaluationStage("publishing output without preview");
+        Outputs[name].SetValue(value, EvaluationContext, false);
     }
 
     protected async Task<T?> GetOutputAsync<T>([CallerMemberName] string name = null!)
     {
-        var value = await Outputs[name].GetValue().ConfigureAwait(false);
+        SetEvaluationStage("waiting for output");
+        object? value;
+        try
+        {
+            value = await Outputs[name].GetValue().ConfigureAwait(false);
+        }
+        finally
+        {
+            SetEvaluationStage("calculating");
+        }
+
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -465,7 +569,17 @@ public abstract class NodeLogic : IDisposable
 
     protected T? GetOutput<T>([CallerMemberName] string name = null!)
     {
-        var value = Outputs[name].GetValue().GetAwaiter().GetResult();
+        SetEvaluationStage("synchronously waiting for output");
+        object? value;
+        try
+        {
+            value = Outputs[name].GetValue().GetAwaiter().GetResult();
+        }
+        finally
+        {
+            SetEvaluationStage("calculating");
+        }
+
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -483,4 +597,67 @@ public abstract class NodeLogic : IDisposable
     }
 
     protected abstract Task Calculate();
+
+    /// <summary>
+    ///     子ノードの評価区間を除外し、現在のノード自身が処理している時間だけを計測する。
+    ///     複数の子ノードが並列評価される場合は、すべての子ノードが終了するまで計測を停止する。
+    /// </summary>
+    private sealed class EvaluationTimingScope(NodeGraph? ownerGraph)
+    {
+        private readonly NodeGraph? _ownerGraph = ownerGraph;
+        private readonly object _sync = new();
+        private int _activeChildren;
+        private long _elapsedTimestampTicks;
+        private bool _isRunning = true;
+        private bool _isStopped;
+        private long _segmentStartTimestamp = Stopwatch.GetTimestamp();
+
+        public bool BelongsTo(NodeGraph? ownerGraph)
+        {
+            return ownerGraph is not null && ReferenceEquals(_ownerGraph, ownerGraph);
+        }
+
+        public void PauseForChild()
+        {
+            lock (_sync)
+            {
+                if (_isStopped) return;
+                if (_activeChildren++ == 0 && _isRunning)
+                {
+                    _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
+                    _isRunning = false;
+                }
+            }
+        }
+
+        public void ResumeAfterChild()
+        {
+            lock (_sync)
+            {
+                if (_isStopped || _activeChildren == 0) return;
+                _activeChildren--;
+                if (_activeChildren == 0)
+                {
+                    _segmentStartTimestamp = Stopwatch.GetTimestamp();
+                    _isRunning = true;
+                }
+            }
+        }
+
+        public TimeSpan Stop()
+        {
+            lock (_sync)
+            {
+                if (!_isStopped)
+                {
+                    if (_isRunning)
+                        _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
+                    _isRunning = false;
+                    _isStopped = true;
+                }
+
+                return Stopwatch.GetElapsedTime(0, _elapsedTimestampTicks);
+            }
+        }
+    }
 }

@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Numerics;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -18,7 +17,6 @@ using Node.Nodes.Func;
 using Node.ValueTypes;
 using Vortice.DCommon;
 using Vortice.Direct2D1;
-using Vortice.Direct2D1.Effects;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 using YukkuriMovieMaker.Commons;
@@ -1151,18 +1149,21 @@ public sealed class NodeEffect : VideoEffectBase
 public sealed class Processor : IVideoEffectProcessor
 {
     private readonly IGraphicsDevicesAndContext _devices;
+    private readonly Timer _evaluationWatchdog;
     private readonly NodeEffect _nodeEffect;
-    private ID2D1Image? _affineOutput;
 
-    private AffineTransform2D? _affineTransform;
     private ID2D1Bitmap1? _blankBitmap;
 
     private ID2D1Image? _currentInputImage;
+    private volatile string _evaluationPhase = "idle";
+    private long _evaluationStartedTimestamp;
+    private int _evaluationThreadId;
+    private int _evaluationWatchdogActive;
 
     private bool _hasError;
 
     private volatile ArgumentsNode _inputNode = null!;
-    private bool _isEvaluating;
+    private volatile bool _isEvaluating;
     private int _liveGraphRevision = -1;
     private volatile Lock _lock;
     private ID2D1Image? _outputImage;
@@ -1177,6 +1178,11 @@ public sealed class Processor : IVideoEffectProcessor
         _lock = graph.GraphLock;
 
         CreateBlankBitmap();
+        _evaluationWatchdog = new Timer(
+            static state => ((Processor)state!).ReportLongEvaluation(),
+            this,
+            Timeout.Infinite,
+            Timeout.Infinite);
 
         _nodeEffect.GraphUpdated += OnGraphUpdated;
     }
@@ -1185,31 +1191,64 @@ public sealed class Processor : IVideoEffectProcessor
 
     public DrawDescription Update(EffectDescription effectDescription)
     {
+        var lockWaitStarted = Stopwatch.GetTimestamp();
+
+        // Start monitoring before acquiring the graph lock. If another thread keeps
+        // the graph locked, the watchdog must still report the lock-wait phase.
+        if (!_isEvaluating &&
+            Interlocked.CompareExchange(ref _evaluationWatchdogActive, 1, 0) == 0)
+        {
+            Interlocked.Exchange(ref _evaluationStartedTimestamp, Stopwatch.GetTimestamp());
+            Volatile.Write(ref _evaluationThreadId, Environment.CurrentManagedThreadId);
+            _evaluationPhase = "waiting for graph lock";
+            _evaluationWatchdog.Change(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        }
+
         lock (_lock)
         {
-            if (_nodeEffect.ApplyPendingExternalUpdateLocked() ||
-                _liveGraphRevision != _nodeEffect.LiveGraphRevision)
+            // Monitor locks are reentrant. Keep this guard outside the try/finally so
+            // a nested Update cannot clear the outer invocation's in-progress state.
+            if (_isEvaluating)
+                return effectDescription.DrawDescription;
+
+            var lockWait = Stopwatch.GetElapsedTime(lockWaitStarted);
+            if (lockWait >= TimeSpan.FromMilliseconds(250))
+                Debug.WriteLine($"[Processor] Graph lock acquisition took {lockWait.TotalMilliseconds:F0} ms.");
+
+            _isEvaluating = true;
+            var started = Stopwatch.GetTimestamp();
+            if (Interlocked.CompareExchange(ref _evaluationWatchdogActive, 1, 0) == 0)
             {
-                _inputNode = _nodeEffect.InternalGraph!.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault()
-                             ?? _inputNode;
-                _outputNode = _nodeEffect.InternalGraph.Nodes.Values.OfType<ReturnNode>().FirstOrDefault()
-                              ?? _outputNode;
-                _liveGraphRevision = _nodeEffect.LiveGraphRevision;
+                Interlocked.Exchange(ref _evaluationStartedTimestamp, started);
+                _evaluationWatchdog.Change(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
             }
+
+            Volatile.Write(ref _evaluationThreadId, Environment.CurrentManagedThreadId);
+            _evaluationPhase = "synchronizing graph";
 
             try
             {
-                if (_isEvaluating)
-                    return effectDescription.DrawDescription;
-
-                _isEvaluating = true;
+                if (_nodeEffect.ApplyPendingExternalUpdateLocked() ||
+                    _liveGraphRevision != _nodeEffect.LiveGraphRevision)
+                {
+                    _inputNode = _nodeEffect.InternalGraph!.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault()
+                                 ?? _inputNode;
+                    _outputNode = _nodeEffect.InternalGraph.Nodes.Values.OfType<ReturnNode>().FirstOrDefault()
+                                  ?? _outputNode;
+                    _liveGraphRevision = _nodeEffect.LiveGraphRevision;
+                }
 
                 if (_nodeEffect.InternalGraph == null! || _inputNode == null! || _outputNode == null!)
                     return effectDescription.DrawDescription;
 
-                // 評価開始
-                var context = new EvaluationContext(_devices, effectDescription);
-
+                _evaluationPhase = "preparing graph inputs";
+                // Video rendering must not materialize editor previews for every
+                // intermediate image output; those previews synchronously read GPU
+                // results back to CPU memory and are unrelated to the final frame.
+                var context = new EvaluationContext(
+                    _devices,
+                    effectDescription,
+                    false);
                 var arguments = new Dictionary<string, object?>
                 {
                     ["InputImage"] = new ImageWrapper { Image = _currentInputImage },
@@ -1221,17 +1260,39 @@ public sealed class Processor : IVideoEffectProcessor
 
                 _inputNode.InjectArguments(arguments);
 
-                var outputDict = _outputNode.ExtractReturns(context).GetAwaiter().GetResult();
+                // The YMM video-effect contract is synchronous. Keep this wait observable:
+                // a deadlock or native stall must identify whether graph evaluation, image
+                // bounds resolution stopped progressing.
+                // Update holds the graph lock while waiting synchronously for this task.
+                // ReturnNode must not evaluate editor PreviewNodes here: that async side
+                // branch reacquires GraphLock on its continuation thread and deadlocks
+                // against this caller even after all output nodes have finished.
+                _evaluationPhase = "evaluating return-node graph";
+                var outputDict = _outputNode.ExtractReturns(
+                        context,
+                        false,
+                        phase => _evaluationPhase = phase)
+                    .GetAwaiter().GetResult();
+                _evaluationPhase = "validating output image bounds";
                 var outputImage = (outputDict["OutputImage"] as ImageWrapper)?.Image;
 
                 if (outputImage == null || outputImage.NativePointer == IntPtr.Zero)
                     throw new InvalidOperationException(TextUi.OutputImageIsNull);
-                _devices.DeviceContext.GetImageLocalBounds(outputImage);
+                var outputBounds = _devices.DeviceContext.GetImageLocalBounds(outputImage);
+                Debug.WriteLine(
+                    $"[Processor] Publishing graph image directly; imageType={outputImage.GetType().FullName}; " +
+                    $"native=0x{outputImage.NativePointer.ToInt64():X}; bounds={outputBounds}.");
 
-                _outputImage = outputImage;
+                // The graph owns the wrapper stored in its output port. Keep an independent
+                // COM reference at the YMM processor boundary: an upstream node may dispose
+                // its wrapper when the next frame invalidates and rebuilds the graph output.
+                var processorOutput = outputImage.QueryInterface<ID2D1Image>();
+                var previousOutput = _outputImage;
+                _outputImage = processorOutput;
+                previousOutput?.Dispose();
                 _hasError = false;
-
-                ApplyAffineTransform(outputImage);
+                Debug.WriteLine(
+                    $"[Processor] Retained independent output reference; native=0x{processorOutput.NativePointer.ToInt64():X}.");
 
                 return effectDescription.DrawDescription;
             }
@@ -1241,14 +1302,25 @@ public sealed class Processor : IVideoEffectProcessor
 
                 _hasError = true;
 
+                _evaluationPhase = "recovering with blank image";
                 SetBlankImage();
-                ApplyAffineTransform(_blankBitmap!);
 
                 return effectDescription.DrawDescription;
             }
             finally
             {
+                var elapsed = Stopwatch.GetElapsedTime(started);
+                Interlocked.Exchange(ref _evaluationStartedTimestamp, 0);
+                _evaluationWatchdog.Change(
+                    Timeout.InfiniteTimeSpan,
+                    Timeout.InfiniteTimeSpan);
+                _evaluationPhase = "idle";
+                Volatile.Write(ref _evaluationWatchdogActive, 0);
                 _isEvaluating = false;
+
+                if (elapsed >= TimeSpan.FromMilliseconds(250))
+                    Debug.WriteLine(
+                        $"[Processor] Video-effect graph update completed in {elapsed.TotalMilliseconds:F0} ms.");
             }
         }
     }
@@ -1273,6 +1345,7 @@ public sealed class Processor : IVideoEffectProcessor
     {
         lock (_lock)
         {
+            _evaluationWatchdog.Dispose();
             if (_nodeEffect.InternalGraph != null!)
             {
                 _nodeEffect.InternalGraph.Committed -= OnGraphCommitted;
@@ -1287,17 +1360,26 @@ public sealed class Processor : IVideoEffectProcessor
 
             ClearInput();
 
-            _affineTransform?.SetInput(0, null, true);
-            _affineTransform?.Dispose();
-            _affineTransform = null;
-
-            _affineOutput?.Dispose();
-            _affineOutput = null;
+            _outputImage?.Dispose();
             _outputImage = null;
 
             _blankBitmap?.Dispose();
             _blankBitmap = null;
         }
+    }
+
+    private void ReportLongEvaluation()
+    {
+        var started = Interlocked.Read(ref _evaluationStartedTimestamp);
+        if (started == 0) return;
+
+        var elapsed = Stopwatch.GetElapsedTime(started);
+        ThreadPool.GetAvailableThreads(out var availableWorkers, out var availableIo);
+        ThreadPool.GetMaxThreads(out var maxWorkers, out var maxIo);
+        Debug.WriteLine(
+            $"[Processor] Video-effect graph update is still running after {elapsed.TotalSeconds:F1}s; " +
+            $"phase={_evaluationPhase}; thread={Volatile.Read(ref _evaluationThreadId)}; graphRevision={_liveGraphRevision}; " +
+            $"threadPoolWorkers={availableWorkers}/{maxWorkers}; threadPoolIo={availableIo}/{maxIo}.");
     }
 
     /// <summary>
@@ -1499,21 +1581,10 @@ public sealed class Processor : IVideoEffectProcessor
             deviceContext.Target = previousTarget;
         }
 
-        _outputImage = _blankBitmap;
-    }
-
-    private void ApplyAffineTransform(ID2D1Image input)
-    {
-        _affineTransform ??= new AffineTransform2D(_devices.DeviceContext)
-        {
-            BorderMode = BorderMode.Soft,
-            TransformMatrix = Matrix3x2.Identity
-        };
-
-        _affineTransform.SetInput(0, input, true);
-
-        _affineOutput?.Dispose();
-        _affineOutput = _affineTransform.Output;
-        _outputImage = _affineOutput;
+        // Output is a separate COM reference; never alias the processor-owned blank bitmap.
+        var blankOutput = _blankBitmap!.QueryInterface<ID2D1Image>();
+        var previousOutput = _outputImage;
+        _outputImage = blankOutput;
+        previousOutput?.Dispose();
     }
 }

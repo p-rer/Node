@@ -1,220 +1,232 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <root>
-  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
-    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
-    <xsd:element name="root" msdata:IsDataSet="true">
-      <xsd:complexType>
-        <xsd:choice maxOccurs="unbounded">
-          <xsd:element name="metadata">
+    <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata" id="root"
+                xmlns="">
+        <xsd:import namespace="http://www.w3.org/XML/1998/namespace"/>
+        <xsd:element name="root" msdata:IsDataSet="true">
             <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" />
-              </xsd:sequence>
-              <xsd:attribute name="name" use="required" type="xsd:string" />
-              <xsd:attribute name="type" type="xsd:string" />
-              <xsd:attribute name="mimetype" type="xsd:string" />
-              <xsd:attribute ref="xml:space" />
+                <xsd:choice maxOccurs="unbounded">
+                    <xsd:element name="metadata">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" use="required" type="xsd:string"/>
+                            <xsd:attribute name="type" type="xsd:string"/>
+                            <xsd:attribute name="mimetype" type="xsd:string"/>
+                            <xsd:attribute ref="xml:space"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="assembly">
+                        <xsd:complexType>
+                            <xsd:attribute name="alias" type="xsd:string"/>
+                            <xsd:attribute name="name" type="xsd:string"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="data">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1"/>
+                            <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3"/>
+                            <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4"/>
+                            <xsd:attribute ref="xml:space"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                    <xsd:element name="resheader">
+                        <xsd:complexType>
+                            <xsd:sequence>
+                                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1"/>
+                            </xsd:sequence>
+                            <xsd:attribute name="name" type="xsd:string" use="required"/>
+                        </xsd:complexType>
+                    </xsd:element>
+                </xsd:choice>
             </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="assembly">
-            <xsd:complexType>
-              <xsd:attribute name="alias" type="xsd:string" />
-              <xsd:attribute name="name" type="xsd:string" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="data">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
-              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
-              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
-              <xsd:attribute ref="xml:space" />
-            </xsd:complexType>
-          </xsd:element>
-          <xsd:element name="resheader">
-            <xsd:complexType>
-              <xsd:sequence>
-                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
-              </xsd:sequence>
-              <xsd:attribute name="name" type="xsd:string" use="required" />
-            </xsd:complexType>
-          </xsd:element>
-        </xsd:choice>
-      </xsd:complexType>
-    </xsd:element>
-  </xsd:schema>
-  <resheader name="resmimetype">
-    <value>text/microsoft-resx</value>
-  </resheader>
-  <resheader name="version">
-    <value>2.0</value>
-  </resheader>
-  <resheader name="reader">
-    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </resheader>
-  <resheader name="writer">
-    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
-  </resheader>
-<data name="CurrentCulture" xml:space="preserve"><value>zh-cn</value></data>
-<data name="Node" xml:space="preserve"><value>节点</value></data>
-<data name="NodeEditor" xml:space="preserve"><value>节点编辑器</value></data>
-<data name="OutputImageIsNull" xml:space="preserve"><value>输出图像为空</value></data>
-<data name="ItemPropertiesNotSet" xml:space="preserve"><value>未设置项目属性。</value></data>
-<data name="UnableLoadEffect" xml:space="preserve"><value>无法加载效果</value></data>
-<data name="UnableGenerateEffect" xml:space="preserve"><value>无法生成效果</value></data>
-<data name="PropertyNotFound" xml:space="preserve"><value>未找到指定属性 {0}</value></data>
-<data name="PropertyReadOnly" xml:space="preserve"><value>属性 {0} 是只读的</value></data>
-<data name="UnableCreateAnimationInstance" xml:space="preserve"><value>无法创建动画类型的实例</value></data>
-<data name="AnimationValuesPropertyError" xml:space="preserve"><value>未找到动画对象的 Values 属性或为只读</value></data>
-<data name="ShaderResourceIdEmpty" xml:space="preserve"><value>着色器资源 ID 为空</value></data>
-<data name="ShaderResourceNotFound" xml:space="preserve"><value>未找到着色器资源 *.{0}</value></data>
-<data name="CannotCreateEffectInstance" xml:space="preserve"><value>无法创建效果实例</value></data>
-<data name="CannotCastToShaderEffect" xml:space="preserve"><value>无法转换为 ShaderEffect</value></data>
-<data name="IndexOutOfRange" xml:space="preserve"><value>指定索引超出范围</value></data>
-<data name="CannotCreateType" xml:space="preserve"><value>无法创建类型</value></data>
-<data name="Input" xml:space="preserve"><value>输入</value></data>
-<data name="Output" xml:space="preserve"><value>输出</value></data>
-<data name="ColorRgbHeader" xml:space="preserve"><value>RGB</value></data>
-<data name="ColorRedLabel" xml:space="preserve"><value>R:</value></data>
-<data name="ColorGreenLabel" xml:space="preserve"><value>G:</value></data>
-<data name="ColorBlueLabel" xml:space="preserve"><value>B:</value></data>
-<data name="ColorAlphaLabel" xml:space="preserve"><value>A:</value></data>
-<data name="ColorHsvHeader" xml:space="preserve"><value>HSV</value></data>
-<data name="ColorHueLabel" xml:space="preserve"><value>H:</value></data>
-<data name="ColorSaturationLabel" xml:space="preserve"><value>S:</value></data>
-<data name="ColorValueLabel" xml:space="preserve"><value>V:</value></data>
-<data name="SelectFileButton" xml:space="preserve"><value>选择</value></data>
-<data name="OpenSubGraphButton" xml:space="preserve"><value>打开子图</value></data>
-<data name="AddNodeMenu" xml:space="preserve"><value>添加节点</value></data>
-<data name="CopyMenu" xml:space="preserve"><value>复制</value></data>
-<data name="CutMenu" xml:space="preserve"><value>剪切</value></data>
-<data name="PasteMenu" xml:space="preserve"><value>粘贴</value></data>
-<data name="DeleteMenu" xml:space="preserve"><value>删除</value></data>
-<data name="EditMenu" xml:space="preserve"><value>编辑</value></data>
-<data name="ModeMenu" xml:space="preserve"><value>模式</value></data>
-<data name="RectSelectionMenu" xml:space="preserve"><value>矩形选择</value></data>
-<data name="LassoSelectionMenu" xml:space="preserve"><value>套索选择</value></data>
-<data name="PanMenu" xml:space="preserve"><value>平移</value></data>
-<data name="ViewMenu" xml:space="preserve"><value>视图</value></data>
-<data name="ZoomInMenu" xml:space="preserve"><value>放大</value></data>
-<data name="ZoomOutMenu" xml:space="preserve"><value>缩小</value></data>
-<data name="ResetZoomMenu" xml:space="preserve"><value>重置缩放</value></data>
-<data name="FitMenu" xml:space="preserve"><value>适应窗口</value></data>
-<data name="CloseTabToolTip" xml:space="preserve"><value>关闭标签页</value></data>
-<data name="ModeStatusLabel" xml:space="preserve"><value>模式:</value></data>
-<data name="OpenNodeEditorButtonLabel" xml:space="preserve"><value>打开节点编辑器...</value></data>
-<data name="BezierSmoothMenu" xml:space="preserve"><value>平滑</value></data>
-<data name="BezierCornerMenu" xml:space="preserve"><value>尖角</value></data>
-<data name="BezierFixedNodeDeleteError" xml:space="preserve"><value>无法删除固定节点。</value></data>
-<data name="BezierMinKeyframesError" xml:space="preserve"><value>至少需要两个关键帧。</value></data>
-<data name="GraphLibraryToolName" xml:space="preserve"><value>Node Graph Library</value></data>
-<data name="NewGraphButtonLabel" xml:space="preserve"><value>New</value></data>
-<data name="RenameGraphButtonLabel" xml:space="preserve"><value>Rename</value></data>
-<data name="CloneGraphButtonLabel" xml:space="preserve"><value>Clone</value></data>
-<data name="ManageGraphButtonLabel" xml:space="preserve"><value>Manage</value></data>
-<data name="MoveUpToolTip" xml:space="preserve"><value>Move up</value></data>
-<data name="MoveDownToolTip" xml:space="preserve"><value>Move down</value></data>
-<data name="DeleteGraphToolTip" xml:space="preserve"><value>Delete</value></data>
-<data name="DeleteGraphConfirmMessage" xml:space="preserve"><value>Delete graph {0}? If any effects still reference it, its content will be restored the next time it is accessed.</value></data>
-<data name="DeleteGraphConfirmTitle" xml:space="preserve"><value>Delete Graph</value></data>
-<data name="GraphNameInputTitle" xml:space="preserve"><value>Graph Name</value></data>
-<data name="OkButtonLabel" xml:space="preserve"><value>OK</value></data>
-<data name="CancelButtonLabel" xml:space="preserve"><value>Cancel</value></data>
-<data name="NewGraphNamePrompt" xml:space="preserve"><value>Enter a name for the new graph.</value></data>
-<data name="RenameGraphNamePrompt" xml:space="preserve"><value>Enter a new name for the graph.</value></data>
-<data name="CloneGraphNamePrompt" xml:space="preserve"><value>Enter a name for the cloned graph.</value></data>
-<data name="ArgumentValues" xml:space="preserve"><value>参数</value></data>
-<data name="AddArgumentPortButton" xml:space="preserve"><value>+ 添加参数</value></data>
-<data name="EditArgumentPortsTitle" xml:space="preserve"><value>编辑参数</value></data>
-<data name="ArgumentPortDialogTitle" xml:space="preserve"><value>参数</value></data>
-<data name="ArgumentPortNameLabel" xml:space="preserve"><value>名称</value></data>
-<data name="ArgumentPortTypeLabel" xml:space="preserve"><value>类型</value></data>
-<data name="ArgumentTypeNumber" xml:space="preserve"><value>数值</value></data>
-<data name="ArgumentTypeBool" xml:space="preserve"><value>布尔值</value></data>
-<data name="ArgumentTypeColor" xml:space="preserve"><value>颜色</value></data>
-<data name="ArgumentTypeText" xml:space="preserve"><value>文本</value></data>
-<data name="ArgumentPortAddLabel" xml:space="preserve"><value>添加...</value></data>
-<data name="ArgumentPortEditLabel" xml:space="preserve"><value>编辑...</value></data>
-<data name="ArgumentPortDeleteLabel" xml:space="preserve"><value>删除</value></data>
-<data name="ArgumentPortFixedLabel" xml:space="preserve"><value>固定</value></data>
-<data name="ArgumentPortNameInvalid" xml:space="preserve"><value>请输入未被其他参数使用的名称。</value></data>
-<data name="ArgumentSlotsExhausted" xml:space="preserve"><value>每个效果最多支持{0}个数值参数。</value></data>
-<data name="ArgumentPortLimitReached" xml:space="preserve"><value>每个效果最多支持{0}个参数，无法再添加。</value></data>
-<data name="PortIncompatibleTypes" xml:space="preserve"><value>类型不匹配，无法传递值（{0} → {1}）。</value></data>
-<data name="PortValueMayChange" xml:space="preserve"><value>从 {0} 转换为 {1} 时，值可能会发生变化（例如小数部分被舍入或超出范围的值丢失）。</value></data>
-<data name="PortEnumMismatch" xml:space="preserve"><value>连接了不同的枚举类型（{0} → {1}）。值按整数对应，因此得到的选项可能不是预期的选项。</value></data>
-<data name="ConnectionRejectedBothOutputs" xml:space="preserve"><value>输出端口之间无法连接。</value></data>
-<data name="ConnectionRejectedBothInputs" xml:space="preserve"><value>输入端口之间无法连接。</value></data>
-<data name="ConnectionRejectedCycle" xml:space="preserve"><value>会形成循环连接，因此无法连接。节点不能连接到自身，也不能让数据流回上游。</value></data>
-<data name="ConnectionRejectedUnknown" xml:space="preserve"><value>无法连接到此端口。</value></data>
-<data name="AddStringPortButton" xml:space="preserve"><value>+ 添加字符串</value></data>
-<data name="EditStringPortsTitle" xml:space="preserve"><value>编辑字符串</value></data>
-<data name="StringPortDialogTitle" xml:space="preserve"><value>字符串</value></data>
-<data name="ArgumentTypeInteger" xml:space="preserve"><value>整数</value></data>
-<data name="ArgumentTypeImage" xml:space="preserve"><value>图像</value></data>
-<data name="ArgumentTypeMask" xml:space="preserve"><value>蒙版</value></data>
-<data name="ArgumentTypeOutline" xml:space="preserve"><value>轮廓</value></data>
-<data name="ArgumentTypeBrush" xml:space="preserve"><value>画笔</value></data>
-<data name="EditInputPortsButton" xml:space="preserve"><value>编辑输入</value></data>
-<data name="EditOutputPortsButton" xml:space="preserve"><value>编辑输出</value></data>
-<data name="EditInputPortsTitle" xml:space="preserve"><value>编辑输入端口</value></data>
-<data name="InputPortDialogTitle" xml:space="preserve"><value>输入端口</value></data>
-<data name="EditOutputPortsTitle" xml:space="preserve"><value>编辑输出端口</value></data>
-<data name="OutputPortDialogTitle" xml:space="preserve"><value>输出端口</value></data>
-<data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode Range Style</value></data>
-<data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode Range Styles</value></data>
-<data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode Range Style</value></data>
-<data name="AddPartOfSpeechPortButton" xml:space="preserve"><value>+ 添加词性样式</value></data>
-<data name="AddUnicodeRangePortButton" xml:space="preserve"><value>+ 添加范围样式</value></data>
-<data name="EditPartOfSpeechPortsTitle" xml:space="preserve"><value>编辑词性样式</value></data>
-<data name="PartOfSpeechPortDialogTitle" xml:space="preserve"><value>词性样式</value></data>
-<data name="PartOfSpeechStylePortName" xml:space="preserve"><value>词性样式</value></data>
-<data name="PartOfSpeechPortKindLabel" xml:space="preserve"><value>目标词性</value></data>
-<data name="PartOfSpeechPortNoneSelected" xml:space="preserve"><value>请至少选择一个词性。</value></data>
-<data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>目标 Unicode 范围</value></data>
-<data name="UnicodeRangeAddLabel" xml:space="preserve"><value>添加范围</value></data>
-<data name="UnicodeRangeInvalid" xml:space="preserve"><value>请以十六进制码位（0～10FFFF）输入范围，且起始值不大于结束值。</value></data>
-<data name="UpdateWindowTitle" xml:space="preserve"><value>节点插件更新</value></data>
-<data name="UpdateAvailable" xml:space="preserve"><value>现已推出新版本 {0}。</value></data>
-<data name="OpenReleasePage" xml:space="preserve"><value>打开发行页面</value></data>
-<data name="UpdatePackageNotFound" xml:space="preserve"><value>找不到自动更新所需的文件。请前往发行页面手动检查。</value></data>
-<data name="UpdateCancel" xml:space="preserve"><value>取消</value></data>
-<data name="UpdateLater" xml:space="preserve"><value>稍后</value></data>
-<data name="UpdateNow" xml:space="preserve"><value>立即更新</value></data>
-<data name="UpdateClose" xml:space="preserve"><value>关闭</value></data>
-<data name="UpdateDownloading" xml:space="preserve"><value>正在下载...</value></data>
-<data name="UpdateDownloadingDetails" xml:space="preserve"><value>正在下载...（{0}）</value></data>
-<data name="UpdateDownloadingUnknownSize" xml:space="preserve"><value>正在下载...（{0}・总大小未知）</value></data>
-<data name="UpdateDownloadProgress" xml:space="preserve"><value>{0} / {1}（{2:F1}%）</value></data>
-<data name="UpdateProgressSpeedSuffix" xml:space="preserve"><value>・{0}</value></data>
-<data name="UpdateProgressRemainingSuffix" xml:space="preserve"><value>・预计剩余 {0}</value></data>
-<data name="UpdateExtractingDetails" xml:space="preserve"><value>正在解压...（{0}）</value></data>
-<data name="UpdateExtractingFileCount" xml:space="preserve"><value>{0} / {1} 个文件</value></data>
-<data name="UpdateExtractingByteProgress" xml:space="preserve"><value>・{0} / {1}（{2:F1}%）</value></data>
-<data name="UpdateExtractingCurrentFile" xml:space="preserve"><value>・{0}</value></data>
-<data name="UpdatePreparingApply" xml:space="preserve"><value>正在安排更新...</value></data>
-<data name="UpdateCanceled" xml:space="preserve"><value>已取消。</value></data>
-<data name="UpdateDownloadOrExtractFailed" xml:space="preserve"><value>下载或解压更新文件失败。</value></data>
-<data name="UpdateApplyScheduled" xml:space="preserve"><value>更新准备已完成。下次退出 YMM4 时将自动应用更新。</value></data>
-<data name="UpdateApplyScheduleFailed" xml:space="preserve"><value>安排更新失败。</value></data>
-<data name="UpdateBytesFormat" xml:space="preserve"><value>{0} B</value></data>
-<data name="UpdateScaledBytesFormat" xml:space="preserve"><value>{0:F1} {1}</value></data>
-<data name="UpdateKilobytesUnit" xml:space="preserve"><value>KB</value></data>
-<data name="UpdateMegabytesUnit" xml:space="preserve"><value>MB</value></data>
-<data name="UpdateGigabytesUnit" xml:space="preserve"><value>GB</value></data>
-<data name="UpdateTerabytesUnit" xml:space="preserve"><value>TB</value></data>
-<data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/秒</value></data>
-<data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0}分{1}秒</value></data>
-<data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0}秒</value></data>
-<data name="NodeExecutionErrorFormat" xml:space="preserve"><value>节点执行错误：{0}: {1}</value></data>
-<data name="NodeEvaluationDurationFormat" xml:space="preserve"><value>计算时间：{0}</value></data>
-<data name="NodeEvaluationNotMeasured" xml:space="preserve"><value>尚未测量</value></data>
-<data name="OutputPreviewNull" xml:space="preserve"><value>空值</value></data>
-<data name="OutputPreviewImage" xml:space="preserve"><value>图像</value></data>
-<data name="OutputPreviewMask" xml:space="preserve"><value>蒙版</value></data>
-<data name="OutputPreviewBrush" xml:space="preserve"><value>画笔</value></data>
-<data name="OutputPreviewOutline" xml:space="preserve"><value>轮廓</value></data>
+        </xsd:element>
+    </xsd:schema>
+    <resheader name="resmimetype">
+        <value>text/microsoft-resx</value>
+    </resheader>
+    <resheader name="version">
+        <value>2.0</value>
+    </resheader>
+    <resheader name="reader">
+        <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+    <resheader name="writer">
+        <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral,
+            PublicKeyToken=b77a5c561934e089
+        </value>
+    </resheader>
+    <data name="CurrentCulture" xml:space="preserve"><value>zh-cn</value></data>
+    <data name="Node" xml:space="preserve"><value>节点</value></data>
+    <data name="NodeEditor" xml:space="preserve"><value>节点编辑器</value></data>
+    <data name="OutputImageIsNull" xml:space="preserve"><value>输出图像为空</value></data>
+    <data name="ItemPropertiesNotSet" xml:space="preserve"><value>未设置项目属性。</value></data>
+    <data name="UnableLoadEffect" xml:space="preserve"><value>无法加载效果</value></data>
+    <data name="UnableGenerateEffect" xml:space="preserve"><value>无法生成效果</value></data>
+    <data name="PropertyNotFound" xml:space="preserve"><value>未找到指定属性 {0}</value></data>
+    <data name="PropertyReadOnly" xml:space="preserve"><value>属性 {0} 是只读的</value></data>
+    <data name="UnableCreateAnimationInstance" xml:space="preserve"><value>无法创建动画类型的实例</value></data>
+    <data name="AnimationValuesPropertyError" xml:space="preserve"><value>未找到动画对象的 Values 属性或为只读</value></data>
+    <data name="ShaderResourceIdEmpty" xml:space="preserve"><value>着色器资源 ID 为空</value></data>
+    <data name="ShaderResourceNotFound" xml:space="preserve"><value>未找到着色器资源 *.{0}</value></data>
+    <data name="CannotCreateEffectInstance" xml:space="preserve"><value>无法创建效果实例</value></data>
+    <data name="CannotCastToShaderEffect" xml:space="preserve"><value>无法转换为 ShaderEffect</value></data>
+    <data name="IndexOutOfRange" xml:space="preserve"><value>指定索引超出范围</value></data>
+    <data name="CannotCreateType" xml:space="preserve"><value>无法创建类型</value></data>
+    <data name="Input" xml:space="preserve"><value>输入</value></data>
+    <data name="Output" xml:space="preserve"><value>输出</value></data>
+    <data name="ColorRgbHeader" xml:space="preserve"><value>RGB</value></data>
+    <data name="ColorRedLabel" xml:space="preserve"><value>R:</value></data>
+    <data name="ColorGreenLabel" xml:space="preserve"><value>G:</value></data>
+    <data name="ColorBlueLabel" xml:space="preserve"><value>B:</value></data>
+    <data name="ColorAlphaLabel" xml:space="preserve"><value>A:</value></data>
+    <data name="ColorHsvHeader" xml:space="preserve"><value>HSV</value></data>
+    <data name="ColorHueLabel" xml:space="preserve"><value>H:</value></data>
+    <data name="ColorSaturationLabel" xml:space="preserve"><value>S:</value></data>
+    <data name="ColorValueLabel" xml:space="preserve"><value>V:</value></data>
+    <data name="SelectFileButton" xml:space="preserve"><value>选择</value></data>
+    <data name="OpenSubGraphButton" xml:space="preserve"><value>打开子图</value></data>
+    <data name="AddNodeMenu" xml:space="preserve"><value>添加节点</value></data>
+    <data name="CopyMenu" xml:space="preserve"><value>复制</value></data>
+    <data name="CutMenu" xml:space="preserve"><value>剪切</value></data>
+    <data name="PasteMenu" xml:space="preserve"><value>粘贴</value></data>
+    <data name="DeleteMenu" xml:space="preserve"><value>删除</value></data>
+    <data name="EditMenu" xml:space="preserve"><value>编辑</value></data>
+    <data name="ModeMenu" xml:space="preserve"><value>模式</value></data>
+    <data name="RectSelectionMenu" xml:space="preserve"><value>矩形选择</value></data>
+    <data name="LassoSelectionMenu" xml:space="preserve"><value>套索选择</value></data>
+    <data name="PanMenu" xml:space="preserve"><value>平移</value></data>
+    <data name="ViewMenu" xml:space="preserve"><value>视图</value></data>
+    <data name="ZoomInMenu" xml:space="preserve"><value>放大</value></data>
+    <data name="ZoomOutMenu" xml:space="preserve"><value>缩小</value></data>
+    <data name="ResetZoomMenu" xml:space="preserve"><value>重置缩放</value></data>
+    <data name="FitMenu" xml:space="preserve"><value>适应窗口</value></data>
+    <data name="CloseTabToolTip" xml:space="preserve"><value>关闭标签页</value></data>
+    <data name="ModeStatusLabel" xml:space="preserve"><value>模式:</value></data>
+    <data name="OpenNodeEditorButtonLabel" xml:space="preserve"><value>打开节点编辑器...</value></data>
+    <data name="BezierSmoothMenu" xml:space="preserve"><value>平滑</value></data>
+    <data name="BezierCornerMenu" xml:space="preserve"><value>尖角</value></data>
+    <data name="BezierFixedNodeDeleteError" xml:space="preserve"><value>无法删除固定节点。</value></data>
+    <data name="BezierMinKeyframesError" xml:space="preserve"><value>至少需要两个关键帧。</value></data>
+    <data name="GraphLibraryToolName" xml:space="preserve"><value>Node Graph Library</value></data>
+    <data name="NewGraphButtonLabel" xml:space="preserve"><value>New</value></data>
+    <data name="RenameGraphButtonLabel" xml:space="preserve"><value>Rename</value></data>
+    <data name="CloneGraphButtonLabel" xml:space="preserve"><value>Clone</value></data>
+    <data name="ManageGraphButtonLabel" xml:space="preserve"><value>Manage</value></data>
+    <data name="MoveUpToolTip" xml:space="preserve"><value>Move up</value></data>
+    <data name="MoveDownToolTip" xml:space="preserve"><value>Move down</value></data>
+    <data name="DeleteGraphToolTip" xml:space="preserve"><value>Delete</value></data>
+    <data name="DeleteGraphConfirmMessage" xml:space="preserve"><value>Delete graph {0}? If any effects still reference it, its content will be restored the next time it is accessed.</value></data>
+    <data name="DeleteGraphConfirmTitle" xml:space="preserve"><value>Delete Graph</value></data>
+    <data name="GraphNameInputTitle" xml:space="preserve"><value>Graph Name</value></data>
+    <data name="OkButtonLabel" xml:space="preserve"><value>OK</value></data>
+    <data name="CancelButtonLabel" xml:space="preserve"><value>Cancel</value></data>
+    <data name="NewGraphNamePrompt" xml:space="preserve"><value>Enter a name for the new graph.</value></data>
+    <data name="RenameGraphNamePrompt" xml:space="preserve"><value>Enter a new name for the graph.</value></data>
+    <data name="CloneGraphNamePrompt" xml:space="preserve"><value>Enter a name for the cloned graph.</value></data>
+    <data name="ArgumentValues" xml:space="preserve"><value>参数</value></data>
+    <data name="AddArgumentPortButton" xml:space="preserve"><value>+ 添加参数</value></data>
+    <data name="EditArgumentPortsTitle" xml:space="preserve"><value>编辑参数</value></data>
+    <data name="ArgumentPortDialogTitle" xml:space="preserve"><value>参数</value></data>
+    <data name="ArgumentPortNameLabel" xml:space="preserve"><value>名称</value></data>
+    <data name="ArgumentPortTypeLabel" xml:space="preserve"><value>类型</value></data>
+    <data name="ArgumentTypeNumber" xml:space="preserve"><value>数值</value></data>
+    <data name="ArgumentTypeBool" xml:space="preserve"><value>布尔值</value></data>
+    <data name="ArgumentTypeColor" xml:space="preserve"><value>颜色</value></data>
+    <data name="ArgumentTypeText" xml:space="preserve"><value>文本</value></data>
+    <data name="ArgumentPortAddLabel" xml:space="preserve"><value>添加...</value></data>
+    <data name="ArgumentPortEditLabel" xml:space="preserve"><value>编辑...</value></data>
+    <data name="ArgumentPortDeleteLabel" xml:space="preserve"><value>删除</value></data>
+    <data name="ArgumentPortFixedLabel" xml:space="preserve"><value>固定</value></data>
+    <data name="ArgumentPortNameInvalid" xml:space="preserve"><value>请输入未被其他参数使用的名称。</value></data>
+    <data name="ArgumentSlotsExhausted" xml:space="preserve"><value>每个效果最多支持{0}个数值参数。</value></data>
+    <data name="ArgumentPortLimitReached" xml:space="preserve"><value>每个效果最多支持{0}个参数，无法再添加。</value></data>
+    <data name="PortIncompatibleTypes" xml:space="preserve"><value>类型不匹配，无法传递值（{0} → {1}）。</value></data>
+    <data name="PortValueMayChange" xml:space="preserve"><value>从 {0} 转换为 {1} 时，值可能会发生变化（例如小数部分被舍入或超出范围的值丢失）。</value></data>
+    <data name="PortEnumMismatch" xml:space="preserve"><value>连接了不同的枚举类型（{0} → {1}）。值按整数对应，因此得到的选项可能不是预期的选项。</value></data>
+    <data name="ConnectionRejectedBothOutputs" xml:space="preserve"><value>输出端口之间无法连接。</value></data>
+    <data name="ConnectionRejectedBothInputs" xml:space="preserve"><value>输入端口之间无法连接。</value></data>
+    <data name="ConnectionRejectedCycle" xml:space="preserve"><value>会形成循环连接，因此无法连接。节点不能连接到自身，也不能让数据流回上游。</value></data>
+    <data name="ConnectionRejectedUnknown" xml:space="preserve"><value>无法连接到此端口。</value></data>
+    <data name="AddStringPortButton" xml:space="preserve"><value>+ 添加字符串</value></data>
+    <data name="EditStringPortsTitle" xml:space="preserve"><value>编辑字符串</value></data>
+    <data name="StringPortDialogTitle" xml:space="preserve"><value>字符串</value></data>
+    <data name="ArgumentTypeInteger" xml:space="preserve"><value>整数</value></data>
+    <data name="ArgumentTypeImage" xml:space="preserve"><value>图像</value></data>
+    <data name="ArgumentTypeMask" xml:space="preserve"><value>蒙版</value></data>
+    <data name="ArgumentTypeOutline" xml:space="preserve"><value>轮廓</value></data>
+    <data name="ArgumentTypeBrush" xml:space="preserve"><value>画笔</value></data>
+    <data name="EditInputPortsButton" xml:space="preserve"><value>编辑输入</value></data>
+    <data name="EditOutputPortsButton" xml:space="preserve"><value>编辑输出</value></data>
+    <data name="EditInputPortsTitle" xml:space="preserve"><value>编辑输入端口</value></data>
+    <data name="InputPortDialogTitle" xml:space="preserve"><value>输入端口</value></data>
+    <data name="EditOutputPortsTitle" xml:space="preserve"><value>编辑输出端口</value></data>
+    <data name="OutputPortDialogTitle" xml:space="preserve"><value>输出端口</value></data>
+    <data name="UnicodeRangeStylePortName" xml:space="preserve"><value>Unicode Range Style</value></data>
+    <data name="EditUnicodeRangePortsTitle" xml:space="preserve"><value>Unicode Range Styles</value></data>
+    <data name="UnicodeRangePortDialogTitle" xml:space="preserve"><value>Unicode Range Style</value></data>
+    <data name="AddPartOfSpeechPortButton" xml:space="preserve"><value>+ 添加词性样式</value></data>
+    <data name="AddUnicodeRangePortButton" xml:space="preserve"><value>+ 添加范围样式</value></data>
+    <data name="EditPartOfSpeechPortsTitle" xml:space="preserve"><value>编辑词性样式</value></data>
+    <data name="PartOfSpeechPortDialogTitle" xml:space="preserve"><value>词性样式</value></data>
+    <data name="PartOfSpeechStylePortName" xml:space="preserve"><value>词性样式</value></data>
+    <data name="PartOfSpeechPortKindLabel" xml:space="preserve"><value>目标词性</value></data>
+    <data name="PartOfSpeechPortNoneSelected" xml:space="preserve"><value>请至少选择一个词性。</value></data>
+    <data name="UnicodeRangePortKindLabel" xml:space="preserve"><value>目标 Unicode 范围</value></data>
+    <data name="UnicodeRangeAddLabel" xml:space="preserve"><value>添加范围</value></data>
+    <data name="UnicodeRangeInvalid" xml:space="preserve"><value>请以十六进制码位（0～10FFFF）输入范围，且起始值不大于结束值。</value></data>
+    <data name="UpdateWindowTitle" xml:space="preserve"><value>节点插件更新</value></data>
+    <data name="UpdateAvailable" xml:space="preserve"><value>现已推出新版本 {0}。</value></data>
+    <data name="OpenReleasePage" xml:space="preserve"><value>打开发行页面</value></data>
+    <data name="UpdatePackageNotFound" xml:space="preserve"><value>找不到自动更新所需的文件。请前往发行页面手动检查。</value></data>
+    <data name="UpdateCancel" xml:space="preserve"><value>取消</value></data>
+    <data name="UpdateLater" xml:space="preserve"><value>稍后</value></data>
+    <data name="UpdateNow" xml:space="preserve"><value>立即更新</value></data>
+    <data name="UpdateClose" xml:space="preserve"><value>关闭</value></data>
+    <data name="UpdateDownloading" xml:space="preserve"><value>正在下载...</value></data>
+    <data name="UpdateDownloadingDetails" xml:space="preserve"><value>正在下载...（{0}）</value></data>
+    <data name="UpdateDownloadingUnknownSize" xml:space="preserve"><value>正在下载...（{0}・总大小未知）</value></data>
+    <data name="UpdateDownloadProgress" xml:space="preserve"><value>{0} / {1}（{2:F1}%）</value></data>
+    <data name="UpdateProgressSpeedSuffix" xml:space="preserve"><value>・{0}</value></data>
+    <data name="UpdateProgressRemainingSuffix" xml:space="preserve"><value>・预计剩余 {0}</value></data>
+    <data name="UpdateExtractingDetails" xml:space="preserve"><value>正在解压...（{0}）</value></data>
+    <data name="UpdateExtractingFileCount" xml:space="preserve"><value>{0} / {1} 个文件</value></data>
+    <data name="UpdateExtractingByteProgress" xml:space="preserve"><value>・{0} / {1}（{2:F1}%）</value></data>
+    <data name="UpdateExtractingCurrentFile" xml:space="preserve"><value>・{0}</value></data>
+    <data name="UpdatePreparingApply" xml:space="preserve"><value>正在安排更新...</value></data>
+    <data name="UpdateCanceled" xml:space="preserve"><value>已取消。</value></data>
+    <data name="UpdateDownloadOrExtractFailed" xml:space="preserve"><value>下载或解压更新文件失败。</value></data>
+    <data name="UpdateApplyScheduled" xml:space="preserve"><value>更新准备已完成。下次退出 YMM4 时将自动应用更新。</value></data>
+    <data name="UpdateApplyScheduleFailed" xml:space="preserve"><value>安排更新失败。</value></data>
+    <data name="UpdateBytesFormat" xml:space="preserve"><value>{0} B</value></data>
+    <data name="UpdateScaledBytesFormat" xml:space="preserve"><value>{0:F1} {1}</value></data>
+    <data name="UpdateKilobytesUnit" xml:space="preserve"><value>KB</value></data>
+    <data name="UpdateMegabytesUnit" xml:space="preserve"><value>MB</value></data>
+    <data name="UpdateGigabytesUnit" xml:space="preserve"><value>GB</value></data>
+    <data name="UpdateTerabytesUnit" xml:space="preserve"><value>TB</value></data>
+    <data name="UpdateTransferSpeedFormat" xml:space="preserve"><value>{0}/秒</value></data>
+    <data name="UpdateRemainingMinutesSeconds" xml:space="preserve"><value>{0}分{1}秒</value></data>
+    <data name="UpdateRemainingSeconds" xml:space="preserve"><value>{0}秒</value></data>
+    <data name="NodeExecutionErrorFormat" xml:space="preserve"><value>节点执行错误：{0}: {1}</value></data>
+    <data name="NodeEvaluationDurationFormat" xml:space="preserve"><value>计算时间：{0}</value></data>
+    <data name="NodeEvaluationNotMeasured" xml:space="preserve"><value>尚未测量</value></data>
+    <data name="OutputPreviewNull" xml:space="preserve"><value>空值</value></data>
+    <data name="OutputPreviewImage" xml:space="preserve"><value>图像</value></data>
+    <data name="OutputPreviewMask" xml:space="preserve"><value>蒙版</value></data>
+    <data name="OutputPreviewBrush" xml:space="preserve"><value>画笔</value></data>
+    <data name="OutputPreviewOutline" xml:space="preserve"><value>轮廓</value></data>
+    <data name="ShaderCompilationProgressTitle" xml:space="preserve"><value>着色器处理</value></data>
+    <data name="ShaderCompilationPreparing" xml:space="preserve"><value>正在准备...</value></data>
+    <data name="ShaderCompilationCompiling" xml:space="preserve"><value>正在编译着色器...</value></data>
+    <data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>正在创建渲染效果...</value></data>
+    <data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>正在使用 CPU 生成图像...</value></data>
+    <data name="ShaderCompilationFinishing" xml:space="preserve"><value>正在完成...</value></data>
+    <data name="ShaderCompilationRasterizingGpu" xml:space="preserve"><value>正在使用 GPU 渲染着色器输出...</value></data>
 </root>

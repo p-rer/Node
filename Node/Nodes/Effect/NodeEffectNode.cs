@@ -155,9 +155,16 @@ public class NodeEffectNode : NodeLogic, ISubGraphPortNode
         arguments.InjectArguments(values);
         graph.InvalidateAll();
 
-        var results = await returns.ExtractReturns(EvaluationContext).ConfigureAwait(false);
+        // PreviewNode is an editor-side readback path. Nested graph execution
+        // must only produce its typed outputs; rendering preview snapshots here
+        // would force deferred GPU images through a synchronous CPU readback.
+        var results = await returns.ExtractReturns(EvaluationContext, false)
+            .ConfigureAwait(false);
         foreach (var (name, port) in Outputs.ToList())
-            port.SetValue(ConvertPortValue(port.ValueType, results.GetValueOrDefault(name)));
+            port.SetValue(
+                ConvertPortValue(port.ValueType, results.GetValueOrDefault(name)),
+                EvaluationContext,
+                false);
     }
 
     /// <summary>

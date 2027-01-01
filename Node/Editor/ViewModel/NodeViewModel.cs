@@ -125,27 +125,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     public bool HasPreview => NodeLogic is PreviewNode previewNode && previewNode.HasPreview;
     public bool HasPreviewImage => PreviewImage is not null;
 
-    private void RefreshOutputPreviews()
-    {
-        lock (_graph.GraphLock)
-        {
-            if (_isDisposed) return;
-            foreach (var portViewModel in OutputPorts)
-            {
-                if (NodeLogic.Outputs.TryGetValue(portViewModel.Name, out var output))
-                {
-                    var hasValue = output.TryGetCachedValue(out var value);
-                    output.TryGetCachedPreview(out var preview);
-                    portViewModel.UpdateOutputPreview(hasValue, value, preview);
-                }
-                else
-                {
-                    portViewModel.UpdateOutputPreview(false, null, null);
-                }
-            }
-        }
-    }
-
     public string ToolTipText
     {
         get
@@ -153,36 +132,13 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             var details = new List<string> { Description };
             if (NodeLogic.LastError is { } error)
                 details.Add(string.Format(TextUi.NodeExecutionErrorFormat, error.GetType().Name, error.Message));
-            details.Add(string.Format(TextUi.NodeEvaluationDurationFormat, NodeLogic.HasEvaluationDuration ? FormatEvaluationDuration(NodeLogic.LastEvaluationDuration) : TextUi.NodeEvaluationNotMeasured));
-            return string.Join(Environment.NewLine + Environment.NewLine, details.Where(s => !string.IsNullOrWhiteSpace(s)));
+            details.Add(string.Format(TextUi.NodeEvaluationDurationFormat,
+                NodeLogic.HasEvaluationDuration
+                    ? FormatEvaluationDuration(NodeLogic.LastEvaluationDuration)
+                    : TextUi.NodeEvaluationNotMeasured));
+            return string.Join(Environment.NewLine + Environment.NewLine,
+                details.Where(s => !string.IsNullOrWhiteSpace(s)));
         }
-    }
-
-    private static string FormatEvaluationDuration(TimeSpan duration)
-    {
-        var milliseconds = duration.TotalMilliseconds;
-        return milliseconds < 1 ? "<1ms" : $"{milliseconds:F1} ms";
-    }
-
-    private void RefreshEvaluationState()
-    {
-        IsError = NodeLogic.HasError;
-        RefreshOutputPreviews();
-        if (NodeLogic is PreviewNode previewNode)
-        {
-            PreviewText = previewNode.PreviewText;
-            var data = previewNode.PreviewImage;
-            BitmapSource? bitmap = data is null ? null : BitmapSource.Create(
-                data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
-            bitmap?.Freeze();
-            PreviewImage = bitmap;
-            OnPropertyChanged(nameof(PreviewText));
-            OnPropertyChanged(nameof(PreviewImage));
-            OnPropertyChanged(nameof(HasPreview));
-            OnPropertyChanged(nameof(HasPreviewImage));
-        }
-        OnPropertyChanged(nameof(IsSlow));
-        OnPropertyChanged(nameof(ToolTipText));
     }
 
     public string DisplayName { get; }
@@ -290,6 +246,55 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void RefreshOutputPreviews()
+    {
+        lock (_graph.GraphLock)
+        {
+            if (_isDisposed) return;
+            foreach (var portViewModel in OutputPorts)
+                if (NodeLogic.Outputs.TryGetValue(portViewModel.Name, out var output))
+                {
+                    var hasValue = output.TryGetCachedValue(out var value);
+                    output.TryGetCachedPreview(out var preview);
+                    portViewModel.UpdateOutputPreview(hasValue, value, preview);
+                }
+                else
+                {
+                    portViewModel.UpdateOutputPreview(false, null, null);
+                }
+        }
+    }
+
+    private static string FormatEvaluationDuration(TimeSpan duration)
+    {
+        var milliseconds = duration.TotalMilliseconds;
+        return milliseconds < 1 ? "<1ms" : $"{milliseconds:F1} ms";
+    }
+
+    private void RefreshEvaluationState()
+    {
+        IsError = NodeLogic.HasError;
+        RefreshOutputPreviews();
+        if (NodeLogic is PreviewNode previewNode)
+        {
+            PreviewText = previewNode.PreviewText;
+            var data = previewNode.PreviewImage;
+            var bitmap = data is null
+                ? null
+                : BitmapSource.Create(
+                    data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
+            bitmap?.Freeze();
+            PreviewImage = bitmap;
+            OnPropertyChanged(nameof(PreviewText));
+            OnPropertyChanged(nameof(PreviewImage));
+            OnPropertyChanged(nameof(HasPreview));
+            OnPropertyChanged(nameof(HasPreviewImage));
+        }
+
+        OnPropertyChanged(nameof(IsSlow));
+        OnPropertyChanged(nameof(ToolTipText));
+    }
 
     /// <summary>
     ///     端子の追加・編集ダイアログに渡す設定。種類ごとの専用の設定がないノードは null（既定の設定を使う）。

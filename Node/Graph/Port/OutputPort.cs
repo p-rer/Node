@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using Node.ValueTypes;
 using Vortice.Direct2D1;
@@ -6,11 +7,11 @@ namespace Node.Graph.Port;
 
 public class OutputPort : Port
 {
+    private readonly object _cacheLock = new();
     private readonly HashSet<InputPort> _connection = [];
+    private OutputPreviewData? _cachedPreview;
     private object? _cachedValue;
     private bool _isCached;
-    private OutputPreviewData? _cachedPreview;
-    private readonly object _cacheLock = new();
 
     // A live ID2D1Effect output cannot safely be wired directly into multiple
     // independent downstream effect graphs. Materialize a command-list boundary
@@ -41,10 +42,29 @@ public class OutputPort : Port
         Invalidate();
     }
 
-    public void SetValue(object? value, EvaluationContext? evaluationContext = null)
+    public void SetValue(object? value, EvaluationContext? evaluationContext = null, bool createPreview = true)
     {
         var convertedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
-        var preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
+        var shouldCreatePreview = createPreview && (evaluationContext?.CreateOutputPreviews ?? true);
+        OutputPreviewData? preview = null;
+        if (shouldCreatePreview && convertedValue is ImageWrapper)
+        {
+            var previewStarted = Stopwatch.GetTimestamp();
+            Debug.WriteLine(
+                $"[OutputPort] Creating image preview; node={Owner.GetType().FullName}; id={Owner.Id}; " +
+                $"thread={Environment.CurrentManagedThreadId}.");
+            preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
+            var previewElapsed = Stopwatch.GetElapsedTime(previewStarted);
+            if (previewElapsed >= TimeSpan.FromMilliseconds(100))
+                Debug.WriteLine(
+                    $"[OutputPort] Image preview creation completed in {previewElapsed.TotalMilliseconds:F0} ms; " +
+                    $"node={Owner.GetType().FullName}; id={Owner.Id}.");
+        }
+        else if (shouldCreatePreview)
+        {
+            preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
+        }
+
         lock (_cacheLock)
         {
             ReleaseSharedImageBuffer();
@@ -78,20 +98,48 @@ public class OutputPort : Port
     public async Task<object?> GetValue()
     {
         bool isCached;
-        lock (_cacheLock) isCached = _isCached;
-        if (!isCached) await Owner.EvaluateInternal().ConfigureAwait(false);
-        lock (_cacheLock) return _cachedValue;
+        lock (_cacheLock)
+        {
+            isCached = _isCached;
+        }
+
+        if (isCached)
+        {
+            await Owner.SynchronizeEvaluationAsync(null).ConfigureAwait(false);
+            lock (_cacheLock)
+            {
+                isCached = _isCached;
+            }
+        }
+
+        if (!isCached)
+            await Owner.EvaluateInternal().ConfigureAwait(false);
+
+        lock (_cacheLock)
+        {
+            return _cachedValue;
+        }
     }
 
     public async Task<object?> GetValue(EvaluationContext? context)
     {
-        // Check device affinity even when this output is cached. Otherwise a
-        // graph reused by another YMM processor can return an image/effect that
-        // belongs to the previous Direct2D device context without reevaluation.
-        Owner.EnsureEvaluationDeviceContext(context);
-
+        // Serialize cached reads with in-flight evaluation and device changes. A device
+        // change may invalidate the cache while the synchronization gate is acquired.
         bool isCached;
-        lock (_cacheLock) isCached = _isCached;
+        lock (_cacheLock)
+        {
+            isCached = _isCached;
+        }
+
+        if (isCached)
+        {
+            await Owner.SynchronizeEvaluationAsync(context).ConfigureAwait(false);
+            lock (_cacheLock)
+            {
+                isCached = _isCached;
+            }
+        }
+
         if (!isCached)
             await Owner.EvaluateInternal(context).ConfigureAwait(false);
 
@@ -115,7 +163,18 @@ public class OutputPort : Port
             if (_sharedImageBuffer == null ||
                 _sharedImageBufferDeviceContext != deviceContextPointer ||
                 _sharedImageBufferSource != image.NativePointer)
+            {
+                var copyStarted = Stopwatch.GetTimestamp();
+                Debug.WriteLine(
+                    $"[OutputPort] Creating shared Direct2D image boundary; " +
+                    $"node={Owner.GetType().FullName}; id={Owner.Id}; thread={Environment.CurrentManagedThreadId}.");
                 CreateSharedImageBuffer(deviceContext, image, deviceContextPointer);
+                var copyElapsed = Stopwatch.GetElapsedTime(copyStarted);
+                if (copyElapsed >= TimeSpan.FromMilliseconds(100))
+                    Debug.WriteLine(
+                        $"[OutputPort] Shared Direct2D image boundary completed in {copyElapsed.TotalMilliseconds:F0} ms; " +
+                        $"node={Owner.GetType().FullName}; id={Owner.Id}.");
+            }
 
             return _sharedImageBufferValue ?? _cachedValue;
         }
@@ -204,6 +263,7 @@ public class OutputPort : Port
             _cachedPreview = null;
             ReleaseSharedImageBuffer();
         }
+
         foreach (var input in _connection) input.Owner.Invalidate();
     }
 }

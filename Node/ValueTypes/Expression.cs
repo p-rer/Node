@@ -26,10 +26,23 @@ public enum ExpressionKind
 [PortValueAdapter(typeof(ExpressionPortAdapter))]
 public sealed class Expression : IEquatable<Expression>
 {
+    // Eager normalization is intended for small, local expressions. Large expression
+    // graphs are retained as ASTs for the shader compiler instead of repeatedly
+    // distributing and re-canonicalizing their entire subtrees.
+    private const int MaxEagerSimplificationNodeCount = 128;
+    private const int MaxEagerSimplificationDepth = 32;
+    private const int MaxEagerExpansionTermCount = 64;
+
+    [ThreadStatic] private static int _eagerSimplificationCallDepth;
+
     private readonly double _constantValue;
+    private readonly byte _structuralDepth;
+    private readonly byte _structuralNodeCount;
 
     public Expression()
     {
+        _structuralNodeCount = 1;
+        _structuralDepth = 1;
     }
 
     private Expression(ExpressionKind kind, double constantValue = 0, string? variableName = null,
@@ -49,7 +62,24 @@ public sealed class Expression : IEquatable<Expression>
         Right = right;
         FunctionName = functionName;
         Arguments = arguments is null ? null : Array.AsReadOnly(arguments.ToArray());
+
+        // Cache saturated structural metrics at construction time. Checking these values
+        // is O(1), so the guard itself never has to traverse an already-large expression.
+        var nodeCount = 1;
+        var depth = 1;
+        IncludeStructuralChild(left, ref nodeCount, ref depth);
+        IncludeStructuralChild(right, ref nodeCount, ref depth);
+        if (Arguments is not null)
+            foreach (var argument in Arguments)
+                IncludeStructuralChild(argument, ref nodeCount, ref depth);
+
+        _structuralNodeCount = (byte)nodeCount;
+        _structuralDepth = (byte)depth;
     }
+
+    private bool IsWithinEagerSimplificationBudget =>
+        _structuralNodeCount <= MaxEagerSimplificationNodeCount &&
+        _structuralDepth <= MaxEagerSimplificationDepth;
 
     public ExpressionKind Kind { get; }
     public double ConstantValue => ExactRationalValue is { } exact ? exact.ToDouble() : _constantValue;
@@ -91,6 +121,32 @@ public sealed class Expression : IEquatable<Expression>
                                        Arguments!.SequenceEqual(other.Arguments!),
             _ => Equals(Left, other.Left) && Equals(Right, other.Right)
         };
+    }
+
+    private static void IncludeStructuralChild(Expression? child, ref int nodeCount, ref int depth)
+    {
+        if (child is null) return;
+
+        nodeCount = Math.Min(
+            MaxEagerSimplificationNodeCount + 1,
+            nodeCount + child._structuralNodeCount);
+        depth = Math.Max(
+            depth,
+            Math.Min(MaxEagerSimplificationDepth + 1, child._structuralDepth + 1));
+    }
+
+    private static bool TryEnterEagerSimplification()
+    {
+        if (_eagerSimplificationCallDepth >= MaxEagerSimplificationDepth)
+            return false;
+
+        _eagerSimplificationCallDepth++;
+        return true;
+    }
+
+    private static void ExitEagerSimplification()
+    {
+        _eagerSimplificationCallDepth--;
     }
 
     /// <summary>Creates an exact rational constant from an arbitrary-precision numerator and denominator.</summary>
@@ -162,7 +218,9 @@ public sealed class Expression : IEquatable<Expression>
     /// </summary>
     public Expression Simplify()
     {
-        return SimplifyCore(this);
+        // Explicit simplification is also bounded for oversized trees. Returning the
+        // original immutable AST is preferable to an unbounded recursive rewrite.
+        return IsWithinEagerSimplificationBudget ? SimplifyCore(this) : this;
     }
 
     /// <summary>Creates an approximate IEEE-754 constant. Use Rational for exact numeric values.</summary>
@@ -297,7 +355,7 @@ public sealed class Expression : IEquatable<Expression>
         if (exponent.IsConstant && TryGetFiniteRationalValue(exponent, out var representedExponent))
         {
             if (representedExponent.IsZero)
-                return IsProvablyNonZero(value)
+                return value.IsWithinEagerSimplificationBudget && IsProvablyNonZero(value)
                     ? exponent.IsApproximate ? ApproximateRational(ExactRational.One) : Rational((BigInteger)1)
                     : new Expression(ExpressionKind.Power, left: value, right: exponent);
             if (representedExponent == ExactRational.One) return value;
@@ -309,6 +367,8 @@ public sealed class Expression : IEquatable<Expression>
         }
 
         var candidate = Restore(ExpressionKind.Power, 0, null, value, exponent, 0, false, null, null);
+        if (!candidate.IsWithinEagerSimplificationBudget)
+            return candidate;
         if (ContainsPotentialDomainRestriction(value) ||
             ContainsPotentialDomainRestriction(exponent))
             return candidate;
@@ -413,7 +473,7 @@ public sealed class Expression : IEquatable<Expression>
             return Pow(value.Left!, MultiplyNumericConstants(value.Right!, exponent));
         if (TryGetNonnegativeIntegerConstant(exponent, out integerExponent) &&
             integerExponent > 1 && integerExponent <= 16 &&
-            GetExpansionTermCount(value, 256) > 1 &&
+            GetExpansionTermCount(value, MaxEagerExpansionTermCount) > 1 &&
             CanExpandPower(value, (int)integerExponent))
         {
             var count = (int)integerExponent;
@@ -837,6 +897,9 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SimplifyCore(Expression expression, bool allowDelegation)
     {
+        if (!expression.IsWithinEagerSimplificationBudget)
+            return expression;
+
         // Delegate pattern discovery, then pass the result through the local normalizer so the
         // returned tree also obeys the plugin's deterministic structural ordering.
         if (allowDelegation && AngouriMathAdapter.TrySimplify(expression, out var delegated))
@@ -880,6 +943,8 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyDivide(Expression numerator, Expression denominator)
     {
         var candidate = Restore(ExpressionKind.Divide, 0, null, numerator, denominator, 0, false, null, null);
+        if (!candidate.IsWithinEagerSimplificationBudget)
+            return candidate;
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
             return delegated;
         if (TryGetExactRationalRadical(denominator, out var radical, out var rootName) &&
@@ -937,12 +1002,12 @@ public sealed class Expression : IEquatable<Expression>
 
     private static bool CanExpandPower(Expression value, int exponent)
     {
-        var terms = GetExpansionTermCount(value, 256);
+        var terms = GetExpansionTermCount(value, MaxEagerExpansionTermCount);
         long estimate = 1;
         for (var i = 0; i < exponent; i++)
         {
             estimate *= terms;
-            if (estimate > 256) return false;
+            if (estimate > MaxEagerExpansionTermCount) return false;
         }
 
         return true;
@@ -951,97 +1016,107 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyAdd(Expression left, Expression right)
     {
         var candidate = Restore(ExpressionKind.Add, 0, null, left, right, 0, false, null, null);
-        if (ContainsNonFiniteNumericConstant(left) || ContainsNonFiniteNumericConstant(right))
+        if (!candidate.IsWithinEagerSimplificationBudget || !TryEnterEagerSimplification())
             return candidate;
-        if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
-            return delegated;
-        if (ContainsPotentialDomainRestriction(left) || ContainsPotentialDomainRestriction(right))
-            return candidate;
-        var terms = new List<Expression>();
-        CollectAddends(left, terms);
-        CollectAddends(right, terms);
-        terms.Sort(CompareExpressions);
 
-        var constantTerms = new List<Expression>();
-        for (var i = terms.Count - 1; i >= 0; i--)
+        try
         {
-            if (!terms[i].IsConstant) continue;
-            constantTerms.Add(terms[i]);
-            terms.RemoveAt(i);
-        }
+            if (ContainsNonFiniteNumericConstant(left) || ContainsNonFiniteNumericConstant(right))
+                return candidate;
+            if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
+                return delegated;
+            if (ContainsPotentialDomainRestriction(left) || ContainsPotentialDomainRestriction(right))
+                return candidate;
+            var terms = new List<Expression>();
+            CollectAddends(left, terms);
+            CollectAddends(right, terms);
+            terms.Sort(CompareExpressions);
 
-        var constant = SumNumericConstants(constantTerms);
-        Expression? aggregatedConstantTerm = null;
-        if (!IsNumericZero(constant))
-        {
-            aggregatedConstantTerm = constant;
-            terms.Add(constant);
-        }
-
-        for (var i = 0; i < terms.Count; i++)
-        for (var j = i + 1; j < terms.Count; j++)
-            if (TryMatchPythagoreanComplement(terms[i], terms[j], out var replacement))
+            var constantTerms = new List<Expression>();
+            for (var i = terms.Count - 1; i >= 0; i--)
             {
-                terms[i] = replacement;
-                terms.RemoveAt(j--);
-            }
-            else if (TryMatchPythagoreanComplement(terms[j], terms[i], out replacement))
-            {
-                terms[i] = replacement;
-                terms.RemoveAt(j--);
-            }
-            else if (TryMatchScaledPythagoreanIdentity(terms[i], terms[j], out var coefficient))
-            {
-                terms[i] = coefficient;
-                terms.RemoveAt(j--);
+                if (!terms[i].IsConstant) continue;
+                constantTerms.Add(terms[i]);
+                terms.RemoveAt(i);
             }
 
-        if (aggregatedConstantTerm is not null &&
-            !terms.Any(term => ReferenceEquals(term, aggregatedConstantTerm)))
-            constant = Rational((BigInteger)0);
-
-        terms.Sort(CompareExpressions);
-        var additionalConstantTerms = new List<Expression>();
-        var coefficients = new Dictionary<Expression, List<Expression>>();
-        foreach (var term in terms)
-        {
-            if (term.IsConstant)
+            var constant = SumNumericConstants(constantTerms);
+            Expression? aggregatedConstantTerm = null;
+            if (!IsNumericZero(constant))
             {
-                if (!ReferenceEquals(term, aggregatedConstantTerm))
-                    additionalConstantTerms.Add(term);
-                continue;
+                aggregatedConstantTerm = constant;
+                terms.Add(constant);
             }
 
-            ExtractCoefficientAndCore(term, out var coefficient, out var core);
+            for (var i = 0; i < terms.Count; i++)
+            for (var j = i + 1; j < terms.Count; j++)
+                if (TryMatchPythagoreanComplement(terms[i], terms[j], out var replacement))
+                {
+                    terms[i] = replacement;
+                    terms.RemoveAt(j--);
+                }
+                else if (TryMatchPythagoreanComplement(terms[j], terms[i], out replacement))
+                {
+                    terms[i] = replacement;
+                    terms.RemoveAt(j--);
+                }
+                else if (TryMatchScaledPythagoreanIdentity(terms[i], terms[j], out var coefficient))
+                {
+                    terms[i] = coefficient;
+                    terms.RemoveAt(j--);
+                }
 
-            if (!coefficients.TryGetValue(core, out var values))
-                coefficients.Add(core, values = []);
-            values.Add(coefficient);
+            if (aggregatedConstantTerm is not null &&
+                !terms.Any(term => ReferenceEquals(term, aggregatedConstantTerm)))
+                constant = Rational((BigInteger)0);
+
+            terms.Sort(CompareExpressions);
+            var additionalConstantTerms = new List<Expression>();
+            var coefficients = new Dictionary<Expression, List<Expression>>();
+            foreach (var term in terms)
+            {
+                if (term.IsConstant)
+                {
+                    if (!ReferenceEquals(term, aggregatedConstantTerm))
+                        additionalConstantTerms.Add(term);
+                    continue;
+                }
+
+                ExtractCoefficientAndCore(term, out var coefficient, out var core);
+
+                if (!coefficients.TryGetValue(core, out var values))
+                    coefficients.Add(core, values = []);
+                values.Add(coefficient);
+            }
+
+            if (additionalConstantTerms.Count > 0)
+                constant = SumNumericConstants(new[] { constant }.Concat(additionalConstantTerms));
+
+            var result = new List<Expression>();
+            foreach (var pair in coefficients)
+            {
+                var coefficient = SumNumericConstants(pair.Value);
+                if (IsNumericZero(coefficient)) continue;
+                var term = IsNumericOne(coefficient)
+                    ? pair.Key
+                    : IsNumericMinusOne(coefficient)
+                        ? -pair.Key
+                        : SimplifyMultiply(coefficient, pair.Key);
+                result.Add(term);
+            }
+
+            if (!IsNumericZero(constant) || result.Count == 0) result.Add(constant);
+            result.Sort(CompareExpressions);
+
+            var combined = result[0];
+            for (var i = 1; i < result.Count; i++)
+                combined = new Expression(ExpressionKind.Add, left: combined, right: result[i]);
+            return combined;
         }
-
-        if (additionalConstantTerms.Count > 0)
-            constant = SumNumericConstants(new[] { constant }.Concat(additionalConstantTerms));
-
-        var result = new List<Expression>();
-        foreach (var pair in coefficients)
+        finally
         {
-            var coefficient = SumNumericConstants(pair.Value);
-            if (IsNumericZero(coefficient)) continue;
-            var term = IsNumericOne(coefficient)
-                ? pair.Key
-                : IsNumericMinusOne(coefficient)
-                    ? -pair.Key
-                    : SimplifyMultiply(coefficient, pair.Key);
-            result.Add(term);
+            ExitEagerSimplification();
         }
-
-        if (!IsNumericZero(constant) || result.Count == 0) result.Add(constant);
-        result.Sort(CompareExpressions);
-
-        var combined = result[0];
-        for (var i = 1; i < result.Count; i++)
-            combined = new Expression(ExpressionKind.Add, left: combined, right: result[i]);
-        return combined;
     }
 
     private static void CollectAddends(Expression expression, List<Expression> terms)
@@ -1060,88 +1135,99 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyMultiply(Expression left, Expression right)
     {
         var candidate = Restore(ExpressionKind.Multiply, 0, null, left, right, 0, false, null, null);
-        if (ContainsNonFiniteNumericConstant(left) || ContainsNonFiniteNumericConstant(right))
+        if (!candidate.IsWithinEagerSimplificationBudget || !TryEnterEagerSimplification())
             return candidate;
-        if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
-            return delegated;
-        if ((IsNumericZero(left) && ContainsPotentialDomainRestriction(right)) ||
-            (IsNumericZero(right) && ContainsPotentialDomainRestriction(left)))
-            return candidate;
-        if (TryGetExactRationalRadical(left, out var leftRadicand, out var leftRoot) &&
-            TryGetExactRationalRadical(right, out var rightRadicand, out var rightRoot) &&
-            leftRoot == rightRoot &&
-            (leftRoot == "Cbrt" || (leftRadicand.Numerator.Sign >= 0 && rightRadicand.Numerator.Sign >= 0)))
-        {
-            var product = leftRadicand * rightRadicand;
-            return Apply(leftRoot, Rational(product.Numerator, product.Denominator));
-        }
 
-        if ((left.Kind == ExpressionKind.Add || right.Kind == ExpressionKind.Add) &&
-            (long)GetExpansionTermCount(left, 256) * GetExpansionTermCount(right, 256) <= 256)
+        try
         {
-            if (left.Kind == ExpressionKind.Add)
-                return SimplifyAdd(SimplifyMultiply(left.Left!, right), SimplifyMultiply(left.Right!, right));
-            return SimplifyAdd(SimplifyMultiply(left, right.Left!), SimplifyMultiply(left, right.Right!));
-        }
-
-        var factors = new List<Expression>();
-        CollectFactors(left, factors);
-        CollectFactors(right, factors);
-        factors.Sort(CompareExpressions);
-
-        var coefficient = Rational((BigInteger)1);
-        var powers = new Dictionary<Expression, List<Expression>>();
-        foreach (var factor in factors)
-        {
-            if (factor.IsConstant)
+            if (ContainsNonFiniteNumericConstant(left) || ContainsNonFiniteNumericConstant(right))
+                return candidate;
+            if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
+                return delegated;
+            if ((IsNumericZero(left) && ContainsPotentialDomainRestriction(right)) ||
+                (IsNumericZero(right) && ContainsPotentialDomainRestriction(left)))
+                return candidate;
+            if (TryGetExactRationalRadical(left, out var leftRadicand, out var leftRoot) &&
+                TryGetExactRationalRadical(right, out var rightRadicand, out var rightRoot) &&
+                leftRoot == rightRoot &&
+                (leftRoot == "Cbrt" || (leftRadicand.Numerator.Sign >= 0 && rightRadicand.Numerator.Sign >= 0)))
             {
-                coefficient = MultiplyNumericConstants(coefficient, factor);
-                continue;
+                var product = leftRadicand * rightRadicand;
+                return Apply(leftRoot, Rational(product.Numerator, product.Denominator));
             }
 
-            var basis = factor;
-            var exponent = Rational((BigInteger)1);
-            if (factor.Kind == ExpressionKind.Power && TryGetNonnegativeIntegerConstant(factor.Right!, out _))
+            if ((left.Kind == ExpressionKind.Add || right.Kind == ExpressionKind.Add) &&
+                (long)GetExpansionTermCount(left, MaxEagerExpansionTermCount) *
+                GetExpansionTermCount(right, MaxEagerExpansionTermCount) <= MaxEagerExpansionTermCount)
             {
-                basis = factor.Left!;
-                exponent = factor.Right!;
+                if (left.Kind == ExpressionKind.Add)
+                    return SimplifyAdd(SimplifyMultiply(left.Left!, right), SimplifyMultiply(left.Right!, right));
+                return SimplifyAdd(SimplifyMultiply(left, right.Left!), SimplifyMultiply(left, right.Right!));
             }
 
-            if (!powers.TryGetValue(basis, out var exponents))
-                powers.Add(basis, exponents = []);
-            exponents.Add(exponent);
-        }
+            var factors = new List<Expression>();
+            CollectFactors(left, factors);
+            CollectFactors(right, factors);
+            factors.Sort(CompareExpressions);
 
-        if (IsNumericZero(coefficient))
-            return coefficient.IsApproximate
-                ? ApproximateRational(ExactRational.Zero)
-                : Rational((BigInteger)0);
-        var result = new List<Expression>();
-        foreach (var pair in powers)
-        {
-            var exponent = SumNumericConstants(pair.Value);
-            if (IsNumericZero(exponent)) continue;
-            result.Add(IsNumericOne(exponent) ? pair.Key : Pow(pair.Key, exponent));
-        }
+            var coefficient = Rational((BigInteger)1);
+            var powers = new Dictionary<Expression, List<Expression>>();
+            foreach (var factor in factors)
+            {
+                if (factor.IsConstant)
+                {
+                    coefficient = MultiplyNumericConstants(coefficient, factor);
+                    continue;
+                }
 
-        result.Sort(CompareExpressions);
+                var basis = factor;
+                var exponent = Rational((BigInteger)1);
+                if (factor.Kind == ExpressionKind.Power && TryGetNonnegativeIntegerConstant(factor.Right!, out _))
+                {
+                    basis = factor.Left!;
+                    exponent = factor.Right!;
+                }
 
-        if (coefficient.IsExactRational && IsNumericMinusOne(coefficient) && result.Count > 0)
-        {
-            var positiveProduct = result[0];
+                if (!powers.TryGetValue(basis, out var exponents))
+                    powers.Add(basis, exponents = []);
+                exponents.Add(exponent);
+            }
+
+            if (IsNumericZero(coefficient))
+                return coefficient.IsApproximate
+                    ? ApproximateRational(ExactRational.Zero)
+                    : Rational((BigInteger)0);
+            var result = new List<Expression>();
+            foreach (var pair in powers)
+            {
+                var exponent = SumNumericConstants(pair.Value);
+                if (IsNumericZero(exponent)) continue;
+                result.Add(IsNumericOne(exponent) ? pair.Key : Pow(pair.Key, exponent));
+            }
+
+            result.Sort(CompareExpressions);
+
+            if (coefficient.IsExactRational && IsNumericMinusOne(coefficient) && result.Count > 0)
+            {
+                var positiveProduct = result[0];
+                for (var i = 1; i < result.Count; i++)
+                    positiveProduct = new Expression(ExpressionKind.Multiply,
+                        left: positiveProduct, right: result[i]);
+                return new Expression(ExpressionKind.Negate, left: positiveProduct);
+            }
+
+            if (!IsNumericOne(coefficient) || result.Count == 0)
+                result.Insert(0, coefficient);
+
+            var combined = result[0];
             for (var i = 1; i < result.Count; i++)
-                positiveProduct = new Expression(ExpressionKind.Multiply,
-                    left: positiveProduct, right: result[i]);
-            return new Expression(ExpressionKind.Negate, left: positiveProduct);
+                combined = new Expression(ExpressionKind.Multiply, left: combined, right: result[i]);
+            return combined;
         }
-
-        if (!IsNumericOne(coefficient) || result.Count == 0)
-            result.Insert(0, coefficient);
-
-        var combined = result[0];
-        for (var i = 1; i < result.Count; i++)
-            combined = new Expression(ExpressionKind.Multiply, left: combined, right: result[i]);
-        return combined;
+        finally
+        {
+            ExitEagerSimplification();
+        }
     }
 
     private static int GetExpansionTermCount(Expression expression, int limit)

@@ -761,4 +761,75 @@ Check("math constants node values retain symbolic and algebraic precision throug
     Equal(ExpressionKind.SymbolicConstant, MathematicalConstants.E.Kind);
 });
 
+
+Check("large multiplication chains avoid recursive eager normalization and preserve evaluation", () =>
+{
+    const int factorCount = 256;
+    const double factorValue = 1.0005;
+    var values = new Dictionary<string, double>();
+    Expression product = Expression.Variable("bounded-factor-0");
+    values["bounded-factor-0"] = factorValue;
+
+    for (var i = 1; i < factorCount; i++)
+    {
+        var name = $"bounded-factor-{i}";
+        values[name] = factorValue;
+        product *= Expression.Variable(name);
+    }
+
+    Near(Math.Pow(factorValue, factorCount), product.Evaluate(values), 1e-9);
+    Equal(true, ReferenceEquals(product, product.Simplify()));
+});
+
+
+Check("small polynomial powers retain the existing distributive simplification", () =>
+{
+    var x = Expression.Variable("small-polynomial-x");
+    var y = Expression.Variable("small-polynomial-y");
+    var square = Expression.Pow(x + y, Expression.Rational(2));
+    var values = new Dictionary<string, double>
+    {
+        ["small-polynomial-x"] = 0.25,
+        ["small-polynomial-y"] = 0.75
+    };
+
+    Equal(ExpressionKind.Add, square.Kind);
+    Near(1.0, square.Evaluate(values));
+});
+
+Check("large polynomial powers remain compact instead of expanding into hundreds of terms", () =>
+{
+    var x = Expression.Variable("bounded-polynomial-x");
+    var y = Expression.Variable("bounded-polynomial-y");
+    var sum = x + y;
+    var power = Expression.Pow(sum, Expression.Rational(8));
+    var values = new Dictionary<string, double>
+    {
+        ["bounded-polynomial-x"] = 0.375,
+        ["bounded-polynomial-y"] = 0.4
+    };
+
+    Equal(ExpressionKind.Power, power.Kind);
+    Near(Math.Pow(0.775, 8), power.Evaluate(values));
+    Equal(true, ReferenceEquals(power, power.Simplify()));
+});
+
+Check("large additive chains avoid repeated full-tree collection and preserve evaluation", () =>
+{
+    const int termCount = 256;
+    const double termValue = 0.125;
+    var values = new Dictionary<string, double>();
+    Expression sum = Expression.Rational(0);
+
+    for (var i = 0; i < termCount; i++)
+    {
+        var name = $"bounded-sum-term-{i}";
+        values[name] = termValue;
+        sum += Expression.Variable(name);
+    }
+
+    Near(termCount * termValue, sum.Evaluate(values), 1e-9);
+    Equal(true, ReferenceEquals(sum, sum.Simplify()));
+});
+
 Console.WriteLine($"Completed {passed} expression regression checks.");
