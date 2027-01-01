@@ -1283,11 +1283,16 @@ public sealed class Processor : IVideoEffectProcessor
                     $"[Processor] Publishing graph image directly; imageType={outputImage.GetType().FullName}; " +
                     $"native=0x{outputImage.NativePointer.ToInt64():X}; bounds={outputBounds}.");
 
-                // Return the exact graph image whose bounds were just validated. The
-                // former identity AffineTransform2D added a second deferred effect graph
-                // without changing the image or its bounds.
-                _outputImage = outputImage;
+                // The graph owns the wrapper stored in its output port. Keep an independent
+                // COM reference at the YMM processor boundary: an upstream node may dispose
+                // its wrapper when the next frame invalidates and rebuilds the graph output.
+                var processorOutput = outputImage.QueryInterface<ID2D1Image>();
+                var previousOutput = _outputImage;
+                _outputImage = processorOutput;
+                previousOutput?.Dispose();
                 _hasError = false;
+                Debug.WriteLine(
+                    $"[Processor] Retained independent output reference; native=0x{processorOutput.NativePointer.ToInt64():X}.");
 
                 return effectDescription.DrawDescription;
             }
@@ -1368,6 +1373,7 @@ public sealed class Processor : IVideoEffectProcessor
 
             ClearInput();
 
+            _outputImage?.Dispose();
             _outputImage = null;
 
             _blankBitmap?.Dispose();
@@ -1574,7 +1580,11 @@ public sealed class Processor : IVideoEffectProcessor
             deviceContext.Target = previousTarget;
         }
 
-        _outputImage = _blankBitmap;
+        // Output is a separate COM reference; never alias the processor-owned blank bitmap.
+        var blankOutput = _blankBitmap!.QueryInterface<ID2D1Image>();
+        var previousOutput = _outputImage;
+        _outputImage = blankOutput;
+        previousOutput?.Dispose();
     }
 
 }
