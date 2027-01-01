@@ -320,9 +320,18 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         RefreshOutputPreviews();
         if (NodeLogic is PreviewNode previewNode)
         {
-            InvalidateMeasuredSize();
-            PreviewText = previewNode.PreviewText;
+            var nextPreviewText = previewNode.PreviewText;
             var data = previewNode.PreviewImage;
+            var previousBitmap = PreviewImage as BitmapSource;
+            var previewDimensionsChanged =
+                PreviewText != nextPreviewText ||
+                HasPreview != previewNode.HasPreview ||
+                (previousBitmap?.PixelWidth ?? 0) != (data?.Width ?? 0) ||
+                (previousBitmap?.PixelHeight ?? 0) != (data?.Height ?? 0);
+            if (previewDimensionsChanged)
+                InvalidateMeasuredSize();
+
+            PreviewText = nextPreviewText;
             var bitmap = data is null
                 ? null
                 : BitmapSource.Create(
