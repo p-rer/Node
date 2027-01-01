@@ -212,24 +212,25 @@ internal static class ShaderHlslCompiler
         var optimizationName = optimizationFlags == OptimizationLevel3 ? "level3" : "level1";
         Debug.WriteLine(
             $"[ShaderHlslCompiler] Selected {optimizationName} optimization for {emittedNodeCount} expression nodes.");
+        var memoryCacheKey = optimizationFlags.ToString("X8", CultureInfo.InvariantCulture) + "\0" + source;
         var bytecodeTimer = Stopwatch.StartNew();
         Lazy<byte[]>? cached = null;
         try
         {
-            if (!BytecodeCache.TryGetValue(source, out cached))
+            if (!BytecodeCache.TryGetValue(memoryCacheKey, out cached))
             {
                 lock (BytecodeCacheLock)
                 {
-                    if (!BytecodeCache.TryGetValue(source, out cached) &&
+                    if (!BytecodeCache.TryGetValue(memoryCacheKey, out cached) &&
                         BytecodeCache.Count < MaxCachedShaderVariants &&
-                        _cachedShaderSourceCharacters + source.Length <= MaxCachedShaderSourceCharacters)
+                        _cachedShaderSourceCharacters + memoryCacheKey.Length <= MaxCachedShaderSourceCharacters)
                     {
                         cached = BytecodeCache.GetOrAdd(
-                            source,
-                            static text => new Lazy<byte[]>(
-                                () => CompileOrLoadBytecode(text, optimizationFlags),
+                            memoryCacheKey,
+                            text => new Lazy<byte[]>(
+                                () => CompileOrLoadBytecode(source, optimizationFlags),
                                 LazyThreadSafetyMode.ExecutionAndPublication));
-                        _cachedShaderSourceCharacters += source.Length;
+                        _cachedShaderSourceCharacters += memoryCacheKey.Length;
                     }
                 }
             }
@@ -249,10 +250,10 @@ internal static class ShaderHlslCompiler
             {
                 lock (BytecodeCacheLock)
                 {
-                    if (BytecodeCache.TryGetValue(source, out var existing) &&
+                    if (BytecodeCache.TryGetValue(memoryCacheKey, out var existing) &&
                         ReferenceEquals(existing, cached) &&
-                        BytecodeCache.TryRemove(source, out _))
-                        _cachedShaderSourceCharacters = Math.Max(0, _cachedShaderSourceCharacters - source.Length);
+                        BytecodeCache.TryRemove(memoryCacheKey, out _))
+                        _cachedShaderSourceCharacters = Math.Max(0, _cachedShaderSourceCharacters - memoryCacheKey.Length);
                 }
             }
 
