@@ -97,6 +97,43 @@ internal static class Program
                 bytecode[2] != (byte)'B' ||
                 bytecode[3] != (byte)'C')
                 throw new Exception("The HLSL compiler did not return DXBC bytecode.");
+
+            // Build a compact DAG whose naïve recursive string expansion is exponential.
+            // The shader source should contain one temporary per shared object, not one
+            // copy per path through the expression graph.
+            var sharedDag = Expression.Sin(u + v);
+            for (var i = 0; i < 20; i++)
+                sharedDag = Expression.Restore(
+                    ExpressionKind.Multiply,
+                    0,
+                    null,
+                    sharedDag,
+                    sharedDag,
+                    0,
+                    false,
+                    null,
+                    null);
+
+            if (!ShaderHlslCompiler.TryCompile(
+                    [sharedDag, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out var sharedDagBytecode,
+                    out _,
+                    out error))
+                throw new Exception($"Shared expression DAG failed GPU compilation: {error}");
+            if (sharedDagBytecode.Length < 4 ||
+                sharedDagBytecode[0] != (byte)'D' ||
+                sharedDagBytecode[1] != (byte)'X' ||
+                sharedDagBytecode[2] != (byte)'B' ||
+                sharedDagBytecode[3] != (byte)'C')
+                throw new Exception("The shared expression DAG did not produce DXBC bytecode.");
+
+            if (ShaderExpressionCompiler.TryMeasureEvaluationComplexity(
+                    sharedDag,
+                    65536,
+                    256,
+                    out _,
+                    out _))
+                throw new Exception("The CPU fallback complexity estimator did not detect the expanded DAG workload.");
         });
         Check("unsupported shader expressions remain eligible for CPU fallback", () =>
         {
