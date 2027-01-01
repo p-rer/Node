@@ -31,6 +31,7 @@ public sealed class ShaderTextureNode : NodeLogic
     private ID2D1Bitmap1? _bitmap;
     private VideoEffectsLoader? _gpuEffect;
     private ID2D1Bitmap1? _gpuInputBitmap;
+    private ID2D1Bitmap1? _gpuRenderedBitmap;
     private ID2D1Image? _cachedOutput;
     private ID2D1CommandList? _centeredOutputCommandList;
     private Guid _gpuShaderId;
@@ -261,11 +262,32 @@ public sealed class ShaderTextureNode : NodeLogic
                     return;
                 }
 
-                SetEvaluationStage("validating shader output graph");
-                progress?.Report("validating shader output graph");
-                var centeredOutput = CenterOrigin(gpuOutput, width, height);
+                SetEvaluationStage("rasterizing GPU shader output");
+                progress?.Report("rasterizing GPU shader output");
+
+                // Command lists only record DrawImage; their bounds can be valid even if
+                // the custom pixel shader fails when Direct2D eventually executes it.
+                // Materialize the shader into a GPU bitmap here so EndDraw reports the
+                // real execution error inside this node's GPU-to-CPU fallback boundary.
+                var renderedBitmap = RasterizeGpuOutput(gpuOutput, width, height);
+                ID2D1CommandList centeredOutput;
+                try
+                {
+                    SetEvaluationStage("validating shader output graph");
+                    progress?.Report("validating shader output graph");
+                    centeredOutput = CenterOrigin(renderedBitmap, width, height);
+                }
+                catch
+                {
+                    renderedBitmap.Dispose();
+                    throw;
+                }
+
+                var previousRenderedBitmap = _gpuRenderedBitmap;
+                _gpuRenderedBitmap = renderedBitmap;
                 _centeredOutputCommandList?.Dispose();
                 _centeredOutputCommandList = centeredOutput;
+                previousRenderedBitmap?.Dispose();
                 _bitmap?.Dispose();
                 _bitmap = null;
                 _cachedOutput = centeredOutput;
@@ -443,6 +465,66 @@ public sealed class ShaderTextureNode : NodeLogic
         return;
     }
 
+    private ID2D1Bitmap1 RasterizeGpuOutput(ID2D1Image image, int width, int height)
+    {
+        if (EvaluationContext is null)
+            throw new NullReferenceException(nameof(EvaluationContext));
+
+        var dc = EvaluationContext.Devices.DeviceContext;
+        var properties = new BitmapProperties1(
+            new PixelFormat(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied),
+            96f,
+            96f,
+            BitmapOptions.Target);
+        var bitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
+        var previousTransform = dc.Transform;
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            using var previousTarget = dc.Target;
+            try
+            {
+                dc.Target = bitmap;
+                dc.Transform = System.Numerics.Matrix3x2.Identity;
+                dc.BeginDraw();
+                try
+                {
+                    dc.Clear(new Color(0, 0, 0, 0));
+                    dc.DrawImage(image, System.Numerics.Vector2.Zero);
+                }
+                finally
+                {
+                    dc.EndDraw().CheckError();
+                }
+            }
+            finally
+            {
+                dc.Transform = previousTransform;
+                dc.Target = previousTarget;
+            }
+
+            var bounds = dc.GetImageLocalBounds(bitmap);
+            if (!float.IsFinite(bounds.Left) ||
+                !float.IsFinite(bounds.Top) ||
+                !float.IsFinite(bounds.Right) ||
+                !float.IsFinite(bounds.Bottom) ||
+                bounds.Right <= bounds.Left ||
+                bounds.Bottom <= bounds.Top)
+                throw new InvalidOperationException(
+                    $"The rasterized GPU shader image has invalid bounds: {bounds}.");
+
+            Debug.WriteLine(
+                $"[ShaderTextureNode] GPU shader rasterized to bitmap; size={width}x{height}; " +
+                $"elapsed={Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0} ms; bounds={bounds}.");
+            return bitmap;
+        }
+        catch
+        {
+            bitmap.Dispose();
+            throw;
+        }
+    }
+
     private ID2D1CommandList CenterOrigin(ID2D1Image image, int width, int height)
     {
         if (EvaluationContext is null)
@@ -552,6 +634,8 @@ public sealed class ShaderTextureNode : NodeLogic
     {
         _centeredOutputCommandList?.Dispose();
         _centeredOutputCommandList = null;
+        _gpuRenderedBitmap?.Dispose();
+        _gpuRenderedBitmap = null;
         _cachedOutput = null;
         _gpuEffect?.Dispose();
         _gpuEffect = null;
