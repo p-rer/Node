@@ -154,7 +154,7 @@ public sealed class ShaderTextureNode : NodeLogic
         if (hasSpatialExpression)
         {
             SetEvaluationStage("compiling HLSL shader");
-            progress.Report("compiling HLSL shader");
+            progress?.Report("compiling HLSL shader");
             // D3DCompile is a synchronous native compiler. Keep its CPU work off the
             // calling thread and do not bind subsequent graph-evaluation continuations
             // to a WPF Dispatcher.
@@ -181,7 +181,7 @@ public sealed class ShaderTextureNode : NodeLogic
         if (canCompileGpu)
         {
             SetEvaluationStage("creating Direct2D shader effect");
-            progress.Report("creating Direct2D shader effect");
+            progress?.Report("creating Direct2D shader effect");
             var gpuSetupTimer = Stopwatch.StartNew();
             try
             {
@@ -262,7 +262,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 }
 
                 SetEvaluationStage("validating shader output graph");
-                progress.Report("validating shader output graph");
+                progress?.Report("validating shader output graph");
                 var centeredOutput = CenterOrigin(gpuOutput, width, height);
                 _centeredOutputCommandList?.Dispose();
                 _centeredOutputCommandList = centeredOutput;
@@ -294,7 +294,7 @@ public sealed class ShaderTextureNode : NodeLogic
         // into an application-wide stall. Bound the total pixel-expression work before
         // allocating the target bitmap or compiling large dynamic delegates.
         SetEvaluationStage("checking CPU fallback budget");
-        progress.Report("checking CPU fallback budget");
+        progress?.Report("checking CPU fallback budget");
         var cpuExpressionNodeCount = 0;
         var cpuExpressionDepth = 0;
         for (var i = 0; i < channels.Length; i++)
@@ -343,7 +343,7 @@ public sealed class ShaderTextureNode : NodeLogic
             $"depth={cpuExpressionDepth}; estimatedNodeEvaluations={estimatedNodeEvaluations:N0}.");
 
         SetEvaluationStage("rasterizing CPU shader fallback");
-        progress.Report("rasterizing CPU shader fallback");
+        progress?.Report("rasterizing CPU shader fallback");
 
         // CPU fallback: compile expressions and rasterize independent rows on workers.
         // Return to the captured context only for Direct2D bitmap creation/upload.
@@ -411,7 +411,7 @@ public sealed class ShaderTextureNode : NodeLogic
             $"size={width}x{height}; nodes={cpuExpressionNodeCount}; reason={compileError ?? "GPU effect unavailable"}.");
 
         SetEvaluationStage("uploading CPU shader bitmap");
-        progress.Report("uploading CPU shader bitmap");
+        progress?.Report("uploading CPU shader bitmap");
         ID2D1Bitmap1? bitmap = null;
         try
         {
@@ -430,7 +430,7 @@ public sealed class ShaderTextureNode : NodeLogic
         }
 
         SetEvaluationStage("validating CPU shader output graph");
-        progress.Report("validating shader output graph");
+        progress?.Report("validating shader output graph");
         var centeredBitmap = CenterOrigin(bitmap, width, height);
         _centeredOutputCommandList?.Dispose();
         _centeredOutputCommandList = centeredBitmap;
