@@ -30,10 +30,13 @@ public abstract class NodeLogic : IDisposable
             var elapsed = Stopwatch.GetElapsedTime(entry.Value.StartedTimestamp);
             if (elapsed < TimeSpan.FromSeconds(5)) continue;
 
+            ThreadPool.GetAvailableThreads(out var availableWorkers, out var availableIo);
+            ThreadPool.GetMaxThreads(out var maxWorkers, out var maxIo);
             Debug.WriteLine(
                 $"[NodeLogic] Node evaluation is still running after {elapsed.TotalSeconds:F1}s; " +
                 $"node={entry.Key.GetType().FullName}; id={entry.Key.Id}; " +
-                $"stage={Volatile.Read(ref entry.Key._evaluationStage)}; thread={entry.Value.ThreadId}.");
+                $"stage={Volatile.Read(ref entry.Key._evaluationStage)}; thread={entry.Value.ThreadId}; " +
+                $"threadPoolWorkers={availableWorkers}/{maxWorkers}; threadPoolIo={availableIo}/{maxIo}.");
         }
     }
 
