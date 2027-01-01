@@ -47,6 +47,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     public NodeEditorViewModel ParentEditor { get; }
     public ObservableCollection<NodeViewModel> Nodes { get; } = [];
     public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
+    public ObservableCollection<ConnectionViewModel> ProblemConnections { get; } = [];
 
     public IEditorInfo? EditorInfo
     {
@@ -140,6 +141,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         foreach (var connection in Connections)
             connection.Dispose();
         Connections.Clear();
+        ProblemConnections.Clear();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -278,17 +280,66 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     SelectedNodes.Add(vm);
             }
 
-            foreach (var oldConnection in Connections)
-                oldConnection.Dispose();
-            Connections.Clear();
+            // Keep unchanged connection VMs and their retained DrawingVisuals. A graph sync must
+            // not tear down every edge when an unrelated node or value changes.
+            var reusableConnections = Connections.ToDictionary(
+                connection => (connection.FromNodeId, connection.FromPortName,
+                    connection.ToNodeId, connection.ToPortName));
+            var desiredConnections = new List<ConnectionViewModel>();
 
             foreach (var conn in _graph.Connections)
             {
-                if (!resolved.ContainsKey(conn.FromId) || !resolved.ContainsKey(conn.ToId))
+                if (!resolved.TryGetValue(conn.FromId, out var fromNode) ||
+                    !resolved.TryGetValue(conn.ToId, out var toNode))
                     continue;
 
-                Connections.Add(new ConnectionViewModel(conn, resolved));
+                var fromPort = fromNode.OutputPorts.FirstOrDefault(port => port.Name == conn.FromPort);
+                var toPort = toNode.InputPorts.FirstOrDefault(port => port.Name == conn.ToPort);
+                var key = (conn.FromId, conn.FromPort, conn.ToId, conn.ToPort);
+
+                if (reusableConnections.Remove(key, out var existing))
+                {
+                    if (ReferenceEquals(existing.FromPort, fromPort) && ReferenceEquals(existing.ToPort, toPort))
+                    {
+                        desiredConnections.Add(existing);
+                        continue;
+                    }
+
+                    existing.Dispose();
+                    Connections.Remove(existing);
+                }
+
+                desiredConnections.Add(new ConnectionViewModel(conn, resolved));
             }
+
+            foreach (var obsolete in reusableConnections.Values)
+            {
+                obsolete.Dispose();
+                Connections.Remove(obsolete);
+            }
+
+            var desiredSet = desiredConnections.ToHashSet();
+            for (var i = Connections.Count - 1; i >= 0; i--)
+                if (!desiredSet.Contains(Connections[i]))
+                {
+                    Connections[i].Dispose();
+                    Connections.RemoveAt(i);
+                }
+
+            var currentSet = Connections.ToHashSet();
+            foreach (var connection in desiredConnections)
+                if (currentSet.Add(connection))
+                    Connections.Add(connection);
+
+            // The WPF hit-test/tooltip overlay is needed only for incompatible edges.
+            var desiredProblems = desiredConnections.Where(connection => connection.HasProblem).ToHashSet();
+            for (var i = ProblemConnections.Count - 1; i >= 0; i--)
+                if (!desiredProblems.Contains(ProblemConnections[i]))
+                    ProblemConnections.RemoveAt(i);
+            var currentProblems = ProblemConnections.ToHashSet();
+            foreach (var connection in desiredConnections)
+                if (connection.HasProblem && currentProblems.Add(connection))
+                    ProblemConnections.Add(connection);
 
             // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
             var connectedPorts = Connections.Select(c => c.ToPort).OfType<PortViewModel>().ToHashSet();

@@ -28,7 +28,6 @@ public sealed class GraphConnectionLayer : FrameworkElement
     {
         _visuals = new VisualCollection(this);
         IsHitTestVisible = false;
-        ClipToBounds = true;
     }
 
     public IEnumerable? Connections

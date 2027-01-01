@@ -37,7 +37,7 @@
                                          Height="{Binding ActualHeight, ElementName=RootGrid}"
                                          IsHitTestVisible="False" />
 
-            <ItemsControl ItemsSource="{Binding Connections, UpdateSourceTrigger=PropertyChanged}">
+            <ItemsControl ItemsSource="{Binding ProblemConnections, UpdateSourceTrigger=PropertyChanged}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Canvas />
