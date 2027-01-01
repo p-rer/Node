@@ -228,7 +228,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 _bitmap = null;
                 _cachedOutput = gpuOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
-                Output = new ImageWrapper { Image = gpuOutput };
+                SetOutputWithoutPreview(new ImageWrapper { Image = gpuOutput });
                 return;
             }
             catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
@@ -322,7 +322,7 @@ public sealed class ShaderTextureNode : NodeLogic
         _bitmap = bitmap;
         _cachedOutput = _bitmap;
         CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
-        Output = new ImageWrapper { Image = _bitmap };
+        SetOutputWithoutPreview(new ImageWrapper { Image = _bitmap });
         return;
     }
 
