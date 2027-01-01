@@ -16,6 +16,9 @@ public abstract class NodeLogic : IDisposable
 
     private readonly Dictionary<string, object?> _pendingDynamicValues = new();
 
+    // A node's calculation state and device-bound resources are not reentrant.
+    private readonly SemaphoreSlim _evaluationSemaphore = new(1, 1);
+
     internal readonly Lock DynamicContainerLock = new();
 
     public readonly Dictionary<string, InputPort> Inputs = new();
@@ -200,6 +203,35 @@ public abstract class NodeLogic : IDisposable
 
     public async Task EvaluateInternal(EvaluationContext? context = null)
     {
+        await _evaluationSemaphore.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            await EvaluateExclusiveAsync(context).ConfigureAwait(false);
+        }
+        finally
+        {
+            _evaluationSemaphore.Release();
+        }
+    }
+
+    /// <summary>
+    /// Serializes device-context checks with node evaluation, including reads of already-cached outputs.
+    /// </summary>
+    internal async Task SynchronizeEvaluationAsync(EvaluationContext? context)
+    {
+        await _evaluationSemaphore.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            EnsureEvaluationDeviceContext(context);
+        }
+        finally
+        {
+            _evaluationSemaphore.Release();
+        }
+    }
+
+    private async Task EvaluateExclusiveAsync(EvaluationContext? context)
+    {
         EnsureEvaluationDeviceContext(context);
         if (_isEvaluated) return;
 
@@ -217,7 +249,23 @@ public abstract class NodeLogic : IDisposable
         var success = false;
         try
         {
-            await Calculate().ConfigureAwait(false);
+            // NodeLogic.Calculate is graph computation, not UI work. Do not let an
+            // async Calculate capture the WPF Dispatcher: synchronous legacy input
+            // getters may wait for an upstream async node, which would otherwise need
+            // that blocked Dispatcher to resume.
+            Task calculation;
+            var previousSynchronizationContext = SynchronizationContext.Current;
+            try
+            {
+                SynchronizationContext.SetSynchronizationContext(null);
+                calculation = Calculate();
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+            }
+
+            await calculation.ConfigureAwait(false);
             success = true;
             SetError(null);
         }
