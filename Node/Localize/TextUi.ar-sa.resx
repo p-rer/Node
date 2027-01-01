@@ -217,4 +217,10 @@
 <data name="OutputPreviewMask" xml:space="preserve"><value>قناع</value></data>
 <data name="OutputPreviewBrush" xml:space="preserve"><value>فرشاة</value></data>
 <data name="OutputPreviewOutline" xml:space="preserve"><value>محيط</value></data>
+<data name="ShaderCompilationProgressTitle" xml:space="preserve"><value>معالجة التظليل</value></data>
+<data name="ShaderCompilationPreparing" xml:space="preserve"><value>جارٍ التحضير...</value></data>
+<data name="ShaderCompilationCompiling" xml:space="preserve"><value>جارٍ تجميع التظليل...</value></data>
+<data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>جارٍ إنشاء تأثير العرض...</value></data>
+<data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>جارٍ إنشاء الصورة باستخدام CPU...</value></data>
+<data name="ShaderCompilationFinishing" xml:space="preserve"><value>جارٍ الإنهاء...</value></data>
 </root>
