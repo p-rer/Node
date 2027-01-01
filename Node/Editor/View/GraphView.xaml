@@ -25,29 +25,17 @@
     </UserControl.ContextMenu>
     <Grid x:Name="RootGrid" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
         <Canvas>
-            <Canvas.LayoutTransform>
-                <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
-            </Canvas.LayoutTransform>
             <Canvas.RenderTransform>
-                <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
+                <TransformGroup>
+                    <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
+                    <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
+                </TransformGroup>
             </Canvas.RenderTransform>
 
-            <ItemsControl ItemsSource="{Binding Connections, UpdateSourceTrigger=PropertyChanged}"
-                          IsHitTestVisible="False">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <Canvas />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Path Stroke="{Binding Brush}"
-                              StrokeThickness="2"
-                              Data="{Binding Geometry}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <local:GraphConnectionLayer Connections="{Binding Connections}"
+                                         Width="{Binding ActualWidth, ElementName=RootGrid}"
+                                         Height="{Binding ActualHeight, ElementName=RootGrid}"
+                                         IsHitTestVisible="False" />
 
             <ItemsControl ItemsSource="{Binding Connections, UpdateSourceTrigger=PropertyChanged}">
                 <ItemsControl.ItemsPanel>

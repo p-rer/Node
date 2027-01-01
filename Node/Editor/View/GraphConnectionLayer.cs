@@ -1,0 +1,126 @@
+using System.Collections;
+using System.Collections.Specialized;
+using System.Windows;
+using System.Windows.Media;
+using Node.Editor.ViewModel;
+
+namespace Node.Editor.View;
+
+/// <summary>
+/// Retained connection renderer. Each edge owns a lightweight DrawingVisual, allowing
+/// endpoint changes to redraw only the affected edge without creating WPF controls.
+/// GraphView and its existing overlays remain responsible for all pointer and keyboard input.
+/// </summary>
+public sealed class GraphConnectionLayer : FrameworkElement
+{
+    public static readonly DependencyProperty ConnectionsProperty =
+        DependencyProperty.Register(
+            nameof(Connections),
+            typeof(IEnumerable),
+            typeof(GraphConnectionLayer),
+            new FrameworkPropertyMetadata(null, OnConnectionsChanged));
+
+    private readonly VisualCollection _visuals;
+    private readonly Dictionary<ConnectionViewModel, DrawingVisual> _visualByConnection = [];
+    private INotifyCollectionChanged? _collection;
+
+    public GraphConnectionLayer()
+    {
+        _visuals = new VisualCollection(this);
+        IsHitTestVisible = false;
+        ClipToBounds = true;
+    }
+
+    public IEnumerable? Connections
+    {
+        get => (IEnumerable?)GetValue(ConnectionsProperty);
+        set => SetValue(ConnectionsProperty, value);
+    }
+
+    protected override int VisualChildrenCount => _visuals.Count;
+
+    protected override Visual GetVisualChild(int index) => _visuals[index];
+
+    private static void OnConnectionsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        ((GraphConnectionLayer)d).SetConnections(e.NewValue as IEnumerable);
+    }
+
+    private void SetConnections(IEnumerable? connections)
+    {
+        if (_collection != null)
+            _collection.CollectionChanged -= OnCollectionChanged;
+
+        foreach (var connection in _visualByConnection.Keys.ToArray())
+            RemoveConnection(connection);
+
+        _collection = connections as INotifyCollectionChanged;
+        if (_collection != null)
+            _collection.CollectionChanged += OnCollectionChanged;
+
+        if (connections != null)
+            foreach (var item in connections)
+                if (item is ConnectionViewModel connection)
+                    AddConnection(connection);
+    }
+
+    private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            foreach (var connection in _visualByConnection.Keys.ToArray())
+                RemoveConnection(connection);
+        }
+        else if (e.OldItems != null)
+        {
+            foreach (var item in e.OldItems)
+                if (item is ConnectionViewModel connection)
+                    RemoveConnection(connection);
+        }
+
+        if (e.NewItems != null)
+            foreach (var item in e.NewItems)
+                if (item is ConnectionViewModel connection)
+                    AddConnection(connection);
+    }
+
+    private void AddConnection(ConnectionViewModel connection)
+    {
+        if (_visualByConnection.ContainsKey(connection))
+            return;
+
+        var visual = new DrawingVisual();
+        _visualByConnection.Add(connection, visual);
+        _visuals.Add(visual);
+        connection.PropertyChanged += OnConnectionPropertyChanged;
+        DrawConnection(connection, visual);
+    }
+
+    private void RemoveConnection(ConnectionViewModel connection)
+    {
+        if (!_visualByConnection.Remove(connection, out var visual))
+            return;
+
+        connection.PropertyChanged -= OnConnectionPropertyChanged;
+        _visuals.Remove(visual);
+    }
+
+    private void OnConnectionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not ConnectionViewModel connection ||
+            (e.PropertyName != string.Empty && e.PropertyName != null &&
+             e.PropertyName is not (nameof(ConnectionViewModel.Geometry) or nameof(ConnectionViewModel.Brush))))
+            return;
+
+        if (_visualByConnection.TryGetValue(connection, out var visual))
+            DrawConnection(connection, visual);
+    }
+
+    private static void DrawConnection(ConnectionViewModel connection, DrawingVisual visual)
+    {
+        using var drawingContext = visual.RenderOpen();
+        var geometry = connection.Geometry;
+        var brush = connection.Brush;
+        drawingContext.DrawGeometry(null, new Pen(brush, 2), geometry);
+    }
+}
