@@ -285,6 +285,26 @@ internal static class Program
                 throw new Exception($"Expected parallel source evaluations to be excluded; longest source {longestSourceDuration}, sink {sink.LastEvaluationDuration}.");
         });
 
+        Check("return extraction does not reacquire the graph lock after async upstream evaluation", () =>
+        {
+            var graph = new NodeGraph();
+            var source = new DelayedSourceNode(80) { Id = Guid.NewGuid() };
+            var returns = new ReturnNode(new PortDefinition("Output", typeof(float))) { Id = Guid.NewGuid() };
+            graph.AddNode(source);
+            graph.AddNode(returns);
+            Equal(true, graph.Connect(source.Id, "Output", returns.Id, "Output"));
+
+            Task<Dictionary<string, object?>> extraction;
+            lock (graph.GraphLock)
+            {
+                extraction = returns.ExtractReturns(evaluatePreviews: false);
+                if (!extraction.Wait(TimeSpan.FromSeconds(5)))
+                    throw new Exception("Return extraction waited on a graph lock held by the synchronous processor caller.");
+            }
+
+            Equal(1f, (float)extraction.Result["Output"]!);
+        });
+
         Check("concurrent output readers share one evaluation and cannot observe a partial cached result", () =>
         {
             var source = new CountingDelayedSourceNode(180) { Id = Guid.NewGuid() };
