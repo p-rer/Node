@@ -1306,9 +1306,12 @@ public sealed class Processor : IVideoEffectProcessor
         if (started == 0) return;
 
         var elapsed = Stopwatch.GetElapsedTime(started);
+        ThreadPool.GetAvailableThreads(out var availableWorkers, out var availableIo);
+        ThreadPool.GetMaxThreads(out var maxWorkers, out var maxIo);
         Debug.WriteLine(
             $"[Processor] Video-effect graph update is still running after {elapsed.TotalSeconds:F1}s; " +
-            $"phase={_evaluationPhase}; thread={Volatile.Read(ref _evaluationThreadId)}; graphRevision={_liveGraphRevision}.");
+            $"phase={_evaluationPhase}; thread={Volatile.Read(ref _evaluationThreadId)}; graphRevision={_liveGraphRevision}; " +
+            $"threadPoolWorkers={availableWorkers}/{maxWorkers}; threadPoolIo={availableIo}/{maxIo}.");
     }
 
     public void SetInput(ID2D1Image? input)
