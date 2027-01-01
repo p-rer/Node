@@ -12,22 +12,22 @@ namespace Node.Nodes.Shader;
 
 /// <summary>
 /// Translates the existing scalar expression graph into a Direct2D custom pixel shader.
-/// Shared expression objects are emitted once as HLSL temporaries. Unsupported or oversized
-/// expressions are rejected so the caller can apply its bounded CPU fallback policy.
+/// Shared expression objects are emitted once as HLSL temporaries. The native HLSL compiler
+/// determines instruction and register feasibility; only a generous source-memory guard remains.
 /// </summary>
 internal static class ShaderHlslCompiler
 {
     private const uint EnableStrictness = 1;
     private const uint OptimizationLevel3 = 1u << 15;
     private const string ShaderTarget = "ps_4_1";
-    // Keep the bytecode cache aligned with the process-lifetime dynamic effect type cap.
     // These are process-memory cache limits, not shader compilation limits.
     private const int MaxCachedShaderVariants = 128;
     private const int MaxCachedShaderSourceCharacters = 32 * 1024 * 1024;
 
     // Shader Model 4 constant buffers contain at most 4096 float4 registers.
     // c0 is reserved for Width, Height and padding; c1-c4095 hold scalar uniforms.
-    private const int MaxUniformConstants = 4095 * 4;
+    // Eight trailing integers are reserved by the Direct2D effect constant-buffer layout.
+    private const int MaxUniformConstants = 4093 * 4;
     private const int MaxShaderSourceLength = 16 * 1024 * 1024;
     private const int CacheFormatVersion = 2;
     private const int CacheHeaderLength = 8 + 32 + 32 + 4;
@@ -454,6 +454,12 @@ internal static class ShaderHlslCompiler
                 .Append(" = ")
                 .Append(expressionText)
                 .AppendLine(";");
+            if (statements.Length > MaxShaderSourceLength)
+            {
+                error = $"The generated shader expression statements exceed the {MaxShaderSourceLength:N0}-character safety limit.";
+                return false;
+            }
+
             values.Add(current, temporary);
         }
 
@@ -482,7 +488,8 @@ internal static class ShaderHlslCompiler
             constantIndices.Add(bits, index);
         }
 
-        result = $"_constant{index / 4}.{"xyzw"[index % 4]}";
+        var component = "xyzw"[index % 4];
+        result = $"_constant{index / 4}.{component}";
         return true;
     }
 
@@ -678,8 +685,8 @@ internal static class ShaderHlslCompiler
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var identity = Encoding.UTF8.GetBytes(
-            $"Node.DXBC.Cache:{CacheFormatVersion}\\0{ShaderTarget}\\0" +
-            $"{EnableStrictness:X8}\\0{OptimizationLevel3:X8}\\0{CompilerVersion.Value}\\0");
+            $"Node.DXBC.Cache:{CacheFormatVersion}\0{ShaderTarget}\0" +
+            $"{EnableStrictness:X8}\0{OptimizationLevel3:X8}\0{CompilerVersion.Value}\0");
         hash.AppendData(identity);
         hash.AppendData(Encoding.UTF8.GetBytes(source));
         return hash.GetHashAndReset();
