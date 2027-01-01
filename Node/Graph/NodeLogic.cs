@@ -448,6 +448,15 @@ public abstract class NodeLogic : IDisposable
         Outputs[name].SetValue(value, EvaluationContext);
     }
 
+    /// <summary>
+    /// Sets an output without synchronously materializing its optional UI preview.
+    /// Use for deferred GPU images whose preview readback would force execution.
+    /// </summary>
+    protected void SetOutputWithoutPreview(object? value, [CallerMemberName] string name = null!)
+    {
+        Outputs[name].SetValue(value, EvaluationContext, createPreview: false);
+    }
+
     protected async Task<T?> GetOutputAsync<T>([CallerMemberName] string name = null!)
     {
         var value = await Outputs[name].GetValue().ConfigureAwait(false);
