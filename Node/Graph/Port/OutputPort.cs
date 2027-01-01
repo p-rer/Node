@@ -41,10 +41,10 @@ public class OutputPort : Port
         Invalidate();
     }
 
-    public void SetValue(object? value, EvaluationContext? evaluationContext = null)
+    public void SetValue(object? value, EvaluationContext? evaluationContext = null, bool createPreview = true)
     {
         var convertedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
-        var preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
+        var preview = createPreview ? OutputPreviewRenderer.Create(convertedValue, evaluationContext) : null;
         lock (_cacheLock)
         {
             ReleaseSharedImageBuffer();
