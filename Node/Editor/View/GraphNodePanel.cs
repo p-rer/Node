@@ -18,7 +18,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
 {
     private const double CellSize = 512;
     private const double OverscanPixels = 192;
-    private const double EstimatedWidth = 420;
+    private const double EstimatedWidth = 512;
     private const double EstimatedBaseHeight = 260;
     private const double PortHeightEstimate = 48;
     private const double SubGraphHeightEstimate = 36;
@@ -330,7 +330,12 @@ public sealed class GraphNodePanel : VirtualizingPanel
         var result = new HashSet<NodeViewModel>(
             _overflowNodes.Where(node => _bounds[node].IntersectsWith(viewport)));
         if (!TryGetCellRange(viewport, out var minX, out var minY, out var maxX, out var maxY))
-            return new HashSet<NodeViewModel>(_bounds.Keys);
+        {
+            foreach (var (node, bounds) in _bounds)
+                if (bounds.IntersectsWith(viewport))
+                    result.Add(node);
+            return result;
+        }
 
         var queryCellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
         if (queryCellCount > MaximumQueryCells)
@@ -369,7 +374,13 @@ public sealed class GraphNodePanel : VirtualizingPanel
             // its control points lie between the endpoint X coordinates and endpoint Y values.
             // Realize both ends whenever that conservative envelope can cross the viewport.
             var routeBounds = Rect.Union(fromBounds, toBounds);
-            routeBounds.Inflate(8, 8);
+
+            // When an output node is to the right of its input node, ConnectionViewModel's
+            // control points deliberately extend beyond both endpoint X coordinates. Include
+            // that overshoot; otherwise a reverse-direction edge can cross the viewport while
+            // both endpoint nodes remain just outside the indexed visible region.
+            var horizontalOvershoot = Math.Max(0, (fromBounds.Right - toBounds.Left) * 0.5);
+            routeBounds.Inflate(horizontalOvershoot + 8, 8);
             if (routeBounds.IntersectsWith(viewport))
             {
                 desired.Add(from);

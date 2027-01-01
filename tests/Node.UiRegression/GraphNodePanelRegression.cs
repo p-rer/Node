@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 5;
+    public const int TestCount = 6;
 
     public static int Run()
     {
@@ -17,6 +17,7 @@ internal static class GraphNodePanelRegression
         RunCase("graph viewport virtualizes distant node controls", TestViewportCulling, ref failures);
         RunCase("focused node remains realized after viewport movement", TestFocusedNodePinning, ref failures);
         RunCase("connection crossing viewport realizes both endpoint nodes", TestCrossingConnection, ref failures);
+        RunCase("reverse-direction curve overshoot realizes offscreen endpoints", TestReverseConnectionCurve, ref failures);
         RunCase("port structure changes refresh estimated node bounds", TestPortStructureInvalidation, ref failures);
         RunCase("mouse-captured node remains realized after viewport movement", TestCapturedNodePinning, ref failures);
         return failures;
@@ -91,6 +92,20 @@ internal static class GraphNodePanelRegression
         Check(fixture.ContainerFor(left) != null, "offscreen source node was not realized for crossing edge");
         Check(fixture.ContainerFor(right) != null, "offscreen target node was not realized for crossing edge");
         Check(fixture.ContainerFor(unrelated) == null, "unrelated node was realized");
+    }
+
+    private static void TestReverseConnectionCurve()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var source = CreateNode(8000, 50);
+        var target = CreateNode(1000, 50);
+        graph.Nodes.Add(source);
+        graph.Nodes.Add(target);
+        graph.Connections.Add(new ConnectionViewModel { FromNodeId = source.Id, ToNodeId = target.Id });
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.ContainerFor(source) != null, "reverse edge source was not realized for its overshooting curve");
+        Check(fixture.ContainerFor(target) != null, "reverse edge target was not realized for its overshooting curve");
     }
 
     private static void TestPortStructureInvalidation()
