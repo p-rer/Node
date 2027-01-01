@@ -45,8 +45,9 @@ public class OutputPort : Port
     public void SetValue(object? value, EvaluationContext? evaluationContext = null, bool createPreview = true)
     {
         var convertedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
+        var shouldCreatePreview = createPreview && (evaluationContext?.CreateOutputPreviews ?? true);
         OutputPreviewData? preview = null;
-        if (createPreview && convertedValue is ImageWrapper)
+        if (shouldCreatePreview && convertedValue is ImageWrapper)
         {
             var previewStarted = Stopwatch.GetTimestamp();
             Debug.WriteLine(
@@ -59,7 +60,7 @@ public class OutputPort : Port
                     $"[OutputPort] Image preview creation completed in {previewElapsed.TotalMilliseconds:F0} ms; " +
                     $"node={Owner.GetType().FullName}; id={Owner.Id}.");
         }
-        else if (createPreview)
+        else if (shouldCreatePreview)
         {
             preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
         }
