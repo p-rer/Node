@@ -30,10 +30,19 @@ namespace Node.Editor.ViewModel
         public string FromPortName { get; set; } = "";
         public string ToPortName { get; set; } = "";
     }
-    public sealed class NodeViewModel
+    public sealed class NodeViewModel : INotifyPropertyChanged
     {
-        public double Width { get; set; }
-        public double Height { get; set; }
+        private double _x, _y, _width, _height;
+        public Guid Id { get; } = Guid.NewGuid();
+        public double X { get => _x; set { if (_x == value) return; _x = value; PropertyChanged?.Invoke(this, new(nameof(X))); } }
+        public double Y { get => _y; set { if (_y == value) return; _y = value; PropertyChanged?.Invoke(this, new(nameof(Y))); } }
+        public double Width { get => _width; set { if (_width == value) return; _width = value; PropertyChanged?.Invoke(this, new(nameof(Width))); } }
+        public double Height { get => _height; set { if (_height == value) return; _height = value; PropertyChanged?.Invoke(this, new(nameof(Height))); } }
+        public ObservableCollection<object> InputPorts { get; } = [];
+        public ObservableCollection<object> OutputPorts { get; } = [];
+        public ObservableCollection<object> SubGraphs { get; } = [];
+        public bool HasPreview { get; set; }
+        public event PropertyChangedEventHandler? PropertyChanged;
         public bool IsSelected { get; set; }
         public bool CanEditPorts { get; set; }
         public bool IsTextPortsOnly { get; set; }
@@ -57,8 +66,8 @@ namespace Node.Editor.ViewModel
         public double Zoom { get; set { field = value; Notify(); } } = 1;
         public double PanX { get; set { field = value; Notify(); } }
         public double PanY { get; set { field = value; Notify(); } }
-        public double Width { get; set; }
-        public double Height { get; set; }
+        public double Width { get; set { field = value; Notify(); } }
+        public double Height { get; set { field = value; Notify(); } }
         public Point? PendingContextPoint { get; set; }
         public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
         public ObservableCollection<NodeViewModel> Nodes { get; } = [];

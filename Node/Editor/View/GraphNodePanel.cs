@@ -1,0 +1,516 @@
+using System.Collections.Specialized;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Media3D;
+using Node.Editor.ViewModel;
+
+namespace Node.Editor.View;
+
+/// <summary>
+/// Realizes only nodes near the current graph viewport. Existing NodeView and PortView instances
+/// remain the interactive surface, so WPF routed input, mouse capture, focus, and embedded editors
+/// continue to use their original event path.
+/// </summary>
+public sealed class GraphNodePanel : VirtualizingPanel
+{
+    private const double CellSize = 512;
+    private const double OverscanPixels = 192;
+    private const double EstimatedWidth = 420;
+    private const double EstimatedBaseHeight = 260;
+    private const double PortHeightEstimate = 48;
+    private const double SubGraphHeightEstimate = 36;
+    private const double PreviewHeightEstimate = 180;
+    private const double MaximumIndexedCellsPerNode = 256;
+    private const double MaximumQueryCells = 4096;
+
+    private readonly Dictionary<NodeViewModel, Rect> _bounds = [];
+    private readonly Dictionary<NodeViewModel, int> _indices = [];
+    private readonly Dictionary<NodeViewModel, CellKey[]> _nodeCells = [];
+    private readonly Dictionary<CellKey, HashSet<NodeViewModel>> _cells = [];
+    private readonly Dictionary<Guid, NodeViewModel> _nodesById = [];
+    private readonly HashSet<NodeViewModel> _overflowNodes = [];
+    private readonly HashSet<NodeViewModel> _observedNodes = [];
+    private GraphViewModel? _graph;
+    private INotifyCollectionChanged? _connectionsCollection;
+    private bool _indexDirty = true;
+
+    public GraphNodePanel()
+    {
+        ClipToBounds = false;
+        Loaded += (_, _) =>
+        {
+            AttachGraph(ResolveGraph());
+            InvalidateMeasure();
+        };
+        Unloaded += (_, _) => AttachGraph(null);
+        DataContextChanged += (_, _) =>
+        {
+            AttachGraph(ResolveGraph());
+            InvalidateMeasure();
+        };
+    }
+
+    /// <summary>The number of currently realized item containers, useful for diagnostics.</summary>
+    public int RealizedItemCount => InternalChildren.Count;
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        EnsureGraphAttached();
+        EnsureIndex();
+
+        var viewport = GetWorldViewport(availableSize);
+        var desiredNodes = QueryVisibleNodes(viewport);
+        IncludeNodesForVisibleConnections(desiredNodes, viewport);
+        IncludeActiveNode(desiredNodes);
+        Realize(desiredNodes);
+
+        foreach (UIElement child in InternalChildren)
+            child.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+
+        var size = GetViewportSize(availableSize);
+        return size;
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        foreach (UIElement child in InternalChildren)
+        {
+            if (ItemContainerGenerator.ItemFromContainer(child) is not NodeViewModel node)
+                continue;
+
+            var desired = child.DesiredSize;
+            child.Arrange(new Rect(node.X, node.Y, desired.Width, desired.Height));
+        }
+
+        return finalSize;
+    }
+
+    protected override void OnItemsChanged(object sender, ItemsChangedEventArgs args)
+    {
+        base.OnItemsChanged(sender, args);
+
+        if (args.Action is System.Collections.Specialized.NotifyCollectionChangedAction.Remove
+            or System.Collections.Specialized.NotifyCollectionChangedAction.Replace)
+        {
+            if (args.Position.Index >= 0 && args.ItemUICount > 0 &&
+                args.Position.Index + args.ItemUICount <= InternalChildren.Count)
+                RemoveInternalChildRange(args.Position.Index, args.ItemUICount);
+        }
+        else if (args.Action is System.Collections.Specialized.NotifyCollectionChangedAction.Reset
+                 or System.Collections.Specialized.NotifyCollectionChangedAction.Move)
+        {
+            if (InternalChildren.Count > 0)
+                RemoveInternalChildRange(0, InternalChildren.Count);
+        }
+
+        _indexDirty = true;
+        InvalidateMeasure();
+    }
+
+    private void EnsureGraphAttached()
+    {
+        var graph = ResolveGraph();
+        if (!ReferenceEquals(graph, _graph))
+            AttachGraph(graph);
+    }
+
+    private GraphViewModel? ResolveGraph()
+    {
+        return ItemsControl.GetItemsOwner(this)?.DataContext as GraphViewModel
+               ?? DataContext as GraphViewModel;
+    }
+
+    private void AttachGraph(GraphViewModel? graph)
+    {
+        if (ReferenceEquals(_graph, graph))
+            return;
+
+        if (_graph != null)
+        {
+            _graph.PropertyChanged -= OnGraphPropertyChanged;
+            if (_connectionsCollection != null)
+                _connectionsCollection.CollectionChanged -= OnConnectionsChanged;
+        }
+
+        ClearIndex();
+        _graph = graph;
+        _connectionsCollection = graph?.Connections;
+        if (graph != null)
+        {
+            graph.PropertyChanged += OnGraphPropertyChanged;
+            if (_connectionsCollection != null)
+                _connectionsCollection.CollectionChanged += OnConnectionsChanged;
+        }
+
+        _indexDirty = true;
+        InvalidateMeasure();
+    }
+
+    private void OnGraphPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is null or "" or nameof(GraphViewModel.Zoom)
+            or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY)
+            or nameof(GraphViewModel.Width) or nameof(GraphViewModel.Height))
+            InvalidateMeasure();
+    }
+
+    private void OnConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        InvalidateMeasure();
+    }
+
+    private void EnsureIndex()
+    {
+        if (!_indexDirty || _graph == null)
+            return;
+
+        ClearNodeSubscriptions();
+        _bounds.Clear();
+        _indices.Clear();
+        _nodeCells.Clear();
+        _cells.Clear();
+        _nodesById.Clear();
+        _overflowNodes.Clear();
+
+        var owner = ItemsControl.GetItemsOwner(this);
+        if (owner == null)
+            return;
+
+        for (var i = 0; i < owner.Items.Count; i++)
+        {
+            if (owner.Items[i] is not NodeViewModel node)
+                continue;
+
+            _observedNodes.Add(node);
+            node.PropertyChanged += OnNodePropertyChanged;
+            node.InputPorts.CollectionChanged += OnNodePortsChanged;
+            node.OutputPorts.CollectionChanged += OnNodePortsChanged;
+            node.SubGraphs.CollectionChanged += OnNodePortsChanged;
+            _indices[node] = i;
+            _nodesById[node.Id] = node;
+            AddNodeToIndex(node);
+        }
+
+        _indexDirty = false;
+    }
+
+    private void ClearIndex()
+    {
+        ClearNodeSubscriptions();
+        _bounds.Clear();
+        _indices.Clear();
+        _nodeCells.Clear();
+        _cells.Clear();
+        _nodesById.Clear();
+        _overflowNodes.Clear();
+        _indexDirty = true;
+    }
+
+    private void ClearNodeSubscriptions()
+    {
+        foreach (var node in _observedNodes)
+        {
+            node.PropertyChanged -= OnNodePropertyChanged;
+            node.InputPorts.CollectionChanged -= OnNodePortsChanged;
+            node.OutputPorts.CollectionChanged -= OnNodePortsChanged;
+            node.SubGraphs.CollectionChanged -= OnNodePortsChanged;
+        }
+
+        _observedNodes.Clear();
+    }
+
+    private void OnNodePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (sender is not NodeViewModel node ||
+            (e.PropertyName != string.Empty && e.PropertyName != null &&
+             e.PropertyName != nameof(NodeViewModel.X) &&
+             e.PropertyName != nameof(NodeViewModel.Y) &&
+             e.PropertyName != nameof(NodeViewModel.Width) &&
+             e.PropertyName != nameof(NodeViewModel.Height)))
+            return;
+
+        UpdateNodeInIndex(node);
+        InvalidateMeasure();
+    }
+
+    private void OnNodePortsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (sender is not ObservableCollection<object>)
+        {
+            // Port and subgraph collections have different element types in the production VM.
+            // Locate the owning node through the subscribed collection rather than assuming its type.
+            foreach (var node in _observedNodes)
+                if (ReferenceEquals(sender, node.InputPorts) || ReferenceEquals(sender, node.OutputPorts)
+                    || ReferenceEquals(sender, node.SubGraphs))
+                {
+                    UpdateNodeInIndex(node);
+                    break;
+                }
+        }
+
+        InvalidateMeasure();
+    }
+
+    private void UpdateNodeInIndex(NodeViewModel node)
+    {
+        RemoveNodeFromIndex(node);
+        if (_indices.ContainsKey(node))
+        {
+            _nodesById[node.Id] = node;
+            AddNodeToIndex(node);
+        }
+    }
+
+    private void AddNodeToIndex(NodeViewModel node)
+    {
+        var bounds = GetNodeBounds(node);
+        _bounds[node] = bounds;
+
+        if (!TryGetCellRange(bounds, out var minX, out var minY, out var maxX, out var maxY))
+        {
+            _overflowNodes.Add(node);
+            return;
+        }
+
+        var count = (double)(maxX - minX + 1) * (maxY - minY + 1);
+        if (count > MaximumIndexedCellsPerNode)
+        {
+            _overflowNodes.Add(node);
+            return;
+        }
+
+        var occupied = new List<CellKey>((int)count);
+        for (var y = minY; y <= maxY; y++)
+        for (var x = minX; x <= maxX; x++)
+        {
+            var key = new CellKey(x, y);
+            if (!_cells.TryGetValue(key, out var bucket))
+                _cells.Add(key, bucket = []);
+            bucket.Add(node);
+            occupied.Add(key);
+        }
+
+        _nodeCells[node] = [.. occupied];
+    }
+
+    private void RemoveNodeFromIndex(NodeViewModel node)
+    {
+        _bounds.Remove(node);
+        _overflowNodes.Remove(node);
+
+        if (!_nodeCells.Remove(node, out var occupied))
+            return;
+
+        foreach (var key in occupied)
+            if (_cells.TryGetValue(key, out var bucket))
+            {
+                bucket.Remove(node);
+                if (bucket.Count == 0)
+                    _cells.Remove(key);
+            }
+    }
+
+    private static Rect GetNodeBounds(NodeViewModel node)
+    {
+        var estimatedHeight = EstimatedBaseHeight
+            + node.InputPorts.Count * PortHeightEstimate
+            + node.OutputPorts.Count * PortHeightEstimate
+            + node.SubGraphs.Count * SubGraphHeightEstimate
+            + (node.HasPreview ? PreviewHeightEstimate : 0);
+
+        var width = Math.Max(EstimatedWidth, node.Width);
+        var height = Math.Max(estimatedHeight, node.Height);
+        return new Rect(node.X, node.Y, width, height);
+    }
+
+    private HashSet<NodeViewModel> QueryVisibleNodes(Rect viewport)
+    {
+        var result = new HashSet<NodeViewModel>(_overflowNodes);
+        if (!TryGetCellRange(viewport, out var minX, out var minY, out var maxX, out var maxY))
+            return new HashSet<NodeViewModel>(_bounds.Keys);
+
+        var queryCellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
+        if (queryCellCount > MaximumQueryCells)
+        {
+            foreach (var node in _bounds.Keys)
+                if (GetBounds(node).IntersectsWith(viewport))
+                    result.Add(node);
+            return result;
+        }
+
+        for (var y = minY; y <= maxY; y++)
+        for (var x = minX; x <= maxX; x++)
+            if (_cells.TryGetValue(new CellKey(x, y), out var bucket))
+                foreach (var node in bucket)
+                    if (_bounds[node].IntersectsWith(viewport))
+                        result.Add(node);
+
+        result.RemoveWhere(node => !_bounds[node].IntersectsWith(viewport));
+        return result;
+    }
+
+    private void IncludeNodesForVisibleConnections(HashSet<NodeViewModel> desired, Rect viewport)
+    {
+        if (_graph == null || _graph.Connections.Count == 0)
+            return;
+
+        foreach (var connection in _graph.Connections)
+        {
+            if (!_nodesById.TryGetValue(connection.FromNodeId, out var from)
+                || !_nodesById.TryGetValue(connection.ToNodeId, out var to)
+                || !_bounds.TryGetValue(from, out var fromBounds)
+                || !_bounds.TryGetValue(to, out var toBounds))
+                continue;
+
+            // A cubic connection stays inside the axis-aligned bounds of its endpoints because
+            // its control points lie between the endpoint X coordinates and endpoint Y values.
+            // Realize both ends whenever that conservative envelope can cross the viewport.
+            var routeBounds = Rect.Union(fromBounds, toBounds);
+            routeBounds.Inflate(8, 8);
+            if (routeBounds.IntersectsWith(viewport))
+            {
+                desired.Add(from);
+                desired.Add(to);
+            }
+        }
+    }
+
+    private void IncludeActiveNode(HashSet<NodeViewModel> desired)
+    {
+        var captured = FindOwningNode(Mouse.Captured as DependencyObject);
+        if (captured != null)
+            desired.Add(captured);
+
+        var focused = FindOwningNode(Keyboard.FocusedElement as DependencyObject);
+        if (focused != null)
+            desired.Add(focused);
+    }
+
+    private NodeViewModel? FindOwningNode(DependencyObject? element)
+    {
+        while (element != null)
+        {
+            object? data = element switch
+            {
+                FrameworkElement frameworkElement => frameworkElement.DataContext,
+                FrameworkContentElement contentElement => contentElement.DataContext,
+                _ => null
+            };
+
+            if (data is NodeViewModel node && _bounds.ContainsKey(node))
+                return node;
+
+            if (data is PortViewModel port && _nodesById.TryGetValue(port.NodeId, out node))
+                return node;
+
+            if (element is FrameworkElement { DataContext: null, TemplatedParent: ContentPresenter presenter }
+                && presenter.Content is NodeViewModel contentNode && _bounds.ContainsKey(contentNode))
+                return contentNode;
+
+            DependencyObject? parent = null;
+            try
+            {
+                parent = VisualTreeHelper.GetParent(element);
+            }
+            catch (InvalidOperationException)
+            {
+                // FrameworkContentElement instances participate in the logical tree instead.
+            }
+
+            element = parent ?? LogicalTreeHelper.GetParent(element);
+        }
+
+        return null;
+    }
+
+    private void Realize(HashSet<NodeViewModel> desiredNodes)
+    {
+        var generator = ItemContainerGenerator;
+
+        // Remove in reverse visual order so generator positions remain valid.
+        for (var i = InternalChildren.Count - 1; i >= 0; i--)
+        {
+            var child = InternalChildren[i];
+            if (generator.ItemFromContainer(child) is NodeViewModel node && desiredNodes.Contains(node))
+                continue;
+
+            generator.Remove(new GeneratorPosition(i, 0), 1);
+            RemoveInternalChildRange(i, 1);
+        }
+
+        if (_indices.Count == 0)
+            return;
+
+        foreach (var itemIndex in desiredNodes
+                     .Where(_indices.ContainsKey)
+                     .Select(node => _indices[node])
+                     .Order())
+        {
+            if (generator.ContainerFromIndex(itemIndex) is UIElement)
+                continue;
+
+            var position = generator.GeneratorPositionFromIndex(itemIndex);
+            var childIndex = position.Index + (position.Offset == 0 ? 0 : 1);
+
+            using (generator.StartAt(position, GeneratorDirection.Forward, true))
+            {
+                if (generator.GenerateNext(out var newlyRealized) is not UIElement child || !newlyRealized)
+                    continue;
+
+                InsertInternalChild(Math.Clamp(childIndex, 0, InternalChildren.Count), child);
+                generator.PrepareItemContainer(child);
+            }
+        }
+    }
+
+    private Rect GetWorldViewport(Size availableSize)
+    {
+        var size = GetViewportSize(availableSize);
+        var zoom = _graph is { Zoom: > 0 } ? _graph.Zoom : 1;
+        var topLeft = _graph?.TransformToCanvas(new Point(0, 0)) ?? new Point();
+        var bottomRight = _graph?.TransformToCanvas(new Point(size.Width, size.Height))
+                          ?? new Point(size.Width, size.Height);
+        var viewport = new Rect(topLeft, bottomRight);
+        var overscan = OverscanPixels / zoom;
+        viewport.Inflate(overscan, overscan);
+        return viewport;
+    }
+
+    private Size GetViewportSize(Size availableSize)
+    {
+        var width = _graph?.Width ?? 0;
+        var height = _graph?.Height ?? 0;
+
+        if (!double.IsFinite(width) || width <= 0)
+            width = double.IsFinite(availableSize.Width) && availableSize.Width > 0
+                ? availableSize.Width
+                : 1280;
+        if (!double.IsFinite(height) || height <= 0)
+            height = double.IsFinite(availableSize.Height) && availableSize.Height > 0
+                ? availableSize.Height
+                : 720;
+
+        return new Size(width, height);
+    }
+
+    private static bool TryGetCellRange(Rect bounds, out long minX, out long minY, out long maxX, out long maxY)
+    {
+        minX = minY = maxX = maxY = 0;
+        if (bounds.IsEmpty || !double.IsFinite(bounds.Left) || !double.IsFinite(bounds.Top)
+            || !double.IsFinite(bounds.Right) || !double.IsFinite(bounds.Bottom)
+            || Math.Abs(bounds.Left) > 1e12 || Math.Abs(bounds.Top) > 1e12
+            || Math.Abs(bounds.Right) > 1e12 || Math.Abs(bounds.Bottom) > 1e12)
+            return false;
+
+        minX = (long)Math.Floor(bounds.Left / CellSize);
+        minY = (long)Math.Floor(bounds.Top / CellSize);
+        maxX = (long)Math.Floor(bounds.Right / CellSize);
+        maxY = (long)Math.Floor(bounds.Bottom / CellSize);
+        return true;
+    }
+
+    private readonly record struct CellKey(long X, long Y);
+}

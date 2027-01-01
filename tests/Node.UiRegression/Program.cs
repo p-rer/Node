@@ -277,7 +277,10 @@ internal static class Program
             try { using var f = new Fixture(); test(f); Console.WriteLine($"PASS {name}"); }
             catch (Exception ex) { failures++; Console.Error.WriteLine($"FAIL {name}: {ex}"); }
         }
-        Console.WriteLine($"{Tests.Count - failures}/{Tests.Count} passed");
+        var graphPanelFailures = GraphNodePanelRegression.Run();
+        failures += graphPanelFailures;
+        var totalTests = Tests.Count + GraphNodePanelRegression.TestCount;
+        Console.WriteLine($"{totalTests - failures}/{totalTests} passed");
         Application.Current.Shutdown(); return failures == 0 ? 0 : 1;
     }
     private static void Check(bool ok, string message) { if (!ok) throw new InvalidOperationException(message); }

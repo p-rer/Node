@@ -1,0 +1,175 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Node.Editor.View;
+using Node.Editor.ViewModel;
+
+internal static class GraphNodePanelRegression
+{
+    public const int TestCount = 3;
+
+    public static int Run()
+    {
+        var failures = 0;
+        RunCase("graph viewport virtualizes distant node controls", TestViewportCulling, ref failures);
+        RunCase("focused node remains realized after viewport movement", TestFocusedNodePinning, ref failures);
+        RunCase("connection crossing viewport realizes both endpoint nodes", TestCrossingConnection, ref failures);
+        return failures;
+    }
+
+    private static void RunCase(string name, Action test, ref int failures)
+    {
+        try
+        {
+            test();
+            Console.WriteLine($"PASS {name}");
+        }
+        catch (Exception ex)
+        {
+            failures++;
+            Console.Error.WriteLine($"FAIL {name}: {ex}");
+        }
+    }
+
+    private static void TestViewportCulling()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var visible = CreateNode(30, 40);
+        var distant = CreateNode(6000, 6000);
+        graph.Nodes.Add(visible);
+        graph.Nodes.Add(distant);
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.ContainerFor(visible) != null, "visible node was not realized");
+        Check(fixture.ContainerFor(distant) == null, "distant node was realized unnecessarily");
+        Check(fixture.Panel.RealizedItemCount == 1, "unexpected realized node count");
+
+        graph.PanX = -6000;
+        graph.PanY = -6000;
+        Pump();
+        Check(fixture.ContainerFor(visible) == null, "previous viewport node stayed realized");
+        Check(fixture.ContainerFor(distant) != null, "panned-to node was not realized");
+    }
+
+    private static void TestFocusedNodePinning()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var active = CreateNode(20, 20);
+        var destination = CreateNode(6000, 6000);
+        graph.Nodes.Add(active);
+        graph.Nodes.Add(destination);
+
+        using var fixture = new Fixture(graph);
+        var border = Find<Border>(fixture.ContainerFor(active) ?? throw new InvalidOperationException("active node container missing"));
+        Check(Keyboard.Focus(border) != null, "node did not accept keyboard focus");
+
+        graph.PanX = -6000;
+        graph.PanY = -6000;
+        Pump();
+
+        Check(fixture.ContainerFor(active) != null, "focused node was virtualized");
+        Check(fixture.ContainerFor(destination) != null, "destination node was not realized");
+    }
+
+    private static void TestCrossingConnection()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var left = CreateNode(-4000, 50);
+        var right = CreateNode(4000, 50);
+        var unrelated = CreateNode(9000, 9000);
+        graph.Nodes.Add(left);
+        graph.Nodes.Add(right);
+        graph.Nodes.Add(unrelated);
+        graph.Connections.Add(new ConnectionViewModel { FromNodeId = left.Id, ToNodeId = right.Id });
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.ContainerFor(left) != null, "offscreen source node was not realized for crossing edge");
+        Check(fixture.ContainerFor(right) != null, "offscreen target node was not realized for crossing edge");
+        Check(fixture.ContainerFor(unrelated) == null, "unrelated node was realized");
+    }
+
+    private static NodeViewModel CreateNode(double x, double y)
+    {
+        return new NodeViewModel { X = x, Y = y, Width = 220, Height = 120 };
+    }
+
+    private static void Check(bool condition, string message)
+    {
+        if (!condition)
+            throw new InvalidOperationException(message);
+    }
+
+    private static T Find<T>(DependencyObject root) where T : DependencyObject
+    {
+        if (root is T match)
+            return match;
+
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            if (Find<T>(VisualTreeHelper.GetChild(root, i)) is { } child)
+                return child;
+
+        throw new InvalidOperationException($"Could not find {typeof(T).Name}");
+    }
+
+    private static void Pump()
+    {
+        var frame = new DispatcherFrame();
+        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(50) };
+        timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
+        timer.Start();
+        Dispatcher.PushFrame(frame);
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        private readonly Window _window;
+        private readonly ItemsControl _items;
+        public GraphNodePanel Panel { get; }
+
+        public Fixture(GraphViewModel graph)
+        {
+            var factory = new FrameworkElementFactory(typeof(Border));
+            factory.SetValue(FrameworkElement.WidthProperty, 220d);
+            factory.SetValue(FrameworkElement.HeightProperty, 120d);
+            factory.SetValue(FrameworkElement.FocusableProperty, true);
+
+            var items = new ItemsControl
+            {
+                DataContext = graph,
+                ItemsSource = graph.Nodes,
+                ItemsPanel = new ItemsPanelTemplate(new FrameworkElementFactory(typeof(GraphNodePanel))),
+                ItemTemplate = new DataTemplate { VisualTree = factory }
+            };
+            _items = items;
+            _window = new Window
+            {
+                Content = items,
+                Width = graph.Width,
+                Height = graph.Height,
+                Left = 40,
+                Top = 40,
+                ShowInTaskbar = false
+            };
+            _window.Show();
+            _window.Activate();
+            Pump();
+
+            Panel = Find<GraphNodePanel>(_items);
+            Pump();
+        }
+
+        public DependencyObject? ContainerFor(NodeViewModel node) =>
+            _items.ItemContainerGenerator.ContainerFromItem(node) as DependencyObject;
+
+        public void Dispose()
+        {
+            Mouse.Capture(null);
+            Keyboard.ClearFocus();
+            _window.Close();
+            Pump();
+        }
+    }
+}

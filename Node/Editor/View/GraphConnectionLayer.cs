@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Node.Editor.ViewModel;
 
 namespace Node.Editor.View;
@@ -22,7 +23,9 @@ public sealed class GraphConnectionLayer : FrameworkElement
 
     private readonly VisualCollection _visuals;
     private readonly Dictionary<ConnectionViewModel, DrawingVisual> _visualByConnection = [];
+    private readonly HashSet<ConnectionViewModel> _pendingRedraws = [];
     private INotifyCollectionChanged? _collection;
+    private bool _redrawQueued;
 
     public GraphConnectionLayer()
     {
@@ -101,20 +104,41 @@ public sealed class GraphConnectionLayer : FrameworkElement
             return;
 
         connection.PropertyChanged -= OnConnectionPropertyChanged;
+        _pendingRedraws.Remove(connection);
         _visuals.Remove(visual);
     }
 
     private void OnConnectionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        // Position changes raise Geometry before Brush. Geometry redraw reads both current
-        // values, so handling the subsequent Brush notification would redraw the same edge twice.
         if (sender is not ConnectionViewModel connection ||
             (e.PropertyName != string.Empty && e.PropertyName != null &&
-             e.PropertyName != nameof(ConnectionViewModel.Geometry)))
+             e.PropertyName != nameof(ConnectionViewModel.Geometry) &&
+             e.PropertyName != nameof(ConnectionViewModel.Brush)))
             return;
 
-        if (_visualByConnection.TryGetValue(connection, out var visual))
-            DrawConnection(connection, visual);
+        // Geometry and Brush are raised consecutively for a port move. Coalesce both changes
+        // into one render-priority update, while still accepting either property independently.
+        if (!_visualByConnection.ContainsKey(connection) || !_pendingRedraws.Add(connection))
+            return;
+
+        if (_redrawQueued)
+            return;
+
+        _redrawQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(FlushPendingRedraws));
+    }
+
+    private void FlushPendingRedraws()
+    {
+        _redrawQueued = false;
+        if (_pendingRedraws.Count == 0)
+            return;
+
+        var pending = _pendingRedraws.ToArray();
+        _pendingRedraws.Clear();
+        foreach (var connection in pending)
+            if (_visualByConnection.TryGetValue(connection, out var visual))
+                DrawConnection(connection, visual);
     }
 
     private static void DrawConnection(ConnectionViewModel connection, DrawingVisual visual)
@@ -122,6 +146,9 @@ public sealed class GraphConnectionLayer : FrameworkElement
         using var drawingContext = visual.RenderOpen();
         var geometry = connection.Geometry;
         var brush = connection.Brush;
-        drawingContext.DrawGeometry(null, new Pen(brush, 2), geometry);
+        var pen = new Pen(brush, 2);
+        if (pen.CanFreeze)
+            pen.Freeze();
+        drawingContext.DrawGeometry(null, pen, geometry);
     }
 }
