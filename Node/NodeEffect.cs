@@ -18,7 +18,6 @@ using Node.Nodes.Func;
 using Node.ValueTypes;
 using Vortice.DCommon;
 using Vortice.Direct2D1;
-using Vortice.Direct2D1.Effects;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 using YukkuriMovieMaker.Commons;
@@ -1263,7 +1262,7 @@ public sealed class Processor : IVideoEffectProcessor
 
                 // The YMM video-effect contract is synchronous. Keep this wait observable:
                 // a deadlock or native stall must identify whether graph evaluation, image
-                // bounds resolution, or the final Direct2D transform stopped progressing.
+                // bounds resolution stopped progressing.
                 // Update holds the graph lock while waiting synchronously for this task.
                 // ReturnNode must not evaluate editor PreviewNodes here: that async side
                 // branch reacquires GraphLock on its continuation thread and deadlocks
@@ -1279,12 +1278,14 @@ public sealed class Processor : IVideoEffectProcessor
 
                 if (outputImage == null || outputImage.NativePointer == IntPtr.Zero)
                     throw new InvalidOperationException(TextUi.OutputImageIsNull);
-                _devices.DeviceContext.GetImageLocalBounds(outputImage);
+                var outputBounds = _devices.DeviceContext.GetImageLocalBounds(outputImage);
+                Debug.WriteLine(
+                    $"[Processor] Publishing graph image directly; imageType={outputImage.GetType().FullName}; " +
+                    $"native=0x{outputImage.NativePointer.ToInt64():X}; bounds={outputBounds}.");
 
-                // Return the exact graph image whose bounds were just validated.
-                // An additional identity AffineTransform2D only adds another deferred
-                // effect node and can make an otherwise valid command-list graph invalid
-                // when the host resolves the final image bounds.
+                // Return the exact graph image whose bounds were just validated. The
+                // former identity AffineTransform2D added a second deferred effect graph
+                // without changing the image or its bounds.
                 _outputImage = outputImage;
                 _hasError = false;
 
