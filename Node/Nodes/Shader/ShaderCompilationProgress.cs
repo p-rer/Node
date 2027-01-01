@@ -9,9 +9,9 @@ using Node.Localize;
 namespace Node.Nodes.Shader;
 
 /// <summary>
-/// Displays shader compilation progress in a native Win32 window.
-/// The host WPF dispatcher may be blocked by the synchronous video-effect contract, and
-/// WPF theme-style lookup is not safe across the host's and this window's dispatchers.
+/// Displays the progress window on the host application's WPF Dispatcher so it inherits
+/// the application's actual resources and styles. A native fallback is used only when the
+/// synchronous video processor has blocked that Dispatcher.
 /// </summary>
 internal sealed class ShaderCompilationProgress : IDisposable
 {
@@ -48,7 +48,9 @@ internal sealed class ShaderCompilationProgress : IDisposable
     private string _stage = TextUi.ShaderCompilationPreparing;
     private IntPtr _windowHandle;
     private IntPtr _statusHandle;
+    private bool _wpfAttempting;
     private bool _wpfDisplayed;
+    private bool _fallbackStarting;
     private bool _fallbackDisplayed;
     private bool _disposed;
 
@@ -123,12 +125,15 @@ internal sealed class ShaderCompilationProgress : IDisposable
         if (_dispatcher is null || !_dispatcher.CheckAccess())
             return;
 
+        string stage;
         try
         {
             lock (_gate)
             {
-                if (_disposed || _wpfDisplayed || _fallbackDisplayed)
+                if (_disposed || _wpfDisplayed || _fallbackStarting || _fallbackDisplayed)
                     return;
+                _wpfAttempting = true;
+                stage = _stage;
             }
 
             var application = Application.Current;
@@ -167,7 +172,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
             var status = new TextBlock
             {
-                Text = _stage,
+                Text = stage,
                 Margin = new Thickness(0, 0, 0, 14),
                 TextWrapping = TextWrapping.Wrap
             };
@@ -194,22 +199,30 @@ internal sealed class ShaderCompilationProgress : IDisposable
                 }
             };
 
+            var cancelled = false;
             lock (_gate)
             {
-                if (_disposed || _fallbackDisplayed)
+                cancelled = _disposed || _fallbackStarting || _fallbackDisplayed;
+                if (!cancelled)
                 {
-                    window.Close();
-                    return;
+                    _wpfWindow = window;
+                    _wpfStatus = status;
                 }
+            }
 
-                _wpfWindow = window;
-                _wpfStatus = status;
+            if (cancelled)
+            {
+                window.Close();
+                return;
             }
 
             window.Show();
 
             lock (_gate)
+            {
                 _wpfDisplayed = true;
+                _wpfAttempting = false;
+            }
 
             Debug.WriteLine("[ShaderCompilationProgress] WPF progress window shown on the host Dispatcher.");
         }
@@ -220,6 +233,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
             {
                 _wpfWindow = null;
                 _wpfStatus = null;
+                _wpfAttempting = false;
             }
         }
     }
@@ -286,12 +300,27 @@ internal sealed class ShaderCompilationProgress : IDisposable
             Thread.Sleep(NativeFallbackDelay);
 
             string stage;
-            lock (_gate)
+            while (true)
             {
-                if (_disposed || _wpfDisplayed || _fallbackDisplayed)
-                    return;
-                stage = _stage;
+                bool waitForWpf;
+                lock (_gate)
+                {
+                    if (_disposed || _wpfDisplayed || _fallbackStarting || _fallbackDisplayed)
+                        return;
+
+                    waitForWpf = _wpfAttempting;
+                    if (!waitForWpf)
+                        _fallbackStarting = true;
+                }
+
+                if (!waitForWpf)
+                    break;
+
+                Thread.Sleep(50);
             }
+
+            lock (_gate)
+                stage = _stage;
 
             EnsureWindowClassRegistered();
             InitializeProgressControl();
@@ -351,6 +380,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
             {
                 if (_disposed || _wpfDisplayed || _fallbackDisplayed)
                 {
+                    _fallbackStarting = false;
                     DestroyWindow(window);
                     window = IntPtr.Zero;
                     return;
@@ -358,6 +388,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
                 _windowHandle = window;
                 _statusHandle = status;
+                _fallbackStarting = false;
                 _fallbackDisplayed = true;
             }
 
@@ -393,6 +424,9 @@ internal sealed class ShaderCompilationProgress : IDisposable
                     _windowHandle = IntPtr.Zero;
                     _statusHandle = IntPtr.Zero;
                 }
+
+                if (!_fallbackDisplayed)
+                    _fallbackStarting = false;
             }
         }
     }
@@ -472,14 +506,10 @@ internal sealed class ShaderCompilationProgress : IDisposable
             _wpfStatus = null;
         }
 
-        _displayTimer?.Stop();
-        _displayTimer = null;
-
         if (window != IntPtr.Zero)
             PostMessage(window, MessageClose, IntPtr.Zero, IntPtr.Zero);
 
-        if (wpfWindow is not null &&
-            dispatcher is not null &&
+        if (dispatcher is not null &&
             !dispatcher.HasShutdownStarted &&
             !dispatcher.HasShutdownFinished)
         {
@@ -487,9 +517,11 @@ internal sealed class ShaderCompilationProgress : IDisposable
             {
                 dispatcher.BeginInvoke(new Action(() =>
                 {
+                    _displayTimer?.Stop();
+                    _displayTimer = null;
                     try
                     {
-                        wpfWindow.Close();
+                        wpfWindow?.Close();
                     }
                     catch (InvalidOperationException)
                     {
