@@ -24,6 +24,7 @@ public abstract class NodeLogic : IDisposable
 
     private static void ReportActiveEvaluations(object? state)
     {
+        GC.KeepAlive(EvaluationWatchdog);
         foreach (var entry in ActiveEvaluations)
         {
             var elapsed = Stopwatch.GetElapsedTime(entry.Value.StartedTimestamp);
