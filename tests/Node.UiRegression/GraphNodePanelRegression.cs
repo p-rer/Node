@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 10;
+    public const int TestCount = 11;
 
     public static int Run()
     {
@@ -24,6 +24,7 @@ internal static class GraphNodePanelRegression
         RunCase("large preview content updates the indexed node bounds", TestPreviewBoundsInvalidation, ref failures);
         RunCase("connection bounds follow endpoint movement", TestConnectionIndexTracksNodeMovement, ref failures);
         RunCase("new connections invalidate the route spatial index", TestConnectionCollectionInvalidation, ref failures);
+        RunCase("adding a node preserves active control capture", TestNodeAdditionPreservesCapture, ref failures);
         return failures;
     }
 
@@ -148,6 +149,25 @@ internal static class GraphNodePanelRegression
         Check(ReferenceEquals(Mouse.Captured, border), "viewport virtualization stole mouse capture");
         Check(fixture.ContainerFor(active) != null, "captured node was virtualized");
         Check(fixture.ContainerFor(destination) != null, "destination node was not realized");
+    }
+
+    private static void TestNodeAdditionPreservesCapture()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var active = CreateNode(20, 20);
+        graph.Nodes.Add(active);
+
+        using var fixture = new Fixture(graph);
+        var border = Find<Border>(fixture.ContainerFor(active)
+            ?? throw new InvalidOperationException("active node container missing"));
+        Check(border.CaptureMouse(), "node did not accept mouse capture");
+
+        graph.Nodes.Add(CreateNode(6000, 6000));
+        Pump();
+
+        Check(ReferenceEquals(Mouse.Captured, border), "adding a graph node interrupted existing mouse capture");
+        Check(ReferenceEquals(fixture.ContainerFor(active), VisualTreeHelper.GetParent(border)),
+            "adding a graph node replaced the existing visual subtree");
     }
 
     private static void TestPreviewBoundsInvalidation()
