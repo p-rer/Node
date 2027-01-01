@@ -103,9 +103,15 @@ public sealed class ShaderTextureNode : NodeLogic
         if (EvaluationContext is null)
             throw new NullReferenceException(nameof(EvaluationContext));
 
-        var width = Math.Clamp((int)MathF.Round(float.IsFinite(Width) ? Width : 128), 1, 512);
-        var height = Math.Clamp((int)MathF.Round(float.IsFinite(Height) ? Height : 128), 1, 512);
-        var channels = new[] { Red, Green, Blue, Alpha };
+        var red = await GetInputAsync<Expression>(nameof(Red)).ConfigureAwait(false) ?? Expression.Rational(0);
+        var green = await GetInputAsync<Expression>(nameof(Green)).ConfigureAwait(false) ?? Expression.Rational(0);
+        var blue = await GetInputAsync<Expression>(nameof(Blue)).ConfigureAwait(false) ?? Expression.Rational(0);
+        var alpha = await GetInputAsync<Expression>(nameof(Alpha)).ConfigureAwait(false) ?? Expression.Rational(1);
+        var requestedWidth = await GetInputAsync<float>(nameof(Width)).ConfigureAwait(false);
+        var requestedHeight = await GetInputAsync<float>(nameof(Height)).ConfigureAwait(false);
+        var width = Math.Clamp((int)MathF.Round(float.IsFinite(requestedWidth) ? requestedWidth : 128), 1, 512);
+        var height = Math.Clamp((int)MathF.Round(float.IsFinite(requestedHeight) ? requestedHeight : 128), 1, 512);
+        var channels = new[] { red, green, blue, alpha };
         var dc = EvaluationContext.Devices.DeviceContext;
 
         if (_cachedOutput is not null &&
@@ -140,7 +146,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 var success = ShaderHlslCompiler.TryCompile(
                     channels, out var bytecode, out var constants, out var error);
                 return (success, bytecode, constants, error);
-            });
+            }).ConfigureAwait(false);
             Debug.WriteLine($"[ShaderTextureNode] HLSL compile/cache: {compileTimer.ElapsedMilliseconds} ms; gpu={compilation.success}; uniforms={compilation.constants.Length}.");
             canCompileGpu = compilation.success;
             shaderBytecode = compilation.bytecode;
@@ -148,9 +154,9 @@ public sealed class ShaderTextureNode : NodeLogic
             compileError = compilation.error;
             Debug.WriteLine($"[ShaderTextureNode] HLSL translation/compile/cache: {compileTimer.ElapsedMilliseconds} ms; uniforms={shaderConstants.Length}; gpu={canCompileGpu}.");
         }
-        if (!InputsStillMatch(channels, width, height))
+        if (!await InputsStillMatchAsync(channels, width, height).ConfigureAwait(false))
         {
-            await Calculate();
+            await Calculate().ConfigureAwait(false);
             return;
         }
 
@@ -218,9 +224,9 @@ public sealed class ShaderTextureNode : NodeLogic
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
 
                 Debug.WriteLine($"[ShaderTextureNode] Direct2D effect setup/image-graph creation: {gpuSetupTimer.ElapsedMilliseconds} ms. Pixel execution is deferred until the output image is consumed.");
-                if (!InputsStillMatch(channels, width, height))
+                if (!await InputsStillMatchAsync(channels, width, height).ConfigureAwait(false))
                 {
-                    await Calculate();
+                    await Calculate().ConfigureAwait(false);
                     return;
                 }
 
@@ -291,11 +297,11 @@ public sealed class ShaderTextureNode : NodeLogic
                     pixels[offset++] = alpha;
                 }
             });
-        });
+        }).ConfigureAwait(false);
 
-        if (!InputsStillMatch(channels, width, height))
+        if (!await InputsStillMatchAsync(channels, width, height).ConfigureAwait(false))
         {
-            await Calculate();
+            await Calculate().ConfigureAwait(false);
             return;
         }
 
@@ -326,16 +332,22 @@ public sealed class ShaderTextureNode : NodeLogic
         return;
     }
 
-    private bool InputsStillMatch(Expression[] channels, int width, int height)
+    private async Task<bool> InputsStillMatchAsync(Expression[] channels, int width, int height)
     {
         if (EvaluationContext is null) return false;
-        var currentWidth = Math.Clamp((int)MathF.Round(float.IsFinite(Width) ? Width : 128), 1, 512);
-        var currentHeight = Math.Clamp((int)MathF.Round(float.IsFinite(Height) ? Height : 128), 1, 512);
+        var currentWidthInput = await GetInputAsync<float>(nameof(Width)).ConfigureAwait(false);
+        var currentHeightInput = await GetInputAsync<float>(nameof(Height)).ConfigureAwait(false);
+        var currentWidth = Math.Clamp((int)MathF.Round(float.IsFinite(currentWidthInput) ? currentWidthInput : 128), 1, 512);
+        var currentHeight = Math.Clamp((int)MathF.Round(float.IsFinite(currentHeightInput) ? currentHeightInput : 128), 1, 512);
+        var currentRed = await GetInputAsync<Expression>(nameof(Red)).ConfigureAwait(false) ?? Expression.Rational(0);
+        var currentGreen = await GetInputAsync<Expression>(nameof(Green)).ConfigureAwait(false) ?? Expression.Rational(0);
+        var currentBlue = await GetInputAsync<Expression>(nameof(Blue)).ConfigureAwait(false) ?? Expression.Rational(0);
+        var currentAlpha = await GetInputAsync<Expression>(nameof(Alpha)).ConfigureAwait(false) ?? Expression.Rational(1);
         return currentWidth == width && currentHeight == height &&
-               Equals(Red, channels[0]) &&
-               Equals(Green, channels[1]) &&
-               Equals(Blue, channels[2]) &&
-               Equals(Alpha, channels[3]);
+               Equals(currentRed, channels[0]) &&
+               Equals(currentGreen, channels[1]) &&
+               Equals(currentBlue, channels[2]) &&
+               Equals(currentAlpha, channels[3]);
     }
 
     private void CacheInputs(Expression[] channels, int width, int height, IntPtr deviceContext, object devices)
