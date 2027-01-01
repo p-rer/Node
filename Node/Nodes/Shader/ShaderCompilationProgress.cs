@@ -98,26 +98,33 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
     private void ScheduleWpfWindow()
     {
-        if (_dispatcher is null)
+        if (_dispatcher is null || !_dispatcher.CheckAccess())
             return;
 
-        lock (_gate)
+        try
         {
-            if (_disposed || _wpfDisplayed || _fallbackDisplayed)
-                return;
-        }
+            lock (_gate)
+            {
+                if (_disposed || _wpfDisplayed || _fallbackStarting || _fallbackDisplayed)
+                    return;
+            }
 
-        _displayTimer = new DispatcherTimer
+            _displayTimer = new DispatcherTimer
+            {
+                Interval = DisplayDelay
+            };
+            _displayTimer.Tick += (_, _) =>
+            {
+                _displayTimer?.Stop();
+                _displayTimer = null;
+                ShowWpfWindow();
+            };
+            _displayTimer.Start();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
-            Interval = DisplayDelay
-        };
-        _displayTimer.Tick += (_, _) =>
-        {
-            _displayTimer?.Stop();
-            _displayTimer = null;
-            ShowWpfWindow();
-        };
-        _displayTimer.Start();
+            Debug.WriteLine("[ShaderCompilationProgress] Could not schedule the host WPF dialog: " + ex);
+        }
     }
 
     private void ShowWpfWindow()
@@ -535,9 +542,11 @@ internal sealed class ShaderCompilationProgress : IDisposable
                     {
                         wpfWindow?.Close();
                     }
-                    catch (InvalidOperationException)
+                    catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
                     {
-                        // The window may have been closed by the user already.
+                        // The window may have been closed by the user or its native handle
+                        // may already be unavailable during application shutdown.
+                        Debug.WriteLine("[ShaderCompilationProgress] Could not close the WPF dialog: " + ex);
                     }
                 }), DispatcherPriority.Send);
             }
