@@ -778,6 +778,23 @@ Check("large multiplication chains avoid recursive eager normalization and prese
     }
 
     Near(Math.Pow(factorValue, factorCount), product.Evaluate(values), 1e-9);
+    Equal(true, ReferenceEquals(product, product.Simplify()));
+});
+
+
+Check("small polynomial powers retain the existing distributive simplification", () =>
+{
+    var x = Expression.Variable("small-polynomial-x");
+    var y = Expression.Variable("small-polynomial-y");
+    var square = Expression.Pow(x + y, Expression.Rational(2));
+    var values = new Dictionary<string, double>
+    {
+        ["small-polynomial-x"] = 0.25,
+        ["small-polynomial-y"] = 0.75
+    };
+
+    Equal(ExpressionKind.Add, square.Kind);
+    Near(1.0, square.Evaluate(values));
 });
 
 Check("large polynomial powers remain compact instead of expanding into hundreds of terms", () =>
@@ -789,11 +806,12 @@ Check("large polynomial powers remain compact instead of expanding into hundreds
     var values = new Dictionary<string, double>
     {
         ["bounded-polynomial-x"] = 0.375,
-        ["bounded-polynomial-y"] = 0.625
+        ["bounded-polynomial-y"] = 0.4
     };
 
     Equal(ExpressionKind.Power, power.Kind);
-    Near(Math.Pow(1.0, 8), power.Evaluate(values));
+    Near(Math.Pow(0.775, 8), power.Evaluate(values));
+    Equal(true, ReferenceEquals(power, power.Simplify()));
 });
 
 Check("large additive chains avoid repeated full-tree collection and preserve evaluation", () =>
@@ -811,6 +829,7 @@ Check("large additive chains avoid repeated full-tree collection and preserve ev
     }
 
     Near(termCount * termValue, sum.Evaluate(values), 1e-9);
+    Equal(true, ReferenceEquals(sum, sum.Simplify()));
 });
 
 Console.WriteLine($"Completed {passed} expression regression checks.");
