@@ -270,6 +270,26 @@ public sealed class ShaderTextureNode : NodeLogic
                 // Materialize the shader into a GPU bitmap here so EndDraw reports the
                 // real execution error inside this node's GPU-to-CPU fallback boundary.
                 var renderedBitmap = RasterizeGpuOutput(gpuOutput, width, height);
+                bool inputsStillMatchAfterRasterization;
+                try
+                {
+                    SetEvaluationStage("validating shader inputs after rasterization");
+                    inputsStillMatchAfterRasterization =
+                        await InputsStillMatchAsync(channels, width, height);
+                }
+                catch
+                {
+                    renderedBitmap.Dispose();
+                    throw;
+                }
+
+                if (!inputsStillMatchAfterRasterization)
+                {
+                    renderedBitmap.Dispose();
+                    await Calculate();
+                    return;
+                }
+
                 ID2D1CommandList centeredOutput;
                 try
                 {
