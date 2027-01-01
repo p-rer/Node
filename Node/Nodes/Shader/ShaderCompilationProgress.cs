@@ -102,19 +102,29 @@ internal sealed class ShaderCompilationProgress : IDisposable
                 if (_disposed)
                     return;
 
+                // The host application may install implicit WPF styles whose Style objects
+                // belong to its main Dispatcher. This window has a different STA Dispatcher,
+                // so give every child an explicitly local Style instead of resolving styles
+                // through Application.Current.Resources on the foreign UI thread.
                 var status = new TextBlock
                 {
                     Text = _stage,
                     Margin = new Thickness(0, 0, 0, 14),
-                    TextWrapping = TextWrapping.Wrap
+                    TextWrapping = TextWrapping.Wrap,
+                    Style = new Style(typeof(TextBlock))
                 };
                 var progress = new ProgressBar
                 {
                     IsIndeterminate = true,
                     Height = 6,
-                    MinWidth = 300
+                    MinWidth = 300,
+                    Style = new Style(typeof(ProgressBar))
                 };
-                var panel = new StackPanel { Margin = new Thickness(22) };
+                var panel = new StackPanel
+                {
+                    Margin = new Thickness(22),
+                    Style = new Style(typeof(StackPanel))
+                };
                 panel.Children.Add(status);
                 panel.Children.Add(progress);
 
