@@ -20,7 +20,7 @@ internal static class GraphNodePanelRegression
         RunCase("reverse-direction curve overshoot realizes offscreen endpoints", TestReverseConnectionCurve, ref failures);
         RunCase("port structure changes refresh estimated node bounds", TestPortStructureInvalidation, ref failures);
         RunCase("mouse-captured node remains realized after viewport movement", TestCapturedNodePinning, ref failures);
-        RunCase("z-order changes preserve existing item containers", TestMoveRetainsContainer, ref failures);
+        RunCase("z-order changes preserve existing item containers", TestZOrderRetainsContainer, ref failures);
         RunCase("large preview content updates the indexed node bounds", TestPreviewBoundsInvalidation, ref failures);
         RunCase("connection bounds follow endpoint movement", TestConnectionIndexTracksNodeMovement, ref failures);
         RunCase("new connections invalidate the route spatial index", TestConnectionCollectionInvalidation, ref failures);
@@ -137,6 +137,9 @@ internal static class GraphNodePanelRegression
         using var fixture = new Fixture(graph);
         var border = Find<Border>(fixture.ContainerFor(active) ?? throw new InvalidOperationException("active node container missing"));
         Check(border.CaptureMouse(), "node did not accept mouse capture");
+        active.ZOrder = 100;
+        Pump();
+        Check(ReferenceEquals(Mouse.Captured, border), "z-order update interrupted mouse capture");
 
         graph.PanX = -6000;
         graph.PanY = -6000;
@@ -163,7 +166,7 @@ internal static class GraphNodePanelRegression
         Check(fixture.ContainerFor(node) != null, "expanded preview bounds did not realize the node");
     }
 
-    private static void TestMoveRetainsContainer()
+    private static void TestZOrderRetainsContainer()
     {
         var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
         var first = CreateNode(20, 20);

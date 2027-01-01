@@ -653,9 +653,11 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private int GetVisualInsertionIndex(ItemContainerGenerator containers, int itemIndex)
     {
         for (var i = 0; i < InternalChildren.Count; i++)
-            if (containers.IndexFromContainer(InternalChildren[i]) is var existingIndex &&
-                (existingIndex < 0 || existingIndex > itemIndex))
+        {
+            var existingIndex = containers.IndexFromContainer(InternalChildren[i]);
+            if (existingIndex < 0 || existingIndex > itemIndex)
                 return i;
+        }
 
         return InternalChildren.Count;
     }
