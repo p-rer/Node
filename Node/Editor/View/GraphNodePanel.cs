@@ -509,7 +509,9 @@ public sealed class GraphNodePanel : VirtualizingPanel
         System.Windows.Controls.Primitives.IItemContainerGenerator generator,
         ItemContainerGenerator containers)
     {
-        foreach (var node in _detachedGeneratedNodes)
+        foreach (var node in _detachedGeneratedNodes
+                     .Where(_indices.ContainsKey)
+                     .OrderBy(node => _indices[node]))
         {
             if (!_indices.TryGetValue(node, out var itemIndex) ||
                 containers.ContainerFromIndex(itemIndex) is not UIElement child ||

@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 6;
+    public const int TestCount = 7;
 
     public static int Run()
     {
@@ -20,6 +20,7 @@ internal static class GraphNodePanelRegression
         RunCase("reverse-direction curve overshoot realizes offscreen endpoints", TestReverseConnectionCurve, ref failures);
         RunCase("port structure changes refresh estimated node bounds", TestPortStructureInvalidation, ref failures);
         RunCase("mouse-captured node remains realized after viewport movement", TestCapturedNodePinning, ref failures);
+        RunCase("node reordering preserves existing item containers", TestMoveRetainsContainer, ref failures);
         return failures;
     }
 
@@ -141,6 +142,28 @@ internal static class GraphNodePanelRegression
         Check(ReferenceEquals(Mouse.Captured, border), "viewport virtualization stole mouse capture");
         Check(fixture.ContainerFor(active) != null, "captured node was virtualized");
         Check(fixture.ContainerFor(destination) != null, "destination node was not realized");
+    }
+
+    private static void TestMoveRetainsContainer()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var first = CreateNode(20, 20);
+        var second = CreateNode(280, 20);
+        var third = CreateNode(20, 240);
+        graph.Nodes.Add(first);
+        graph.Nodes.Add(second);
+        graph.Nodes.Add(third);
+
+        using var fixture = new Fixture(graph);
+        var originalContainer = fixture.ContainerFor(first);
+        Check(originalContainer != null, "first node container was not realized");
+
+        graph.Nodes.Move(0, 2);
+        Pump();
+
+        Check(ReferenceEquals(originalContainer, fixture.ContainerFor(first)),
+            "selection reorder replaced the existing node container");
+        Check(fixture.ContainerFor(first) != null, "moved node disappeared from the panel");
     }
 
     private static NodeViewModel CreateNode(double x, double y)
