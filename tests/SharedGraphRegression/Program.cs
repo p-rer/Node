@@ -307,9 +307,9 @@ internal static class Program
 
         Check("runtime evaluation context disables intermediate output preview materialization", () =>
         {
-            var context = new EvaluationContext(null!, null!, createOutputPreviews: false);
+            var context = new EvaluationContext(null!, default!, createOutputPreviews: false);
             Equal(false, context.CreateOutputPreviews);
-            var editorContext = new EvaluationContext(null!, null!);
+            var editorContext = new EvaluationContext(null!, default!);
             Equal(true, editorContext.CreateOutputPreviews);
         });
 
