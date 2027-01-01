@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Diagnostics;
-using System.Numerics;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
@@ -1150,21 +1149,21 @@ public sealed class NodeEffect : VideoEffectBase
 public sealed class Processor : IVideoEffectProcessor
 {
     private readonly IGraphicsDevicesAndContext _devices;
+    private readonly Timer _evaluationWatchdog;
     private readonly NodeEffect _nodeEffect;
 
     private ID2D1Bitmap1? _blankBitmap;
 
     private ID2D1Image? _currentInputImage;
+    private volatile string _evaluationPhase = "idle";
+    private long _evaluationStartedTimestamp;
+    private int _evaluationThreadId;
+    private int _evaluationWatchdogActive;
 
     private bool _hasError;
 
     private volatile ArgumentsNode _inputNode = null!;
     private volatile bool _isEvaluating;
-    private readonly System.Threading.Timer _evaluationWatchdog;
-    private long _evaluationStartedTimestamp;
-    private int _evaluationThreadId;
-    private int _evaluationWatchdogActive;
-    private volatile string _evaluationPhase = "idle";
     private int _liveGraphRevision = -1;
     private volatile Lock _lock;
     private ID2D1Image? _outputImage;
@@ -1179,11 +1178,11 @@ public sealed class Processor : IVideoEffectProcessor
         _lock = graph.GraphLock;
 
         CreateBlankBitmap();
-        _evaluationWatchdog = new System.Threading.Timer(
+        _evaluationWatchdog = new Timer(
             static state => ((Processor)state!).ReportLongEvaluation(),
             this,
-            System.Threading.Timeout.Infinite,
-            System.Threading.Timeout.Infinite);
+            Timeout.Infinite,
+            Timeout.Infinite);
 
         _nodeEffect.GraphUpdated += OnGraphUpdated;
     }
@@ -1223,6 +1222,7 @@ public sealed class Processor : IVideoEffectProcessor
                 Interlocked.Exchange(ref _evaluationStartedTimestamp, started);
                 _evaluationWatchdog.Change(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
             }
+
             Volatile.Write(ref _evaluationThreadId, Environment.CurrentManagedThreadId);
             _evaluationPhase = "synchronizing graph";
 
@@ -1248,7 +1248,7 @@ public sealed class Processor : IVideoEffectProcessor
                 var context = new EvaluationContext(
                     _devices,
                     effectDescription,
-                    createOutputPreviews: false);
+                    false);
                 var arguments = new Dictionary<string, object?>
                 {
                     ["InputImage"] = new ImageWrapper { Image = _currentInputImage },
@@ -1270,8 +1270,8 @@ public sealed class Processor : IVideoEffectProcessor
                 _evaluationPhase = "evaluating return-node graph";
                 var outputDict = _outputNode.ExtractReturns(
                         context,
-                        evaluatePreviews: false,
-                        reportProgress: phase => _evaluationPhase = phase)
+                        false,
+                        phase => _evaluationPhase = phase)
                     .GetAwaiter().GetResult();
                 _evaluationPhase = "validating output image bounds";
                 var outputImage = (outputDict["OutputImage"] as ImageWrapper)?.Image;
@@ -1312,30 +1312,17 @@ public sealed class Processor : IVideoEffectProcessor
                 var elapsed = Stopwatch.GetElapsedTime(started);
                 Interlocked.Exchange(ref _evaluationStartedTimestamp, 0);
                 _evaluationWatchdog.Change(
-                    System.Threading.Timeout.InfiniteTimeSpan,
-                    System.Threading.Timeout.InfiniteTimeSpan);
+                    Timeout.InfiniteTimeSpan,
+                    Timeout.InfiniteTimeSpan);
                 _evaluationPhase = "idle";
                 Volatile.Write(ref _evaluationWatchdogActive, 0);
                 _isEvaluating = false;
 
                 if (elapsed >= TimeSpan.FromMilliseconds(250))
-                    Debug.WriteLine($"[Processor] Video-effect graph update completed in {elapsed.TotalMilliseconds:F0} ms.");
+                    Debug.WriteLine(
+                        $"[Processor] Video-effect graph update completed in {elapsed.TotalMilliseconds:F0} ms.");
             }
         }
-    }
-
-    private void ReportLongEvaluation()
-    {
-        var started = Interlocked.Read(ref _evaluationStartedTimestamp);
-        if (started == 0) return;
-
-        var elapsed = Stopwatch.GetElapsedTime(started);
-        ThreadPool.GetAvailableThreads(out var availableWorkers, out var availableIo);
-        ThreadPool.GetMaxThreads(out var maxWorkers, out var maxIo);
-        Debug.WriteLine(
-            $"[Processor] Video-effect graph update is still running after {elapsed.TotalSeconds:F1}s; " +
-            $"phase={_evaluationPhase}; thread={Volatile.Read(ref _evaluationThreadId)}; graphRevision={_liveGraphRevision}; " +
-            $"threadPoolWorkers={availableWorkers}/{maxWorkers}; threadPoolIo={availableIo}/{maxIo}.");
     }
 
     public void SetInput(ID2D1Image? input)
@@ -1379,6 +1366,20 @@ public sealed class Processor : IVideoEffectProcessor
             _blankBitmap?.Dispose();
             _blankBitmap = null;
         }
+    }
+
+    private void ReportLongEvaluation()
+    {
+        var started = Interlocked.Read(ref _evaluationStartedTimestamp);
+        if (started == 0) return;
+
+        var elapsed = Stopwatch.GetElapsedTime(started);
+        ThreadPool.GetAvailableThreads(out var availableWorkers, out var availableIo);
+        ThreadPool.GetMaxThreads(out var maxWorkers, out var maxIo);
+        Debug.WriteLine(
+            $"[Processor] Video-effect graph update is still running after {elapsed.TotalSeconds:F1}s; " +
+            $"phase={_evaluationPhase}; thread={Volatile.Read(ref _evaluationThreadId)}; graphRevision={_liveGraphRevision}; " +
+            $"threadPoolWorkers={availableWorkers}/{maxWorkers}; threadPoolIo={availableIo}/{maxIo}.");
     }
 
     /// <summary>
@@ -1586,5 +1587,4 @@ public sealed class Processor : IVideoEffectProcessor
         _outputImage = blankOutput;
         previousOutput?.Dispose();
     }
-
 }

@@ -16,6 +16,62 @@ public abstract class NodeLogic : IDisposable
     private static readonly ConcurrentDictionary<NodeLogic, long> ActiveEvaluations = new();
     private static readonly Thread EvaluationWatchdogThread = StartEvaluationWatchdog();
 
+    private static readonly AsyncLocal<EvaluationTimingScope?> CurrentEvaluationTimingScope = new();
+
+    private readonly Dictionary<string, (InputsContainer container, PropertyChangedEventHandler handler)>
+        _dynamicHandlers = new();
+
+    // A node's calculation state and device-bound resources are not reentrant.
+    private readonly SemaphoreSlim _evaluationSemaphore = new(1, 1);
+
+    private readonly Dictionary<string, object?> _pendingDynamicValues = new();
+
+    internal readonly Lock DynamicContainerLock = new();
+
+    public readonly Dictionary<string, InputPort> Inputs = new();
+    public readonly Dictionary<string, OutputPort> Outputs = new();
+    public readonly Dictionary<string, NodeGraph> SubGraphs = new();
+
+    private string _evaluationStage = "idle";
+    private int _evaluationThreadId;
+    private bool _hasEvaluationDeviceContext;
+
+    private bool _isEvaluated;
+    private nint _lastEvaluationDeviceContext;
+
+    protected NodeLogic()
+    {
+        InitializePorts();
+    }
+
+    public Guid Id { get; set; }
+
+    /// <summary>
+    ///     このノードを現在管理しているグラフ。NodeGraph.AddNode / UpdateGraph が設定し、RemoveNode が解除する。
+    ///     評価中コンテキスト（NodeGraph.Contexts）を参照するノードが、所属するグラフをたどるために使う。
+    /// </summary>
+    public NodeGraph? OwnerGraph { get; internal set; }
+
+    public bool HasError { get; private set; }
+    public Exception? LastError { get; private set; }
+    public TimeSpan LastEvaluationDuration { get; private set; }
+    public bool HasEvaluationDuration { get; private set; }
+
+    protected EvaluationContext? EvaluationContext { get; private set; }
+
+    /// <summary>
+    ///     このノードが保持するDirect2Dリソースを解放します。
+    ///     サブクラスはオーバーライドしてD2Dフィールドをnullにし、base.Dispose()を呼ぶこと。
+    ///     複数回呼ばれても安全（冪等）に実装すること。
+    /// </summary>
+    public virtual void Dispose()
+    {
+        InvalidateForce();
+        _lastEvaluationDeviceContext = nint.Zero;
+        _hasEvaluationDeviceContext = false;
+        GC.SuppressFinalize(this);
+    }
+
     private static Thread StartEvaluationWatchdog()
     {
         var thread = new Thread(() =>
@@ -33,9 +89,6 @@ public abstract class NodeLogic : IDisposable
         thread.Start();
         return thread;
     }
-
-    private string _evaluationStage = "idle";
-    private int _evaluationThreadId;
 
     private static void ReportActiveEvaluations(object? state)
     {
@@ -61,64 +114,11 @@ public abstract class NodeLogic : IDisposable
         Volatile.Write(ref _evaluationThreadId, Environment.CurrentManagedThreadId);
     }
 
-    private readonly Dictionary<string, (InputsContainer container, PropertyChangedEventHandler handler)>
-        _dynamicHandlers = new();
-
-    private readonly Dictionary<string, object?> _pendingDynamicValues = new();
-
-    // A node's calculation state and device-bound resources are not reentrant.
-    private readonly SemaphoreSlim _evaluationSemaphore = new(1, 1);
-
-    internal readonly Lock DynamicContainerLock = new();
-
-    public readonly Dictionary<string, InputPort> Inputs = new();
-    public readonly Dictionary<string, OutputPort> Outputs = new();
-    public readonly Dictionary<string, NodeGraph> SubGraphs = new();
-    private bool _hasEvaluationDeviceContext;
-
-    private bool _isEvaluated;
-    private nint _lastEvaluationDeviceContext;
-
-    private static readonly AsyncLocal<EvaluationTimingScope?> CurrentEvaluationTimingScope = new();
-
-    protected NodeLogic()
-    {
-        InitializePorts();
-    }
-
-    public Guid Id { get; set; }
-
-    /// <summary>
-    ///     このノードを現在管理しているグラフ。NodeGraph.AddNode / UpdateGraph が設定し、RemoveNode が解除する。
-    ///     評価中コンテキスト（NodeGraph.Contexts）を参照するノードが、所属するグラフをたどるために使う。
-    /// </summary>
-    public NodeGraph? OwnerGraph { get; internal set; }
-
-    public bool HasError { get; private set; }
-    public Exception? LastError { get; private set; }
-    public TimeSpan LastEvaluationDuration { get; private set; }
-    public bool HasEvaluationDuration { get; private set; }
-
     public event EventHandler? EvaluationStateChanged;
 
     protected void NotifyEvaluationStateChanged()
     {
         EvaluationStateChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    protected EvaluationContext? EvaluationContext { get; private set; }
-
-    /// <summary>
-    ///     このノードが保持するDirect2Dリソースを解放します。
-    ///     サブクラスはオーバーライドしてD2Dフィールドをnullにし、base.Dispose()を呼ぶこと。
-    ///     複数回呼ばれても安全（冪等）に実装すること。
-    /// </summary>
-    public virtual void Dispose()
-    {
-        InvalidateForce();
-        _lastEvaluationDeviceContext = nint.Zero;
-        _hasEvaluationDeviceContext = false;
-        GC.SuppressFinalize(this);
     }
 
     internal void EnsureEvaluationDeviceContext(EvaluationContext? context)
@@ -265,7 +265,7 @@ public abstract class NodeLogic : IDisposable
     }
 
     /// <summary>
-    /// Serializes device-context checks with node evaluation, including reads of already-cached outputs.
+    ///     Serializes device-context checks with node evaluation, including reads of already-cached outputs.
     /// </summary>
     internal async Task SynchronizeEvaluationAsync(EvaluationContext? context)
     {
@@ -375,67 +375,6 @@ public abstract class NodeLogic : IDisposable
         }
     }
 
-    /// <summary>
-    ///     子ノードの評価区間を除外し、現在のノード自身が処理している時間だけを計測する。
-    ///     複数の子ノードが並列評価される場合は、すべての子ノードが終了するまで計測を停止する。
-    /// </summary>
-    private sealed class EvaluationTimingScope(NodeGraph? ownerGraph)
-    {
-        private readonly object _sync = new();
-        private readonly NodeGraph? _ownerGraph = ownerGraph;
-        private long _elapsedTimestampTicks;
-        private long _segmentStartTimestamp = Stopwatch.GetTimestamp();
-        private int _activeChildren;
-        private bool _isRunning = true;
-        private bool _isStopped;
-
-        public bool BelongsTo(NodeGraph? ownerGraph) =>
-            ownerGraph is not null && ReferenceEquals(_ownerGraph, ownerGraph);
-
-        public void PauseForChild()
-        {
-            lock (_sync)
-            {
-                if (_isStopped) return;
-                if (_activeChildren++ == 0 && _isRunning)
-                {
-                    _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
-                    _isRunning = false;
-                }
-            }
-        }
-
-        public void ResumeAfterChild()
-        {
-            lock (_sync)
-            {
-                if (_isStopped || _activeChildren == 0) return;
-                _activeChildren--;
-                if (_activeChildren == 0)
-                {
-                    _segmentStartTimestamp = Stopwatch.GetTimestamp();
-                    _isRunning = true;
-                }
-            }
-        }
-
-        public TimeSpan Stop()
-        {
-            lock (_sync)
-            {
-                if (!_isStopped)
-                {
-                    if (_isRunning)
-                        _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
-                    _isRunning = false;
-                    _isStopped = true;
-                }
-
-                return Stopwatch.GetElapsedTime(0, _elapsedTimestampTicks);
-            }
-        }
-    }
-
     private void SetError(Exception? ex)
     {
         var hadError = HasError;
@@ -481,6 +420,7 @@ public abstract class NodeLogic : IDisposable
         {
             SetEvaluationStage("calculating");
         }
+
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -507,6 +447,7 @@ public abstract class NodeLogic : IDisposable
         {
             SetEvaluationStage("calculating");
         }
+
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -592,13 +533,13 @@ public abstract class NodeLogic : IDisposable
     }
 
     /// <summary>
-    /// Sets an output without synchronously materializing its optional UI preview.
-    /// Use for deferred GPU images whose preview readback would force execution.
+    ///     Sets an output without synchronously materializing its optional UI preview.
+    ///     Use for deferred GPU images whose preview readback would force execution.
     /// </summary>
     protected void SetOutputWithoutPreview(object? value, [CallerMemberName] string name = null!)
     {
         SetEvaluationStage("publishing output without preview");
-        Outputs[name].SetValue(value, EvaluationContext, createPreview: false);
+        Outputs[name].SetValue(value, EvaluationContext, false);
     }
 
     protected async Task<T?> GetOutputAsync<T>([CallerMemberName] string name = null!)
@@ -613,6 +554,7 @@ public abstract class NodeLogic : IDisposable
         {
             SetEvaluationStage("calculating");
         }
+
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -637,6 +579,7 @@ public abstract class NodeLogic : IDisposable
         {
             SetEvaluationStage("calculating");
         }
+
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -654,4 +597,67 @@ public abstract class NodeLogic : IDisposable
     }
 
     protected abstract Task Calculate();
+
+    /// <summary>
+    ///     子ノードの評価区間を除外し、現在のノード自身が処理している時間だけを計測する。
+    ///     複数の子ノードが並列評価される場合は、すべての子ノードが終了するまで計測を停止する。
+    /// </summary>
+    private sealed class EvaluationTimingScope(NodeGraph? ownerGraph)
+    {
+        private readonly NodeGraph? _ownerGraph = ownerGraph;
+        private readonly object _sync = new();
+        private int _activeChildren;
+        private long _elapsedTimestampTicks;
+        private bool _isRunning = true;
+        private bool _isStopped;
+        private long _segmentStartTimestamp = Stopwatch.GetTimestamp();
+
+        public bool BelongsTo(NodeGraph? ownerGraph)
+        {
+            return ownerGraph is not null && ReferenceEquals(_ownerGraph, ownerGraph);
+        }
+
+        public void PauseForChild()
+        {
+            lock (_sync)
+            {
+                if (_isStopped) return;
+                if (_activeChildren++ == 0 && _isRunning)
+                {
+                    _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
+                    _isRunning = false;
+                }
+            }
+        }
+
+        public void ResumeAfterChild()
+        {
+            lock (_sync)
+            {
+                if (_isStopped || _activeChildren == 0) return;
+                _activeChildren--;
+                if (_activeChildren == 0)
+                {
+                    _segmentStartTimestamp = Stopwatch.GetTimestamp();
+                    _isRunning = true;
+                }
+            }
+        }
+
+        public TimeSpan Stop()
+        {
+            lock (_sync)
+            {
+                if (!_isStopped)
+                {
+                    if (_isRunning)
+                        _elapsedTimestampTicks += Stopwatch.GetTimestamp() - _segmentStartTimestamp;
+                    _isRunning = false;
+                    _isStopped = true;
+                }
+
+                return Stopwatch.GetElapsedTime(0, _elapsedTimestampTicks);
+            }
+        }
+    }
 }

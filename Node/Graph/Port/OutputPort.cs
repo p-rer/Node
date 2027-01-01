@@ -7,11 +7,11 @@ namespace Node.Graph.Port;
 
 public class OutputPort : Port
 {
+    private readonly object _cacheLock = new();
     private readonly HashSet<InputPort> _connection = [];
+    private OutputPreviewData? _cachedPreview;
     private object? _cachedValue;
     private bool _isCached;
-    private OutputPreviewData? _cachedPreview;
-    private readonly object _cacheLock = new();
 
     // A live ID2D1Effect output cannot safely be wired directly into multiple
     // independent downstream effect graphs. Materialize a command-list boundary
@@ -98,17 +98,27 @@ public class OutputPort : Port
     public async Task<object?> GetValue()
     {
         bool isCached;
-        lock (_cacheLock) isCached = _isCached;
+        lock (_cacheLock)
+        {
+            isCached = _isCached;
+        }
+
         if (isCached)
         {
             await Owner.SynchronizeEvaluationAsync(null).ConfigureAwait(false);
-            lock (_cacheLock) isCached = _isCached;
+            lock (_cacheLock)
+            {
+                isCached = _isCached;
+            }
         }
 
         if (!isCached)
             await Owner.EvaluateInternal().ConfigureAwait(false);
 
-        lock (_cacheLock) return _cachedValue;
+        lock (_cacheLock)
+        {
+            return _cachedValue;
+        }
     }
 
     public async Task<object?> GetValue(EvaluationContext? context)
@@ -116,11 +126,18 @@ public class OutputPort : Port
         // Serialize cached reads with in-flight evaluation and device changes. A device
         // change may invalidate the cache while the synchronization gate is acquired.
         bool isCached;
-        lock (_cacheLock) isCached = _isCached;
+        lock (_cacheLock)
+        {
+            isCached = _isCached;
+        }
+
         if (isCached)
         {
             await Owner.SynchronizeEvaluationAsync(context).ConfigureAwait(false);
-            lock (_cacheLock) isCached = _isCached;
+            lock (_cacheLock)
+            {
+                isCached = _isCached;
+            }
         }
 
         if (!isCached)
@@ -246,6 +263,7 @@ public class OutputPort : Port
             _cachedPreview = null;
             ReleaseSharedImageBuffer();
         }
+
         foreach (var input in _connection) input.Owner.Invalidate();
     }
 }

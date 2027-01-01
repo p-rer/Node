@@ -1,15 +1,16 @@
 using System.Diagnostics;
-using System.Drawing;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using SkiaSharp;
+using System.Windows;
 using Node.ValueTypes;
+using SkiaSharp;
 using Vortice;
-using Vortice.DCommon;
 using Vortice.Direct2D1;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 using AlphaMode = Vortice.DCommon.AlphaMode;
+using Color = System.Windows.Media.Color;
+using PixelFormat = Vortice.DCommon.PixelFormat;
 
 namespace Node.Graph.Port;
 
@@ -21,6 +22,7 @@ internal static class OutputPreviewRenderer
 {
     private const int MaximumWidth = 240;
     private const int MaximumHeight = 144;
+
     private static readonly PixelFormat PreviewPixelFormat =
         new(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied);
 
@@ -80,7 +82,7 @@ internal static class OutputPreviewRenderer
 
         using var paint = new SKPaint
         {
-            Color = ToSkColor(System.Windows.SystemColors.ControlTextColor),
+            Color = ToSkColor(SystemColors.ControlTextColor),
             Style = SKPaintStyle.Stroke,
             StrokeWidth = 2f / scale,
             StrokeCap = SKStrokeCap.Round,
@@ -96,8 +98,10 @@ internal static class OutputPreviewRenderer
         return new OutputPreviewData(width, height, stride, pixels);
     }
 
-    private static SKColor ToSkColor(System.Windows.Media.Color color) =>
-        new(color.R, color.G, color.B, color.A);
+    private static SKColor ToSkColor(Color color)
+    {
+        return new SKColor(color.R, color.G, color.B, color.A);
+    }
 
     private static OutputPreviewData? RenderImage(EvaluationContext evaluationContext, ID2D1Image image)
     {
@@ -109,7 +113,7 @@ internal static class OutputPreviewRenderer
             sourceWidth <= 0 || sourceHeight <= 0)
             return null;
 
-        var scale = Math.Min(1f, Math.Min((float)MaximumWidth / sourceWidth, (float)MaximumHeight / sourceHeight));
+        var scale = Math.Min(1f, Math.Min(MaximumWidth / sourceWidth, MaximumHeight / sourceHeight));
         var width = Math.Clamp((int)Math.Ceiling(sourceWidth * scale), 1, MaximumWidth);
         var height = Math.Clamp((int)Math.Ceiling(sourceHeight * scale), 1, MaximumHeight);
         using var target = CreateTarget(context, width, height);

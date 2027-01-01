@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
@@ -6,7 +7,6 @@ using Node.Localize;
 using Node.Utility;
 using Node.ValueTypes;
 using Vortice.DCommon;
-using Vortice;
 using Vortice.Direct2D1;
 using Vortice.DXGI;
 using Vortice.Mathematics;
@@ -16,8 +16,8 @@ using MediaColors = System.Windows.Media.Colors;
 namespace Node.Nodes.Shader;
 
 /// <summary>
-/// Evaluates the existing math expression graph as a Direct2D custom pixel shader.
-/// Expressions outside the supported HLSL subset retain the CPU rasterizer fallback.
+///     Evaluates the existing math expression graph as a Direct2D custom pixel shader.
+///     Expressions outside the supported HLSL subset retain the CPU rasterizer fallback.
 /// </summary>
 [Node(typeof(ShaderCategory), nameof(TextNode.ShaderTextureNode),
     nameof(TextNode.ShaderTextureNodeDescription), typeof(TextNode))]
@@ -29,24 +29,24 @@ public sealed class ShaderTextureNode : NodeLogic
     private const long MaxCpuFallbackNodeEvaluations = 16_000_000;
 
     private ID2D1Bitmap1? _bitmap;
-    private VideoEffectsLoader? _gpuEffect;
-    private ID2D1Bitmap1? _gpuInputBitmap;
-    private ID2D1Bitmap1? _gpuRenderedBitmap;
-    private ID2D1Image? _cachedOutput;
-    private ID2D1CommandList? _centeredOutputCommandList;
-    private Guid _gpuShaderId;
-    private int _gpuInputWidth;
-    private int _gpuInputHeight;
-    private Expression? _cachedRed;
-    private Expression? _cachedGreen;
-    private Expression? _cachedBlue;
     private Expression? _cachedAlpha;
-    private int _cachedWidth;
-    private int _cachedHeight;
+    private Expression? _cachedBlue;
     private IntPtr _cachedDeviceContext;
     private object? _cachedDevices;
-    private object? _gpuDevices;
+    private Expression? _cachedGreen;
+    private int _cachedHeight;
+    private ID2D1Image? _cachedOutput;
+    private Expression? _cachedRed;
+    private int _cachedWidth;
+    private ID2D1CommandList? _centeredOutputCommandList;
     private IntPtr _gpuDeviceContext;
+    private object? _gpuDevices;
+    private VideoEffectsLoader? _gpuEffect;
+    private ID2D1Bitmap1? _gpuInputBitmap;
+    private int _gpuInputHeight;
+    private int _gpuInputWidth;
+    private ID2D1Bitmap1? _gpuRenderedBitmap;
+    private Guid _gpuShaderId;
 
     [InputPort(nameof(TextNode.ShaderRedChannel), nameof(TextNode.ShaderChannelDescription), typeof(TextNode))]
     [PortColorSetting(nameof(MediaColors.DarkOrange))]
@@ -166,13 +166,16 @@ public sealed class ShaderTextureNode : NodeLogic
                     channels, out var bytecode, out var constants, out var error);
                 return (success, bytecode, constants, error);
             });
-            Debug.WriteLine($"[ShaderTextureNode] HLSL compile/cache: {compileTimer.ElapsedMilliseconds} ms; gpu={compilation.success}; uniforms={compilation.constants.Length}.");
+            Debug.WriteLine(
+                $"[ShaderTextureNode] HLSL compile/cache: {compileTimer.ElapsedMilliseconds} ms; gpu={compilation.success}; uniforms={compilation.constants.Length}.");
             canCompileGpu = compilation.success;
             shaderBytecode = compilation.bytecode;
             shaderConstants = compilation.constants;
             compileError = compilation.error;
-            Debug.WriteLine($"[ShaderTextureNode] HLSL translation/compile/cache: {compileTimer.ElapsedMilliseconds} ms; uniforms={shaderConstants.Length}; gpu={canCompileGpu}.");
+            Debug.WriteLine(
+                $"[ShaderTextureNode] HLSL translation/compile/cache: {compileTimer.ElapsedMilliseconds} ms; uniforms={shaderConstants.Length}; gpu={canCompileGpu}.");
         }
+
         if (!await InputsStillMatchAsync(channels, width, height))
         {
             await Calculate();
@@ -203,18 +206,18 @@ public sealed class ShaderTextureNode : NodeLogic
                 if (gpuEffect is null || _gpuShaderId != shaderId)
                 {
                     DisposeGpuResources();
-                    
+
                     var properties = new List<(Type type, string name)>
                     {
                         (typeof(float), "Width"),
                         (typeof(float), "Height"),
-                        (typeof(System.Numerics.Vector2), "Padding")
+                        (typeof(Vector2), "Padding")
                     };
                     for (var i = 0; i < constantVectorCount; i++)
-                        properties.Add((typeof(System.Numerics.Vector4), $"Constants{i}"));
+                        properties.Add((typeof(Vector4), $"Constants{i}"));
 
                     gpuEffect = VideoEffectsLoader.LoadEffectSync(
-                        properties, shaderId, EvaluationContext, 1);
+                        properties, shaderId, EvaluationContext);
                     _gpuEffect = gpuEffect;
                     _gpuShaderId = shaderId;
                     _gpuDevices = EvaluationContext.Devices;
@@ -240,22 +243,24 @@ public sealed class ShaderTextureNode : NodeLogic
                 var shaderValues = new object[constantVectorCount + 3];
                 shaderValues[0] = (float)width;
                 shaderValues[1] = (float)height;
-                shaderValues[2] = System.Numerics.Vector2.Zero;
+                shaderValues[2] = Vector2.Zero;
                 for (var i = 0; i < constantVectorCount; i++)
                 {
                     var index = i * 4;
-                    shaderValues[i + 3] = new System.Numerics.Vector4(
+                    shaderValues[i + 3] = new Vector4(
                         shaderConstants[index],
                         index + 1 < shaderConstants.Length ? shaderConstants[index + 1] : 0f,
                         index + 2 < shaderConstants.Length ? shaderConstants[index + 2] : 0f,
                         index + 3 < shaderConstants.Length ? shaderConstants[index + 3] : 0f);
                 }
+
                 gpuEffect.SetValue(shaderValues);
                 if (!gpuEffect.Update(out var gpuOutput, EvaluationContext, gpuInputBitmap) ||
                     gpuOutput is null)
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
 
-                Debug.WriteLine($"[ShaderTextureNode] Direct2D effect setup/image-graph creation: {gpuSetupTimer.ElapsedMilliseconds} ms; GPU bitmap materialization follows.");
+                Debug.WriteLine(
+                    $"[ShaderTextureNode] Direct2D effect setup/image-graph creation: {gpuSetupTimer.ElapsedMilliseconds} ms; GPU bitmap materialization follows.");
                 if (!await InputsStillMatchAsync(channels, width, height))
                 {
                     await Calculate();
@@ -313,7 +318,8 @@ public sealed class ShaderTextureNode : NodeLogic
                 _cachedOutput = centeredOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
                 SetOutputWithoutPreview(new ImageWrapper { Image = centeredOutput }, nameof(Output));
-                Debug.WriteLine("[ShaderTextureNode] GPU output published; returning deferred image to graph evaluation.");
+                Debug.WriteLine(
+                    "[ShaderTextureNode] GPU output published; returning deferred image to graph evaluation.");
                 return;
             }
             catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
@@ -463,7 +469,8 @@ public sealed class ShaderTextureNode : NodeLogic
                 96f);
             bitmap = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
             bitmap.CopyFromMemory(pixels, width * 4);
-            Debug.WriteLine($"[ShaderTextureNode] CPU fallback expression compile/raster/upload: {cpuTimer.ElapsedMilliseconds} ms.");
+            Debug.WriteLine(
+                $"[ShaderTextureNode] CPU fallback expression compile/raster/upload: {cpuTimer.ElapsedMilliseconds} ms.");
         }
         catch
         {
@@ -482,7 +489,6 @@ public sealed class ShaderTextureNode : NodeLogic
         CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
         SetOutputWithoutPreview(new ImageWrapper { Image = centeredBitmap }, nameof(Output));
         Debug.WriteLine("[ShaderTextureNode] CPU fallback output published.");
-        return;
     }
 
     private ID2D1Bitmap1 RasterizeGpuOutput(ID2D1Image image, int width, int height)
@@ -505,12 +511,12 @@ public sealed class ShaderTextureNode : NodeLogic
             try
             {
                 dc.Target = bitmap;
-                dc.Transform = System.Numerics.Matrix3x2.Identity;
+                dc.Transform = Matrix3x2.Identity;
                 dc.BeginDraw();
                 try
                 {
                     dc.Clear(new Color(0, 0, 0, 0));
-                    dc.DrawImage(image, System.Numerics.Vector2.Zero);
+                    dc.DrawImage(image, Vector2.Zero);
                 }
                 finally
                 {
@@ -571,13 +577,13 @@ public sealed class ShaderTextureNode : NodeLogic
                 dc.Target = commandList;
                 // Record the translation into a closed command list so downstream YMM
                 // processing receives a bounded image boundary rather than a live transform effect.
-                dc.Transform = System.Numerics.Matrix3x2.CreateTranslation(
+                dc.Transform = Matrix3x2.CreateTranslation(
                     -width * 0.5f,
                     -height * 0.5f);
                 dc.BeginDraw();
                 try
                 {
-                    dc.DrawImage(image, System.Numerics.Vector2.Zero);
+                    dc.DrawImage(image, Vector2.Zero);
                 }
                 finally
                 {
@@ -625,8 +631,10 @@ public sealed class ShaderTextureNode : NodeLogic
         var widthTask = GetInputAsync<float>(nameof(Width));
         var heightTask = GetInputAsync<float>(nameof(Height));
         await Task.WhenAll(redTask, greenTask, blueTask, alphaTask, widthTask, heightTask);
-        var currentWidth = Math.Clamp((int)MathF.Round(float.IsFinite(widthTask.Result) ? widthTask.Result : 128), 1, 512);
-        var currentHeight = Math.Clamp((int)MathF.Round(float.IsFinite(heightTask.Result) ? heightTask.Result : 128), 1, 512);
+        var currentWidth = Math.Clamp((int)MathF.Round(float.IsFinite(widthTask.Result) ? widthTask.Result : 128), 1,
+            512);
+        var currentHeight = Math.Clamp((int)MathF.Round(float.IsFinite(heightTask.Result) ? heightTask.Result : 128), 1,
+            512);
         var currentRed = redTask.Result ?? Expression.Rational(0);
         var currentGreen = greenTask.Result ?? Expression.Rational(0);
         var currentBlue = blueTask.Result ?? Expression.Rational(0);

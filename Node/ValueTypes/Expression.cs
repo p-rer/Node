@@ -36,8 +36,8 @@ public sealed class Expression : IEquatable<Expression>
     [ThreadStatic] private static int _eagerSimplificationCallDepth;
 
     private readonly double _constantValue;
-    private readonly byte _structuralNodeCount;
     private readonly byte _structuralDepth;
+    private readonly byte _structuralNodeCount;
 
     public Expression()
     {
@@ -77,35 +77,9 @@ public sealed class Expression : IEquatable<Expression>
         _structuralDepth = (byte)depth;
     }
 
-    private static void IncludeStructuralChild(Expression? child, ref int nodeCount, ref int depth)
-    {
-        if (child is null) return;
-
-        nodeCount = Math.Min(
-            MaxEagerSimplificationNodeCount + 1,
-            nodeCount + child._structuralNodeCount);
-        depth = Math.Max(
-            depth,
-            Math.Min(MaxEagerSimplificationDepth + 1, child._structuralDepth + 1));
-    }
-
     private bool IsWithinEagerSimplificationBudget =>
         _structuralNodeCount <= MaxEagerSimplificationNodeCount &&
         _structuralDepth <= MaxEagerSimplificationDepth;
-
-    private static bool TryEnterEagerSimplification()
-    {
-        if (_eagerSimplificationCallDepth >= MaxEagerSimplificationDepth)
-            return false;
-
-        _eagerSimplificationCallDepth++;
-        return true;
-    }
-
-    private static void ExitEagerSimplification()
-    {
-        _eagerSimplificationCallDepth--;
-    }
 
     public ExpressionKind Kind { get; }
     public double ConstantValue => ExactRationalValue is { } exact ? exact.ToDouble() : _constantValue;
@@ -147,6 +121,32 @@ public sealed class Expression : IEquatable<Expression>
                                        Arguments!.SequenceEqual(other.Arguments!),
             _ => Equals(Left, other.Left) && Equals(Right, other.Right)
         };
+    }
+
+    private static void IncludeStructuralChild(Expression? child, ref int nodeCount, ref int depth)
+    {
+        if (child is null) return;
+
+        nodeCount = Math.Min(
+            MaxEagerSimplificationNodeCount + 1,
+            nodeCount + child._structuralNodeCount);
+        depth = Math.Max(
+            depth,
+            Math.Min(MaxEagerSimplificationDepth + 1, child._structuralDepth + 1));
+    }
+
+    private static bool TryEnterEagerSimplification()
+    {
+        if (_eagerSimplificationCallDepth >= MaxEagerSimplificationDepth)
+            return false;
+
+        _eagerSimplificationCallDepth++;
+        return true;
+    }
+
+    private static void ExitEagerSimplification()
+    {
+        _eagerSimplificationCallDepth--;
     }
 
     /// <summary>Creates an exact rational constant from an arbitrary-precision numerator and denominator.</summary>

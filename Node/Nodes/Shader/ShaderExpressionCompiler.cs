@@ -8,19 +8,13 @@ using ValueExpression = Node.ValueTypes.Expression;
 namespace Node.Nodes.Shader;
 
 /// <summary>
-/// Compiles immutable shader expressions into reusable delegates. Arithmetic and
-/// coordinate-variable nodes become direct IL operations; uncommon operations retain
-/// the canonical Expression evaluator to preserve its exact numeric semantics.
+///     Compiles immutable shader expressions into reusable delegates. Arithmetic and
+///     coordinate-variable nodes become direct IL operations; uncommon operations retain
+///     the canonical Expression evaluator to preserve its exact numeric semantics.
 /// </summary>
 internal static class ShaderExpressionCompiler
 {
     private static readonly ConditionalWeakTable<ValueExpression, CompiledEvaluator> CompiledCache = new();
-
-    private sealed class CompiledEvaluator(
-        Func<double, double, double, double, IReadOnlyDictionary<string, double>, double> evaluator)
-    {
-        internal Func<double, double, double, double, IReadOnlyDictionary<string, double>, double> Evaluator { get; } = evaluator;
-    }
 
     private static readonly MethodInfo EvaluateMethod = typeof(ValueExpression).GetMethod(
         nameof(ValueExpression.Evaluate),
@@ -164,5 +158,12 @@ internal static class ShaderExpressionCompiler
     private static LinqExpression EvaluateFallback(ValueExpression expression, ParameterExpression variables)
     {
         return LinqExpression.Call(LinqExpression.Constant(expression), EvaluateMethod, variables);
+    }
+
+    private sealed class CompiledEvaluator(
+        Func<double, double, double, double, IReadOnlyDictionary<string, double>, double> evaluator)
+    {
+        internal Func<double, double, double, double, IReadOnlyDictionary<string, double>, double> Evaluator { get; } =
+            evaluator;
     }
 }

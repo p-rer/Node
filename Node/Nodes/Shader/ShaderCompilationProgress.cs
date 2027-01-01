@@ -9,14 +9,12 @@ using Node.Localize;
 namespace Node.Nodes.Shader;
 
 /// <summary>
-/// Displays the progress window on the host application's WPF Dispatcher so it inherits
-/// the application's actual resources and styles. A native fallback is used only when the
-/// synchronous video processor has blocked that Dispatcher.
+///     Displays the progress window on the host application's WPF Dispatcher so it inherits
+///     the application's actual resources and styles. A native fallback is used only when the
+///     synchronous video processor has blocked that Dispatcher.
 /// </summary>
 internal sealed class ShaderCompilationProgress : IDisposable
 {
-    private static readonly TimeSpan DisplayDelay = TimeSpan.FromMilliseconds(120);
-    private static readonly TimeSpan NativeFallbackDelay = TimeSpan.FromMilliseconds(900);
     private const string WindowClassName = "NodeShaderCompilationProgressWindow";
     private const uint WindowExTopmost = 0x00000008;
     private const uint WindowCaption = 0x00C00000;
@@ -34,25 +32,27 @@ internal sealed class ShaderCompilationProgress : IDisposable
     private const int SystemMetricScreenHeight = 1;
     private const int WindowWidth = 480;
     private const int WindowHeight = 142;
+    private static readonly TimeSpan DisplayDelay = TimeSpan.FromMilliseconds(120);
+    private static readonly TimeSpan NativeFallbackDelay = TimeSpan.FromMilliseconds(900);
 
     private static readonly object ClassRegistrationGate = new();
     private static bool _windowClassRegistered;
     private static readonly WindowProcedureDelegate WindowProcedure = HandleWindowMessage;
+    private readonly Dispatcher? _dispatcher;
 
     private readonly object _gate = new();
     private readonly Thread _thread;
-    private readonly Dispatcher? _dispatcher;
     private DispatcherTimer? _displayTimer;
-    private Window? _wpfWindow;
-    private TextBlock? _wpfStatus;
+    private bool _disposed;
+    private bool _fallbackDisplayed;
+    private bool _fallbackStarting;
     private string _stage = TextUi.ShaderCompilationPreparing;
-    private IntPtr _windowHandle;
     private IntPtr _statusHandle;
+    private IntPtr _windowHandle;
     private bool _wpfAttempting;
     private bool _wpfDisplayed;
-    private bool _fallbackStarting;
-    private bool _fallbackDisplayed;
-    private bool _disposed;
+    private TextBlock? _wpfStatus;
+    private Window? _wpfWindow;
 
     private ShaderCompilationProgress()
     {
@@ -60,7 +60,6 @@ internal sealed class ShaderCompilationProgress : IDisposable
         if (_dispatcher is not null &&
             !_dispatcher.HasShutdownStarted &&
             !_dispatcher.HasShutdownFinished)
-        {
             try
             {
                 // Create the WPF window on the application's own Dispatcher.
@@ -74,7 +73,6 @@ internal sealed class ShaderCompilationProgress : IDisposable
             {
                 Debug.WriteLine("[ShaderCompilationProgress] Could not schedule the host WPF dialog: " + ex);
             }
-        }
 
         // The main Dispatcher can be synchronously blocked by the host's video
         // processor. Keep a native fallback for that case; it never touches WPF.
@@ -94,7 +92,58 @@ internal sealed class ShaderCompilationProgress : IDisposable
         }
     }
 
-    internal static ShaderCompilationProgress Begin() => new();
+    public void Dispose()
+    {
+        IntPtr window;
+        Window? wpfWindow;
+        Dispatcher? dispatcher;
+        lock (_gate)
+        {
+            if (_disposed)
+                return;
+
+            _disposed = true;
+            window = _windowHandle;
+            wpfWindow = _wpfWindow;
+            dispatcher = _dispatcher;
+            _wpfWindow = null;
+            _wpfStatus = null;
+        }
+
+        if (window != IntPtr.Zero)
+            PostMessage(window, MessageClose, IntPtr.Zero, IntPtr.Zero);
+
+        if (dispatcher is not null &&
+            !dispatcher.HasShutdownStarted &&
+            !dispatcher.HasShutdownFinished)
+            try
+            {
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    _displayTimer?.Stop();
+                    _displayTimer = null;
+                    try
+                    {
+                        wpfWindow?.Close();
+                    }
+                    catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+                    {
+                        // The window may have been closed by the user or its native handle
+                        // may already be unavailable during application shutdown.
+                        Debug.WriteLine("[ShaderCompilationProgress] Could not close the WPF dialog: " + ex);
+                    }
+                }), DispatcherPriority.Send);
+            }
+            catch (InvalidOperationException)
+            {
+                // The host application is shutting down.
+            }
+    }
+
+    internal static ShaderCompilationProgress Begin()
+    {
+        return new ShaderCompilationProgress();
+    }
 
     private void ScheduleWpfWindow()
     {
@@ -238,7 +287,6 @@ internal sealed class ShaderCompilationProgress : IDisposable
         {
             Debug.WriteLine("[ShaderCompilationProgress] Could not display the host-styled WPF dialog: " + ex);
             if (window is { IsVisible: true })
-            {
                 try
                 {
                     window.Close();
@@ -246,7 +294,6 @@ internal sealed class ShaderCompilationProgress : IDisposable
                 catch (InvalidOperationException)
                 {
                 }
-            }
 
             lock (_gate)
             {
@@ -290,7 +337,6 @@ internal sealed class ShaderCompilationProgress : IDisposable
         if (dispatcher is not null &&
             !dispatcher.HasShutdownStarted &&
             !dispatcher.HasShutdownFinished)
-        {
             try
             {
                 dispatcher.BeginInvoke(new Action(() =>
@@ -306,12 +352,11 @@ internal sealed class ShaderCompilationProgress : IDisposable
             {
                 // The application may be shutting down while the progress window closes.
             }
-        }
     }
 
     private void ShowWindowThread()
     {
-        IntPtr window = IntPtr.Zero;
+        var window = IntPtr.Zero;
         try
         {
             // If the host Dispatcher is responsive, its WPF dialog appears first.
@@ -339,7 +384,9 @@ internal sealed class ShaderCompilationProgress : IDisposable
             }
 
             lock (_gate)
+            {
                 stage = _stage;
+            }
 
             EnsureWindowClassRegistered();
             InitializeProgressControl();
@@ -377,7 +424,8 @@ internal sealed class ShaderCompilationProgress : IDisposable
                 instance,
                 IntPtr.Zero);
             if (status == IntPtr.Zero)
-                throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not create the shader progress status control.");
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "Could not create the shader progress status control.");
 
             var progress = CreateWindowEx(
                 0,
@@ -487,7 +535,8 @@ internal sealed class ShaderCompilationProgress : IDisposable
             Classes = CommonControlsProgress
         };
         if (!InitCommonControlsEx(ref controls))
-            Debug.WriteLine("[ShaderCompilationProgress] The native marquee control is unavailable; showing status text only.");
+            Debug.WriteLine(
+                "[ShaderCompilationProgress] The native marquee control is unavailable; showing status text only.");
     }
 
     private static IntPtr HandleWindowMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam)
@@ -505,102 +554,6 @@ internal sealed class ShaderCompilationProgress : IDisposable
         }
 
         return DefWindowProc(window, message, wParam, lParam);
-    }
-
-    public void Dispose()
-    {
-        IntPtr window;
-        Window? wpfWindow;
-        Dispatcher? dispatcher;
-        lock (_gate)
-        {
-            if (_disposed)
-                return;
-
-            _disposed = true;
-            window = _windowHandle;
-            wpfWindow = _wpfWindow;
-            dispatcher = _dispatcher;
-            _wpfWindow = null;
-            _wpfStatus = null;
-        }
-
-        if (window != IntPtr.Zero)
-            PostMessage(window, MessageClose, IntPtr.Zero, IntPtr.Zero);
-
-        if (dispatcher is not null &&
-            !dispatcher.HasShutdownStarted &&
-            !dispatcher.HasShutdownFinished)
-        {
-            try
-            {
-                dispatcher.BeginInvoke(new Action(() =>
-                {
-                    _displayTimer?.Stop();
-                    _displayTimer = null;
-                    try
-                    {
-                        wpfWindow?.Close();
-                    }
-                    catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
-                    {
-                        // The window may have been closed by the user or its native handle
-                        // may already be unavailable during application shutdown.
-                        Debug.WriteLine("[ShaderCompilationProgress] Could not close the WPF dialog: " + ex);
-                    }
-                }), DispatcherPriority.Send);
-            }
-            catch (InvalidOperationException)
-            {
-                // The host application is shutting down.
-            }
-        }
-    }
-
-    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
-    private delegate IntPtr WindowProcedureDelegate(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
-
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct WindowClass
-    {
-        public uint Size;
-        public uint Style;
-        public IntPtr WindowProcedure;
-        public int ClassExtra;
-        public int WindowExtra;
-        public IntPtr Instance;
-        public IntPtr Icon;
-        public IntPtr Cursor;
-        public IntPtr BackgroundBrush;
-        public IntPtr MenuName;
-        [MarshalAs(UnmanagedType.LPWStr)] public string ClassName;
-        public IntPtr SmallIcon;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct InitCommonControls
-    {
-        public int Size;
-        public int Classes;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Point
-    {
-        public int X;
-        public int Y;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativeMessage
-    {
-        public IntPtr Window;
-        public uint Message;
-        public IntPtr WParam;
-        public IntPtr LParam;
-        public uint Time;
-        public Point Position;
-        public uint Private;
     }
 
     [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode, ExactSpelling = true)]
@@ -668,4 +621,50 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
     [DllImport("comctl32.dll", SetLastError = true)]
     private static extern bool InitCommonControlsEx(ref InitCommonControls controls);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate IntPtr WindowProcedureDelegate(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct WindowClass
+    {
+        public uint Size;
+        public uint Style;
+        public IntPtr WindowProcedure;
+        public int ClassExtra;
+        public int WindowExtra;
+        public IntPtr Instance;
+        public IntPtr Icon;
+        public IntPtr Cursor;
+        public IntPtr BackgroundBrush;
+        public IntPtr MenuName;
+        [MarshalAs(UnmanagedType.LPWStr)] public string ClassName;
+        public IntPtr SmallIcon;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct InitCommonControls
+    {
+        public int Size;
+        public int Classes;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeMessage
+    {
+        public IntPtr Window;
+        public uint Message;
+        public IntPtr WParam;
+        public IntPtr LParam;
+        public uint Time;
+        public Point Position;
+        public uint Private;
+    }
 }

@@ -19,9 +19,9 @@ public class EvaluationContext
     public EffectDescription EffectDescription { get; }
 
     /// <summary>
-    /// Whether optional CPU-readable editor previews may be materialized during this evaluation.
-    /// Video-effect rendering disables this to avoid synchronously reading every intermediate
-    /// Direct2D image back to the CPU on each frame.
+    ///     Whether optional CPU-readable editor previews may be materialized during this evaluation.
+    ///     Video-effect rendering disables this to avoid synchronously reading every intermediate
+    ///     Direct2D image back to the CPU on each frame.
     /// </summary>
     public bool CreateOutputPreviews { get; }
 }

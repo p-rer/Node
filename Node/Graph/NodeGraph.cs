@@ -389,7 +389,9 @@ public sealed class NodeGraph
     {
         PreviewNode[] previewNodes;
         lock (GraphLock)
+        {
             previewNodes = _nodes.Values.OfType<PreviewNode>().ToArray();
+        }
 
         foreach (var previewNode in previewNodes)
             await previewNode.EvaluatePreviewAsync(context).ConfigureAwait(false);

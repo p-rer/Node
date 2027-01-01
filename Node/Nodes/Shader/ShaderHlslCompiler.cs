@@ -12,19 +12,22 @@ using ValueExpression = Node.ValueTypes.Expression;
 namespace Node.Nodes.Shader;
 
 /// <summary>
-/// Translates the existing scalar expression graph into a Direct2D custom pixel shader.
-/// Shared expression objects are emitted once as HLSL temporaries. The native HLSL compiler
-/// determines instruction and register feasibility; only a generous source-memory guard remains.
+///     Translates the existing scalar expression graph into a Direct2D custom pixel shader.
+///     Shared expression objects are emitted once as HLSL temporaries. The native HLSL compiler
+///     determines instruction and register feasibility; only a generous source-memory guard remains.
 /// </summary>
 internal static class ShaderHlslCompiler
 {
     private const uint EnableStrictness = 1;
+
     // Full level-3 optimization has pathological compile cost for very large flattened
     // expression graphs. Use the default level-1 optimizer above this threshold.
     private const uint OptimizationLevel1 = 0;
     private const uint OptimizationLevel3 = 1u << 15;
     private const int FullOptimizationNodeThreshold = 4096;
+
     private const string ShaderTarget = "ps_4_1";
+
     // These are process-memory cache limits, not shader compilation limits.
     private const int MaxCachedShaderVariants = 128;
     private const int MaxCachedShaderSourceCharacters = 32 * 1024 * 1024;
@@ -40,114 +43,116 @@ internal static class ShaderHlslCompiler
     private const long MaxPersistentCacheBytes = 256L * 1024 * 1024;
     private const string CacheMagic = "NODXBC02";
 
+    private const string Helpers = """
+                                   float QuantizeToByte(float value)
+                                   {
+                                       if (!isfinite(value)) return 0.0f;
+                                       float scaled = saturate(value) * 255.0f;
+                                       float lower = floor(scaled);
+                                       float fraction = scaled - lower;
+                                       if (fraction < 0.5f) return lower;
+                                       if (fraction > 0.5f) return lower + 1.0f;
+                                       return fmod(lower, 2.0f) == 0.0f ? lower : lower + 1.0f;
+                                   }
+
+                                   float PremultiplyByte(float channel, float alpha)
+                                   {
+                                       return floor((channel * alpha + 127.0f) / 255.0f);
+                                   }
+
+                                   float SafeDivide(float a, float b)
+                                   {
+                                       return b == 0.0f ? 0.0f : a / b;
+                                   }
+
+                                   float SafeModulo(float a, float b)
+                                   {
+                                       return b == 0.0f ? 0.0f : fmod(a, b);
+                                   }
+
+                                   float SafeReciprocal(float a)
+                                   {
+                                       return a == 0.0f ? 0.0f : 1.0f / a;
+                                   }
+
+                                   float SafeInverseLerp(float a, float b, float value)
+                                   {
+                                       return a == b ? 0.0f : (value - a) / (b - a);
+                                   }
+
+                                   float SafeRepeat(float value, float length)
+                                   {
+                                       return length <= 0.0f ? 0.0f : value - floor(value / length) * length;
+                                   }
+
+                                   float SafePingPong(float value, float length)
+                                   {
+                                       if (length <= 0.0f) return 0.0f;
+                                       float period = length * 2.0f;
+                                       float t = value - floor(value / period) * period;
+                                       return length - abs(t - length);
+                                   }
+
+                                   float SafeWrap(float value, float minimum, float maximum)
+                                   {
+                                       if (maximum <= minimum) return minimum;
+                                       float range = maximum - minimum;
+                                       return value - floor((value - minimum) / range) * range;
+                                   }
+
+                                   float SafeSmoothStep(float a, float b, float t)
+                                   {
+                                       t = saturate(t);
+                                       t = t * t * (3.0f - 2.0f * t);
+                                       return a + (b - a) * t;
+                                   }
+
+                                   float SafeCbrt(float value)
+                                   {
+                                       return value < 0.0f ? -pow(-value, 1.0f / 3.0f) : pow(value, 1.0f / 3.0f);
+                                   }
+
+                                   float SafeLog(float value)
+                                   {
+                                       return value <= 0.0f ? 0.0f : log(value);
+                                   }
+
+                                   float SafeLog2(float value)
+                                   {
+                                       return value <= 0.0f ? 0.0f : log2(value);
+                                   }
+
+                                   float SafeLog10(float value)
+                                   {
+                                       return value <= 0.0f ? 0.0f : log(value) * 0.4342944819032518f;
+                                   }
+
+                                   float SafeRemapAngle(float angle, float signedRange)
+                                   {
+                                       float wrapped = fmod(fmod(angle, 360.0f) + 360.0f, 360.0f);
+                                       return signedRange != 0.0f && wrapped > 180.0f ? wrapped - 360.0f : wrapped;
+                                   }
+
+                                   float SafeSmoothMinMax(float a, float b, float smoothness, float isMax)
+                                   {
+                                       float k = max(0.0f, smoothness);
+                                       if (k == 0.0f) return isMax != 0.0f ? max(a, b) : min(a, b);
+                                       float h = max(k - abs(a - b), 0.0f) / k;
+                                       return isMax != 0.0f
+                                           ? max(a, b) + h * h * k * 0.25f
+                                           : min(a, b) - h * h * k * 0.25f;
+                                   }
+                                   """;
+
     private static int _cachedShaderSourceCharacters;
     private static int _persistentCacheWrites;
+
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
         new(StringComparer.Ordinal);
+
     private static readonly Lock BytecodeCacheLock = new();
     private static readonly Lock PersistentCacheLock = new();
     private static readonly Lazy<string> CompilerVersion = new(GetCompilerVersion);
-
-    private const string Helpers = """
-        float QuantizeToByte(float value)
-        {
-            if (!isfinite(value)) return 0.0f;
-            float scaled = saturate(value) * 255.0f;
-            float lower = floor(scaled);
-            float fraction = scaled - lower;
-            if (fraction < 0.5f) return lower;
-            if (fraction > 0.5f) return lower + 1.0f;
-            return fmod(lower, 2.0f) == 0.0f ? lower : lower + 1.0f;
-        }
-
-        float PremultiplyByte(float channel, float alpha)
-        {
-            return floor((channel * alpha + 127.0f) / 255.0f);
-        }
-
-        float SafeDivide(float a, float b)
-        {
-            return b == 0.0f ? 0.0f : a / b;
-        }
-
-        float SafeModulo(float a, float b)
-        {
-            return b == 0.0f ? 0.0f : fmod(a, b);
-        }
-
-        float SafeReciprocal(float a)
-        {
-            return a == 0.0f ? 0.0f : 1.0f / a;
-        }
-
-        float SafeInverseLerp(float a, float b, float value)
-        {
-            return a == b ? 0.0f : (value - a) / (b - a);
-        }
-
-        float SafeRepeat(float value, float length)
-        {
-            return length <= 0.0f ? 0.0f : value - floor(value / length) * length;
-        }
-
-        float SafePingPong(float value, float length)
-        {
-            if (length <= 0.0f) return 0.0f;
-            float period = length * 2.0f;
-            float t = value - floor(value / period) * period;
-            return length - abs(t - length);
-        }
-
-        float SafeWrap(float value, float minimum, float maximum)
-        {
-            if (maximum <= minimum) return minimum;
-            float range = maximum - minimum;
-            return value - floor((value - minimum) / range) * range;
-        }
-
-        float SafeSmoothStep(float a, float b, float t)
-        {
-            t = saturate(t);
-            t = t * t * (3.0f - 2.0f * t);
-            return a + (b - a) * t;
-        }
-
-        float SafeCbrt(float value)
-        {
-            return value < 0.0f ? -pow(-value, 1.0f / 3.0f) : pow(value, 1.0f / 3.0f);
-        }
-
-        float SafeLog(float value)
-        {
-            return value <= 0.0f ? 0.0f : log(value);
-        }
-
-        float SafeLog2(float value)
-        {
-            return value <= 0.0f ? 0.0f : log2(value);
-        }
-
-        float SafeLog10(float value)
-        {
-            return value <= 0.0f ? 0.0f : log(value) * 0.4342944819032518f;
-        }
-
-        float SafeRemapAngle(float angle, float signedRange)
-        {
-            float wrapped = fmod(fmod(angle, 360.0f) + 360.0f, 360.0f);
-            return signedRange != 0.0f && wrapped > 180.0f ? wrapped - 360.0f : wrapped;
-        }
-
-        float SafeSmoothMinMax(float a, float b, float smoothness, float isMax)
-        {
-            float k = max(0.0f, smoothness);
-            if (k == 0.0f) return isMax != 0.0f ? max(a, b) : min(a, b);
-            float h = max(k - abs(a - b), 0.0f) / k;
-            return isMax != 0.0f
-                ? max(a, b) + h * h * k * 0.25f
-                : min(a, b) - h * h * k * 0.25f;
-        }
-        """;
 
     internal static bool TryCompile(
         IReadOnlyList<ValueExpression> channels,
@@ -183,13 +188,15 @@ internal static class ShaderHlslCompiler
                     ref emittedNodeCount,
                     out error))
             {
-                error ??= $"The {ChannelName(i)} channel contains an expression that is not supported by the GPU compiler.";
+                error ??=
+                    $"The {ChannelName(i)} channel contains an expression that is not supported by the GPU compiler.";
                 return false;
             }
 
             if (expressionStatements.Length > MaxShaderSourceLength)
             {
-                error = $"The generated shader expression statements exceed the {MaxShaderSourceLength:N0}-character safety limit.";
+                error =
+                    $"The generated shader expression statements exceed the {MaxShaderSourceLength:N0}-character safety limit.";
                 return false;
             }
         }
@@ -202,7 +209,8 @@ internal static class ShaderHlslCompiler
             $"sourceGeneration={sourceGenerationMilliseconds} ms.");
         if (source.Length > MaxShaderSourceLength)
         {
-            error = $"The generated shader source is {source.Length:N0} characters; the safety limit is {MaxShaderSourceLength:N0}.";
+            error =
+                $"The generated shader source is {source.Length:N0} characters; the safety limit is {MaxShaderSourceLength:N0}.";
             return false;
         }
 
@@ -218,7 +226,6 @@ internal static class ShaderHlslCompiler
         try
         {
             if (!BytecodeCache.TryGetValue(memoryCacheKey, out cached))
-            {
                 lock (BytecodeCacheLock)
                 {
                     if (!BytecodeCache.TryGetValue(memoryCacheKey, out cached) &&
@@ -233,7 +240,6 @@ internal static class ShaderHlslCompiler
                         _cachedShaderSourceCharacters += memoryCacheKey.Length;
                     }
                 }
-            }
 
             // If the in-memory cache is full, compilation remains available. The
             // persistent cache supplies bytecode across evaluations and application runs.
@@ -247,15 +253,14 @@ internal static class ShaderHlslCompiler
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             if (cached is not null)
-            {
                 lock (BytecodeCacheLock)
                 {
                     if (BytecodeCache.TryGetValue(memoryCacheKey, out var existing) &&
                         ReferenceEquals(existing, cached) &&
                         BytecodeCache.TryRemove(memoryCacheKey, out _))
-                        _cachedShaderSourceCharacters = Math.Max(0, _cachedShaderSourceCharacters - memoryCacheKey.Length);
+                        _cachedShaderSourceCharacters =
+                            Math.Max(0, _cachedShaderSourceCharacters - memoryCacheKey.Length);
                 }
-            }
 
             constants = [];
             error = ex.Message;
@@ -270,46 +275,44 @@ internal static class ShaderHlslCompiler
     {
         var uniformFields = new StringBuilder();
         for (var i = 0; i < (constantCount + 3) / 4; i++)
-        {
             uniformFields.Append("    float4 _constant")
                 .Append(i)
                 .Append(" : packoffset(c")
                 .Append(i + 1)
                 .AppendLine(");");
-        }
 
         return $$"""
-            Texture2D InputTexture : register(t0);
-            SamplerState InputSampler : register(s0);
+                 Texture2D InputTexture : register(t0);
+                 SamplerState InputSampler : register(s0);
 
-            cbuffer constants : register(b0)
-            {
-                float _width : packoffset(c0.x);
-                float _height : packoffset(c0.y);
-                float2 _padding : packoffset(c0.z);
-            {{uniformFields}}};
+                 cbuffer constants : register(b0)
+                 {
+                     float _width : packoffset(c0.x);
+                     float _height : packoffset(c0.y);
+                     float2 _padding : packoffset(c0.z);
+                 {{uniformFields}}};
 
-            {{Helpers}}
+                 {{Helpers}}
 
-            float4 main(
-                float4 position : SV_POSITION,
-                float4 scenePosition : SCENE_POSITION,
-                float4 uv0 : TEXCOORD0) : SV_Target
-            {
-                float u = _width > 1.0f ? saturate((uv0.x * _width - 0.5f) / (_width - 1.0f)) : 0.0f;
-                float v = _height > 1.0f ? saturate((uv0.y * _height - 0.5f) / (_height - 1.0f)) : 0.0f;
-            {{expressionStatements}}
-                float red = QuantizeToByte({{channels[0]}});
-                float green = QuantizeToByte({{channels[1]}});
-                float blue = QuantizeToByte({{channels[2]}});
-                float alpha = QuantizeToByte({{channels[3]}});
-                return float4(
-                    PremultiplyByte(red, alpha) / 255.0f,
-                    PremultiplyByte(green, alpha) / 255.0f,
-                    PremultiplyByte(blue, alpha) / 255.0f,
-                    alpha / 255.0f);
-            }
-            """;
+                 float4 main(
+                     float4 position : SV_POSITION,
+                     float4 scenePosition : SCENE_POSITION,
+                     float4 uv0 : TEXCOORD0) : SV_Target
+                 {
+                     float u = _width > 1.0f ? saturate((uv0.x * _width - 0.5f) / (_width - 1.0f)) : 0.0f;
+                     float v = _height > 1.0f ? saturate((uv0.y * _height - 0.5f) / (_height - 1.0f)) : 0.0f;
+                 {{expressionStatements}}
+                     float red = QuantizeToByte({{channels[0]}});
+                     float green = QuantizeToByte({{channels[1]}});
+                     float blue = QuantizeToByte({{channels[2]}});
+                     float alpha = QuantizeToByte({{channels[3]}});
+                     return float4(
+                         PremultiplyByte(red, alpha) / 255.0f,
+                         PremultiplyByte(green, alpha) / 255.0f,
+                         PremultiplyByte(blue, alpha) / 255.0f,
+                         alpha / 255.0f);
+                 }
+                 """;
     }
 
     private static bool TryWriteExpression(
@@ -374,7 +377,8 @@ internal static class ShaderHlslCompiler
                 case ExpressionKind.Constant:
                     if (!TryAddUniform(current.ConstantValue, constants, constantIndices, out expressionText))
                     {
-                        error = $"The shader expression exceeds the {MaxUniformConstants:N0}-uniform limit or contains a non-finite constant.";
+                        error =
+                            $"The shader expression exceeds the {MaxUniformConstants:N0}-uniform limit or contains a non-finite constant.";
                         return false;
                     }
 
@@ -413,6 +417,7 @@ internal static class ShaderHlslCompiler
                                 error = "The shader expression contains an unbound variable.";
                                 return false;
                             }
+
                             break;
                     }
 
@@ -451,6 +456,7 @@ internal static class ShaderHlslCompiler
                         error = $"The function '{current.FunctionName}' is not supported by the GPU compiler.";
                         return false;
                     }
+
                     break;
                 default:
                     error = $"The expression kind '{current.Kind}' is not supported by the GPU compiler.";
@@ -468,7 +474,8 @@ internal static class ShaderHlslCompiler
                 .AppendLine(";");
             if (statements.Length > MaxShaderSourceLength)
             {
-                error = $"The generated shader expression statements exceed the {MaxShaderSourceLength:N0}-character safety limit.";
+                error =
+                    $"The generated shader expression statements exceed the {MaxShaderSourceLength:N0}-character safety limit.";
                 return false;
             }
 
@@ -508,7 +515,12 @@ internal static class ShaderHlslCompiler
     private static bool TryWriteFunction(string name, IReadOnlyList<string> a, out string result)
     {
         result = "";
-        string Unary(string function) => a.Count == 1 ? $"{function}({a[0]})" : "";
+
+        string Unary(string function)
+        {
+            return a.Count == 1 ? $"{function}({a[0]})" : "";
+        }
+
         switch (name)
         {
             case "Abs": result = Unary("abs"); break;
@@ -649,13 +661,16 @@ internal static class ShaderHlslCompiler
         return true;
     }
 
-    private static string ChannelName(int index) => index switch
+    private static string ChannelName(int index)
     {
-        0 => "red",
-        1 => "green",
-        2 => "blue",
-        _ => "alpha"
-    };
+        return index switch
+        {
+            0 => "red",
+            1 => "green",
+            2 => "blue",
+            _ => "alpha"
+        };
+    }
 
     private static byte[] CompileOrLoadBytecode(string source, uint optimizationFlags)
     {

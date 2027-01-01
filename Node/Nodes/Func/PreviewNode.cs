@@ -1,10 +1,10 @@
+using System.Windows.Media;
 using Node.Editor.Attributes;
 using Node.Editor.ViewModel;
 using Node.Graph;
 using Node.Graph.Attributes;
 using Node.Graph.Port;
 using Node.Localize;
-using Node.ValueTypes;
 
 namespace Node.Nodes.Func;
 
@@ -15,10 +15,6 @@ namespace Node.Nodes.Func;
     nameof(TextNode.ViewerPreviewNodeDescription), typeof(TextNode))]
 public sealed class PreviewNode : NodeLogic
 {
-    private string _previewText = "";
-    private OutputPreviewData? _previewImage;
-    private bool _hasPreview;
-
     public PreviewNode()
     {
         Inputs[nameof(Enabled)].SetValue(true);
@@ -27,23 +23,26 @@ public sealed class PreviewNode : NodeLogic
     [InputPort(nameof(TextNode.ViewerPreviewValue), nameof(TextNode.ViewerPreviewValueDescription), typeof(TextNode))]
     public object? Value { get; set; }
 
-    [InputPort(nameof(TextNode.ViewerPreviewEnabled), nameof(TextNode.ViewerPreviewEnabledDescription), typeof(TextNode))]
+    [InputPort(nameof(TextNode.ViewerPreviewEnabled), nameof(TextNode.ViewerPreviewEnabledDescription),
+        typeof(TextNode))]
     [BoolPortControl(Default = true)]
-    [PortColorSetting(nameof(System.Windows.Media.Colors.Green))]
+    [PortColorSetting(nameof(Colors.Green))]
     public bool Enabled { get; set; } = true;
 
-    public string PreviewText => _previewText;
-    internal OutputPreviewData? PreviewImage => _previewImage;
-    public bool HasPreview => _hasPreview;
+    public string PreviewText { get; private set; } = "";
+
+    internal OutputPreviewData? PreviewImage { get; private set; }
+
+    public bool HasPreview { get; private set; }
 
     internal async Task EvaluatePreviewAsync(EvaluationContext? context)
     {
         var enabled = await Inputs[nameof(Enabled)].GetValue(context).ConfigureAwait(false) is true;
         if (!enabled)
         {
-            _previewText = "";
-            _previewImage = null;
-            _hasPreview = false;
+            PreviewText = "";
+            PreviewImage = null;
+            HasPreview = false;
             NotifyEvaluationStateChanged();
             return;
         }
@@ -54,8 +53,8 @@ public sealed class PreviewNode : NodeLogic
     protected override async Task Calculate()
     {
         var value = await GetInputAsync<object>(nameof(Value)).ConfigureAwait(false);
-        _previewText = PortViewModel.FormatOutputPreview(value);
-        _previewImage = OutputPreviewRenderer.Create(value, EvaluationContext);
-        _hasPreview = true;
+        PreviewText = PortViewModel.FormatOutputPreview(value);
+        PreviewImage = OutputPreviewRenderer.Create(value, EvaluationContext);
+        HasPreview = true;
     }
 }

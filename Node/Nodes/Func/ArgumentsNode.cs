@@ -9,8 +9,8 @@ namespace Node.Nodes.Func;
     typeof(TextNode))]
 public class ArgumentsNode : NodeLogic, IPortDefinitionNode
 {
-    private PortDefinition[] _portDefinitions = Array.Empty<PortDefinition>();
     private readonly Dictionary<string, object?> _argumentValues = new();
+    private PortDefinition[] _portDefinitions = Array.Empty<PortDefinition>();
 
     public ArgumentsNode()
     {
