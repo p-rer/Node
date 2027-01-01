@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -5,31 +6,27 @@ using Node.Localize;
 
 namespace Node.Nodes.Shader;
 
+/// <summary>
+/// Displays shader-generation progress independently of the host UI dispatcher.
+/// The video processor may synchronously block that dispatcher while awaiting graph evaluation.
+/// </summary>
 internal sealed class ShaderCompilationProgress : IDisposable
 {
     private static readonly TimeSpan DisplayDelay = TimeSpan.FromMilliseconds(450);
-    private readonly Dispatcher _dispatcher;
     private readonly object _gate = new();
+    private Dispatcher? _dispatcher;
     private Window? _window;
     private TextBlock? _status;
     private string _stage = TextUi.ShaderCompilationPreparing;
     private bool _disposed;
     private bool _shown;
 
-    private ShaderCompilationProgress(Dispatcher dispatcher)
+    private ShaderCompilationProgress()
     {
-        _dispatcher = dispatcher;
         _ = ShowAfterDelayAsync();
     }
 
-    internal static ShaderCompilationProgress Begin()
-    {
-        var dispatcher = Application.Current?.Dispatcher;
-        return new ShaderCompilationProgress(
-            dispatcher is { HasShutdownStarted: false, HasShutdownFinished: false }
-                ? dispatcher
-                : Dispatcher.CurrentDispatcher);
-    }
+    internal static ShaderCompilationProgress Begin() => new();
 
     internal void Report(string stage)
     {
@@ -43,36 +40,85 @@ internal sealed class ShaderCompilationProgress : IDisposable
             _ => TextUi.ShaderCompilationFinishing
         };
 
+        Dispatcher? dispatcher;
         lock (_gate)
         {
             if (_disposed)
                 return;
+
             _stage = message;
+            dispatcher = _dispatcher;
         }
 
-        _dispatcher.BeginInvoke(() =>
+        if (dispatcher is null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+            return;
+
+        try
         {
-            lock (_gate)
+            dispatcher.BeginInvoke(() =>
             {
-                if (_disposed || !_shown || _status is null)
-                    return;
-                _status.Text = _stage;
-            }
-        }, DispatcherPriority.Background);
+                lock (_gate)
+                {
+                    if (_disposed || !_shown || _status is null)
+                        return;
+                    _status.Text = _stage;
+                }
+            }, DispatcherPriority.Background);
+        }
+        catch (InvalidOperationException)
+        {
+            // The short-lived progress window may be closing while a stage update is queued.
+        }
     }
 
     private async Task ShowAfterDelayAsync()
     {
         await Task.Delay(DisplayDelay).ConfigureAwait(false);
-        if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished)
-            return;
 
-        await _dispatcher.InvokeAsync(() =>
+        lock (_gate)
+            if (_disposed || _shown)
+                return;
+
+        var thread = new Thread(ShowWindowThread)
+        {
+            IsBackground = true,
+            Name = "Node shader compilation progress"
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+
+        lock (_gate)
+        {
+            if (_disposed || _shown)
+                return;
+            _shown = true;
+        }
+
+        try
+        {
+            thread.Start();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            lock (_gate)
+                _shown = false;
+            Debug.WriteLine($"[ShaderCompilationProgress] Could not start the progress UI thread: {ex}");
+        }
+    }
+
+    private void ShowWindowThread()
+    {
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        Window? window = null;
+
+        try
         {
             lock (_gate)
             {
-                if (_disposed || _shown)
+                if (_disposed)
+                {
+                    dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
                     return;
+                }
 
                 var status = new TextBlock
                 {
@@ -90,50 +136,85 @@ internal sealed class ShaderCompilationProgress : IDisposable
                 panel.Children.Add(status);
                 panel.Children.Add(progress);
 
-                var window = new Window
+                window = new Window
                 {
                     Title = TextUi.ShaderCompilationProgressTitle,
                     Content = panel,
                     SizeToContent = SizeToContent.WidthAndHeight,
                     ResizeMode = ResizeMode.NoResize,
                     ShowInTaskbar = false,
-                    WindowStartupLocation = WindowStartupLocation.CenterOwner
+                    ShowActivated = true,
+                    Topmost = true,
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen
                 };
 
-                var owner = Application.Current?.MainWindow;
-                if (owner is { IsVisible: true } && !ReferenceEquals(owner, window))
-                    window.Owner = owner;
-                else
-                    window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-
-                _status = status;
+                _dispatcher = dispatcher;
                 _window = window;
-                _shown = true;
-                window.Show();
+                _status = status;
+                window.Closed += (_, _) =>
+                {
+                    if (!dispatcher.HasShutdownStarted)
+                        dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+                };
             }
-        }, DispatcherPriority.Background);
+
+            window.Show();
+            Dispatcher.Run();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            Debug.WriteLine($"[ShaderCompilationProgress] Could not display the progress window: {ex}");
+            if (!dispatcher.HasShutdownStarted)
+                dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                if (ReferenceEquals(_dispatcher, dispatcher))
+                {
+                    _dispatcher = null;
+                    _window = null;
+                    _status = null;
+                    _shown = false;
+                }
+            }
+        }
     }
 
     public void Dispose()
     {
+        Dispatcher? dispatcher;
         lock (_gate)
         {
             if (_disposed)
                 return;
+
             _disposed = true;
+            dispatcher = _dispatcher;
         }
 
-        if (_dispatcher.HasShutdownStarted || _dispatcher.HasShutdownFinished)
+        if (dispatcher is null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
             return;
 
-        _dispatcher.BeginInvoke(() =>
+        try
         {
-            lock (_gate)
+            dispatcher.BeginInvoke(() =>
             {
-                _window?.Close();
-                _window = null;
-                _status = null;
-            }
-        }, DispatcherPriority.Background);
+                try
+                {
+                    _window?.Close();
+                }
+                finally
+                {
+                    if (!dispatcher.HasShutdownStarted)
+                        dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+                }
+            }, DispatcherPriority.Send);
+        }
+        catch (InvalidOperationException)
+        {
+            // The progress window has already completed its dispatcher shutdown.
+        }
     }
 }
