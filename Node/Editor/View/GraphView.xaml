@@ -46,6 +46,7 @@
                 </TransformGroup>
             </Canvas.RenderTransform>
 
+            <local:NodeShellLayer Width="100000" Height="100000" DataContext="{Binding}" />
             <ItemsControl ItemsSource="{Binding ProblemConnections, UpdateSourceTrigger=PropertyChanged}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
