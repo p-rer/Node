@@ -1302,7 +1302,6 @@ public sealed class Processor : IVideoEffectProcessor
 
     private void ReportLongEvaluation()
     {
-        if (!_isEvaluating) return;
         var started = Interlocked.Read(ref _evaluationStartedTimestamp);
         if (started == 0) return;
 
