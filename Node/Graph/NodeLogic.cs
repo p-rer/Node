@@ -573,6 +573,7 @@ public abstract class NodeLogic : IDisposable
 
     protected void SetOutput(object? value, [CallerMemberName] string name = null!)
     {
+        SetEvaluationStage($"publishing output '{name}'");
         Outputs[name].SetValue(value, EvaluationContext);
     }
 
@@ -582,6 +583,7 @@ public abstract class NodeLogic : IDisposable
     /// </summary>
     protected void SetOutputWithoutPreview(object? value, [CallerMemberName] string name = null!)
     {
+        SetEvaluationStage($"publishing output '{name}' without preview");
         Outputs[name].SetValue(value, EvaluationContext, createPreview: false);
     }
 
