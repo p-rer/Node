@@ -638,6 +638,231 @@ internal static class ShaderHlslCompiler
         _ => "alpha"
     };
 
+    private static byte[] CompileOrLoadBytecode(string source)
+    {
+        string? cachePath = null;
+        byte[] cacheKey = [];
+        try
+        {
+            cacheKey = CreatePersistentCacheKey(source);
+            var cacheDirectory = GetPersistentCacheDirectory();
+            if (cacheDirectory is not null)
+            {
+                cachePath = Path.Combine(cacheDirectory, Convert.ToHexString(cacheKey) + ".dxbc");
+                if (TryReadPersistentBytecode(cachePath, cacheKey, out var cachedBytecode))
+                {
+                    Debug.WriteLine(
+                        $"[ShaderHlslCompiler] Persistent DXBC cache hit: {cachedBytecode.Length} bytes.");
+                    return cachedBytecode;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            Debug.WriteLine($"[ShaderHlslCompiler] Persistent shader cache lookup failed: {ex.Message}");
+        }
+
+        var compileTimer = Stopwatch.StartNew();
+        var bytecode = CompileSource(source);
+        Debug.WriteLine(
+            $"[ShaderHlslCompiler] D3DCompile completed: {compileTimer.ElapsedMilliseconds} ms; " +
+            $"bytecodeBytes={bytecode.Length}; persistentCache=miss.");
+
+        if (cachePath is not null)
+            TryWritePersistentBytecode(cachePath, cacheKey, bytecode);
+
+        return bytecode;
+    }
+
+    private static byte[] CreatePersistentCacheKey(string source)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        var identity = Encoding.UTF8.GetBytes(
+            $"Node.DXBC.Cache:{CacheFormatVersion}\\0{ShaderTarget}\\0" +
+            $"{EnableStrictness:X8}\\0{OptimizationLevel3:X8}\\0{CompilerVersion.Value}\\0");
+        hash.AppendData(identity);
+        hash.AppendData(Encoding.UTF8.GetBytes(source));
+        return hash.GetHashAndReset();
+    }
+
+    private static string? GetPersistentCacheDirectory()
+    {
+        var localApplicationData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        if (string.IsNullOrWhiteSpace(localApplicationData))
+            return null;
+
+        return Path.Combine(
+            localApplicationData,
+            "YukkuriMovieMaker",
+            "Node",
+            "ShaderCache",
+            $"v{CacheFormatVersion}");
+    }
+
+    private static string GetCompilerVersion()
+    {
+        try
+        {
+            var compilerPath = Path.Combine(Environment.SystemDirectory, "d3dcompiler_47.dll");
+            if (!File.Exists(compilerPath))
+                return "d3dcompiler_47-unknown";
+
+            var version = FileVersionInfo.GetVersionInfo(compilerPath);
+            return version.FileVersion ?? version.ProductVersion ?? "d3dcompiler_47-unknown";
+        }
+        catch
+        {
+            return "d3dcompiler_47-unknown";
+        }
+    }
+
+    private static bool TryReadPersistentBytecode(string path, byte[] expectedKey, out byte[] bytecode)
+    {
+        bytecode = [];
+        try
+        {
+            var data = File.ReadAllBytes(path);
+            if (data.Length < CacheHeaderLength ||
+                data.Length > CacheHeaderLength + MaxCachedBytecodeLength)
+                return RejectPersistentCacheEntry(path);
+
+            var content = data.AsSpan();
+            if (!content[..8].SequenceEqual(Encoding.ASCII.GetBytes(CacheMagic)) ||
+                !content.Slice(8, 32).SequenceEqual(expectedKey))
+                return RejectPersistentCacheEntry(path);
+
+            var bytecodeLength = BinaryPrimitives.ReadInt32LittleEndian(content.Slice(72, 4));
+            if (bytecodeLength < 4 ||
+                bytecodeLength > MaxCachedBytecodeLength ||
+                data.Length != CacheHeaderLength + bytecodeLength)
+                return RejectPersistentCacheEntry(path);
+
+            var payload = content.Slice(CacheHeaderLength, bytecodeLength);
+            if (!payload[..4].SequenceEqual("DXBC"u8) ||
+                !SHA256.HashData(payload).AsSpan().SequenceEqual(content.Slice(40, 32)))
+                return RejectPersistentCacheEntry(path);
+
+            bytecode = payload.ToArray();
+            try
+            {
+                File.SetLastWriteTimeUtc(path, DateTime.UtcNow);
+            }
+            catch (IOException)
+            {
+            }
+            catch (UnauthorizedAccessException)
+            {
+            }
+
+            return true;
+        }
+        catch (FileNotFoundException)
+        {
+            return false;
+        }
+        catch (DirectoryNotFoundException)
+        {
+            return false;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            Debug.WriteLine($"[ShaderHlslCompiler] Persistent DXBC cache read failed: {ex.Message}");
+            return RejectPersistentCacheEntry(path);
+        }
+    }
+
+    private static bool RejectPersistentCacheEntry(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch
+        {
+        }
+
+        return false;
+    }
+
+    private static void TryWritePersistentBytecode(string path, byte[] cacheKey, byte[] bytecode)
+    {
+        if (bytecode.Length < 4 ||
+            bytecode.Length > MaxCachedBytecodeLength ||
+            !bytecode.AsSpan(0, 4).SequenceEqual("DXBC"u8))
+            return;
+
+        var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            var data = new byte[CacheHeaderLength + bytecode.Length];
+            Encoding.ASCII.GetBytes(CacheMagic).CopyTo(data, 0);
+            cacheKey.CopyTo(data, 8);
+            SHA256.HashData(bytecode).CopyTo(data, 40);
+            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(72, 4), bytecode.Length);
+            bytecode.CopyTo(data, CacheHeaderLength);
+
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(temporaryPath, data);
+            File.Move(temporaryPath, path, true);
+
+            if (Interlocked.Increment(ref _persistentCacheWrites) % 8 == 0)
+                PrunePersistentCache(Path.GetDirectoryName(path)!);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            Debug.WriteLine($"[ShaderHlslCompiler] Persistent DXBC cache write failed: {ex.Message}");
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    private static void PrunePersistentCache(string directory)
+    {
+        lock (PersistentCacheLock)
+        {
+            try
+            {
+                var files = Directory.EnumerateFiles(directory, "*.dxbc")
+                    .Select(path => new FileInfo(path))
+                    .Where(file => file.Exists)
+                    .OrderBy(file => file.LastWriteTimeUtc)
+                    .ToArray();
+                var totalBytes = files.Sum(file => file.Length);
+                foreach (var file in files)
+                {
+                    if (totalBytes <= MaxPersistentCacheBytes)
+                        break;
+
+                    try
+                    {
+                        var length = file.Length;
+                        file.Delete();
+                        totalBytes -= length;
+                    }
+                    catch (IOException)
+                    {
+                    }
+                    catch (UnauthorizedAccessException)
+                    {
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+            {
+                Debug.WriteLine($"[ShaderHlslCompiler] Persistent shader cache cleanup failed: {ex.Message}");
+            }
+        }
+    }
+
     private static byte[] CompileSource(string source)
     {
         var sourceBytes = Encoding.UTF8.GetBytes(source);
