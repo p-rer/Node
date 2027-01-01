@@ -134,6 +134,7 @@ public partial class GraphView
         CancelInteraction();
         ObserveGraph(IsLoaded ? e.NewValue as GraphViewModel : null);
         UpdateViewportSize();
+        ConnectionLayer.DataContext = e.NewValue;
         if (_connectionAdorner != null)
         {
             _connectionAdorner.DataContext = e.NewValue;
@@ -158,7 +159,14 @@ public partial class GraphView
             or nameof(GraphViewModel.TemporaryEndPoint) or nameof(GraphViewModel.ConnectionRejectionMessage)
             or nameof(GraphViewModel.Zoom)
             or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY) or null or "")
+        {
             _connectionAdorner?.InvalidateVisual();
+            if (e.PropertyName is nameof(GraphViewModel.Zoom) or nameof(GraphViewModel.PanX) or
+                nameof(GraphViewModel.PanY) or null or "")
+                ConnectionLayer.InvalidateVisual();
+            if (e.PropertyName is nameof(GraphViewModel.Zoom) or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY))
+                _observedGraph?.RequestVisibleNodesRefresh();
+        }
     }
 
     private void CancelInteraction()
@@ -428,8 +436,7 @@ public partial class GraphView
     {
         if (DataContext is GraphViewModel vm)
         {
-            vm.Width = ActualWidth;
-            vm.Height = ActualHeight;
+            vm.SetViewportSize(ActualWidth, ActualHeight);
         }
     }
 
