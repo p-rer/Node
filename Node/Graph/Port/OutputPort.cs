@@ -89,13 +89,18 @@ public class OutputPort : Port
 
     public async Task<object?> GetValue(EvaluationContext? context)
     {
-        // Serialize even cached reads with in-flight evaluation and device changes.
+        // Serialize cached reads with in-flight evaluation and device changes. A device
+        // change may invalidate the cache while the synchronization gate is acquired.
         bool isCached;
         lock (_cacheLock) isCached = _isCached;
+        if (isCached)
+        {
+            await Owner.SynchronizeEvaluationAsync(context).ConfigureAwait(false);
+            lock (_cacheLock) isCached = _isCached;
+        }
+
         if (!isCached)
             await Owner.EvaluateInternal(context).ConfigureAwait(false);
-        else
-            await Owner.SynchronizeEvaluationAsync(context).ConfigureAwait(false);
 
         return GetValueForContext(context);
     }
