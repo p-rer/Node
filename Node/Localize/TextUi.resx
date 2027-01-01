@@ -217,4 +217,10 @@
 <data name="OutputPreviewMask" xml:space="preserve"><value>マスク</value></data>
 <data name="OutputPreviewBrush" xml:space="preserve"><value>ブラシ</value></data>
 <data name="OutputPreviewOutline" xml:space="preserve"><value>アウトライン</value></data>
+<data name="ShaderCompilationProgressTitle" xml:space="preserve"><value>シェーダーの処理</value></data>
+<data name="ShaderCompilationPreparing" xml:space="preserve"><value>処理を準備しています...</value></data>
+<data name="ShaderCompilationCompiling" xml:space="preserve"><value>シェーダーをコンパイルしています...</value></data>
+<data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>描画エフェクトを作成しています...</value></data>
+<data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>CPUで画像を生成しています...</value></data>
+<data name="ShaderCompilationFinishing" xml:space="preserve"><value>処理を完了しています...</value></data>
 </root>

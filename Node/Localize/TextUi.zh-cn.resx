@@ -217,4 +217,10 @@
 <data name="OutputPreviewMask" xml:space="preserve"><value>蒙版</value></data>
 <data name="OutputPreviewBrush" xml:space="preserve"><value>画笔</value></data>
 <data name="OutputPreviewOutline" xml:space="preserve"><value>轮廓</value></data>
+<data name="ShaderCompilationProgressTitle" xml:space="preserve"><value>着色器处理</value></data>
+<data name="ShaderCompilationPreparing" xml:space="preserve"><value>正在准备...</value></data>
+<data name="ShaderCompilationCompiling" xml:space="preserve"><value>正在编译着色器...</value></data>
+<data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>正在创建渲染效果...</value></data>
+<data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>正在使用 CPU 生成图像...</value></data>
+<data name="ShaderCompilationFinishing" xml:space="preserve"><value>正在完成...</value></data>
 </root>

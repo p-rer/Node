@@ -16,7 +16,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
     private readonly object _gate = new();
     private Window? _window;
     private TextBlock? _status;
-    private string _stage = TextUi.Key.ShaderCompilationPreparing;
+    private string _stage = TextUi.ShaderCompilationPreparing;
     private bool _disposed;
     private bool _shown;
 
@@ -39,12 +39,12 @@ internal sealed class ShaderCompilationProgress : IDisposable
     {
         var message = stage switch
         {
-            "reading shader inputs" => TextUi.Key.ShaderCompilationPreparing,
-            "compiling HLSL shader" => TextUi.Key.ShaderCompilationCompiling,
-            "creating Direct2D shader effect" => TextUi.Key.ShaderCompilationCreatingEffect,
+            "reading shader inputs" => TextUi.ShaderCompilationPreparing,
+            "compiling HLSL shader" => TextUi.ShaderCompilationCompiling,
+            "creating Direct2D shader effect" => TextUi.ShaderCompilationCreatingEffect,
             "checking CPU fallback budget" or "rasterizing CPU shader fallback" or
-                "uploading CPU shader bitmap" => TextUi.Key.ShaderCompilationCpuFallback,
-            _ => TextUi.Key.ShaderCompilationFinishing
+                "uploading CPU shader bitmap" => TextUi.ShaderCompilationCpuFallback,
+            _ => TextUi.ShaderCompilationFinishing
         };
 
         lock (_gate)
@@ -96,7 +96,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
                 var window = new Window
                 {
-                    Title = TextUi.Key.ShaderCompilationProgressTitle,
+                    Title = TextUi.ShaderCompilationProgressTitle,
                     Content = panel,
                     SizeToContent = SizeToContent.WidthAndHeight,
                     ResizeMode = ResizeMode.NoResize,

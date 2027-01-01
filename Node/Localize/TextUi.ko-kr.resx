@@ -217,4 +217,10 @@
 <data name="OutputPreviewMask" xml:space="preserve"><value>마스크</value></data>
 <data name="OutputPreviewBrush" xml:space="preserve"><value>브러시</value></data>
 <data name="OutputPreviewOutline" xml:space="preserve"><value>윤곽선</value></data>
+<data name="ShaderCompilationProgressTitle" xml:space="preserve"><value>셰이더 처리</value></data>
+<data name="ShaderCompilationPreparing" xml:space="preserve"><value>준비 중...</value></data>
+<data name="ShaderCompilationCompiling" xml:space="preserve"><value>셰이더 컴파일 중...</value></data>
+<data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>렌더링 효과 생성 중...</value></data>
+<data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>CPU에서 이미지 생성 중...</value></data>
+<data name="ShaderCompilationFinishing" xml:space="preserve"><value>마무리 중...</value></data>
 </root>
