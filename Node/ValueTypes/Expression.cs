@@ -26,10 +26,23 @@ public enum ExpressionKind
 [PortValueAdapter(typeof(ExpressionPortAdapter))]
 public sealed class Expression : IEquatable<Expression>
 {
+    // Eager normalization is intended for small, local expressions. Large expression
+    // graphs are retained as ASTs for the shader compiler instead of repeatedly
+    // distributing and re-canonicalizing their entire subtrees.
+    private const int MaxEagerSimplificationNodeCount = 128;
+    private const int MaxEagerSimplificationDepth = 32;
+    private const int MaxEagerExpansionTermCount = 64;
+
+    [ThreadStatic] private static int _eagerSimplificationCallDepth;
+
     private readonly double _constantValue;
+    private readonly int _structuralNodeCount;
+    private readonly int _structuralDepth;
 
     public Expression()
     {
+        _structuralNodeCount = 1;
+        _structuralDepth = 1;
     }
 
     private Expression(ExpressionKind kind, double constantValue = 0, string? variableName = null,
@@ -49,6 +62,50 @@ public sealed class Expression : IEquatable<Expression>
         Right = right;
         FunctionName = functionName;
         Arguments = arguments is null ? null : Array.AsReadOnly(arguments.ToArray());
+
+        // Cache saturated structural metrics at construction time. Checking these values
+        // is O(1), so the guard itself never has to traverse an already-large expression.
+        var nodeCount = 1;
+        var depth = 1;
+
+        void IncludeChild(Expression? child)
+        {
+            if (child is null) return;
+
+            nodeCount = Math.Min(
+                MaxEagerSimplificationNodeCount + 1,
+                nodeCount + child._structuralNodeCount);
+            depth = Math.Max(
+                depth,
+                Math.Min(MaxEagerSimplificationDepth + 1, child._structuralDepth + 1));
+        }
+
+        IncludeChild(left);
+        IncludeChild(right);
+        if (Arguments is not null)
+            foreach (var argument in Arguments)
+                IncludeChild(argument);
+
+        _structuralNodeCount = nodeCount;
+        _structuralDepth = depth;
+    }
+
+    private bool IsWithinEagerSimplificationBudget =>
+        _structuralNodeCount <= MaxEagerSimplificationNodeCount &&
+        _structuralDepth <= MaxEagerSimplificationDepth;
+
+    private static bool TryEnterEagerSimplification()
+    {
+        if (_eagerSimplificationCallDepth >= MaxEagerSimplificationDepth)
+            return false;
+
+        _eagerSimplificationCallDepth++;
+        return true;
+    }
+
+    private static void ExitEagerSimplification()
+    {
+        _eagerSimplificationCallDepth--;
     }
 
     public ExpressionKind Kind { get; }
@@ -162,7 +219,9 @@ public sealed class Expression : IEquatable<Expression>
     /// </summary>
     public Expression Simplify()
     {
-        return SimplifyCore(this);
+        // Explicit simplification is also bounded for oversized trees. Returning the
+        // original immutable AST is preferable to an unbounded recursive rewrite.
+        return IsWithinEagerSimplificationBudget ? SimplifyCore(this) : this;
     }
 
     /// <summary>Creates an approximate IEEE-754 constant. Use Rational for exact numeric values.</summary>
@@ -309,6 +368,8 @@ public sealed class Expression : IEquatable<Expression>
         }
 
         var candidate = Restore(ExpressionKind.Power, 0, null, value, exponent, 0, false, null, null);
+        if (!candidate.IsWithinEagerSimplificationBudget)
+            return candidate;
         if (ContainsPotentialDomainRestriction(value) ||
             ContainsPotentialDomainRestriction(exponent))
             return candidate;
@@ -413,7 +474,7 @@ public sealed class Expression : IEquatable<Expression>
             return Pow(value.Left!, MultiplyNumericConstants(value.Right!, exponent));
         if (TryGetNonnegativeIntegerConstant(exponent, out integerExponent) &&
             integerExponent > 1 && integerExponent <= 16 &&
-            GetExpansionTermCount(value, 256) > 1 &&
+            GetExpansionTermCount(value, MaxEagerExpansionTermCount) > 1 &&
             CanExpandPower(value, (int)integerExponent))
         {
             var count = (int)integerExponent;
@@ -880,6 +941,8 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyDivide(Expression numerator, Expression denominator)
     {
         var candidate = Restore(ExpressionKind.Divide, 0, null, numerator, denominator, 0, false, null, null);
+        if (!candidate.IsWithinEagerSimplificationBudget)
+            return candidate;
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
             return delegated;
         if (TryGetExactRationalRadical(denominator, out var radical, out var rootName) &&
@@ -937,12 +1000,12 @@ public sealed class Expression : IEquatable<Expression>
 
     private static bool CanExpandPower(Expression value, int exponent)
     {
-        var terms = GetExpansionTermCount(value, 256);
+        var terms = GetExpansionTermCount(value, MaxEagerExpansionTermCount);
         long estimate = 1;
         for (var i = 0; i < exponent; i++)
         {
             estimate *= terms;
-            if (estimate > 256) return false;
+            if (estimate > MaxEagerExpansionTermCount) return false;
         }
 
         return true;
@@ -951,6 +1014,11 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyAdd(Expression left, Expression right)
     {
         var candidate = Restore(ExpressionKind.Add, 0, null, left, right, 0, false, null, null);
+        if (!candidate.IsWithinEagerSimplificationBudget || !TryEnterEagerSimplification())
+            return candidate;
+
+        try
+        {
         if (ContainsNonFiniteNumericConstant(left) || ContainsNonFiniteNumericConstant(right))
             return candidate;
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
@@ -1042,6 +1110,11 @@ public sealed class Expression : IEquatable<Expression>
         for (var i = 1; i < result.Count; i++)
             combined = new Expression(ExpressionKind.Add, left: combined, right: result[i]);
         return combined;
+        }
+        finally
+        {
+            ExitEagerSimplification();
+        }
     }
 
     private static void CollectAddends(Expression expression, List<Expression> terms)
@@ -1060,6 +1133,11 @@ public sealed class Expression : IEquatable<Expression>
     private static Expression SimplifyMultiply(Expression left, Expression right)
     {
         var candidate = Restore(ExpressionKind.Multiply, 0, null, left, right, 0, false, null, null);
+        if (!candidate.IsWithinEagerSimplificationBudget || !TryEnterEagerSimplification())
+            return candidate;
+
+        try
+        {
         if (ContainsNonFiniteNumericConstant(left) || ContainsNonFiniteNumericConstant(right))
             return candidate;
         if (AngouriMathAdapter.TrySimplifyFast(candidate, out var delegated))
@@ -1077,7 +1155,8 @@ public sealed class Expression : IEquatable<Expression>
         }
 
         if ((left.Kind == ExpressionKind.Add || right.Kind == ExpressionKind.Add) &&
-            (long)GetExpansionTermCount(left, 256) * GetExpansionTermCount(right, 256) <= 256)
+            (long)GetExpansionTermCount(left, MaxEagerExpansionTermCount) *
+            GetExpansionTermCount(right, MaxEagerExpansionTermCount) <= MaxEagerExpansionTermCount)
         {
             if (left.Kind == ExpressionKind.Add)
                 return SimplifyAdd(SimplifyMultiply(left.Left!, right), SimplifyMultiply(left.Right!, right));
@@ -1142,6 +1221,11 @@ public sealed class Expression : IEquatable<Expression>
         for (var i = 1; i < result.Count; i++)
             combined = new Expression(ExpressionKind.Multiply, left: combined, right: result[i]);
         return combined;
+        }
+        finally
+        {
+            ExitEagerSimplification();
+        }
     }
 
     private static int GetExpansionTermCount(Expression expression, int limit)
