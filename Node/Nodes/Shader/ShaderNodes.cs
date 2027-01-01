@@ -103,6 +103,7 @@ public sealed class ShaderTextureNode : NodeLogic
         if (EvaluationContext is null)
             throw new NullReferenceException(nameof(EvaluationContext));
 
+        SetEvaluationStage("reading shader inputs");
         var redTask = GetInputAsync<Expression>(nameof(Red));
         var greenTask = GetInputAsync<Expression>(nameof(Green));
         var blueTask = GetInputAsync<Expression>(nameof(Blue));
@@ -144,6 +145,7 @@ public sealed class ShaderTextureNode : NodeLogic
         var canCompileGpu = false;
         if (hasSpatialExpression)
         {
+            SetEvaluationStage("compiling HLSL shader");
             // D3DCompile is a synchronous native compiler. Keep its CPU work off the
             // calling thread and do not bind subsequent graph-evaluation continuations
             // to a WPF Dispatcher.
@@ -169,6 +171,7 @@ public sealed class ShaderTextureNode : NodeLogic
 
         if (canCompileGpu)
         {
+            SetEvaluationStage("creating Direct2D shader effect");
             var gpuSetupTimer = Stopwatch.StartNew();
             try
             {
@@ -257,6 +260,7 @@ public sealed class ShaderTextureNode : NodeLogic
             Debug.WriteLine($"[ShaderTextureNode] GPU compilation unavailable; using CPU fallback: {compileError}");
         }
 
+        SetEvaluationStage("rasterizing CPU shader fallback");
         DisposeGpuResources();
 
         // CPU fallback: compile expressions and rasterize independent rows on workers.
@@ -315,6 +319,7 @@ public sealed class ShaderTextureNode : NodeLogic
 
         Debug.WriteLine($"[ShaderTextureNode] CPU fallback rasterization: {cpuTimer.ElapsedMilliseconds} ms ({width}x{height}, reason: {compileError ?? "GPU effect unavailable"}).");
 
+        SetEvaluationStage("uploading CPU shader bitmap");
         ID2D1Bitmap1? bitmap = null;
         try
         {
