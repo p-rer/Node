@@ -223,4 +223,5 @@
 <data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>正在建立算繪效果...</value></data>
 <data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>正在使用 CPU 產生影像...</value></data>
 <data name="ShaderCompilationFinishing" xml:space="preserve"><value>正在完成...</value></data>
+<data name="ShaderCompilationRasterizingGpu" xml:space="preserve"><value>正在使用 GPU 算繪著色器輸出...</value></data>
 </root>
