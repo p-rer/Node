@@ -109,7 +109,7 @@ public sealed class ShaderTextureNode : NodeLogic
         var alphaTask = GetInputAsync<Expression>(nameof(Alpha));
         var widthTask = GetInputAsync<float>(nameof(Width));
         var heightTask = GetInputAsync<float>(nameof(Height));
-        await Task.WhenAll(redTask, greenTask, blueTask, alphaTask, widthTask, heightTask).ConfigureAwait(false);
+        await Task.WhenAll(redTask, greenTask, blueTask, alphaTask, widthTask, heightTask);
         var red = redTask.Result ?? Expression.Rational(0);
         var green = greenTask.Result ?? Expression.Rational(0);
         var blue = blueTask.Result ?? Expression.Rational(0);
@@ -153,7 +153,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 var success = ShaderHlslCompiler.TryCompile(
                     channels, out var bytecode, out var constants, out var error);
                 return (success, bytecode, constants, error);
-            }).ConfigureAwait(false);
+            });
             Debug.WriteLine($"[ShaderTextureNode] HLSL compile/cache: {compileTimer.ElapsedMilliseconds} ms; gpu={compilation.success}; uniforms={compilation.constants.Length}.");
             canCompileGpu = compilation.success;
             shaderBytecode = compilation.bytecode;
@@ -161,9 +161,9 @@ public sealed class ShaderTextureNode : NodeLogic
             compileError = compilation.error;
             Debug.WriteLine($"[ShaderTextureNode] HLSL translation/compile/cache: {compileTimer.ElapsedMilliseconds} ms; uniforms={shaderConstants.Length}; gpu={canCompileGpu}.");
         }
-        if (!await InputsStillMatchAsync(channels, width, height).ConfigureAwait(false))
+        if (!await InputsStillMatchAsync(channels, width, height))
         {
-            await Calculate().ConfigureAwait(false);
+            await Calculate();
             return;
         }
 
@@ -231,9 +231,9 @@ public sealed class ShaderTextureNode : NodeLogic
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
 
                 Debug.WriteLine($"[ShaderTextureNode] Direct2D effect setup/image-graph creation: {gpuSetupTimer.ElapsedMilliseconds} ms. Pixel execution is deferred until the output image is consumed.");
-                if (!await InputsStillMatchAsync(channels, width, height).ConfigureAwait(false))
+                if (!await InputsStillMatchAsync(channels, width, height))
                 {
-                    await Calculate().ConfigureAwait(false);
+                    await Calculate();
                     return;
                 }
 
@@ -305,11 +305,11 @@ public sealed class ShaderTextureNode : NodeLogic
                     pixels[offset++] = alpha;
                 }
             });
-        }).ConfigureAwait(false);
+        });
 
-        if (!await InputsStillMatchAsync(channels, width, height).ConfigureAwait(false))
+        if (!await InputsStillMatchAsync(channels, width, height))
         {
-            await Calculate().ConfigureAwait(false);
+            await Calculate();
             return;
         }
 
@@ -350,7 +350,7 @@ public sealed class ShaderTextureNode : NodeLogic
         var alphaTask = GetInputAsync<Expression>(nameof(Alpha));
         var widthTask = GetInputAsync<float>(nameof(Width));
         var heightTask = GetInputAsync<float>(nameof(Height));
-        await Task.WhenAll(redTask, greenTask, blueTask, alphaTask, widthTask, heightTask).ConfigureAwait(false);
+        await Task.WhenAll(redTask, greenTask, blueTask, alphaTask, widthTask, heightTask);
         var currentWidth = Math.Clamp((int)MathF.Round(float.IsFinite(widthTask.Result) ? widthTask.Result : 128), 1, 512);
         var currentHeight = Math.Clamp((int)MathF.Round(float.IsFinite(heightTask.Result) ? heightTask.Result : 128), 1, 512);
         var currentRed = redTask.Result ?? Expression.Rational(0);
