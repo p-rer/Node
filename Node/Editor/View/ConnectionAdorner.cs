@@ -24,20 +24,18 @@ public class ConnectionAdorner : Adorner
     {
         base.OnRender(dc);
 
-        if (DataContext is not GraphViewModel vm)
+        if (DataContext is not GraphViewModel vm ||
+            vm is not { DraggingFromPort: not null, TemporaryEndPoint: not null })
             return;
 
-        if (vm is { DraggingFromPort: not null, TemporaryEndPoint: not null })
-        {
-            var start = vm.TransformToScreen(vm.DraggingFromPort.Position);
-            var end = vm.TemporaryEndPoint.Value;
-            var rejectionMessage = vm.ConnectionRejectionMessage;
-            var isRejected = rejectionMessage is not null;
-            dc.DrawLine(new Pen(isRejected ? Brushes.Red : Brushes.Orange, 2), start, end);
+        var start = vm.TransformToScreen(vm.DraggingFromPort.Position);
+        var end = vm.TemporaryEndPoint.Value;
+        var rejectionMessage = vm.ConnectionRejectionMessage;
+        var isRejected = rejectionMessage is not null;
+        dc.DrawLine(new Pen(isRejected ? Brushes.Red : Brushes.Orange, 2), start, end);
 
-            if (rejectionMessage is not null)
-                DrawRejectionPopup(dc, rejectionMessage, end);
-        }
+        if (rejectionMessage is not null)
+            DrawRejectionPopup(dc, rejectionMessage, end);
     }
 
     private void DrawRejectionPopup(DrawingContext dc, string message, Point cursor)
