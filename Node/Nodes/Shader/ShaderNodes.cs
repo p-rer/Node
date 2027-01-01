@@ -201,13 +201,15 @@ public sealed class ShaderTextureNode : NodeLogic
                 if (gpuEffect is null || _gpuShaderId != shaderId)
                 {
                     DisposeGpuResources();
+                    var constantVectorCount = (shaderConstants.Length + 3) / 4;
                     var properties = new List<(Type type, string name)>
                     {
                         (typeof(float), "Width"),
-                        (typeof(float), "Height")
+                        (typeof(float), "Height"),
+                        (typeof(System.Numerics.Vector2), "Padding")
                     };
-                    for (var i = 0; i < shaderConstants.Length; i++)
-                        properties.Add((typeof(float), $"Constant{i}"));
+                    for (var i = 0; i < constantVectorCount; i++)
+                        properties.Add((typeof(System.Numerics.Vector4), $"Constants{i}"));
 
                     gpuEffect = VideoEffectsLoader.LoadEffectSync(
                         properties, shaderId, EvaluationContext, 1);
@@ -233,11 +235,20 @@ public sealed class ShaderTextureNode : NodeLogic
                     _gpuInputHeight = height;
                 }
 
-                var shaderValues = new object[shaderConstants.Length + 2];
+                var constantVectorCount = (shaderConstants.Length + 3) / 4;
+                var shaderValues = new object[constantVectorCount + 3];
                 shaderValues[0] = (float)width;
                 shaderValues[1] = (float)height;
-                for (var i = 0; i < shaderConstants.Length; i++)
-                    shaderValues[i + 2] = shaderConstants[i];
+                shaderValues[2] = System.Numerics.Vector2.Zero;
+                for (var i = 0; i < constantVectorCount; i++)
+                {
+                    var index = i * 4;
+                    shaderValues[i + 3] = new System.Numerics.Vector4(
+                        shaderConstants[index],
+                        index + 1 < shaderConstants.Length ? shaderConstants[index + 1] : 0f,
+                        index + 2 < shaderConstants.Length ? shaderConstants[index + 2] : 0f,
+                        index + 3 < shaderConstants.Length ? shaderConstants[index + 3] : 0f);
+                }
                 gpuEffect.SetValue(shaderValues);
                 if (!gpuEffect.Update(out var gpuOutput, EvaluationContext, gpuInputBitmap) ||
                     gpuOutput is null)
