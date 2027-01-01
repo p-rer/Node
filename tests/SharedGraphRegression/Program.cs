@@ -320,7 +320,7 @@ internal static class Program
 
             var previous = SynchronizationContext.Current;
             SynchronizationContext.SetSynchronizationContext(
-                new System.Windows.Threading.DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+                new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
             try
             {
                 var pending = sink.Outputs["Output"].GetValue();
