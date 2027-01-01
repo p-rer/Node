@@ -285,13 +285,23 @@ internal static class Program
                 throw new Exception($"Expected parallel source evaluations to be excluded; longest source {longestSourceDuration}, sink {sink.LastEvaluationDuration}.");
         });
 
-        Check("concurrent output readers share one in-flight node evaluation", () =>
+        Check("concurrent output readers share one evaluation and cannot observe a partial cached result", () =>
         {
-            var source = new CountingDelayedSourceNode(80) { Id = Guid.NewGuid() };
-            var reads = Enumerable.Range(0, 8)
+            var source = new CountingDelayedSourceNode(180) { Id = Guid.NewGuid() };
+            var first = source.Outputs["Output"].GetValue();
+            if (!source.OutputPublished.Wait(TimeSpan.FromSeconds(2)))
+                throw new Exception("The source did not publish its output before the evaluation delay.");
+
+            // SetOutput has already populated the port cache, but Calculate is
+            // deliberately still running. A cached read must wait for its gate.
+            var cachedRead = source.Outputs["Output"].GetValue();
+            if (cachedRead.Wait(TimeSpan.FromMilliseconds(30)))
+                throw new Exception("A cached read returned before the owning calculation completed.");
+
+            var remaining = Enumerable.Range(0, 7)
                 .Select(_ => source.Outputs["Output"].GetValue())
                 .ToArray();
-
+            var reads = new[] { first, cachedRead }.Concat(remaining).ToArray();
             if (!Task.WaitAll(reads, TimeSpan.FromSeconds(5)))
                 throw new Exception("Concurrent output reads did not complete within the timeout.");
             Equal(1, source.CalculationCount);
@@ -935,6 +945,7 @@ internal sealed class CountingDelayedSourceNode(int delayMilliseconds) : NodeLog
 {
     private int _calculationCount;
     internal int CalculationCount => Volatile.Read(ref _calculationCount);
+    internal ManualResetEventSlim OutputPublished { get; } = new(false);
 
     [OutputPort("Output", "")]
     public float Output { get; set; }
@@ -942,8 +953,9 @@ internal sealed class CountingDelayedSourceNode(int delayMilliseconds) : NodeLog
     protected override async Task Calculate()
     {
         Interlocked.Increment(ref _calculationCount);
-        await Task.Delay(delayMilliseconds);
         SetOutput(1f);
+        OutputPublished.Set();
+        await Task.Delay(delayMilliseconds);
     }
 }
 
