@@ -1245,7 +1245,13 @@ public sealed class Processor : IVideoEffectProcessor
                     return effectDescription.DrawDescription;
 
                 _evaluationPhase = "preparing graph inputs";
-                var context = new EvaluationContext(_devices, effectDescription);
+                // Video rendering must not materialize editor previews for every
+                // intermediate image output; those previews synchronously read GPU
+                // results back to CPU memory and are unrelated to the final frame.
+                var context = new EvaluationContext(
+                    _devices,
+                    effectDescription,
+                    createOutputPreviews: false);
                 var arguments = new Dictionary<string, object?>
                 {
                     ["InputImage"] = new ImageWrapper { Image = _currentInputImage },
