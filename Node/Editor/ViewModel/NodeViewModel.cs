@@ -41,6 +41,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     private double _x;
     private double _y;
+    private int _zOrder;
 
     public NodeViewModel(NodeLogic nodeLogic, NodeGraph graph, GraphViewModel graphViewModel)
     {
@@ -110,6 +111,13 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         get;
         internal set => SetField(ref field, value);
+    }
+
+    /// <summary>Runtime-only draw order. It is deliberately independent of the graph item collection.</summary>
+    public int ZOrder
+    {
+        get => _zOrder;
+        internal set => SetField(ref _zOrder, value);
     }
 
     public bool IsError

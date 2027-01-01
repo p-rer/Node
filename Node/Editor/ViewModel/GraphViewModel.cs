@@ -23,6 +23,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private readonly NodeGraph _graph;
     private readonly EventHandler _graphUpdatedHandler;
     private int _syncQueued;
+    private int _nextNodeZOrder;
     private double _width;
     private double _height;
 
@@ -231,7 +232,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             foreach (var node in _graph.Nodes.Values)
             {
                 NodeViewModel vm;
-                if (existing.TryGetValue(node.Id, out var reusable) && reusable.IsBackedBy(node))
+                var previousZOrder = existing.TryGetValue(node.Id, out var reusable)
+                    ? reusable.ZOrder
+                    : 0;
+                if (reusable != null && reusable.IsBackedBy(node))
                     vm = reusable;
                 else
                     try
@@ -245,11 +249,13 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                         continue;
                     }
 
+                vm.ZOrder = previousZOrder > 0 ? previousZOrder : NextNodeZOrder();
+                _nextNodeZOrder = Math.Max(_nextNodeZOrder, vm.ZOrder);
                 resolved[node.Id] = vm;
                 order.Add(vm);
             }
 
-            // Nodes の並びは描画順（前面に出した順）。既存の並びを保ったまま差分だけを反映する。
+            // Node VM identity and draw order are retained independently of the model collection order.
             var keep = order.ToHashSet();
             var claimed = new HashSet<Guid>();
             for (var i = Nodes.Count - 1; i >= 0; i--)
@@ -737,9 +743,20 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             node.IsSelected = true;
         }
 
-        var index = Nodes.IndexOf(node);
-        if (index >= 0 && index != Nodes.Count - 1)
-            Nodes.Move(index, Nodes.Count - 1);
+        node.ZOrder = NextNodeZOrder();
+    }
+
+    private int NextNodeZOrder()
+    {
+        if (_nextNodeZOrder == int.MaxValue)
+        {
+            var ordered = Nodes.OrderBy(node => node.ZOrder).ToArray();
+            for (var i = 0; i < ordered.Length; i++)
+                ordered[i].ZOrder = i + 1;
+            _nextNodeZOrder = ordered.Length;
+        }
+
+        return ++_nextNodeZOrder;
     }
 
     public void SelectSingle(NodeViewModel node)

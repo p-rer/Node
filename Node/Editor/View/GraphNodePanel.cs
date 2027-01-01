@@ -38,14 +38,12 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private readonly Dictionary<Guid, NodeViewModel> _nodesById = [];
     private readonly HashSet<NodeViewModel> _overflowNodes = [];
     private readonly HashSet<NodeViewModel> _observedNodes = [];
-    private readonly HashSet<NodeViewModel> _detachedGeneratedNodes = [];
     private readonly Dictionary<INotifyCollectionChanged, NodeViewModel> _collectionOwners =
         new(ReferenceEqualityComparer.Instance);
     private GraphViewModel? _graph;
     private INotifyCollectionChanged? _connectionsCollection;
     private bool _indexDirty = true;
     private bool _connectionIndexDirty = true;
-    private bool _reattachGeneratedContainers;
 
     public GraphNodePanel()
     {
@@ -95,6 +93,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
             if (owner.ItemContainerGenerator.ItemFromContainer(child) is not NodeViewModel node)
                 continue;
 
+            Panel.SetZIndex(child, node.ZOrder);
             var desired = child.DesiredSize;
             child.Arrange(new Rect(node.X, node.Y, desired.Width, desired.Height));
         }
@@ -108,28 +107,20 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
         var owner = ItemsControl.GetItemsOwner(this);
         if (owner != null)
-            foreach (UIElement child in InternalChildren)
-                if (owner.ItemContainerGenerator.ItemFromContainer(child) is NodeViewModel node)
-                    _detachedGeneratedNodes.Add(node);
-
-        if (InternalChildren.Count > 0)
-            RemoveInternalChildRange(0, InternalChildren.Count);
-
-        // Selection changes move a node to the end of the item collection to bring it forward.
-        // Preserve the spatial index and subscriptions for that reorder; only item indices change.
-        if (args.Action == NotifyCollectionChangedAction.Move && owner != null && !_indexDirty)
         {
-            _indices.Clear();
-            for (var i = 0; i < owner.Items.Count; i++)
-                if (owner.Items[i] is NodeViewModel node)
-                    _indices[node] = i;
-        }
-        else
-        {
-            _indexDirty = true;
+            // The generator has already processed this collection change. Remove only containers
+            // whose items no longer belong to the collection; keep surviving controls attached so
+            // their focus, capture, editor state, and routed-event ancestry are not interrupted.
+            for (var i = InternalChildren.Count - 1; i >= 0; i--)
+            {
+                var item = owner.ItemContainerGenerator.ItemFromContainer(InternalChildren[i]);
+                if (item is not NodeViewModel node || !owner.Items.Contains(node))
+                    RemoveInternalChildRange(i, 1);
+            }
         }
 
-        _reattachGeneratedContainers = true;
+        _indexDirty = true;
+        _connectionIndexDirty = true;
         InvalidateMeasure();
     }
 
@@ -231,7 +222,6 @@ public sealed class GraphNodePanel : VirtualizingPanel
         _cells.Clear();
         _nodesById.Clear();
         _overflowNodes.Clear();
-        _detachedGeneratedNodes.Clear();
         ClearConnectionIndex();
         _indexDirty = true;
     }
@@ -258,8 +248,18 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private void OnNodePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (sender is not NodeViewModel node ||
-            (e.PropertyName != string.Empty && e.PropertyName != null &&
+        if (sender is not NodeViewModel node)
+            return;
+
+        if (e.PropertyName == nameof(NodeViewModel.ZOrder))
+        {
+            if (ItemsControl.GetItemsOwner(this)?.ItemContainerGenerator.ContainerFromItem(node) is UIElement container)
+                Panel.SetZIndex(container, node.ZOrder);
+            InvalidateArrange();
+            return;
+        }
+
+        if (e.PropertyName != string.Empty && e.PropertyName != null &&
              e.PropertyName != nameof(NodeViewModel.X) &&
              e.PropertyName != nameof(NodeViewModel.Y) &&
              e.PropertyName != nameof(NodeViewModel.Width) &&
@@ -267,7 +267,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
              e.PropertyName != nameof(NodeViewModel.HasPreview) &&
              e.PropertyName != nameof(NodeViewModel.PreviewText) &&
              e.PropertyName != nameof(NodeViewModel.PreviewImage) &&
-             e.PropertyName != nameof(NodeViewModel.HasPreviewImage)))
+             e.PropertyName != nameof(NodeViewModel.HasPreviewImage))
             return;
 
         UpdateNodeInIndex(node);
@@ -601,20 +601,18 @@ public sealed class GraphNodePanel : VirtualizingPanel
         var generator = ItemContainerGenerator;
         var containers = owner.ItemContainerGenerator;
 
-        if (_reattachGeneratedContainers)
-        {
-            RestoreGeneratedContainers(generator, containers);
-            _reattachGeneratedContainers = false;
-        }
-
-        // Remove in reverse visual order so generator positions remain valid.
+        // Remove in reverse visual order. Resolve each current generator position from its
+        // container because visual child order is intentionally independent of graph draw order.
         for (var i = InternalChildren.Count - 1; i >= 0; i--)
         {
             var child = InternalChildren[i];
-            if (containers.ItemFromContainer(child) is NodeViewModel node && desiredNodes.Contains(node))
+            var node = containers.ItemFromContainer(child) as NodeViewModel;
+            if (node != null && desiredNodes.Contains(node))
                 continue;
 
-            generator.Remove(new GeneratorPosition(i, 0), 1);
+            var itemIndex = containers.IndexFromContainer(child);
+            if (itemIndex >= 0)
+                generator.Remove(generator.GeneratorPositionFromIndex(itemIndex), 1);
             RemoveInternalChildRange(i, 1);
         }
 
@@ -629,7 +627,6 @@ public sealed class GraphNodePanel : VirtualizingPanel
             var child = containers.ContainerFromIndex(itemIndex) as UIElement;
             var newlyRealized = child == null;
             var position = generator.GeneratorPositionFromIndex(itemIndex);
-            var childIndex = position.Index + (position.Offset == 0 ? 0 : 1);
 
             if (newlyRealized)
             {
@@ -643,31 +640,24 @@ public sealed class GraphNodePanel : VirtualizingPanel
             if (child == null || InternalChildren.Contains(child))
                 continue;
 
-            InsertInternalChild(Math.Clamp(childIndex, 0, InternalChildren.Count), child);
+            var childIndex = GetVisualInsertionIndex(containers, itemIndex);
+            InsertInternalChild(childIndex, child);
             if (newlyRealized)
                 generator.PrepareItemContainer(child);
+
+            if (containers.ItemFromContainer(child) is NodeViewModel node)
+                Panel.SetZIndex(child, node.ZOrder);
         }
     }
 
-    private void RestoreGeneratedContainers(
-        System.Windows.Controls.Primitives.IItemContainerGenerator generator,
-        ItemContainerGenerator containers)
+    private int GetVisualInsertionIndex(ItemContainerGenerator containers, int itemIndex)
     {
-        foreach (var node in _detachedGeneratedNodes
-                     .Where(_indices.ContainsKey)
-                     .OrderBy(node => _indices[node]))
-        {
-            if (!_indices.TryGetValue(node, out var itemIndex) ||
-                containers.ContainerFromIndex(itemIndex) is not UIElement child ||
-                InternalChildren.Contains(child))
-                continue;
+        for (var i = 0; i < InternalChildren.Count; i++)
+            if (containers.IndexFromContainer(InternalChildren[i]) is var existingIndex &&
+                (existingIndex < 0 || existingIndex > itemIndex))
+                return i;
 
-            var position = generator.GeneratorPositionFromIndex(itemIndex);
-            var childIndex = position.Index + (position.Offset == 0 ? 0 : 1);
-            InsertInternalChild(Math.Clamp(childIndex, 0, InternalChildren.Count), child);
-        }
-
-        _detachedGeneratedNodes.Clear();
+        return InternalChildren.Count;
     }
 
     private Rect GetWorldViewport(Size availableSize)

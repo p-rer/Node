@@ -20,7 +20,7 @@ internal static class GraphNodePanelRegression
         RunCase("reverse-direction curve overshoot realizes offscreen endpoints", TestReverseConnectionCurve, ref failures);
         RunCase("port structure changes refresh estimated node bounds", TestPortStructureInvalidation, ref failures);
         RunCase("mouse-captured node remains realized after viewport movement", TestCapturedNodePinning, ref failures);
-        RunCase("node reordering preserves existing item containers", TestMoveRetainsContainer, ref failures);
+        RunCase("z-order changes preserve existing item containers", TestMoveRetainsContainer, ref failures);
         RunCase("large preview content updates the indexed node bounds", TestPreviewBoundsInvalidation, ref failures);
         RunCase("connection bounds follow endpoint movement", TestConnectionIndexTracksNodeMovement, ref failures);
         RunCase("new connections invalidate the route spatial index", TestConnectionCollectionInvalidation, ref failures);
@@ -177,12 +177,14 @@ internal static class GraphNodePanelRegression
         var originalContainer = fixture.ContainerFor(first);
         Check(originalContainer != null, "first node container was not realized");
 
-        graph.Nodes.Move(0, 2);
+        first.ZOrder = 10;
         Pump();
 
         Check(ReferenceEquals(originalContainer, fixture.ContainerFor(first)),
-            "selection reorder replaced the existing node container");
-        Check(fixture.ContainerFor(first) != null, "moved node disappeared from the panel");
+            "changing z-order replaced the existing node container");
+        Check(fixture.ContainerFor(first) != null, "z-ordered node disappeared from the panel");
+        Check(Panel.GetZIndex((UIElement)originalContainer!) == 10,
+            "node z-order was not applied to its existing container");
     }
 
     private static void TestConnectionIndexTracksNodeMovement()

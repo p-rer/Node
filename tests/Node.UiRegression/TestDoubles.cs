@@ -54,6 +54,8 @@ namespace Node.Editor.ViewModel
         public ImageSource? PreviewImage { get => _previewImage; set { if (ReferenceEquals(_previewImage, value)) return; _previewImage = value; PropertyChanged?.Invoke(this, new(nameof(PreviewImage))); } }
         public bool HasPreviewImage { get => _hasPreviewImage; set { if (_hasPreviewImage == value) return; _hasPreviewImage = value; PropertyChanged?.Invoke(this, new(nameof(HasPreviewImage))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
+        private int _zOrder;
+        public int ZOrder { get => _zOrder; set { if (_zOrder == value) return; _zOrder = value; PropertyChanged?.Invoke(this, new(nameof(ZOrder))); } }
         public bool IsSelected { get; set; }
         public bool CanEditPorts { get; set; }
         public bool IsTextPortsOnly { get; set; }
