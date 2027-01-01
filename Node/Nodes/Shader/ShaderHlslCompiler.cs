@@ -621,12 +621,6 @@ internal static class ShaderHlslCompiler
         return true;
     }
 
-    private static bool Assign(string value, out string result)
-    {
-        result = value;
-        return true;
-    }
-
     private static string ChannelName(int index) => index switch
     {
         0 => "red",
