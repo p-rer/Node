@@ -112,8 +112,14 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     public double Zoom
     {
         get;
-        set => SetField(ref field, value);
+        set
+        {
+            if (!SetField(ref field, value)) return;
+            OnPropertyChanged(nameof(IsLowDetail));
+        }
     } = 1.0;
+
+    public bool IsLowDetail => Zoom < 0.45;
 
     public double PanX
     {
