@@ -18,11 +18,6 @@ public sealed class GraphNodePanel : VirtualizingPanel
 {
     private const double CellSize = 512;
     private const double OverscanPixels = 192;
-    private const double EstimatedWidth = 512;
-    private const double EstimatedBaseHeight = 260;
-    private const double PortHeightEstimate = 48;
-    private const double SubGraphHeightEstimate = 36;
-    private const double PreviewHeightEstimate = 180;
     private const double MaximumIndexedCellsPerNode = 256;
     private const double MaximumQueryCells = 4096;
 
@@ -345,20 +340,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private static Rect GetNodeBounds(NodeViewModel node)
     {
-        var previewHeight = node.HasPreview
-            ? Math.Min(2000, Math.Max(
-                PreviewHeightEstimate,
-                64 + Math.Ceiling(node.PreviewText.Length / 32d) * 16 +
-                (node.HasPreviewImage ? 160 : 0)))
-            : 0;
-        var estimatedHeight = EstimatedBaseHeight
-            + node.InputPorts.Count * PortHeightEstimate
-            + node.OutputPorts.Count * PortHeightEstimate
-            + node.SubGraphs.Count * SubGraphHeightEstimate
-            + previewHeight;
-
-        var width = Math.Max(EstimatedWidth, node.Width);
-        var height = Math.Max(estimatedHeight, node.Height);
+        var width = Math.Max(NodeViewModel.EstimatedWidth, node.Width);
+        var height = Math.Max(node.EstimatedHeight, node.Height);
         return new Rect(node.X, node.Y, width, height);
     }
 

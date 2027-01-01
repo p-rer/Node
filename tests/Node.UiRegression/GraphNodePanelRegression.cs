@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 11;
+    public const int TestCount = 12;
 
     public static int Run()
     {
@@ -25,6 +25,7 @@ internal static class GraphNodePanelRegression
         RunCase("connection bounds follow endpoint movement", TestConnectionIndexTracksNodeMovement, ref failures);
         RunCase("new connections invalidate the route spatial index", TestConnectionCollectionInvalidation, ref failures);
         RunCase("adding a node preserves active control capture", TestNodeAdditionPreservesCapture, ref failures);
+        RunCase("unrealized nodes expose nonzero layout dimensions", TestUnrealizedNodeDimensions, ref failures);
         return failures;
     }
 
@@ -149,6 +150,15 @@ internal static class GraphNodePanelRegression
         Check(ReferenceEquals(Mouse.Captured, border), "viewport virtualization stole mouse capture");
         Check(fixture.ContainerFor(active) != null, "captured node was virtualized");
         Check(fixture.ContainerFor(destination) != null, "destination node was not realized");
+    }
+
+    private static void TestUnrealizedNodeDimensions()
+    {
+        var node = new NodeViewModel { X = 6000, Y = 6000 };
+        Check(node.Width > 0, "unrealized node width was zero");
+        Check(node.Height > 0, "unrealized node height was zero");
+        node.InputPorts.Add(new object());
+        Check(node.Height >= 308, "unrealized node height did not account for its ports");
     }
 
     private static void TestNodeAdditionPreservesCapture()

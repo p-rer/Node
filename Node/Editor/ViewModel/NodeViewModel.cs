@@ -41,7 +41,16 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     private double _x;
     private double _y;
+    private double _width;
+    private double _height;
     private int _zOrder;
+
+    internal const double EstimatedWidth = 512;
+    private const double EstimatedBaseHeight = 260;
+    private const double EstimatedPortHeight = 48;
+    private const double EstimatedSubGraphHeight = 36;
+    private const double EstimatedPreviewHeight = 180;
+    private const double MaximumEstimatedPreviewHeight = 2000;
 
     public NodeViewModel(NodeLogic nodeLogic, NodeGraph graph, GraphViewModel graphViewModel)
     {
@@ -231,14 +240,39 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     public double Width
     {
-        get;
-        internal set => SetField(ref field, value);
+        get => _width > 0 ? _width : EstimatedWidth;
+        internal set => SetField(ref _width, value);
     }
 
     public double Height
     {
-        get;
-        internal set => SetField(ref field, value);
+        get => _height > 0 ? _height : EstimatedHeight;
+        internal set => SetField(ref _height, value);
+    }
+
+    internal double EstimatedHeight
+    {
+        get
+        {
+            var previewHeight = HasPreview
+                ? Math.Min(MaximumEstimatedPreviewHeight, Math.Max(
+                    EstimatedPreviewHeight,
+                    64 + Math.Ceiling(PreviewText.Length / 32d) * 16 +
+                    (HasPreviewImage ? 160 : 0)))
+                : 0;
+
+            return EstimatedBaseHeight
+                   + InputPorts.Count * EstimatedPortHeight
+                   + OutputPorts.Count * EstimatedPortHeight
+                   + SubGraphs.Count * EstimatedSubGraphHeight
+                   + previewHeight;
+        }
+    }
+
+    private void InvalidateMeasuredSize()
+    {
+        SetField(ref _width, 0, nameof(Width));
+        SetField(ref _height, 0, nameof(Height));
     }
 
     public void Dispose()
@@ -286,6 +320,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         RefreshOutputPreviews();
         if (NodeLogic is PreviewNode previewNode)
         {
+            InvalidateMeasuredSize();
             PreviewText = previewNode.PreviewText;
             var data = previewNode.PreviewImage;
             var bitmap = data is null
@@ -408,6 +443,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         {
             if (_isDisposed) return;
             var logic = (NodeLogic)sender!;
+            InvalidateMeasuredSize();
 
             var dynamicProperty = logic.GetType().GetProperty(@event.PropName);
             var usesDynamicContainer = dynamicProperty?.GetCustomAttribute<InputPortAttribute>()?.IsDynamic == true;

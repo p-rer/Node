@@ -40,8 +40,10 @@ namespace Node.Editor.ViewModel
         public Guid Id { get; } = Guid.NewGuid();
         public double X { get => _x; set { if (_x == value) return; _x = value; PropertyChanged?.Invoke(this, new(nameof(X))); } }
         public double Y { get => _y; set { if (_y == value) return; _y = value; PropertyChanged?.Invoke(this, new(nameof(Y))); } }
-        public double Width { get => _width; set { if (_width == value) return; _width = value; PropertyChanged?.Invoke(this, new(nameof(Width))); } }
-        public double Height { get => _height; set { if (_height == value) return; _height = value; PropertyChanged?.Invoke(this, new(nameof(Height))); } }
+        public const double EstimatedWidth = 512;
+        public double Width { get => _width > 0 ? _width : EstimatedWidth; set { if (_width == value) return; _width = value; PropertyChanged?.Invoke(this, new(nameof(Width))); } }
+        public double Height { get => _height > 0 ? _height : EstimatedHeight; set { if (_height == value) return; _height = value; PropertyChanged?.Invoke(this, new(nameof(Height))); } }
+        public double EstimatedHeight => 260 + InputPorts.Count * 48 + OutputPorts.Count * 48 + SubGraphs.Count * 36 + (HasPreview ? Math.Min(2000, Math.Max(180, 64 + Math.Ceiling(PreviewText.Length / 32d) * 16 + (HasPreviewImage ? 160 : 0))) : 0);
         public ObservableCollection<object> InputPorts { get; } = [];
         public ObservableCollection<object> OutputPorts { get; } = [];
         public ObservableCollection<object> SubGraphs { get; } = [];
