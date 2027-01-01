@@ -23,12 +23,16 @@ namespace Node.Editor.ViewModel
         public Point Position { get; set; }
         public Brush Color => Brushes.White;
     }
-    public sealed class ConnectionViewModel
+    public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     {
         public Guid FromNodeId { get; set; }
         public Guid ToNodeId { get; set; }
         public string FromPortName { get; set; } = "";
         public string ToPortName { get; set; } = "";
+        public Geometry Geometry => System.Windows.Media.Geometry.Empty;
+        public Brush Brush => Brushes.White;
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public void Dispose() { }
     }
     public sealed class NodeViewModel : INotifyPropertyChanged
     {
@@ -41,7 +45,8 @@ namespace Node.Editor.ViewModel
         public ObservableCollection<object> InputPorts { get; } = [];
         public ObservableCollection<object> OutputPorts { get; } = [];
         public ObservableCollection<object> SubGraphs { get; } = [];
-        public bool HasPreview { get; set; }
+        private bool _hasPreview;
+        public bool HasPreview { get => _hasPreview; set { if (_hasPreview == value) return; _hasPreview = value; PropertyChanged?.Invoke(this, new(nameof(HasPreview))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
         public bool IsSelected { get; set; }
         public bool CanEditPorts { get; set; }

@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 3;
+    public const int TestCount = 5;
 
     public static int Run()
     {
@@ -17,6 +17,8 @@ internal static class GraphNodePanelRegression
         RunCase("graph viewport virtualizes distant node controls", TestViewportCulling, ref failures);
         RunCase("focused node remains realized after viewport movement", TestFocusedNodePinning, ref failures);
         RunCase("connection crossing viewport realizes both endpoint nodes", TestCrossingConnection, ref failures);
+        RunCase("port structure changes refresh estimated node bounds", TestPortStructureInvalidation, ref failures);
+        RunCase("mouse-captured node remains realized after viewport movement", TestCapturedNodePinning, ref failures);
         return failures;
     }
 
@@ -89,6 +91,41 @@ internal static class GraphNodePanelRegression
         Check(fixture.ContainerFor(left) != null, "offscreen source node was not realized for crossing edge");
         Check(fixture.ContainerFor(right) != null, "offscreen target node was not realized for crossing edge");
         Check(fixture.ContainerFor(unrelated) == null, "unrelated node was realized");
+    }
+
+    private static void TestPortStructureInvalidation()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var node = CreateNode(30, 450);
+        graph.Nodes.Add(node);
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.ContainerFor(node) == null, "node should initially be outside the overscan region");
+        for (var i = 0; i < 6; i++)
+            node.InputPorts.Add(new object());
+        Pump();
+        Check(fixture.ContainerFor(node) != null, "port-count change did not expand the indexed node bounds");
+    }
+
+    private static void TestCapturedNodePinning()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var active = CreateNode(20, 20);
+        var destination = CreateNode(6000, 6000);
+        graph.Nodes.Add(active);
+        graph.Nodes.Add(destination);
+
+        using var fixture = new Fixture(graph);
+        var border = Find<Border>(fixture.ContainerFor(active) ?? throw new InvalidOperationException("active node container missing"));
+        Check(border.CaptureMouse(), "node did not accept mouse capture");
+
+        graph.PanX = -6000;
+        graph.PanY = -6000;
+        Pump();
+
+        Check(ReferenceEquals(Mouse.Captured, border), "viewport virtualization stole mouse capture");
+        Check(fixture.ContainerFor(active) != null, "captured node was virtualized");
+        Check(fixture.ContainerFor(destination) != null, "destination node was not realized");
     }
 
     private static NodeViewModel CreateNode(double x, double y)

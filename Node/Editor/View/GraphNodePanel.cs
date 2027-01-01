@@ -33,6 +33,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private readonly Dictionary<Guid, NodeViewModel> _nodesById = [];
     private readonly HashSet<NodeViewModel> _overflowNodes = [];
     private readonly HashSet<NodeViewModel> _observedNodes = [];
+    private readonly Dictionary<INotifyCollectionChanged, NodeViewModel> _collectionOwners =
+        new(ReferenceEqualityComparer.Instance);
     private GraphViewModel? _graph;
     private INotifyCollectionChanged? _connectionsCollection;
     private bool _indexDirty = true;
@@ -186,9 +188,9 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
             _observedNodes.Add(node);
             node.PropertyChanged += OnNodePropertyChanged;
-            node.InputPorts.CollectionChanged += OnNodePortsChanged;
-            node.OutputPorts.CollectionChanged += OnNodePortsChanged;
-            node.SubGraphs.CollectionChanged += OnNodePortsChanged;
+            SubscribeNodeCollection(node.InputPorts, node);
+            SubscribeNodeCollection(node.OutputPorts, node);
+            SubscribeNodeCollection(node.SubGraphs, node);
             _indices[node] = i;
             _nodesById[node.Id] = node;
             AddNodeToIndex(node);
@@ -220,6 +222,13 @@ public sealed class GraphNodePanel : VirtualizingPanel
         }
 
         _observedNodes.Clear();
+        _collectionOwners.Clear();
+    }
+
+    private void SubscribeNodeCollection(INotifyCollectionChanged collection, NodeViewModel node)
+    {
+        collection.CollectionChanged += OnNodePortsChanged;
+        _collectionOwners.Add(collection, node);
     }
 
     private void OnNodePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -229,7 +238,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
              e.PropertyName != nameof(NodeViewModel.X) &&
              e.PropertyName != nameof(NodeViewModel.Y) &&
              e.PropertyName != nameof(NodeViewModel.Width) &&
-             e.PropertyName != nameof(NodeViewModel.Height)))
+             e.PropertyName != nameof(NodeViewModel.Height) &&
+             e.PropertyName != nameof(NodeViewModel.HasPreview)))
             return;
 
         UpdateNodeInIndex(node);
@@ -238,18 +248,9 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private void OnNodePortsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (sender is not ObservableCollection<object>)
-        {
-            // Port and subgraph collections have different element types in the production VM.
-            // Locate the owning node through the subscribed collection rather than assuming its type.
-            foreach (var node in _observedNodes)
-                if (ReferenceEquals(sender, node.InputPorts) || ReferenceEquals(sender, node.OutputPorts)
-                    || ReferenceEquals(sender, node.SubGraphs))
-                {
-                    UpdateNodeInIndex(node);
-                    break;
-                }
-        }
+        if (sender is INotifyCollectionChanged collection &&
+            _collectionOwners.TryGetValue(collection, out var node))
+            UpdateNodeInIndex(node);
 
         InvalidateMeasure();
     }
@@ -328,7 +329,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private HashSet<NodeViewModel> QueryVisibleNodes(Rect viewport)
     {
-        var result = new HashSet<NodeViewModel>(_overflowNodes);
+        var result = new HashSet<NodeViewModel>(
+            _overflowNodes.Where(node => _bounds[node].IntersectsWith(viewport)));
         if (!TryGetCellRange(viewport, out var minX, out var minY, out var maxX, out var maxY))
             return new HashSet<NodeViewModel>(_bounds.Keys);
 
@@ -403,8 +405,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
             if (data is NodeViewModel node && _bounds.ContainsKey(node))
                 return node;
 
-            if (data is PortViewModel port && _nodesById.TryGetValue(port.NodeId, out node))
-                return node;
+            if (data is PortViewModel port && _nodesById.TryGetValue(port.NodeId, out var portNode))
+                return portNode;
 
             if (element is FrameworkElement { DataContext: null, TemplatedParent: ContentPresenter presenter }
                 && presenter.Content is NodeViewModel contentNode && _bounds.ContainsKey(contentNode))
@@ -447,22 +449,28 @@ public sealed class GraphNodePanel : VirtualizingPanel
         foreach (var itemIndex in desiredNodes
                      .Where(_indices.ContainsKey)
                      .Select(node => _indices[node])
-                     .Order())
+                     .OrderBy(index => index))
         {
-            if (generator.ContainerFromIndex(itemIndex) is UIElement)
-                continue;
-
+            var child = generator.ContainerFromIndex(itemIndex) as UIElement;
+            var newlyRealized = child == null;
             var position = generator.GeneratorPositionFromIndex(itemIndex);
             var childIndex = position.Index + (position.Offset == 0 ? 0 : 1);
 
-            using (generator.StartAt(position, GeneratorDirection.Forward, true))
+            if (newlyRealized)
             {
-                if (generator.GenerateNext(out var newlyRealized) is not UIElement child || !newlyRealized)
-                    continue;
-
-                InsertInternalChild(Math.Clamp(childIndex, 0, InternalChildren.Count), child);
-                generator.PrepareItemContainer(child);
+                using (generator.StartAt(position, GeneratorDirection.Forward, true))
+                {
+                    child = generator.GenerateNext(out var generated) as UIElement;
+                    newlyRealized = generated;
+                }
             }
+
+            if (child == null || InternalChildren.Contains(child))
+                continue;
+
+            InsertInternalChild(Math.Clamp(childIndex, 0, InternalChildren.Count), child);
+            if (newlyRealized)
+                generator.PrepareItemContainer(child);
         }
     }
 
