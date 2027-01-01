@@ -125,6 +125,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
         if (_dispatcher is null || !_dispatcher.CheckAccess())
             return;
 
+        Window? window = null;
         string stage;
         try
         {
@@ -138,7 +139,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
             var application = Application.Current;
             var owner = application?.MainWindow;
-            var window = new Window
+            window = new Window
             {
                 Title = TextUi.ShaderCompilationProgressTitle,
                 Width = 440,
@@ -229,6 +230,17 @@ internal sealed class ShaderCompilationProgress : IDisposable
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
             Debug.WriteLine("[ShaderCompilationProgress] Could not display the host-styled WPF dialog: " + ex);
+            if (window is { IsVisible: true })
+            {
+                try
+                {
+                    window.Close();
+                }
+                catch (InvalidOperationException)
+                {
+                }
+            }
+
             lock (_gate)
             {
                 _wpfWindow = null;
