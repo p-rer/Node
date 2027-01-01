@@ -117,7 +117,7 @@ public sealed class ShaderTextureNode : NodeLogic
             Equals(_cachedBlue, channels[2]) &&
             Equals(_cachedAlpha, channels[3]))
         {
-            SetOutputWithoutPreview(new ImageWrapper { Image = _cachedOutput });
+            SetOutputWithoutPreview(new ImageWrapper { Image = _cachedOutput }, nameof(Output));
             return;
         }
 
@@ -228,7 +228,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 _bitmap = null;
                 _cachedOutput = gpuOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
-                SetOutputWithoutPreview(new ImageWrapper { Image = gpuOutput });
+                SetOutputWithoutPreview(new ImageWrapper { Image = gpuOutput }, nameof(Output));
                 return;
             }
             catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
@@ -322,7 +322,7 @@ public sealed class ShaderTextureNode : NodeLogic
         _bitmap = bitmap;
         _cachedOutput = _bitmap;
         CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
-        SetOutputWithoutPreview(new ImageWrapper { Image = _bitmap });
+        SetOutputWithoutPreview(new ImageWrapper { Image = _bitmap }, nameof(Output));
         return;
     }
 
