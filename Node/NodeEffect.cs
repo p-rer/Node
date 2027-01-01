@@ -1266,6 +1266,10 @@ public sealed class Processor : IVideoEffectProcessor
                 // The YMM video-effect contract is synchronous. Keep this wait observable:
                 // a deadlock or native stall must identify whether graph evaluation, image
                 // bounds resolution, or the final Direct2D transform stopped progressing.
+                // Update holds the graph lock while waiting synchronously for this task.
+                // ReturnNode must not evaluate editor PreviewNodes here: that async side
+                // branch reacquires GraphLock on its continuation thread and deadlocks
+                // against this caller even after all output nodes have finished.
                 _evaluationPhase = "evaluating return-node graph";
                 var outputDict = _outputNode.ExtractReturns(
                         context,
