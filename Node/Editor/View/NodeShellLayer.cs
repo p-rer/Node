@@ -12,6 +12,7 @@ namespace Node.Editor.View;
 public sealed class NodeShellLayer : FrameworkElement
 {
     private GraphViewModel? _graph;
+    private readonly HashSet<NodeViewModel> _observedNodes = [];
 
     public NodeShellLayer()
     {
@@ -33,32 +34,39 @@ public sealed class NodeShellLayer : FrameworkElement
         {
             _graph.Nodes.CollectionChanged -= OnNodesChanged;
             _graph.PropertyChanged -= OnGraphPropertyChanged;
-            foreach (var node in _graph.Nodes) node.PropertyChanged -= OnNodePropertyChanged;
+            foreach (var node in _observedNodes) node.PropertyChanged -= OnNodePropertyChanged;
+            _observedNodes.Clear();
         }
         _graph = graph;
         if (graph is not null)
         {
             graph.Nodes.CollectionChanged += OnNodesChanged;
             graph.PropertyChanged += OnGraphPropertyChanged;
-            foreach (var node in graph.Nodes) node.PropertyChanged += OnNodePropertyChanged;
+            foreach (var node in graph.Nodes) ObserveNode(node);
         }
         InvalidateVisual();
     }
 
     private void OnNodesChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
     {
-        if (e.OldItems is not null)
-            foreach (NodeViewModel node in e.OldItems) node.PropertyChanged -= OnNodePropertyChanged;
-        if (e.NewItems is not null)
-            foreach (NodeViewModel node in e.NewItems) node.PropertyChanged += OnNodePropertyChanged;
-        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset && _graph is not null)
+        if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
         {
-            foreach (var node in _graph.Nodes) node.PropertyChanged += OnNodePropertyChanged;
+            foreach (var node in _observedNodes) node.PropertyChanged -= OnNodePropertyChanged;
+            _observedNodes.Clear();
+            if (_graph is not null)
+                foreach (var node in _graph.Nodes) ObserveNode(node);
+        }
+        else
+        {
+            if (e.OldItems is not null)
+                foreach (NodeViewModel node in e.OldItems) UnobserveNode(node);
+            if (e.NewItems is not null)
+                foreach (NodeViewModel node in e.NewItems) ObserveNode(node);
         }
         InvalidateVisual();
     }
 
-    private void OnGraphPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void ObserveNode(NodeViewModel node)\n    {\n        if (_observedNodes.Add(node)) node.PropertyChanged += OnNodePropertyChanged;\n    }\n\n    private void UnobserveNode(NodeViewModel node)\n    {\n        if (_observedNodes.Remove(node)) node.PropertyChanged -= OnNodePropertyChanged;\n    }\n\n    private void OnGraphPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(GraphViewModel.Zoom) or nameof(GraphViewModel.PanX) or
             nameof(GraphViewModel.PanY) or nameof(GraphViewModel.IsLowDetail))
@@ -90,7 +98,7 @@ public sealed class NodeShellLayer : FrameworkElement
             if (!GraphViewport.Intersects(bounds, viewport)) continue;
 
             var border = node.IsSelected
-                ? SystemColors.AccentColorBrush
+                ? SystemColors.HighlightBrush
                 : node.IsError ? Brushes.Red
                 : SystemColors.ActiveBorderBrush;
             dc.DrawRoundedRectangle(SystemColors.WindowBrush, new Pen(border, node.IsSelected || node.IsError ? 2 : 1),
