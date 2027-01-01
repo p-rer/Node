@@ -900,7 +900,7 @@ internal sealed class DelayedSourceNode(int delayMilliseconds) : NodeLogic
     protected override async Task Calculate()
     {
         await Task.Delay(delayMilliseconds);
-        SetOutput(1f);
+        SetOutput(1f, nameof(Output));
     }
 }
 
@@ -916,7 +916,7 @@ internal sealed class DelayedSinkNode(int delayMilliseconds) : NodeLogic
     {
         var input = await GetInputAsync<float>();
         await Task.Delay(delayMilliseconds);
-        SetOutput(input);
+        SetOutput(input, nameof(Output));
     }
 }
 
@@ -937,7 +937,7 @@ internal sealed class ParallelDelayedSinkNode(int delayMilliseconds) : NodeLogic
             GetInputAsync<float>(nameof(InputA)),
             GetInputAsync<float>(nameof(InputB)));
         await Task.Delay(delayMilliseconds);
-        SetOutput(inputs.Sum(value => value));
+        SetOutput(inputs.Sum(value => value), nameof(Output));
     }
 }
 
@@ -953,7 +953,7 @@ internal sealed class CountingDelayedSourceNode(int delayMilliseconds) : NodeLog
     protected override async Task Calculate()
     {
         Interlocked.Increment(ref _calculationCount);
-        SetOutput(1f);
+        SetOutput(1f, nameof(Output));
         OutputPublished.Set();
         await Task.Delay(delayMilliseconds);
     }
@@ -969,7 +969,7 @@ internal sealed class DispatcherCapturingSourceNode(int delayMilliseconds) : Nod
         // Deliberately omit ConfigureAwait(false): EvaluateInternal must prevent
         // accidental capture of the caller's dispatcher for graph computation.
         await Task.Delay(delayMilliseconds);
-        SetOutput(1f);
+        SetOutput(1f, nameof(Output));
     }
 }
 
@@ -987,7 +987,7 @@ internal sealed class SynchronousInputSinkNode : NodeLogic
 
     protected override Task Calculate()
     {
-        SetOutput(Input);
+        SetOutput(Input, nameof(Output));
         return Task.CompletedTask;
     }
 }
