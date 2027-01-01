@@ -16,6 +16,16 @@
              MouseLeftButtonUp="OnMouseLeftButtonUp"
              MouseRightButtonDown="OnMouseRightButtonDown"
              ToolTip="{Binding ToolTipText}">
+    <UserControl.Style>
+        <Style TargetType="UserControl">
+            <Setter Property="Opacity" Value="1" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding DataContext.IsLowDetail, RelativeSource={RelativeSource AncestorType={x:Type view:GraphView}}}" Value="True">
+                    <Setter Property="Opacity" Value="0" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Style>
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
