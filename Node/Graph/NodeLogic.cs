@@ -36,9 +36,11 @@ public abstract class NodeLogic : IDisposable
         }
     }
 
-    private void SetEvaluationStage(string stage)
+    protected void SetEvaluationStage(string stage)
     {
         Volatile.Write(ref _evaluationStage, stage);
+        if (ActiveEvaluations.TryGetValue(this, out var active))
+            ActiveEvaluations[this] = (active.StartedTimestamp, Environment.CurrentManagedThreadId);
     }
 
     private readonly Dictionary<string, (InputsContainer container, PropertyChangedEventHandler handler)>
@@ -341,6 +343,10 @@ public abstract class NodeLogic : IDisposable
         {
             LastEvaluationDuration = timingScope.Stop();
             HasEvaluationDuration = true;
+            if (LastEvaluationDuration >= TimeSpan.FromMilliseconds(250))
+                Debug.WriteLine(
+                    $"[NodeLogic] Node calculation completed in {LastEvaluationDuration.TotalMilliseconds:F0} ms; " +
+                    $"node={GetType().FullName}; id={Id}; thread={Environment.CurrentManagedThreadId}.");
             EvaluationContext = null;
             if (success) _isEvaluated = true;
 
