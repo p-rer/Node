@@ -260,7 +260,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 _cachedOutput = centeredOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
                 SetOutputWithoutPreview(new ImageWrapper { Image = centeredOutput }, nameof(Output));
-                Debug.WriteLine("[ShaderTextureNode] GPU output published; returning deferred image to graph evaluation.");
+                Debug.WriteLine("[ShaderTextureNode] GPU output published as an independent bitmap snapshot.");
                 return;
             }
             catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
