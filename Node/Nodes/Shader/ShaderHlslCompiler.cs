@@ -19,7 +19,11 @@ namespace Node.Nodes.Shader;
 internal static class ShaderHlslCompiler
 {
     private const uint EnableStrictness = 1;
+    // Full level-3 optimization has pathological compile cost for very large flattened
+    // expression graphs. Use the default level-1 optimizer above this threshold.
+    private const uint OptimizationLevel1 = 0;
     private const uint OptimizationLevel3 = 1u << 15;
+    private const int FullOptimizationNodeThreshold = 8192;
     private const string ShaderTarget = "ps_4_1";
     // These are process-memory cache limits, not shader compilation limits.
     private const int MaxCachedShaderVariants = 128;
@@ -202,6 +206,12 @@ internal static class ShaderHlslCompiler
             return false;
         }
 
+        var optimizationFlags = emittedNodeCount >= FullOptimizationNodeThreshold
+            ? OptimizationLevel1
+            : OptimizationLevel3;
+        var optimizationName = optimizationFlags == OptimizationLevel3 ? "level3" : "level1";
+        Debug.WriteLine(
+            $"[ShaderHlslCompiler] Selected {optimizationName} optimization for {emittedNodeCount} expression nodes.");
         var bytecodeTimer = Stopwatch.StartNew();
         Lazy<byte[]>? cached = null;
         try
@@ -217,7 +227,7 @@ internal static class ShaderHlslCompiler
                         cached = BytecodeCache.GetOrAdd(
                             source,
                             static text => new Lazy<byte[]>(
-                                () => CompileOrLoadBytecode(text),
+                                () => CompileOrLoadBytecode(text, optimizationFlags),
                                 LazyThreadSafetyMode.ExecutionAndPublication));
                         _cachedShaderSourceCharacters += source.Length;
                     }
@@ -226,7 +236,7 @@ internal static class ShaderHlslCompiler
 
             // If the in-memory cache is full, compilation remains available. The
             // persistent cache supplies bytecode across evaluations and application runs.
-            bytecode = cached?.Value ?? CompileOrLoadBytecode(source);
+            bytecode = cached?.Value ?? CompileOrLoadBytecode(source, optimizationFlags);
             constants = constantValues.ToArray();
             Debug.WriteLine(
                 $"[ShaderHlslCompiler] DXBC compile/cache: {bytecodeTimer.ElapsedMilliseconds} ms; " +
@@ -646,13 +656,13 @@ internal static class ShaderHlslCompiler
         _ => "alpha"
     };
 
-    private static byte[] CompileOrLoadBytecode(string source)
+    private static byte[] CompileOrLoadBytecode(string source, uint optimizationFlags)
     {
         string? cachePath = null;
         byte[] cacheKey = [];
         try
         {
-            cacheKey = CreatePersistentCacheKey(source);
+            cacheKey = CreatePersistentCacheKey(source, optimizationFlags);
             var cacheDirectory = GetPersistentCacheDirectory();
             if (cacheDirectory is not null)
             {
@@ -671,10 +681,11 @@ internal static class ShaderHlslCompiler
         }
 
         var compileTimer = Stopwatch.StartNew();
-        var bytecode = CompileSource(source);
+        var bytecode = CompileSource(source, optimizationFlags);
         Debug.WriteLine(
             $"[ShaderHlslCompiler] D3DCompile completed: {compileTimer.ElapsedMilliseconds} ms; " +
-            $"bytecodeBytes={bytecode.Length}; persistentCache=miss.");
+            $"bytecodeBytes={bytecode.Length}; optimization={(optimizationFlags == OptimizationLevel3 ? "level3" : "level1")}; " +
+            $"persistentCache=miss.");
 
         if (cachePath is not null)
             TryWritePersistentBytecode(cachePath, cacheKey, bytecode);
@@ -682,12 +693,12 @@ internal static class ShaderHlslCompiler
         return bytecode;
     }
 
-    private static byte[] CreatePersistentCacheKey(string source)
+    private static byte[] CreatePersistentCacheKey(string source, uint optimizationFlags)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var identity = Encoding.UTF8.GetBytes(
             $"Node.DXBC.Cache:{CacheFormatVersion}\0{ShaderTarget}\0" +
-            $"{EnableStrictness:X8}\0{OptimizationLevel3:X8}\0{CompilerVersion.Value}\0");
+            $"{EnableStrictness:X8}\0{optimizationFlags:X8}\0{CompilerVersion.Value}\0");
         hash.AppendData(identity);
         hash.AppendData(Encoding.UTF8.GetBytes(source));
         return hash.GetHashAndReset();
@@ -871,9 +882,12 @@ internal static class ShaderHlslCompiler
         }
     }
 
-    private static byte[] CompileSource(string source)
+    private static byte[] CompileSource(string source, uint optimizationFlags)
     {
         var sourceBytes = Encoding.UTF8.GetBytes(source);
+        Debug.WriteLine(
+            $"[ShaderHlslCompiler] D3DCompile started: sourceBytes={sourceBytes.Length}; " +
+            $"target={ShaderTarget}; optimization={(optimizationFlags == OptimizationLevel3 ? "level3" : "level1")}.");
         var result = D3DCompile(
             sourceBytes,
             (nuint)sourceBytes.Length,
@@ -882,7 +896,7 @@ internal static class ShaderHlslCompiler
             IntPtr.Zero,
             "main",
             ShaderTarget,
-            EnableStrictness | OptimizationLevel3,
+            EnableStrictness | optimizationFlags,
             0,
             out var code,
             out var errors);
