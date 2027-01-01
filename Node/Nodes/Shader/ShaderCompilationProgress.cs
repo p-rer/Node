@@ -23,7 +23,13 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
     private ShaderCompilationProgress()
     {
-        _ = ShowAfterDelayAsync();
+        var thread = new Thread(ShowWindowThread)
+        {
+            IsBackground = true,
+            Name = "Node shader compilation progress"
+        };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
     }
 
     internal static ShaderCompilationProgress Begin() => new();
@@ -72,42 +78,12 @@ internal sealed class ShaderCompilationProgress : IDisposable
         }
     }
 
-    private async Task ShowAfterDelayAsync()
-    {
-        await Task.Delay(DisplayDelay).ConfigureAwait(false);
-
-        lock (_gate)
-            if (_disposed || _shown)
-                return;
-
-        var thread = new Thread(ShowWindowThread)
-        {
-            IsBackground = true,
-            Name = "Node shader compilation progress"
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-
-        lock (_gate)
-        {
-            if (_disposed || _shown)
-                return;
-            _shown = true;
-        }
-
-        try
-        {
-            thread.Start();
-        }
-        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
-        {
-            lock (_gate)
-                _shown = false;
-            Debug.WriteLine($"[ShaderCompilationProgress] Could not start the progress UI thread: {ex}");
-        }
-    }
-
     private void ShowWindowThread()
     {
+        // Do not use Task.Delay here. Its continuation requires a ThreadPool worker,
+        // while shader compilation itself also runs on the ThreadPool and can starve it.
+        Thread.Sleep(DisplayDelay);
+
         var dispatcher = Dispatcher.CurrentDispatcher;
         Window? window = null;
 
@@ -116,10 +92,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
             lock (_gate)
             {
                 if (_disposed)
-                {
-                    dispatcher.InvokeShutdown();
                     return;
-                }
 
                 var status = new TextBlock
                 {
@@ -143,7 +116,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
                     Content = panel,
                     SizeToContent = SizeToContent.WidthAndHeight,
                     ResizeMode = ResizeMode.NoResize,
-                    ShowInTaskbar = false,
+                    ShowInTaskbar = true,
                     ShowActivated = true,
                     Topmost = true,
                     WindowStartupLocation = WindowStartupLocation.CenterScreen
@@ -152,6 +125,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
                 _dispatcher = dispatcher;
                 _window = window;
                 _status = status;
+                _shown = true;
                 window.Closed += (_, _) =>
                 {
                     if (!dispatcher.HasShutdownStarted)
