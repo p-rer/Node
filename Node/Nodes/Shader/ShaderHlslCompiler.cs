@@ -23,7 +23,7 @@ internal static class ShaderHlslCompiler
     // expression graphs. Use the default level-1 optimizer above this threshold.
     private const uint OptimizationLevel1 = 0;
     private const uint OptimizationLevel3 = 1u << 15;
-    private const int FullOptimizationNodeThreshold = 8192;
+    private const int FullOptimizationNodeThreshold = 4096;
     private const string ShaderTarget = "ps_4_1";
     // These are process-memory cache limits, not shader compilation limits.
     private const int MaxCachedShaderVariants = 128;
