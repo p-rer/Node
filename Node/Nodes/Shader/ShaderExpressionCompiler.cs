@@ -35,6 +35,55 @@ internal static class ShaderExpressionCompiler
         return CompiledCache.GetValue(expression, static key => new CompiledEvaluator(CompileUncached(key))).Evaluator;
     }
 
+    internal static bool TryMeasureEvaluationComplexity(
+        ValueExpression expression,
+        int maximumNodes,
+        int maximumDepth,
+        out int nodeCount,
+        out int maximumObservedDepth)
+    {
+        nodeCount = 0;
+        maximumObservedDepth = 0;
+        if (maximumNodes < 1 || maximumDepth < 1)
+            return false;
+
+        var pending = new Stack<(ValueExpression Expression, int Depth)>();
+        pending.Push((expression, 1));
+        while (pending.TryPop(out var item))
+        {
+            if (++nodeCount > maximumNodes)
+                return false;
+            maximumObservedDepth = Math.Max(maximumObservedDepth, item.Depth);
+            if (item.Depth > maximumDepth)
+                return false;
+
+            switch (item.Expression.Kind)
+            {
+                case ExpressionKind.Add:
+                case ExpressionKind.Subtract:
+                case ExpressionKind.Multiply:
+                case ExpressionKind.Divide:
+                case ExpressionKind.Power:
+                    pending.Push((item.Expression.Right!, item.Depth + 1));
+                    pending.Push((item.Expression.Left!, item.Depth + 1));
+                    break;
+                case ExpressionKind.Negate:
+                case ExpressionKind.Sin:
+                case ExpressionKind.Cos:
+                    pending.Push((item.Expression.Left!, item.Depth + 1));
+                    break;
+                case ExpressionKind.Function:
+                    if (item.Expression.Arguments is null)
+                        return false;
+                    for (var i = item.Expression.Arguments.Count - 1; i >= 0; i--)
+                        pending.Push((item.Expression.Arguments[i], item.Depth + 1));
+                    break;
+            }
+        }
+
+        return true;
+    }
+
     private static Func<double, double, double, double, IReadOnlyDictionary<string, double>, double>
         CompileUncached(ValueExpression expression)
     {
