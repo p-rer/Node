@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Numerics;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
@@ -371,7 +370,8 @@ public sealed class ShaderTextureNode : NodeLogic
         _originTransformDeviceContext = dc.NativePointer;
 
         _originTransform.SetInput(0, image, false);
-        _originTransform.TransformMatrix = Matrix3x2.CreateTranslation(
+        // Move the texture's top-left corner to (-Width/2, -Height/2), placing its center at the origin.
+        _originTransform.TransformMatrix = System.Numerics.Matrix3x2.CreateTranslation(
             -width * 0.5f,
             -height * 0.5f);
 
