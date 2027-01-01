@@ -107,12 +107,11 @@ public sealed class ShaderTextureNode : NodeLogic
 
     protected override async Task Calculate()
     {
-        using var progress = ShaderCompilationProgress.Begin();
         if (EvaluationContext is null)
             throw new NullReferenceException(nameof(EvaluationContext));
 
         SetEvaluationStage("reading shader inputs");
-        progress.Report("reading shader inputs");
+        progress?.Report("reading shader inputs");
         var redTask = GetInputAsync<Expression>(nameof(Red));
         var greenTask = GetInputAsync<Expression>(nameof(Green));
         var blueTask = GetInputAsync<Expression>(nameof(Blue));
@@ -147,6 +146,7 @@ public sealed class ShaderTextureNode : NodeLogic
         // Constant textures are cheaper to fill once on the CPU than to create a GPU effect.
         var hasSpatialExpression = channels.Any(channel =>
             channel.Kind is not ExpressionKind.Constant and not ExpressionKind.SymbolicConstant);
+        using var progress = hasSpatialExpression ? ShaderCompilationProgress.Begin() : null;
 
         string? compileError = null;
         byte[] shaderBytecode = [];
