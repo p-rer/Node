@@ -72,6 +72,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
             "creating Direct2D shader effect" => TextUi.ShaderCompilationCreatingEffect,
             "checking CPU fallback budget" or "rasterizing CPU shader fallback" or
                 "uploading CPU shader bitmap" => TextUi.ShaderCompilationCpuFallback,
+            "rasterizing GPU shader output" => TextUi.ShaderCompilationRasterizingGpu,
             "validating shader output graph" => TextUi.ShaderCompilationFinishing,
             _ => TextUi.ShaderCompilationFinishing
         };
@@ -330,7 +331,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
         public uint Private;
     }
 
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DllImport("kernel32.dll", EntryPoint = "GetModuleHandleW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern IntPtr GetModuleHandle(string? moduleName);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
