@@ -98,6 +98,36 @@ internal static class Program
                 bytecode[3] != (byte)'C')
                 throw new Exception("The HLSL compiler did not return DXBC bytecode.");
 
+            // Uniform constants are packed four per Vector4 effect property.
+            // This must exceed the previous 256-scalar limit without growing the
+            // Direct2D property count one-for-one with the number of literals.
+            Expression manyUniforms = Expression.Variable("uniform-0", 0.125);
+            const int uniformCount = 300;
+            for (var i = 1; i < uniformCount; i++)
+            {
+                manyUniforms = Expression.Restore(
+                    ExpressionKind.Add,
+                    0,
+                    null,
+                    manyUniforms,
+                    Expression.Variable($"uniform-{i}", i + 0.125),
+                    0,
+                    false,
+                    null,
+                    null);
+            }
+
+            if (!ShaderHlslCompiler.TryCompile(
+                    [manyUniforms, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out var manyUniformBytecode,
+                    out var manyUniformValues,
+                    out error))
+                throw new Exception($"Shader with more than 256 uniforms failed GPU compilation: {error}");
+            if (manyUniformValues.Length != uniformCount ||
+                manyUniformBytecode.Length < 4 ||
+                !manyUniformBytecode.AsSpan(0, 4).SequenceEqual("DXBC"u8))
+                throw new Exception("Packed shader uniforms were not compiled and retained correctly.");
+
             // Build a compact DAG whose naïve recursive string expansion is exponential.
             // The shader source should contain one temporary per shared object, not one
             // copy per path through the expression graph.
@@ -157,14 +187,15 @@ internal static class Program
                     false,
                     null,
                     null);
-            if (ShaderHlslCompiler.TryCompile(
+            if (!ShaderHlslCompiler.TryCompile(
                     [oversizedTree, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
-                    out _,
+                    out var largeShaderBytecode,
                     out _,
                     out error))
-                throw new Exception("An expression beyond the GPU node budget was unexpectedly accepted.");
-            if (error is null || !error.Contains("node GPU compilation limit", StringComparison.Ordinal))
-                throw new Exception($"The GPU node-budget rejection was not reported clearly: {error}");
+                throw new Exception($"A shader with more than 4,096 expression nodes failed GPU compilation: {error}");
+            if (largeShaderBytecode.Length < 4 ||
+                !largeShaderBytecode.AsSpan(0, 4).SequenceEqual("DXBC"u8))
+                throw new Exception("A shader larger than the previous node limit did not produce DXBC.");
         });
         Check("unsupported shader expressions remain eligible for CPU fallback", () =>
         {
