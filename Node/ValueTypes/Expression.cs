@@ -897,6 +897,9 @@ public sealed class Expression : IEquatable<Expression>
 
     private static Expression SimplifyCore(Expression expression, bool allowDelegation)
     {
+        if (!expression.IsWithinEagerSimplificationBudget)
+            return expression;
+
         // Delegate pattern discovery, then pass the result through the local normalizer so the
         // returned tree also obeys the plugin's deterministic structural ordering.
         if (allowDelegation && AngouriMathAdapter.TrySimplify(expression, out var delegated))
