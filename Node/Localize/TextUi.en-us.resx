@@ -223,4 +223,5 @@
 <data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>Creating rendering effect...</value></data>
 <data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>Rendering image on CPU...</value></data>
 <data name="ShaderCompilationFinishing" xml:space="preserve"><value>Finishing...</value></data>
+<data name="ShaderCompilationRasterizingGpu" xml:space="preserve"><value>Rendering shader output on GPU...</value></data>
 </root>
