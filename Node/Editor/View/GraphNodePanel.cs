@@ -33,6 +33,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private readonly Dictionary<Guid, NodeViewModel> _nodesById = [];
     private readonly HashSet<NodeViewModel> _overflowNodes = [];
     private readonly HashSet<NodeViewModel> _observedNodes = [];
+    private readonly HashSet<NodeViewModel> _detachedGeneratedNodes = [];
     private readonly Dictionary<INotifyCollectionChanged, NodeViewModel> _collectionOwners =
         new(ReferenceEqualityComparer.Instance);
     private GraphViewModel? _graph;
@@ -99,14 +100,30 @@ public sealed class GraphNodePanel : VirtualizingPanel
     {
         base.OnItemsChanged(sender, args);
 
-        // The generator has already updated its item-to-container mapping when this callback runs.
-        // Detach the current visual order; the next measure restores surviving generated containers
-        // in the new item order before releasing those that are no longer in the viewport.
+        var owner = ItemsControl.GetItemsOwner(this);
+        if (owner != null)
+            foreach (UIElement child in InternalChildren)
+                if (owner.ItemContainerGenerator.ItemFromContainer(child) is NodeViewModel node)
+                    _detachedGeneratedNodes.Add(node);
+
         if (InternalChildren.Count > 0)
             RemoveInternalChildRange(0, InternalChildren.Count);
 
+        // Selection changes move a node to the end of the item collection to bring it forward.
+        // Preserve the spatial index and subscriptions for that reorder; only item indices change.
+        if (args.Action == NotifyCollectionChangedAction.Move && owner != null && !_indexDirty)
+        {
+            _indices.Clear();
+            for (var i = 0; i < owner.Items.Count; i++)
+                if (owner.Items[i] is NodeViewModel node)
+                    _indices[node] = i;
+        }
+        else
+        {
+            _indexDirty = true;
+        }
+
         _reattachGeneratedContainers = true;
-        _indexDirty = true;
         InvalidateMeasure();
     }
 
@@ -206,6 +223,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         _cells.Clear();
         _nodesById.Clear();
         _overflowNodes.Clear();
+        _detachedGeneratedNodes.Clear();
         _indexDirty = true;
     }
 
@@ -441,7 +459,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
         if (_reattachGeneratedContainers)
         {
-            RestoreGeneratedContainers(owner, generator, containers);
+            RestoreGeneratedContainers(generator, containers);
             _reattachGeneratedContainers = false;
         }
 
@@ -488,13 +506,13 @@ public sealed class GraphNodePanel : VirtualizingPanel
     }
 
     private void RestoreGeneratedContainers(
-        ItemsControl owner,
         System.Windows.Controls.Primitives.IItemContainerGenerator generator,
         ItemContainerGenerator containers)
     {
-        for (var itemIndex = 0; itemIndex < owner.Items.Count; itemIndex++)
+        foreach (var node in _detachedGeneratedNodes)
         {
-            if (containers.ContainerFromIndex(itemIndex) is not UIElement child ||
+            if (!_indices.TryGetValue(node, out var itemIndex) ||
+                containers.ContainerFromIndex(itemIndex) is not UIElement child ||
                 InternalChildren.Contains(child))
                 continue;
 
@@ -502,6 +520,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
             var childIndex = position.Index + (position.Offset == 0 ? 0 : 1);
             InsertInternalChild(Math.Clamp(childIndex, 0, InternalChildren.Count), child);
         }
+
+        _detachedGeneratedNodes.Clear();
     }
 
     private Rect GetWorldViewport(Size availableSize)
