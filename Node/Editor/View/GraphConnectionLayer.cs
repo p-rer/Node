@@ -107,9 +107,11 @@ public sealed class GraphConnectionLayer : FrameworkElement
 
     private void OnConnectionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
+        // Position changes raise Geometry before Brush. Geometry redraw reads both current
+        // values, so handling the subsequent Brush notification would redraw the same edge twice.
         if (sender is not ConnectionViewModel connection ||
             (e.PropertyName != string.Empty && e.PropertyName != null &&
-             e.PropertyName is not (nameof(ConnectionViewModel.Geometry) or nameof(ConnectionViewModel.Brush))))
+             e.PropertyName != nameof(ConnectionViewModel.Geometry)))
             return;
 
         if (_visualByConnection.TryGetValue(connection, out var visual))
