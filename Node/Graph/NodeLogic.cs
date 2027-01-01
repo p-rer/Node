@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Threading;
 using Node.Graph.Attributes;
 using Node.Graph.Events;
 using Node.Graph.Port;
@@ -249,20 +250,23 @@ public abstract class NodeLogic : IDisposable
         var success = false;
         try
         {
-            // NodeLogic.Calculate is graph computation, not UI work. Do not let an
-            // async Calculate capture the WPF Dispatcher: synchronous legacy input
-            // getters may wait for an upstream async node, which would otherwise need
-            // that blocked Dispatcher to resume.
+            // NodeLogic.Calculate is graph computation, not UI work. Do not let it
+            // capture a WPF Dispatcher: synchronous legacy input getters may wait for
+            // an upstream async node whose continuation would otherwise need that
+            // blocked Dispatcher. Preserve any non-WPF host synchronization context.
             Task calculation;
             var previousSynchronizationContext = SynchronizationContext.Current;
+            var suppressDispatcherContext = previousSynchronizationContext is DispatcherSynchronizationContext;
             try
             {
-                SynchronizationContext.SetSynchronizationContext(null);
+                if (suppressDispatcherContext)
+                    SynchronizationContext.SetSynchronizationContext(null);
                 calculation = Calculate();
             }
             finally
             {
-                SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
+                if (suppressDispatcherContext)
+                    SynchronizationContext.SetSynchronizationContext(previousSynchronizationContext);
             }
 
             await calculation.ConfigureAwait(false);
