@@ -98,10 +98,14 @@ public class OutputPort : Port
     {
         bool isCached;
         lock (_cacheLock) isCached = _isCached;
+        if (isCached)
+        {
+            await Owner.SynchronizeEvaluationAsync(null).ConfigureAwait(false);
+            lock (_cacheLock) isCached = _isCached;
+        }
+
         if (!isCached)
             await Owner.EvaluateInternal().ConfigureAwait(false);
-        else
-            await Owner.SynchronizeEvaluationAsync(null).ConfigureAwait(false);
 
         lock (_cacheLock) return _cachedValue;
     }
