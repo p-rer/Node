@@ -12,7 +12,7 @@ namespace Node.Nodes.Shader;
 /// </summary>
 internal sealed class ShaderCompilationProgress : IDisposable
 {
-    private static readonly TimeSpan DisplayDelay = TimeSpan.FromMilliseconds(450);
+    private static readonly TimeSpan DisplayDelay = TimeSpan.FromMilliseconds(120);
     private readonly object _gate = new();
     private Dispatcher? _dispatcher;
     private Window? _window;
