@@ -111,7 +111,6 @@ public sealed class ShaderTextureNode : NodeLogic
             throw new NullReferenceException(nameof(EvaluationContext));
 
         SetEvaluationStage("reading shader inputs");
-        progress?.Report("reading shader inputs");
         var redTask = GetInputAsync<Expression>(nameof(Red));
         var greenTask = GetInputAsync<Expression>(nameof(Green));
         var blueTask = GetInputAsync<Expression>(nameof(Blue));
