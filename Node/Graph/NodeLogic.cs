@@ -14,18 +14,31 @@ namespace Node.Graph;
 public abstract class NodeLogic : IDisposable
 {
     private static readonly ConcurrentDictionary<NodeLogic, long> ActiveEvaluations = new();
-    private static readonly System.Threading.Timer EvaluationWatchdog = new(
-        ReportActiveEvaluations,
-        null,
-        TimeSpan.FromSeconds(5),
-        TimeSpan.FromSeconds(5));
+    private static readonly Thread EvaluationWatchdogThread = StartEvaluationWatchdog();
+
+    private static Thread StartEvaluationWatchdog()
+    {
+        var thread = new Thread(() =>
+        {
+            while (true)
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(5));
+                ReportActiveEvaluations(null);
+            }
+        })
+        {
+            IsBackground = true,
+            Name = "Node graph evaluation watchdog"
+        };
+        thread.Start();
+        return thread;
+    }
 
     private string _evaluationStage = "idle";
     private int _evaluationThreadId;
 
     private static void ReportActiveEvaluations(object? state)
     {
-        GC.KeepAlive(EvaluationWatchdog);
         foreach (var entry in ActiveEvaluations)
         {
             var elapsed = Stopwatch.GetElapsedTime(entry.Value);
