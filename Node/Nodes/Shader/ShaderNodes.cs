@@ -274,6 +274,7 @@ public sealed class ShaderTextureNode : NodeLogic
         // fallback would therefore turn a shader that is too large for GPU compilation
         // into an application-wide stall. Bound the total pixel-expression work before
         // allocating the target bitmap or compiling large dynamic delegates.
+        SetEvaluationStage("checking CPU fallback budget");
         var cpuExpressionNodeCount = 0;
         var cpuExpressionDepth = 0;
         for (var i = 0; i < channels.Length; i++)
@@ -290,10 +291,14 @@ public sealed class ShaderTextureNode : NodeLogic
                     out var channelNodeCount,
                     out var channelDepth))
             {
+                var reason =
+                    $"The expression exceeds the {MaxCpuFallbackExpressionNodes:N0}-node or " +
+                    $"{MaxCpuFallbackExpressionDepth:N0}-level safety limit.";
+                Debug.WriteLine(
+                    $"[ShaderTextureNode] CPU fallback rejected: {reason}; GPU reason={compileError ?? "Direct2D shader creation failed"}.");
                 throw new InvalidOperationException(
                     $"GPU shader compilation failed ({compileError ?? "Direct2D shader creation failed"}), " +
-                    $"and CPU fallback was rejected because the expression exceeds the " +
-                    $"{MaxCpuFallbackExpressionNodes:N0}-node or {MaxCpuFallbackExpressionDepth:N0}-level safety limit.");
+                    $"and CPU fallback was rejected. {reason}");
             }
 
             cpuExpressionNodeCount += channelNodeCount;
@@ -303,6 +308,9 @@ public sealed class ShaderTextureNode : NodeLogic
         var estimatedPixelOperations = (long)width * height * cpuExpressionNodeCount;
         if (estimatedPixelOperations > MaxCpuFallbackPixelOperations)
         {
+            Debug.WriteLine(
+                $"[ShaderTextureNode] CPU fallback rejected: estimatedPixelOperations={estimatedPixelOperations:N0}; " +
+                $"limit={MaxCpuFallbackPixelOperations:N0}; GPU reason={compileError ?? "Direct2D shader creation failed"}.");
             throw new InvalidOperationException(
                 $"GPU shader compilation failed ({compileError ?? "Direct2D shader creation failed"}). " +
                 $"CPU fallback would evaluate approximately {estimatedPixelOperations:N0} expression nodes " +
