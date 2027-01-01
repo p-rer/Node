@@ -103,12 +103,19 @@ public sealed class ShaderTextureNode : NodeLogic
         if (EvaluationContext is null)
             throw new NullReferenceException(nameof(EvaluationContext));
 
-        var red = await GetInputAsync<Expression>(nameof(Red)).ConfigureAwait(false) ?? Expression.Rational(0);
-        var green = await GetInputAsync<Expression>(nameof(Green)).ConfigureAwait(false) ?? Expression.Rational(0);
-        var blue = await GetInputAsync<Expression>(nameof(Blue)).ConfigureAwait(false) ?? Expression.Rational(0);
-        var alpha = await GetInputAsync<Expression>(nameof(Alpha)).ConfigureAwait(false) ?? Expression.Rational(1);
-        var requestedWidth = await GetInputAsync<float>(nameof(Width)).ConfigureAwait(false);
-        var requestedHeight = await GetInputAsync<float>(nameof(Height)).ConfigureAwait(false);
+        var redTask = GetInputAsync<Expression>(nameof(Red));
+        var greenTask = GetInputAsync<Expression>(nameof(Green));
+        var blueTask = GetInputAsync<Expression>(nameof(Blue));
+        var alphaTask = GetInputAsync<Expression>(nameof(Alpha));
+        var widthTask = GetInputAsync<float>(nameof(Width));
+        var heightTask = GetInputAsync<float>(nameof(Height));
+        await Task.WhenAll(redTask, greenTask, blueTask, alphaTask, widthTask, heightTask).ConfigureAwait(false);
+        var red = redTask.Result ?? Expression.Rational(0);
+        var green = greenTask.Result ?? Expression.Rational(0);
+        var blue = blueTask.Result ?? Expression.Rational(0);
+        var alpha = alphaTask.Result ?? Expression.Rational(1);
+        var requestedWidth = widthTask.Result;
+        var requestedHeight = heightTask.Result;
         var width = Math.Clamp((int)MathF.Round(float.IsFinite(requestedWidth) ? requestedWidth : 128), 1, 512);
         var height = Math.Clamp((int)MathF.Round(float.IsFinite(requestedHeight) ? requestedHeight : 128), 1, 512);
         var channels = new[] { red, green, blue, alpha };
@@ -138,8 +145,8 @@ public sealed class ShaderTextureNode : NodeLogic
         if (hasSpatialExpression)
         {
             // D3DCompile is a synchronous native compiler. Keep its CPU work off the
-            // editor/evaluation dispatcher, then resume on the captured context before
-            // touching the Direct2D device context and its resources.
+            // calling thread and do not bind subsequent graph-evaluation continuations
+            // to a WPF Dispatcher.
             var compileTimer = Stopwatch.StartNew();
             var compilation = await Task.Run(() =>
             {
@@ -235,6 +242,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 _cachedOutput = gpuOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
                 SetOutputWithoutPreview(new ImageWrapper { Image = gpuOutput }, nameof(Output));
+                Debug.WriteLine("[ShaderTextureNode] GPU output published; returning deferred image to graph evaluation.");
                 return;
             }
             catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
@@ -329,20 +337,26 @@ public sealed class ShaderTextureNode : NodeLogic
         _cachedOutput = _bitmap;
         CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
         SetOutputWithoutPreview(new ImageWrapper { Image = _bitmap }, nameof(Output));
+        Debug.WriteLine("[ShaderTextureNode] CPU fallback output published.");
         return;
     }
 
     private async Task<bool> InputsStillMatchAsync(Expression[] channels, int width, int height)
     {
         if (EvaluationContext is null) return false;
-        var currentWidthInput = await GetInputAsync<float>(nameof(Width)).ConfigureAwait(false);
-        var currentHeightInput = await GetInputAsync<float>(nameof(Height)).ConfigureAwait(false);
-        var currentWidth = Math.Clamp((int)MathF.Round(float.IsFinite(currentWidthInput) ? currentWidthInput : 128), 1, 512);
-        var currentHeight = Math.Clamp((int)MathF.Round(float.IsFinite(currentHeightInput) ? currentHeightInput : 128), 1, 512);
-        var currentRed = await GetInputAsync<Expression>(nameof(Red)).ConfigureAwait(false) ?? Expression.Rational(0);
-        var currentGreen = await GetInputAsync<Expression>(nameof(Green)).ConfigureAwait(false) ?? Expression.Rational(0);
-        var currentBlue = await GetInputAsync<Expression>(nameof(Blue)).ConfigureAwait(false) ?? Expression.Rational(0);
-        var currentAlpha = await GetInputAsync<Expression>(nameof(Alpha)).ConfigureAwait(false) ?? Expression.Rational(1);
+        var redTask = GetInputAsync<Expression>(nameof(Red));
+        var greenTask = GetInputAsync<Expression>(nameof(Green));
+        var blueTask = GetInputAsync<Expression>(nameof(Blue));
+        var alphaTask = GetInputAsync<Expression>(nameof(Alpha));
+        var widthTask = GetInputAsync<float>(nameof(Width));
+        var heightTask = GetInputAsync<float>(nameof(Height));
+        await Task.WhenAll(redTask, greenTask, blueTask, alphaTask, widthTask, heightTask).ConfigureAwait(false);
+        var currentWidth = Math.Clamp((int)MathF.Round(float.IsFinite(widthTask.Result) ? widthTask.Result : 128), 1, 512);
+        var currentHeight = Math.Clamp((int)MathF.Round(float.IsFinite(heightTask.Result) ? heightTask.Result : 128), 1, 512);
+        var currentRed = redTask.Result ?? Expression.Rational(0);
+        var currentGreen = greenTask.Result ?? Expression.Rational(0);
+        var currentBlue = blueTask.Result ?? Expression.Rational(0);
+        var currentAlpha = alphaTask.Result ?? Expression.Rational(1);
         return currentWidth == width && currentHeight == height &&
                Equals(currentRed, channels[0]) &&
                Equals(currentGreen, channels[1]) &&
