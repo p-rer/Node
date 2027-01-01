@@ -1,6 +1,9 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
 using Node.Localize;
 
 namespace Node.Nodes.Shader;
@@ -13,6 +16,7 @@ namespace Node.Nodes.Shader;
 internal sealed class ShaderCompilationProgress : IDisposable
 {
     private static readonly TimeSpan DisplayDelay = TimeSpan.FromMilliseconds(120);
+    private static readonly TimeSpan NativeFallbackDelay = TimeSpan.FromMilliseconds(900);
     private const string WindowClassName = "NodeShaderCompilationProgressWindow";
     private const uint WindowExTopmost = 0x00000008;
     private const uint WindowCaption = 0x00C00000;
@@ -37,17 +41,45 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
     private readonly object _gate = new();
     private readonly Thread _thread;
+    private readonly Dispatcher? _dispatcher;
+    private DispatcherTimer? _displayTimer;
+    private Window? _wpfWindow;
+    private TextBlock? _wpfStatus;
     private string _stage = TextUi.ShaderCompilationPreparing;
     private IntPtr _windowHandle;
     private IntPtr _statusHandle;
+    private bool _wpfDisplayed;
+    private bool _fallbackDisplayed;
     private bool _disposed;
 
     private ShaderCompilationProgress()
     {
+        _dispatcher = Application.Current?.Dispatcher;
+        if (_dispatcher is not null &&
+            !_dispatcher.HasShutdownStarted &&
+            !_dispatcher.HasShutdownFinished)
+        {
+            try
+            {
+                // Create the WPF window on the application's own Dispatcher.
+                // This lets it use the exact same Application.Resources, implicit
+                // styles, theme dictionaries, and theme-change notifications.
+                _dispatcher.BeginInvoke(
+                    new Action(ScheduleWpfWindow),
+                    DispatcherPriority.Normal);
+            }
+            catch (InvalidOperationException ex)
+            {
+                Debug.WriteLine("[ShaderCompilationProgress] Could not schedule the host WPF dialog: " + ex);
+            }
+        }
+
+        // The main Dispatcher can be synchronously blocked by the host's video
+        // processor. Keep a native fallback for that case; it never touches WPF.
         _thread = new Thread(ShowWindowThread)
         {
             IsBackground = true,
-            Name = "Node shader compilation progress"
+            Name = "Node shader compilation fallback"
         };
 
         try
@@ -56,11 +88,141 @@ internal sealed class ShaderCompilationProgress : IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
-            Debug.WriteLine("[ShaderCompilationProgress] Could not start the progress UI thread: " + ex);
+            Debug.WriteLine("[ShaderCompilationProgress] Could not start the native fallback thread: " + ex);
         }
     }
 
     internal static ShaderCompilationProgress Begin() => new();
+
+    private void ScheduleWpfWindow()
+    {
+        if (_dispatcher is null)
+            return;
+
+        lock (_gate)
+        {
+            if (_disposed || _wpfDisplayed || _fallbackDisplayed)
+                return;
+        }
+
+        _displayTimer = new DispatcherTimer
+        {
+            Interval = DisplayDelay
+        };
+        _displayTimer.Tick += (_, _) =>
+        {
+            _displayTimer?.Stop();
+            _displayTimer = null;
+            ShowWpfWindow();
+        };
+        _displayTimer.Start();
+    }
+
+    private void ShowWpfWindow()
+    {
+        if (_dispatcher is null || !_dispatcher.CheckAccess())
+            return;
+
+        try
+        {
+            lock (_gate)
+            {
+                if (_disposed || _wpfDisplayed || _fallbackDisplayed)
+                    return;
+            }
+
+            var application = Application.Current;
+            var owner = application?.MainWindow;
+            var window = new Window
+            {
+                Title = TextUi.ShaderCompilationProgressTitle,
+                Width = 440,
+                SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false,
+                ShowActivated = true,
+                Topmost = false,
+                WindowStartupLocation = WindowStartupLocation.CenterScreen
+            };
+
+            if (owner is { IsVisible: true, WindowState: not WindowState.Minimized } &&
+                !ReferenceEquals(owner, window))
+            {
+                // The owner and dialog share the same Dispatcher, so sharing its
+                // ResourceDictionary and Style instances is thread-safe and retains
+                // window-scoped YMM styles in addition to Application.Resources.
+                window.Resources.MergedDictionaries.Add(owner.Resources);
+                if (owner.Style is { } ownerStyle &&
+                    ownerStyle.TargetType.IsAssignableFrom(typeof(Window)))
+                    window.Style = ownerStyle;
+
+                window.Background = owner.Background;
+                window.Foreground = owner.Foreground;
+                window.FontFamily = owner.FontFamily;
+                window.FontSize = owner.FontSize;
+                window.FontWeight = owner.FontWeight;
+                window.Owner = owner;
+                window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+            }
+
+            var status = new TextBlock
+            {
+                Text = _stage,
+                Margin = new Thickness(0, 0, 0, 14),
+                TextWrapping = TextWrapping.Wrap
+            };
+            var progress = new ProgressBar
+            {
+                IsIndeterminate = true,
+                Height = 6,
+                MinWidth = 300
+            };
+            var panel = new StackPanel { Margin = new Thickness(22) };
+            panel.Children.Add(status);
+            panel.Children.Add(progress);
+            window.Content = panel;
+
+            window.Closed += (_, _) =>
+            {
+                lock (_gate)
+                {
+                    if (ReferenceEquals(_wpfWindow, window))
+                    {
+                        _wpfWindow = null;
+                        _wpfStatus = null;
+                    }
+                }
+            };
+
+            lock (_gate)
+            {
+                if (_disposed || _fallbackDisplayed)
+                {
+                    window.Close();
+                    return;
+                }
+
+                _wpfWindow = window;
+                _wpfStatus = status;
+            }
+
+            window.Show();
+
+            lock (_gate)
+                _wpfDisplayed = true;
+
+            Debug.WriteLine("[ShaderCompilationProgress] WPF progress window shown on the host Dispatcher.");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            Debug.WriteLine("[ShaderCompilationProgress] Could not display the host-styled WPF dialog: " + ex);
+            lock (_gate)
+            {
+                _wpfWindow = null;
+                _wpfStatus = null;
+            }
+        }
+    }
 
     internal void Report(string stage)
     {
@@ -77,6 +239,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
         };
 
         IntPtr status;
+        Dispatcher? dispatcher;
         lock (_gate)
         {
             if (_disposed)
@@ -84,12 +247,33 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
             _stage = message;
             status = _statusHandle;
+            dispatcher = _dispatcher;
         }
 
-        // SetWindowText safely marshals WM_SETTEXT to the control's owning UI thread.
-        // The native message loop is independent of the blocked YMM/WPF dispatcher.
         if (status != IntPtr.Zero)
             SetWindowText(status, message);
+
+        // Every WPF object is accessed only through its owning application Dispatcher.
+        if (dispatcher is not null &&
+            !dispatcher.HasShutdownStarted &&
+            !dispatcher.HasShutdownFinished)
+        {
+            try
+            {
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    lock (_gate)
+                    {
+                        if (!_disposed && _wpfStatus is not null)
+                            _wpfStatus.Text = _stage;
+                    }
+                }), DispatcherPriority.Background);
+            }
+            catch (InvalidOperationException)
+            {
+                // The application may be shutting down while the progress window closes.
+            }
+        }
     }
 
     private void ShowWindowThread()
@@ -97,14 +281,14 @@ internal sealed class ShaderCompilationProgress : IDisposable
         IntPtr window = IntPtr.Zero;
         try
         {
-            // Keep the delay on this dedicated thread; never require a ThreadPool
-            // continuation before the progress window becomes visible.
-            Thread.Sleep(DisplayDelay);
+            // If the host Dispatcher is responsive, its WPF dialog appears first.
+            // Fall back only when that Dispatcher is blocked or WPF initialization fails.
+            Thread.Sleep(NativeFallbackDelay);
 
             string stage;
             lock (_gate)
             {
-                if (_disposed)
+                if (_disposed || _wpfDisplayed || _fallbackDisplayed)
                     return;
                 stage = _stage;
             }
@@ -165,7 +349,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
             lock (_gate)
             {
-                if (_disposed)
+                if (_disposed || _wpfDisplayed || _fallbackDisplayed)
                 {
                     DestroyWindow(window);
                     window = IntPtr.Zero;
@@ -174,6 +358,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
                 _windowHandle = window;
                 _statusHandle = status;
+                _fallbackDisplayed = true;
             }
 
             ShowWindow(window, 1);
@@ -272,6 +457,8 @@ internal sealed class ShaderCompilationProgress : IDisposable
     public void Dispose()
     {
         IntPtr window;
+        Window? wpfWindow;
+        Dispatcher? dispatcher;
         lock (_gate)
         {
             if (_disposed)
@@ -279,10 +466,42 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
             _disposed = true;
             window = _windowHandle;
+            wpfWindow = _wpfWindow;
+            dispatcher = _dispatcher;
+            _wpfWindow = null;
+            _wpfStatus = null;
         }
+
+        _displayTimer?.Stop();
+        _displayTimer = null;
 
         if (window != IntPtr.Zero)
             PostMessage(window, MessageClose, IntPtr.Zero, IntPtr.Zero);
+
+        if (wpfWindow is not null &&
+            dispatcher is not null &&
+            !dispatcher.HasShutdownStarted &&
+            !dispatcher.HasShutdownFinished)
+        {
+            try
+            {
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    try
+                    {
+                        wpfWindow.Close();
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // The window may have been closed by the user already.
+                    }
+                }), DispatcherPriority.Send);
+            }
+            catch (InvalidOperationException)
+            {
+                // The host application is shutting down.
+            }
+        }
     }
 
     [UnmanagedFunctionPointer(CallingConvention.Winapi)]
