@@ -45,7 +45,25 @@ public class OutputPort : Port
     public void SetValue(object? value, EvaluationContext? evaluationContext = null, bool createPreview = true)
     {
         var convertedValue = PortValueAdapterRegistry.ConvertLocalValue(value, ValueType, Context);
-        var preview = createPreview ? OutputPreviewRenderer.Create(convertedValue, evaluationContext) : null;
+        OutputPreviewData? preview = null;
+        if (createPreview && convertedValue is ImageWrapper)
+        {
+            var previewStarted = Stopwatch.GetTimestamp();
+            Debug.WriteLine(
+                $"[OutputPort] Creating image preview; node={Owner.GetType().FullName}; id={Owner.Id}; " +
+                $"thread={Environment.CurrentManagedThreadId}.");
+            preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
+            var previewElapsed = Stopwatch.GetElapsedTime(previewStarted);
+            if (previewElapsed >= TimeSpan.FromMilliseconds(100))
+                Debug.WriteLine(
+                    $"[OutputPort] Image preview creation completed in {previewElapsed.TotalMilliseconds:F0} ms; " +
+                    $"node={Owner.GetType().FullName}; id={Owner.Id}.");
+        }
+        else if (createPreview)
+        {
+            preview = OutputPreviewRenderer.Create(convertedValue, evaluationContext);
+        }
+
         lock (_cacheLock)
         {
             ReleaseSharedImageBuffer();
