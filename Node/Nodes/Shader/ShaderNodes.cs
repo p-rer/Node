@@ -26,7 +26,7 @@ public sealed class ShaderTextureNode : NodeLogic
     private const int MaxCpuFallbackExpressionNodes = 65536;
     private const int MaxCpuFallbackExpressionDepth = 256;
     private const int MaxCpuFallbackParallelism = 8;
-    private const long MaxCpuFallbackPixelOperations = 16_000_000;
+    private const long MaxCpuFallbackNodeEvaluations = 16_000_000;
 
     private ID2D1Bitmap1? _bitmap;
     private VideoEffectsLoader? _gpuEffect;
@@ -306,22 +306,22 @@ public sealed class ShaderTextureNode : NodeLogic
             cpuExpressionDepth = Math.Max(cpuExpressionDepth, channelDepth);
         }
 
-        var estimatedPixelOperations = (long)width * height * cpuExpressionNodeCount;
-        if (estimatedPixelOperations > MaxCpuFallbackPixelOperations)
+        var estimatedNodeEvaluations = (long)width * height * cpuExpressionNodeCount;
+        if (estimatedNodeEvaluations > MaxCpuFallbackNodeEvaluations)
         {
             Debug.WriteLine(
-                $"[ShaderTextureNode] CPU fallback rejected: estimatedPixelOperations={estimatedPixelOperations:N0}; " +
-                $"limit={MaxCpuFallbackPixelOperations:N0}; GPU reason={compileError ?? "Direct2D shader creation failed"}.");
+                $"[ShaderTextureNode] CPU fallback rejected: estimatedNodeEvaluations={estimatedNodeEvaluations:N0}; " +
+                $"limit={MaxCpuFallbackNodeEvaluations:N0}; GPU reason={compileError ?? "Direct2D shader creation failed"}.");
             throw new InvalidOperationException(
                 $"GPU shader compilation failed ({compileError ?? "Direct2D shader creation failed"}). " +
-                $"CPU fallback would evaluate approximately {estimatedPixelOperations:N0} expression nodes " +
+                $"CPU fallback would evaluate approximately {estimatedNodeEvaluations:N0} expression nodes " +
                 $"({width}x{height}, {cpuExpressionNodeCount:N0} nodes per pixel), exceeding the " +
-                $"{MaxCpuFallbackPixelOperations:N0}-operation safety limit.");
+                $"{MaxCpuFallbackNodeEvaluations:N0}-operation safety limit.");
         }
 
         Debug.WriteLine(
             $"[ShaderTextureNode] CPU fallback accepted: expressionNodes={cpuExpressionNodeCount}; " +
-            $"depth={cpuExpressionDepth}; estimatedPixelOperations={estimatedPixelOperations:N0}.");
+            $"depth={cpuExpressionDepth}; estimatedNodeEvaluations={estimatedNodeEvaluations:N0}.");
 
         SetEvaluationStage("rasterizing CPU shader fallback");
         DisposeGpuResources();
