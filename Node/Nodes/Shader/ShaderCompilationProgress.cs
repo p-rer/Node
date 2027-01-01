@@ -52,7 +52,6 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
         try
         {
-            _thread.SetApartmentState(ApartmentState.STA);
             _thread.Start();
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
