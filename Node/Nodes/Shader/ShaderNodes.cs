@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Numerics;
 using Node.Editor.Attributes;
 using Node.Graph;
 using Node.Graph.Attributes;
@@ -7,6 +8,7 @@ using Node.Utility;
 using Node.ValueTypes;
 using Vortice.DCommon;
 using Vortice.Direct2D1;
+using Vortice.Direct2D1.Effects;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 using AlphaMode = Vortice.DCommon.AlphaMode;
@@ -26,6 +28,10 @@ public sealed class ShaderTextureNode : NodeLogic
     private VideoEffectsLoader? _gpuEffect;
     private ID2D1Bitmap1? _gpuInputBitmap;
     private ID2D1Image? _cachedOutput;
+    private AffineTransform2D? _originTransform;
+    private ID2D1Image? _originTransformOutput;
+    private object? _originTransformDevices;
+    private IntPtr _originTransformDeviceContext;
     private Guid _gpuShaderId;
     private int _gpuInputWidth;
     private int _gpuInputHeight;
@@ -240,11 +246,12 @@ public sealed class ShaderTextureNode : NodeLogic
                     return;
                 }
 
+                var centeredOutput = CenterOrigin(gpuOutput, width, height);
                 _bitmap?.Dispose();
                 _bitmap = null;
-                _cachedOutput = gpuOutput;
+                _cachedOutput = centeredOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
-                SetOutputWithoutPreview(new ImageWrapper { Image = gpuOutput }, nameof(Output));
+                SetOutputWithoutPreview(new ImageWrapper { Image = centeredOutput }, nameof(Output));
                 Debug.WriteLine("[ShaderTextureNode] GPU output published; returning deferred image to graph evaluation.");
                 return;
             }
@@ -337,13 +344,51 @@ public sealed class ShaderTextureNode : NodeLogic
             throw;
         }
 
+        var centeredBitmap = CenterOrigin(bitmap, width, height);
         _bitmap?.Dispose();
         _bitmap = bitmap;
-        _cachedOutput = _bitmap;
+        _cachedOutput = centeredBitmap;
         CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
-        SetOutputWithoutPreview(new ImageWrapper { Image = _bitmap }, nameof(Output));
+        SetOutputWithoutPreview(new ImageWrapper { Image = centeredBitmap }, nameof(Output));
         Debug.WriteLine("[ShaderTextureNode] CPU fallback output published.");
         return;
+    }
+
+    private ID2D1Image CenterOrigin(ID2D1Image image, int width, int height)
+    {
+        if (EvaluationContext is null)
+            throw new NullReferenceException(nameof(EvaluationContext));
+
+        var devices = EvaluationContext.Devices;
+        var dc = devices.DeviceContext;
+        if (_originTransform is not null &&
+            (!ReferenceEquals(_originTransformDevices, devices) ||
+             _originTransformDeviceContext != dc.NativePointer))
+            DisposeOriginTransform();
+
+        _originTransform ??= new AffineTransform2D(dc);
+        _originTransformDevices = devices;
+        _originTransformDeviceContext = dc.NativePointer;
+
+        _originTransform.SetInput(0, image, false);
+        _originTransform.TransformMatrix = Matrix3x2.CreateTranslation(
+            -width * 0.5f,
+            -height * 0.5f);
+
+        _originTransformOutput?.Dispose();
+        _originTransformOutput = _originTransform.Output;
+        return _originTransformOutput;
+    }
+
+    private void DisposeOriginTransform()
+    {
+        _originTransformOutput?.Dispose();
+        _originTransformOutput = null;
+        _originTransform?.Dispose();
+        _originTransform = null;
+        _originTransformDevices = null;
+        _originTransformDeviceContext = IntPtr.Zero;
+        _cachedOutput = null;
     }
 
     private async Task<bool> InputsStillMatchAsync(Expression[] channels, int width, int height)
@@ -383,6 +428,7 @@ public sealed class ShaderTextureNode : NodeLogic
 
     private void DisposeGpuResources()
     {
+        DisposeOriginTransform();
         _gpuEffect?.Dispose();
         _gpuEffect = null;
         _gpuInputBitmap?.Dispose();
