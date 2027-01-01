@@ -262,6 +262,8 @@ public sealed class ShaderTextureNode : NodeLogic
                     return;
                 }
 
+                SetEvaluationStage("validating shader output graph");
+                progress.Report("validating shader output graph");
                 var centeredOutput = CenterOrigin(gpuOutput, width, height);
                 _centeredOutputCommandList?.Dispose();
                 _centeredOutputCommandList = centeredOutput;
@@ -428,6 +430,8 @@ public sealed class ShaderTextureNode : NodeLogic
             throw;
         }
 
+        SetEvaluationStage("validating CPU shader output graph");
+        progress.Report("validating shader output graph");
         var centeredBitmap = CenterOrigin(bitmap, width, height);
         _centeredOutputCommandList?.Dispose();
         _centeredOutputCommandList = centeredBitmap;
@@ -446,6 +450,16 @@ public sealed class ShaderTextureNode : NodeLogic
             throw new NullReferenceException(nameof(EvaluationContext));
 
         var dc = EvaluationContext.Devices.DeviceContext;
+        var sourceBounds = dc.GetImageLocalBounds(image);
+        if (!float.IsFinite(sourceBounds.Left) ||
+            !float.IsFinite(sourceBounds.Top) ||
+            !float.IsFinite(sourceBounds.Right) ||
+            !float.IsFinite(sourceBounds.Bottom) ||
+            sourceBounds.Right <= sourceBounds.Left ||
+            sourceBounds.Bottom <= sourceBounds.Top)
+            throw new InvalidOperationException(
+                $"The shader source image has invalid bounds: {sourceBounds}.");
+
         var commandList = dc.CreateCommandList();
         var previousTransform = dc.Transform;
         try
@@ -454,9 +468,8 @@ public sealed class ShaderTextureNode : NodeLogic
             try
             {
                 dc.Target = commandList;
-                // Record the translation into a closed command list. This creates an
-                // immutable graph boundary instead of returning a live transform effect
-                // whose input may be changed by a later evaluation.
+                // Record the translation into a closed command list so downstream YMM
+                // processing receives a bounded image boundary rather than a live transform effect.
                 dc.Transform = System.Numerics.Matrix3x2.CreateTranslation(
                     -width * 0.5f,
                     -height * 0.5f);
