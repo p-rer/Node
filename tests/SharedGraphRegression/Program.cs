@@ -289,10 +289,13 @@ internal static class Program
         {
             var graph = new NodeGraph();
             var source = new DelayedSourceNode(80) { Id = Guid.NewGuid() };
+            var preview = new PreviewNode { Id = Guid.NewGuid() };
             var returns = new ReturnNode(new PortDefinition("Output", typeof(float))) { Id = Guid.NewGuid() };
             graph.AddNode(source);
+            graph.AddNode(preview);
             graph.AddNode(returns);
             Equal(true, graph.Connect(source.Id, "Output", returns.Id, "Output"));
+            Equal(true, graph.Connect(source.Id, "Output", preview.Id, "Value"));
 
             Task<Dictionary<string, object?>> extraction;
             lock (graph.GraphLock)
@@ -303,6 +306,7 @@ internal static class Program
             }
 
             Equal(1f, (float)extraction.Result["Output"]!);
+            Equal(false, preview.HasPreview);
         });
 
         Check("runtime evaluation context disables intermediate output preview materialization", () =>
