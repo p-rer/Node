@@ -21,10 +21,15 @@ public partial class NodeView
     {
         InitializeComponent();
 
-        Loaded += (_, _) => ObserveArgumentPorts(DataContext as NodeViewModel);
+        Loaded += (_, _) =>
+        {
+            ObserveArgumentPorts(DataContext as NodeViewModel);
+            (DataContext as NodeViewModel)?.SetViewRealized(true);
+        };
         Unloaded += (_, _) =>
         {
             FinishDrag();
+            (DataContext as NodeViewModel)?.SetViewRealized(false);
             ObserveArgumentPorts(null);
         };
         SizeChanged += OnSizeChanged;
@@ -131,7 +136,10 @@ public partial class NodeView
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         FinishDrag();
+        (e.OldValue as NodeViewModel)?.SetViewRealized(false);
         ObserveArgumentPorts(IsLoaded ? e.NewValue as NodeViewModel : null);
+        if (IsLoaded)
+            (e.NewValue as NodeViewModel)?.SetViewRealized(true);
     }
 
     private void ObserveArgumentPorts(NodeViewModel? vm)
@@ -223,6 +231,8 @@ public partial class NodeView
         {
             vm.Width = ActualWidth;
             vm.Height = ActualHeight;
+            if (FindParent<GraphView>(this)?.DataContext is GraphViewModel graph)
+                graph.RequestVisibleNodesRefresh(invalidateSnapshot: true);
         }
     }
 
