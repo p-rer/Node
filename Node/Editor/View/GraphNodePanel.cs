@@ -30,6 +30,11 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private readonly Dictionary<NodeViewModel, int> _indices = [];
     private readonly Dictionary<NodeViewModel, CellKey[]> _nodeCells = [];
     private readonly Dictionary<CellKey, HashSet<NodeViewModel>> _cells = [];
+    private readonly Dictionary<ConnectionViewModel, Rect> _connectionBounds = [];
+    private readonly Dictionary<ConnectionViewModel, CellKey[]> _connectionCells = [];
+    private readonly Dictionary<CellKey, HashSet<ConnectionViewModel>> _connectionBuckets = [];
+    private readonly Dictionary<NodeViewModel, HashSet<ConnectionViewModel>> _connectionsByNode = [];
+    private readonly HashSet<ConnectionViewModel> _overflowConnections = [];
     private readonly Dictionary<Guid, NodeViewModel> _nodesById = [];
     private readonly HashSet<NodeViewModel> _overflowNodes = [];
     private readonly HashSet<NodeViewModel> _observedNodes = [];
@@ -39,6 +44,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private GraphViewModel? _graph;
     private INotifyCollectionChanged? _connectionsCollection;
     private bool _indexDirty = true;
+    private bool _connectionIndexDirty = true;
     private bool _reattachGeneratedContainers;
 
     public GraphNodePanel()
@@ -176,6 +182,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private void OnConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        _connectionIndexDirty = true;
         InvalidateMeasure();
     }
 
@@ -212,6 +219,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         }
 
         _indexDirty = false;
+        _connectionIndexDirty = true;
     }
 
     private void ClearIndex()
@@ -224,6 +232,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         _nodesById.Clear();
         _overflowNodes.Clear();
         _detachedGeneratedNodes.Clear();
+        ClearConnectionIndex();
         _indexDirty = true;
     }
 
@@ -281,6 +290,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         {
             _nodesById[node.Id] = node;
             AddNodeToIndex(node);
+            UpdateConnectionsForNode(node);
         }
     }
 
@@ -386,34 +396,159 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private void IncludeNodesForVisibleConnections(HashSet<NodeViewModel> desired, Rect viewport)
     {
-        if (_graph == null || _graph.Connections.Count == 0)
+        EnsureConnectionIndex();
+        foreach (var connection in QueryVisibleConnections(viewport))
+        {
+            if (_nodesById.TryGetValue(connection.FromNodeId, out var from))
+                desired.Add(from);
+            if (_nodesById.TryGetValue(connection.ToNodeId, out var to))
+                desired.Add(to);
+        }
+    }
+
+    private void EnsureConnectionIndex()
+    {
+        if (!_connectionIndexDirty || _graph == null)
             return;
 
+        ClearConnectionIndex();
         foreach (var connection in _graph.Connections)
         {
-            if (!_nodesById.TryGetValue(connection.FromNodeId, out var from)
-                || !_nodesById.TryGetValue(connection.ToNodeId, out var to)
-                || !_bounds.TryGetValue(from, out var fromBounds)
-                || !_bounds.TryGetValue(to, out var toBounds))
+            if (!_nodesById.TryGetValue(connection.FromNodeId, out var from) ||
+                !_nodesById.TryGetValue(connection.ToNodeId, out var to))
                 continue;
 
-            // A cubic connection stays inside the axis-aligned bounds of its endpoints because
-            // its control points lie between the endpoint X coordinates and endpoint Y values.
-            // Realize both ends whenever that conservative envelope can cross the viewport.
-            var routeBounds = Rect.Union(fromBounds, toBounds);
-
-            // When an output node is to the right of its input node, ConnectionViewModel's
-            // control points deliberately extend beyond both endpoint X coordinates. Include
-            // that overshoot; otherwise a reverse-direction edge can cross the viewport while
-            // both endpoint nodes remain just outside the indexed visible region.
-            var horizontalOvershoot = Math.Max(0, (fromBounds.Right - toBounds.Left) * 0.5);
-            routeBounds.Inflate(horizontalOvershoot + 8, 8);
-            if (routeBounds.IntersectsWith(viewport))
+            if (!_connectionsByNode.TryGetValue(from, out var fromEdges))
+                _connectionsByNode.Add(from, fromEdges = []);
+            fromEdges.Add(connection);
+            if (!ReferenceEquals(from, to))
             {
-                desired.Add(from);
-                desired.Add(to);
+                if (!_connectionsByNode.TryGetValue(to, out var toEdges))
+                    _connectionsByNode.Add(to, toEdges = []);
+                toEdges.Add(connection);
             }
+
+            AddConnectionToIndex(connection, from, to);
         }
+
+        _connectionIndexDirty = false;
+    }
+
+    private void UpdateConnectionsForNode(NodeViewModel node)
+    {
+        if (_connectionIndexDirty || !_connectionsByNode.TryGetValue(node, out var connections))
+            return;
+
+        foreach (var connection in connections)
+        {
+            RemoveConnectionFromIndex(connection);
+            if (_nodesById.TryGetValue(connection.FromNodeId, out var from) &&
+                _nodesById.TryGetValue(connection.ToNodeId, out var to))
+                AddConnectionToIndex(connection, from, to);
+        }
+    }
+
+    private void AddConnectionToIndex(
+        ConnectionViewModel connection,
+        NodeViewModel from,
+        NodeViewModel to)
+    {
+        if (!_bounds.TryGetValue(from, out var fromBounds) ||
+            !_bounds.TryGetValue(to, out var toBounds))
+            return;
+
+        var bounds = GetConnectionBounds(fromBounds, toBounds);
+        _connectionBounds[connection] = bounds;
+        if (!TryGetCellRange(bounds, out var minX, out var minY, out var maxX, out var maxY))
+        {
+            _overflowConnections.Add(connection);
+            return;
+        }
+
+        var cellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
+        if (cellCount > MaximumIndexedCellsPerNode)
+        {
+            _overflowConnections.Add(connection);
+            return;
+        }
+
+        var occupied = new List<CellKey>((int)cellCount);
+        for (var y = minY; y <= maxY; y++)
+        for (var x = minX; x <= maxX; x++)
+        {
+            var key = new CellKey(x, y);
+            if (!_connectionBuckets.TryGetValue(key, out var bucket))
+                _connectionBuckets.Add(key, bucket = []);
+            bucket.Add(connection);
+            occupied.Add(key);
+        }
+
+        _connectionCells[connection] = [.. occupied];
+    }
+
+    private void RemoveConnectionFromIndex(ConnectionViewModel connection)
+    {
+        _connectionBounds.Remove(connection);
+        _overflowConnections.Remove(connection);
+        if (!_connectionCells.Remove(connection, out var occupied))
+            return;
+
+        foreach (var key in occupied)
+            if (_connectionBuckets.TryGetValue(key, out var bucket))
+            {
+                bucket.Remove(connection);
+                if (bucket.Count == 0)
+                    _connectionBuckets.Remove(key);
+            }
+    }
+
+    private HashSet<ConnectionViewModel> QueryVisibleConnections(Rect viewport)
+    {
+        var result = new HashSet<ConnectionViewModel>(
+            _overflowConnections.Where(connection => _connectionBounds[connection].IntersectsWith(viewport)));
+        if (!TryGetCellRange(viewport, out var minX, out var minY, out var maxX, out var maxY))
+        {
+            foreach (var (connection, bounds) in _connectionBounds)
+                if (bounds.IntersectsWith(viewport))
+                    result.Add(connection);
+            return result;
+        }
+
+        var queryCellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
+        if (queryCellCount > MaximumQueryCells)
+        {
+            foreach (var (connection, bounds) in _connectionBounds)
+                if (bounds.IntersectsWith(viewport))
+                    result.Add(connection);
+            return result;
+        }
+
+        for (var y = minY; y <= maxY; y++)
+        for (var x = minX; x <= maxX; x++)
+            if (_connectionBuckets.TryGetValue(new CellKey(x, y), out var bucket))
+                foreach (var connection in bucket)
+                    if (_connectionBounds[connection].IntersectsWith(viewport))
+                        result.Add(connection);
+
+        return result;
+    }
+
+    private static Rect GetConnectionBounds(Rect fromBounds, Rect toBounds)
+    {
+        var bounds = Rect.Union(fromBounds, toBounds);
+        var horizontalOvershoot = Math.Max(0, (fromBounds.Right - toBounds.Left) * 0.5);
+        bounds.Inflate(horizontalOvershoot + 8, 8);
+        return bounds;
+    }
+
+    private void ClearConnectionIndex()
+    {
+        _connectionBounds.Clear();
+        _connectionCells.Clear();
+        _connectionBuckets.Clear();
+        _connectionsByNode.Clear();
+        _overflowConnections.Clear();
+        _connectionIndexDirty = true;
     }
 
     private void IncludeActiveNode(HashSet<NodeViewModel> desired)

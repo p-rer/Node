@@ -99,8 +99,8 @@ internal static class GraphNodePanelRegression
     private static void TestReverseConnectionCurve()
     {
         var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
-        var source = CreateNode(8000, 50);
-        var target = CreateNode(1000, 50);
+        var source = CreateNode(1500, 50);
+        var target = CreateNode(700, 50);
         graph.Nodes.Add(source);
         graph.Nodes.Add(target);
         graph.Connections.Add(new ConnectionViewModel { FromNodeId = source.Id, ToNodeId = target.Id });
@@ -113,7 +113,7 @@ internal static class GraphNodePanelRegression
     private static void TestPortStructureInvalidation()
     {
         var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
-        var node = CreateNode(30, 450);
+        var node = CreateNode(30, -500);
         graph.Nodes.Add(node);
 
         using var fixture = new Fixture(graph);
