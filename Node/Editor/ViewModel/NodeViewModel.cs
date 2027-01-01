@@ -272,6 +272,11 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private void InvalidateMeasuredSize()
     {
         SetField(ref _width, 0, nameof(Width));
+        InvalidateMeasuredHeight();
+    }
+
+    private void InvalidateMeasuredHeight()
+    {
         SetField(ref _height, 0, nameof(Height));
     }
 
@@ -329,7 +334,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 (previousBitmap?.PixelWidth ?? 0) != (data?.Width ?? 0) ||
                 (previousBitmap?.PixelHeight ?? 0) != (data?.Height ?? 0);
             if (previewDimensionsChanged)
-                InvalidateMeasuredSize();
+                InvalidateMeasuredHeight();
 
             PreviewText = nextPreviewText;
             var bitmap = data is null
