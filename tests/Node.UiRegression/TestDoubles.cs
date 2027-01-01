@@ -48,8 +48,10 @@ namespace Node.Editor.ViewModel
         private bool _hasPreview;
         private string _previewText = "";
         private bool _hasPreviewImage;
+        private ImageSource? _previewImage;
         public bool HasPreview { get => _hasPreview; set { if (_hasPreview == value) return; _hasPreview = value; PropertyChanged?.Invoke(this, new(nameof(HasPreview))); } }
         public string PreviewText { get => _previewText; set { if (_previewText == value) return; _previewText = value; PropertyChanged?.Invoke(this, new(nameof(PreviewText))); } }
+        public ImageSource? PreviewImage { get => _previewImage; set { if (ReferenceEquals(_previewImage, value)) return; _previewImage = value; PropertyChanged?.Invoke(this, new(nameof(PreviewImage))); } }
         public bool HasPreviewImage { get => _hasPreviewImage; set { if (_hasPreviewImage == value) return; _hasPreviewImage = value; PropertyChanged?.Invoke(this, new(nameof(HasPreviewImage))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
         public bool IsSelected { get; set; }
