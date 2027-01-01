@@ -37,6 +37,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
             "creating Direct2D shader effect" => TextUi.ShaderCompilationCreatingEffect,
             "checking CPU fallback budget" or "rasterizing CPU shader fallback" or
                 "uploading CPU shader bitmap" => TextUi.ShaderCompilationCpuFallback,
+            "validating shader output graph" => TextUi.ShaderCompilationFinishing,
             _ => TextUi.ShaderCompilationFinishing
         };
 
