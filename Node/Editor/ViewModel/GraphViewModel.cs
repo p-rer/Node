@@ -651,7 +651,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public void SelectAll()
     {
-        // AddToSelection は選択ノードを最前面へ並べ替えるため、全選択では使わない。
+        // SelectAll preserves the current draw order instead of promoting every selected node.
         foreach (var node in Nodes)
         {
             if (SelectedNodes.Contains(node)) continue;
