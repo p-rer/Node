@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -20,6 +21,9 @@ internal static class ShaderHlslCompiler
     // Keep the bytecode cache aligned with the process-lifetime dynamic effect type cap.
     private const int MaxCachedShaderVariants = 128;
     private const int MaxUniformConstants = 256;
+    private const int MaxShaderExpressionNodes = 8192;
+    private const int MaxShaderExpressionDepth = 16384;
+    private const int MaxShaderSourceLength = 2 * 1024 * 1024;
 
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
         new(StringComparer.Ordinal);
@@ -143,19 +147,32 @@ internal static class ShaderHlslCompiler
 
         var expressions = new string[4];
         var constantValues = new List<float>();
+        var expressionStatements = new StringBuilder();
+        var expressionValues = new Dictionary<ValueExpression, string>(ReferenceEqualityComparer.Instance);
+        var emittedNodeCount = 0;
         for (var i = 0; i < channels.Count; i++)
         {
-            if (!TryWriteExpression(channels[i], out expressions[i], 0, constantValues))
+            if (!TryWriteExpression(
+                    channels[i],
+                    out expressions[i],
+                    expressionStatements,
+                    constantValues,
+                    expressionValues,
+                    ref emittedNodeCount,
+                    out error))
             {
-                error = $"The {ChannelName(i)} channel contains an expression that is not supported by the GPU compiler.";
+                error ??= $"The {ChannelName(i)} channel contains an expression that is not supported by the GPU compiler.";
                 return false;
             }
         }
 
-        var source = BuildSource(expressions, constantValues.Count);
-        if (source.Length > 256 * 1024)
+        var source = BuildSource(expressions, expressionStatements.ToString(), constantValues.Count);
+        Debug.WriteLine(
+            $"[ShaderHlslCompiler] Generated shader: nodes={emittedNodeCount}; " +
+            $"sourceChars={source.Length}; uniforms={constantValues.Count}.");
+        if (source.Length > MaxShaderSourceLength)
         {
-            error = "The generated shader source exceeds the supported size limit.";
+            error = $"The generated shader source is {source.Length:N0} characters; the supported limit is {MaxShaderSourceLength:N0}.";
             return false;
         }
 
@@ -195,7 +212,10 @@ internal static class ShaderHlslCompiler
         }
     }
 
-    private static string BuildSource(IReadOnlyList<string> channels, int constantCount)
+    private static string BuildSource(
+        IReadOnlyList<string> channels,
+        string expressionStatements,
+        int constantCount)
     {
         var uniformFields = new StringBuilder();
         for (var i = 0; i < constantCount; i++)
@@ -229,6 +249,7 @@ internal static class ShaderHlslCompiler
             {
                 float u = _width > 1.0f ? saturate((uv0.x * _width - 0.5f) / (_width - 1.0f)) : 0.0f;
                 float v = _height > 1.0f ? saturate((uv0.y * _height - 0.5f) / (_height - 1.0f)) : 0.0f;
+            {{expressionStatements}}
                 float red = QuantizeToByte({{channels[0]}});
                 float green = QuantizeToByte({{channels[1]}});
                 float blue = QuantizeToByte({{channels[2]}});
@@ -245,86 +266,170 @@ internal static class ShaderHlslCompiler
     private static bool TryWriteExpression(
         ValueExpression expression,
         out string result,
-        int depth,
-        List<float> constants)
+        StringBuilder statements,
+        List<float> constants,
+        Dictionary<ValueExpression, string> values,
+        ref int emittedNodeCount,
+        out string? error)
     {
         result = "";
-        if (depth > 256) return false;
+        error = null;
+        var pending = new Stack<(ValueExpression Expression, bool Expanded, int Depth)>();
+        pending.Push((expression, false, 0));
 
-        switch (expression.Kind)
+        while (pending.TryPop(out var item))
         {
-            case ExpressionKind.Constant:
-                return TryAddUniform(expression.ConstantValue, constants, out result);
-            case ExpressionKind.SymbolicConstant:
-                result = expression.SymbolName switch
-                {
-                    "Pi" => "3.14159265358979323846f",
-                    "E" => "2.71828182845904523536f",
-                    _ => ""
-                };
-                return result.Length > 0;
-            case ExpressionKind.Variable:
-                switch (expression.VariableName)
-                {
-                    case "x":
-                    case "u":
-                        result = "u";
-                        return true;
-                    case "y":
-                    case "v":
-                        result = "v";
-                        return true;
-                    default:
-                        return expression.HasVariableValue &&
-                               TryAddUniform(expression.VariableValue, constants, out result);
-                }
-            case ExpressionKind.Negate:
-                return TryWriteChild(expression.Left!, out var negative, depth, constants) &&
-                       Assign($"(-({negative}))", out result);
-            case ExpressionKind.Add:
-            case ExpressionKind.Subtract:
-            case ExpressionKind.Multiply:
-            case ExpressionKind.Divide:
-            case ExpressionKind.Power:
-                if (!TryWriteChild(expression.Left!, out var left, depth, constants) ||
-                    !TryWriteChild(expression.Right!, out var right, depth, constants))
-                    return false;
+            var current = item.Expression;
+            if (values.ContainsKey(current))
+                continue;
 
-                result = expression.Kind switch
-                {
-                    ExpressionKind.Add => $"(({left}) + ({right}))",
-                    ExpressionKind.Subtract => $"(({left}) - ({right}))",
-                    ExpressionKind.Multiply => $"(({left}) * ({right}))",
-                    ExpressionKind.Divide => $"SafeDivide(({left}), ({right}))",
-                    ExpressionKind.Power => WritePower(expression, left, right),
-                    _ => ""
-                };
-                return result.Length > 0;
-            case ExpressionKind.Sin:
-            case ExpressionKind.Cos:
-                if (!TryWriteChild(expression.Left!, out var argument, depth, constants))
-                    return false;
-                result = $"{(expression.Kind == ExpressionKind.Sin ? "sin" : "cos")}({argument})";
-                return true;
-            case ExpressionKind.Function:
-                if (expression.Arguments is null) return false;
-                var arguments = new string[expression.Arguments.Count];
-                for (var i = 0; i < arguments.Length; i++)
-                    if (!TryWriteChild(expression.Arguments[i], out arguments[i], depth, constants))
-                        return false;
-                return TryWriteFunction(expression.FunctionName!, arguments, out result);
-            default:
+            if (item.Depth > MaxShaderExpressionDepth)
+            {
+                error = $"The shader expression depth exceeds {MaxShaderExpressionDepth:N0}.";
                 return false;
-        }
-    }
+            }
 
-    private static bool TryWriteChild(
-        ValueExpression expression,
-        out string result,
-        int depth,
-        List<float> constants)
-    {
-        return TryWriteExpression(expression, out result, depth + 1, constants);
+            if (!item.Expanded)
+            {
+                pending.Push((current, true, item.Depth + 1));
+                switch (current.Kind)
+                {
+                    case ExpressionKind.Negate:
+                    case ExpressionKind.Sin:
+                    case ExpressionKind.Cos:
+                        pending.Push((current.Left!, false, item.Depth + 1));
+                        break;
+                    case ExpressionKind.Add:
+                    case ExpressionKind.Subtract:
+                    case ExpressionKind.Multiply:
+                    case ExpressionKind.Divide:
+                    case ExpressionKind.Power:
+                        pending.Push((current.Right!, false, item.Depth + 1));
+                        pending.Push((current.Left!, false, item.Depth + 1));
+                        break;
+                    case ExpressionKind.Function:
+                        if (current.Arguments is null)
+                        {
+                            error = "A function expression has no argument list.";
+                            return false;
+                        }
+
+                        for (var i = current.Arguments.Count - 1; i >= 0; i--)
+                            pending.Push((current.Arguments[i], false, item.Depth + 1));
+                        break;
+                }
+
+                continue;
+            }
+
+            if (++emittedNodeCount > MaxShaderExpressionNodes)
+            {
+                error = $"The shader expression exceeds the {MaxShaderExpressionNodes:N0}-node GPU compilation limit.";
+                return false;
+            }
+
+            string expressionText;
+            switch (current.Kind)
+            {
+                case ExpressionKind.Constant:
+                    if (!TryAddUniform(current.ConstantValue, constants, out expressionText))
+                    {
+                        error = $"The shader expression exceeds the {MaxUniformConstants:N0}-uniform limit or contains a non-finite constant.";
+                        return false;
+                    }
+
+                    values.Add(current, expressionText);
+                    continue;
+                case ExpressionKind.SymbolicConstant:
+                    expressionText = current.SymbolName switch
+                    {
+                        "Pi" => "3.14159265358979323846f",
+                        "E" => "2.71828182845904523536f",
+                        _ => ""
+                    };
+                    if (expressionText.Length == 0)
+                    {
+                        error = "The shader expression contains an unknown symbolic constant.";
+                        return false;
+                    }
+
+                    values.Add(current, expressionText);
+                    continue;
+                case ExpressionKind.Variable:
+                    switch (current.VariableName)
+                    {
+                        case "x":
+                        case "u":
+                            expressionText = "u";
+                            break;
+                        case "y":
+                        case "v":
+                            expressionText = "v";
+                            break;
+                        default:
+                            if (!current.HasVariableValue ||
+                                !TryAddUniform(current.VariableValue, constants, out expressionText))
+                            {
+                                error = "The shader expression contains an unbound variable.";
+                                return false;
+                            }
+                            break;
+                    }
+
+                    values.Add(current, expressionText);
+                    continue;
+                case ExpressionKind.Negate:
+                    expressionText = $"(-({values[current.Left!]}))";
+                    break;
+                case ExpressionKind.Add:
+                    expressionText = $"(({values[current.Left!]}) + ({values[current.Right!]}))";
+                    break;
+                case ExpressionKind.Subtract:
+                    expressionText = $"(({values[current.Left!]}) - ({values[current.Right!]}))";
+                    break;
+                case ExpressionKind.Multiply:
+                    expressionText = $"(({values[current.Left!]}) * ({values[current.Right!]}))";
+                    break;
+                case ExpressionKind.Divide:
+                    expressionText = $"SafeDivide(({values[current.Left!]}), ({values[current.Right!]}))";
+                    break;
+                case ExpressionKind.Power:
+                    expressionText = WritePower(current, values[current.Left!], values[current.Right!]);
+                    break;
+                case ExpressionKind.Sin:
+                    expressionText = $"sin({values[current.Left!]})";
+                    break;
+                case ExpressionKind.Cos:
+                    expressionText = $"cos({values[current.Left!]})";
+                    break;
+                case ExpressionKind.Function:
+                    var arguments = new string[current.Arguments!.Count];
+                    for (var i = 0; i < arguments.Length; i++)
+                        arguments[i] = values[current.Arguments[i]];
+                    if (!TryWriteFunction(current.FunctionName!, arguments, out expressionText))
+                    {
+                        error = $"The function '{current.FunctionName}' is not supported by the GPU compiler.";
+                        return false;
+                    }
+                    break;
+                default:
+                    error = $"The expression kind '{current.Kind}' is not supported by the GPU compiler.";
+                    return false;
+            }
+
+            // Emit each immutable expression object once. The reference-keyed map also
+            // preserves shared subexpressions across channels instead of expanding a DAG
+            // into a potentially exponential nested HLSL string.
+            var temporary = $"_expression{emittedNodeCount - 1}";
+            statements.Append("    float ")
+                .Append(temporary)
+                .Append(" = ")
+                .Append(expressionText)
+                .AppendLine(";");
+            values.Add(current, temporary);
+        }
+
+        return values.TryGetValue(expression, out result);
     }
 
     private static bool TryAddUniform(double value, List<float> constants, out string result)
