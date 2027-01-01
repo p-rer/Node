@@ -1,7 +1,9 @@
+using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text;
 using Node.ValueTypes;
 using ValueExpression = Node.ValueTypes.Expression;
@@ -19,17 +21,27 @@ internal static class ShaderHlslCompiler
     private const uint OptimizationLevel3 = 1u << 15;
     private const string ShaderTarget = "ps_4_1";
     // Keep the bytecode cache aligned with the process-lifetime dynamic effect type cap.
+    // These are process-memory cache limits, not shader compilation limits.
     private const int MaxCachedShaderVariants = 128;
-    private const int MaxUniformConstants = 256;
-    private const int MaxShaderExpressionNodes = 4096;
-    private const int MaxShaderExpressionDepth = 16384;
-    private const int MaxShaderSourceLength = 1024 * 1024;
     private const int MaxCachedShaderSourceCharacters = 32 * 1024 * 1024;
 
+    // Shader Model 4 constant buffers contain at most 4096 float4 registers.
+    // c0 is reserved for Width, Height and padding; c1-c4095 hold scalar uniforms.
+    private const int MaxUniformConstants = 4095 * 4;
+    private const int MaxShaderSourceLength = 16 * 1024 * 1024;
+    private const int CacheFormatVersion = 2;
+    private const int CacheHeaderLength = 8 + 32 + 32 + 4;
+    private const int MaxCachedBytecodeLength = 16 * 1024 * 1024;
+    private const long MaxPersistentCacheBytes = 256L * 1024 * 1024;
+    private const string CacheMagic = "NODXBC02";
+
     private static int _cachedShaderSourceCharacters;
+    private static int _persistentCacheWrites;
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
         new(StringComparer.Ordinal);
     private static readonly Lock BytecodeCacheLock = new();
+    private static readonly Lock PersistentCacheLock = new();
+    private static readonly Lazy<string> CompilerVersion = new(GetCompilerVersion);
 
     private const string Helpers = """
         float QuantizeToByte(float value)
@@ -150,6 +162,7 @@ internal static class ShaderHlslCompiler
         var sourceGenerationTimer = Stopwatch.StartNew();
         var expressions = new string[4];
         var constantValues = new List<float>();
+        var constantIndices = new Dictionary<int, int>();
         var expressionStatements = new StringBuilder();
         var expressionValues = new Dictionary<ValueExpression, string>(ReferenceEqualityComparer.Instance);
         var emittedNodeCount = 0;
@@ -160,11 +173,18 @@ internal static class ShaderHlslCompiler
                     out expressions[i],
                     expressionStatements,
                     constantValues,
+                    constantIndices,
                     expressionValues,
                     ref emittedNodeCount,
                     out error))
             {
                 error ??= $"The {ChannelName(i)} channel contains an expression that is not supported by the GPU compiler.";
+                return false;
+            }
+
+            if (expressionStatements.Length > MaxShaderSourceLength)
+            {
+                error = $"The generated shader expression statements exceed the {MaxShaderSourceLength:N0}-character safety limit.";
                 return false;
             }
         }
@@ -177,54 +197,52 @@ internal static class ShaderHlslCompiler
             $"sourceGeneration={sourceGenerationMilliseconds} ms.");
         if (source.Length > MaxShaderSourceLength)
         {
-            error = $"The generated shader source is {source.Length:N0} characters; the supported limit is {MaxShaderSourceLength:N0}.";
+            error = $"The generated shader source is {source.Length:N0} characters; the safety limit is {MaxShaderSourceLength:N0}.";
             return false;
         }
 
         var bytecodeTimer = Stopwatch.StartNew();
+        Lazy<byte[]>? cached = null;
         try
         {
-            if (!BytecodeCache.TryGetValue(source, out var cached))
+            if (!BytecodeCache.TryGetValue(source, out cached))
             {
                 lock (BytecodeCacheLock)
                 {
-                    if (!BytecodeCache.TryGetValue(source, out cached))
+                    if (!BytecodeCache.TryGetValue(source, out cached) &&
+                        BytecodeCache.Count < MaxCachedShaderVariants &&
+                        _cachedShaderSourceCharacters + source.Length <= MaxCachedShaderSourceCharacters)
                     {
-                        if (BytecodeCache.Count >= MaxCachedShaderVariants)
-                        {
-                            error = "The per-process GPU shader variant limit has been reached.";
-                            return false;
-                        }
-
-                        if (_cachedShaderSourceCharacters + source.Length > MaxCachedShaderSourceCharacters)
-                        {
-                            error = "The per-process GPU shader source cache budget has been reached.";
-                            return false;
-                        }
-
                         cached = BytecodeCache.GetOrAdd(
                             source,
                             static text => new Lazy<byte[]>(
-                                () => CompileSource(text),
+                                () => CompileOrLoadBytecode(text),
                                 LazyThreadSafetyMode.ExecutionAndPublication));
                         _cachedShaderSourceCharacters += source.Length;
                     }
                 }
             }
 
-            bytecode = cached.Value;
+            // If the in-memory cache is full, compilation remains available. The
+            // persistent cache supplies bytecode across evaluations and application runs.
+            bytecode = cached?.Value ?? CompileOrLoadBytecode(source);
             constants = constantValues.ToArray();
             Debug.WriteLine(
                 $"[ShaderHlslCompiler] DXBC compile/cache: {bytecodeTimer.ElapsedMilliseconds} ms; " +
-                $"bytecodeBytes={bytecode.Length}.");
+                $"bytecodeBytes={bytecode.Length}; memoryCache={(cached is null ? "bypass" : "hit-or-fill")}.");
             return true;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
         {
-            lock (BytecodeCacheLock)
+            if (cached is not null)
             {
-                if (BytecodeCache.TryRemove(source, out _))
-                    _cachedShaderSourceCharacters = Math.Max(0, _cachedShaderSourceCharacters - source.Length);
+                lock (BytecodeCacheLock)
+                {
+                    if (BytecodeCache.TryGetValue(source, out var existing) &&
+                        ReferenceEquals(existing, cached) &&
+                        BytecodeCache.TryRemove(source, out _))
+                        _cachedShaderSourceCharacters = Math.Max(0, _cachedShaderSourceCharacters - source.Length);
+                }
             }
 
             constants = [];
@@ -239,15 +257,12 @@ internal static class ShaderHlslCompiler
         int constantCount)
     {
         var uniformFields = new StringBuilder();
-        for (var i = 0; i < constantCount; i++)
+        for (var i = 0; i < (constantCount + 3) / 4; i++)
         {
-            var registerComponent = i + 2;
-            uniformFields.Append("    float _constant")
+            uniformFields.Append("    float4 _constant")
                 .Append(i)
                 .Append(" : packoffset(c")
-                .Append(registerComponent / 4)
-                .Append('.')
-                .Append("xyzw"[registerComponent % 4])
+                .Append(i + 1)
                 .AppendLine(");");
         }
 
@@ -259,6 +274,7 @@ internal static class ShaderHlslCompiler
             {
                 float _width : packoffset(c0.x);
                 float _height : packoffset(c0.y);
+                float2 _padding : packoffset(c0.z);
             {{uniformFields}}};
 
             {{Helpers}}
@@ -289,14 +305,15 @@ internal static class ShaderHlslCompiler
         out string result,
         StringBuilder statements,
         List<float> constants,
+        Dictionary<int, int> constantIndices,
         Dictionary<ValueExpression, string> values,
         ref int emittedNodeCount,
         out string? error)
     {
         result = "";
         error = null;
-        var pending = new Stack<(ValueExpression Expression, bool Expanded, int Depth)>();
-        pending.Push((expression, false, 0));
+        var pending = new Stack<(ValueExpression Expression, bool Expanded)>();
+        pending.Push((expression, false));
 
         while (pending.TryPop(out var item))
         {
@@ -304,29 +321,23 @@ internal static class ShaderHlslCompiler
             if (values.ContainsKey(current))
                 continue;
 
-            if (item.Depth > MaxShaderExpressionDepth)
-            {
-                error = $"The shader expression depth exceeds {MaxShaderExpressionDepth:N0}.";
-                return false;
-            }
-
             if (!item.Expanded)
             {
-                pending.Push((current, true, item.Depth));
+                pending.Push((current, true));
                 switch (current.Kind)
                 {
                     case ExpressionKind.Negate:
                     case ExpressionKind.Sin:
                     case ExpressionKind.Cos:
-                        pending.Push((current.Left!, false, item.Depth + 1));
+                        pending.Push((current.Left!, false));
                         break;
                     case ExpressionKind.Add:
                     case ExpressionKind.Subtract:
                     case ExpressionKind.Multiply:
                     case ExpressionKind.Divide:
                     case ExpressionKind.Power:
-                        pending.Push((current.Right!, false, item.Depth + 1));
-                        pending.Push((current.Left!, false, item.Depth + 1));
+                        pending.Push((current.Right!, false));
+                        pending.Push((current.Left!, false));
                         break;
                     case ExpressionKind.Function:
                         if (current.Arguments is null)
@@ -336,24 +347,20 @@ internal static class ShaderHlslCompiler
                         }
 
                         for (var i = current.Arguments.Count - 1; i >= 0; i--)
-                            pending.Push((current.Arguments[i], false, item.Depth + 1));
+                            pending.Push((current.Arguments[i], false));
                         break;
                 }
 
                 continue;
             }
 
-            if (++emittedNodeCount > MaxShaderExpressionNodes)
-            {
-                error = $"The shader expression exceeds the {MaxShaderExpressionNodes:N0}-node GPU compilation limit.";
-                return false;
-            }
+            emittedNodeCount++;
 
             string expressionText;
             switch (current.Kind)
             {
                 case ExpressionKind.Constant:
-                    if (!TryAddUniform(current.ConstantValue, constants, out expressionText))
+                    if (!TryAddUniform(current.ConstantValue, constants, constantIndices, out expressionText))
                     {
                         error = $"The shader expression exceeds the {MaxUniformConstants:N0}-uniform limit or contains a non-finite constant.";
                         return false;
@@ -389,7 +396,7 @@ internal static class ShaderHlslCompiler
                             break;
                         default:
                             if (!current.HasVariableValue ||
-                                !TryAddUniform(current.VariableValue, constants, out expressionText))
+                                !TryAddUniform(current.VariableValue, constants, constantIndices, out expressionText))
                             {
                                 error = "The shader expression contains an unbound variable.";
                                 return false;
@@ -453,27 +460,29 @@ internal static class ShaderHlslCompiler
         return values.TryGetValue(expression, out result);
     }
 
-    private static bool TryAddUniform(double value, List<float> constants, out string result)
+    private static bool TryAddUniform(
+        double value,
+        List<float> constants,
+        Dictionary<int, int> constantIndices,
+        out string result)
     {
         result = "";
         if (!TryFormatFloat(value, out _))
             return false;
 
-        // HLSL uniforms are float32. Reuse an existing slot for every value that
-        // has the same float32 representation, including repeated graph literals.
+        // HLSL uniforms are float32. Reuse each value by its exact float32 bit pattern.
         var uniformValue = (float)value;
         var bits = BitConverter.SingleToInt32Bits(uniformValue);
-        var index = constants.FindIndex(
-            existing => BitConverter.SingleToInt32Bits(existing) == bits);
-        if (index < 0)
+        if (!constantIndices.TryGetValue(bits, out var index))
         {
             if (constants.Count >= MaxUniformConstants)
                 return false;
             index = constants.Count;
             constants.Add(uniformValue);
+            constantIndices.Add(bits, index);
         }
 
-        result = $"_constant{index}";
+        result = $"_constant{index / 4}.{"xyzw"[index % 4]}";
         return true;
     }
 
