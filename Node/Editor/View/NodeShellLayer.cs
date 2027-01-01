@@ -66,7 +66,17 @@ public sealed class NodeShellLayer : FrameworkElement
         InvalidateVisual();
     }
 
-    private void ObserveNode(NodeViewModel node)\n    {\n        if (_observedNodes.Add(node)) node.PropertyChanged += OnNodePropertyChanged;\n    }\n\n    private void UnobserveNode(NodeViewModel node)\n    {\n        if (_observedNodes.Remove(node)) node.PropertyChanged -= OnNodePropertyChanged;\n    }\n\n    private void OnGraphPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void ObserveNode(NodeViewModel node)
+    {
+        if (_observedNodes.Add(node)) node.PropertyChanged += OnNodePropertyChanged;
+    }
+
+    private void UnobserveNode(NodeViewModel node)
+    {
+        if (_observedNodes.Remove(node)) node.PropertyChanged -= OnNodePropertyChanged;
+    }
+
+    private void OnGraphPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(GraphViewModel.Zoom) or nameof(GraphViewModel.PanX) or
             nameof(GraphViewModel.PanY) or nameof(GraphViewModel.IsLowDetail))
