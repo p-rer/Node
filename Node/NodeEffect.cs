@@ -1176,16 +1176,16 @@ public sealed class Processor : IVideoEffectProcessor
     {
         _devices = devices;
         _nodeEffect = effect;
-        _evaluationWatchdog = new System.Threading.Timer(
-            static state => ((Processor)state!).ReportLongEvaluation(),
-            this,
-            System.Threading.Timeout.Infinite,
-            System.Threading.Timeout.Infinite);
 
         var graph = InitializeGraph();
         _lock = graph.GraphLock;
 
         CreateBlankBitmap();
+        _evaluationWatchdog = new System.Threading.Timer(
+            static state => ((Processor)state!).ReportLongEvaluation(),
+            this,
+            System.Threading.Timeout.Infinite,
+            System.Threading.Timeout.Infinite);
 
         _nodeEffect.GraphUpdated += OnGraphUpdated;
     }
@@ -1271,10 +1271,10 @@ public sealed class Processor : IVideoEffectProcessor
             finally
             {
                 var elapsed = Stopwatch.GetElapsedTime(started);
+                Interlocked.Exchange(ref _evaluationStartedTimestamp, 0);
                 _evaluationWatchdog.Change(
                     System.Threading.Timeout.InfiniteTimeSpan,
                     System.Threading.Timeout.InfiniteTimeSpan);
-                Interlocked.Exchange(ref _evaluationStartedTimestamp, 0);
                 _evaluationPhase = "idle";
                 _isEvaluating = false;
 
@@ -1314,9 +1314,9 @@ public sealed class Processor : IVideoEffectProcessor
 
     public void Dispose()
     {
-        _evaluationWatchdog.Dispose();
         lock (_lock)
         {
+            _evaluationWatchdog.Dispose();
             if (_nodeEffect.InternalGraph != null!)
             {
                 _nodeEffect.InternalGraph.Committed -= OnGraphCommitted;
