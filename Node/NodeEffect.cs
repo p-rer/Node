@@ -1166,6 +1166,7 @@ public sealed class Processor : IVideoEffectProcessor
     private readonly System.Threading.Timer _evaluationWatchdog;
     private long _evaluationStartedTimestamp;
     private int _evaluationThreadId;
+    private int _evaluationWatchdogActive;
     private volatile string _evaluationPhase = "idle";
     private int _liveGraphRevision = -1;
     private volatile Lock _lock;
@@ -1194,6 +1195,17 @@ public sealed class Processor : IVideoEffectProcessor
 
     public DrawDescription Update(EffectDescription effectDescription)
     {
+        // Start monitoring before acquiring the graph lock. If another thread keeps
+        // the graph locked, the watchdog must still report the lock-wait phase.
+        if (!_isEvaluating &&
+            Interlocked.CompareExchange(ref _evaluationWatchdogActive, 1, 0) == 0)
+        {
+            Interlocked.Exchange(ref _evaluationStartedTimestamp, Stopwatch.GetTimestamp());
+            Volatile.Write(ref _evaluationThreadId, Environment.CurrentManagedThreadId);
+            _evaluationPhase = "waiting for graph lock";
+            _evaluationWatchdog.Change(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+        }
+
         lock (_lock)
         {
             // Monitor locks are reentrant. Keep this guard outside the try/finally so
@@ -1203,10 +1215,13 @@ public sealed class Processor : IVideoEffectProcessor
 
             _isEvaluating = true;
             var started = Stopwatch.GetTimestamp();
-            Interlocked.Exchange(ref _evaluationStartedTimestamp, started);
+            if (Interlocked.CompareExchange(ref _evaluationWatchdogActive, 1, 0) == 0)
+            {
+                Interlocked.Exchange(ref _evaluationStartedTimestamp, started);
+                _evaluationWatchdog.Change(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
+            }
             Volatile.Write(ref _evaluationThreadId, Environment.CurrentManagedThreadId);
             _evaluationPhase = "synchronizing graph";
-            _evaluationWatchdog.Change(TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(5));
 
             try
             {
@@ -1276,6 +1291,7 @@ public sealed class Processor : IVideoEffectProcessor
                     System.Threading.Timeout.InfiniteTimeSpan,
                     System.Threading.Timeout.InfiniteTimeSpan);
                 _evaluationPhase = "idle";
+                Volatile.Write(ref _evaluationWatchdogActive, 0);
                 _isEvaluating = false;
 
                 if (elapsed >= TimeSpan.FromMilliseconds(250))
