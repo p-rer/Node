@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Numerics;
 using Node.ValueTypes;
 using Vortice.Direct2D1;
@@ -122,7 +123,18 @@ public class OutputPort : Port
             if (_sharedImageBuffer == null ||
                 _sharedImageBufferDeviceContext != deviceContextPointer ||
                 _sharedImageBufferSource != image.NativePointer)
+            {
+                var copyStarted = Stopwatch.GetTimestamp();
+                Debug.WriteLine(
+                    $"[OutputPort] Creating shared Direct2D image boundary; " +
+                    $"node={Owner.GetType().FullName}; id={Owner.Id}; thread={Environment.CurrentManagedThreadId}.");
                 CreateSharedImageBuffer(deviceContext, image, deviceContextPointer);
+                var copyElapsed = Stopwatch.GetElapsedTime(copyStarted);
+                if (copyElapsed >= TimeSpan.FromMilliseconds(100))
+                    Debug.WriteLine(
+                        $"[OutputPort] Shared Direct2D image boundary completed in {copyElapsed.TotalMilliseconds:F0} ms; " +
+                        $"node={Owner.GetType().FullName}; id={Owner.Id}.");
+            }
 
             return _sharedImageBufferValue ?? _cachedValue;
         }
