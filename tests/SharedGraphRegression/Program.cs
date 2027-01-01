@@ -285,6 +285,45 @@ internal static class Program
                 throw new Exception($"Expected parallel source evaluations to be excluded; longest source {longestSourceDuration}, sink {sink.LastEvaluationDuration}.");
         });
 
+        Check("concurrent output readers share one in-flight node evaluation", () =>
+        {
+            var source = new CountingDelayedSourceNode(80) { Id = Guid.NewGuid() };
+            var reads = Enumerable.Range(0, 8)
+                .Select(_ => source.Outputs["Output"].GetValue())
+                .ToArray();
+
+            if (!Task.WaitAll(reads, TimeSpan.FromSeconds(5)))
+                throw new Exception("Concurrent output reads did not complete within the timeout.");
+            Equal(1, source.CalculationCount);
+            foreach (var read in reads)
+                Equal(1f, (float)read.Result!);
+        });
+
+        Check("synchronous input getters do not deadlock async upstream evaluation on a dispatcher context", () =>
+        {
+            var graph = new NodeGraph();
+            var source = new DispatcherCapturingSourceNode(80) { Id = Guid.NewGuid() };
+            var sink = new SynchronousInputSinkNode { Id = Guid.NewGuid() };
+            graph.AddNode(source);
+            graph.AddNode(sink);
+            Equal(true, graph.Connect(source.Id, "Output", sink.Id, "Input"));
+
+            var previous = SynchronizationContext.Current;
+            SynchronizationContext.SetSynchronizationContext(
+                new System.Windows.Threading.DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
+            try
+            {
+                var pending = sink.Outputs["Output"].GetValue();
+                if (!pending.Wait(TimeSpan.FromSeconds(5)))
+                    throw new Exception("A synchronous input getter blocked the dispatcher needed by an upstream async calculation.");
+                Equal(1f, (float)pending.Result!);
+            }
+            finally
+            {
+                SynchronizationContext.SetSynchronizationContext(previous);
+            }
+        });
+
         Check("input port edits commit when standalone and only once inside an explicit edit", () =>
         {
             var graph = new NodeGraph();
@@ -889,6 +928,55 @@ internal sealed class ParallelDelayedSinkNode(int delayMilliseconds) : NodeLogic
             GetInputAsync<float>(nameof(InputB)));
         await Task.Delay(delayMilliseconds);
         SetOutput(inputs.Sum(value => value));
+    }
+}
+
+internal sealed class CountingDelayedSourceNode(int delayMilliseconds) : NodeLogic
+{
+    private int _calculationCount;
+    internal int CalculationCount => Volatile.Read(ref _calculationCount);
+
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override async Task Calculate()
+    {
+        Interlocked.Increment(ref _calculationCount);
+        await Task.Delay(delayMilliseconds);
+        SetOutput(1f);
+    }
+}
+
+internal sealed class DispatcherCapturingSourceNode(int delayMilliseconds) : NodeLogic
+{
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override async Task Calculate()
+    {
+        // Deliberately omit ConfigureAwait(false): EvaluateInternal must prevent
+        // accidental capture of the caller's dispatcher for graph computation.
+        await Task.Delay(delayMilliseconds);
+        SetOutput(1f);
+    }
+}
+
+internal sealed class SynchronousInputSinkNode : NodeLogic
+{
+    [InputPort("Input", "")]
+    public float Input
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
+
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override Task Calculate()
+    {
+        SetOutput(Input);
+        return Task.CompletedTask;
     }
 }
 
