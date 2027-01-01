@@ -217,4 +217,10 @@
 <data name="OutputPreviewMask" xml:space="preserve"><value>Masker</value></data>
 <data name="OutputPreviewBrush" xml:space="preserve"><value>Kuas</value></data>
 <data name="OutputPreviewOutline" xml:space="preserve"><value>Garis luar</value></data>
+<data name="ShaderCompilationProgressTitle" xml:space="preserve"><value>Pemrosesan shader</value></data>
+<data name="ShaderCompilationPreparing" xml:space="preserve"><value>Menyiapkan...</value></data>
+<data name="ShaderCompilationCompiling" xml:space="preserve"><value>Mengompilasi shader...</value></data>
+<data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>Membuat efek render...</value></data>
+<data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>Merender gambar di CPU...</value></data>
+<data name="ShaderCompilationFinishing" xml:space="preserve"><value>Menyelesaikan...</value></data>
 </root>
