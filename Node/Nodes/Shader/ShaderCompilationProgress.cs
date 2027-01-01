@@ -28,8 +28,16 @@ internal sealed class ShaderCompilationProgress : IDisposable
             IsBackground = true,
             Name = "Node shader compilation progress"
         };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
+        try
+        {
+            thread.SetApartmentState(ApartmentState.STA);
+            thread.Start();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
+        {
+            // Progress UI is optional and must never fail shader evaluation.
+            Debug.WriteLine($"[ShaderCompilationProgress] Could not start the progress UI thread: {ex}");
+        }
     }
 
     internal static ShaderCompilationProgress Begin() => new();
