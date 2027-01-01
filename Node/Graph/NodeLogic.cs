@@ -13,7 +13,7 @@ namespace Node.Graph;
 
 public abstract class NodeLogic : IDisposable
 {
-    private static readonly ConcurrentDictionary<NodeLogic, (long StartedTimestamp, int ThreadId)> ActiveEvaluations = new();
+    private static readonly ConcurrentDictionary<NodeLogic, long> ActiveEvaluations = new();
     private static readonly System.Threading.Timer EvaluationWatchdog = new(
         ReportActiveEvaluations,
         null,
@@ -21,13 +21,14 @@ public abstract class NodeLogic : IDisposable
         TimeSpan.FromSeconds(5));
 
     private string _evaluationStage = "idle";
+    private int _evaluationThreadId;
 
     private static void ReportActiveEvaluations(object? state)
     {
         GC.KeepAlive(EvaluationWatchdog);
         foreach (var entry in ActiveEvaluations)
         {
-            var elapsed = Stopwatch.GetElapsedTime(entry.Value.StartedTimestamp);
+            var elapsed = Stopwatch.GetElapsedTime(entry.Value);
             if (elapsed < TimeSpan.FromSeconds(5)) continue;
 
             ThreadPool.GetAvailableThreads(out var availableWorkers, out var availableIo);
@@ -35,7 +36,7 @@ public abstract class NodeLogic : IDisposable
             Debug.WriteLine(
                 $"[NodeLogic] Node evaluation is still running after {elapsed.TotalSeconds:F1}s; " +
                 $"node={entry.Key.GetType().FullName}; id={entry.Key.Id}; " +
-                $"stage={Volatile.Read(ref entry.Key._evaluationStage)}; thread={entry.Value.ThreadId}; " +
+                $"stage={Volatile.Read(ref entry.Key._evaluationStage)}; thread={Volatile.Read(ref entry.Key._evaluationThreadId)}; " +
                 $"threadPoolWorkers={availableWorkers}/{maxWorkers}; threadPoolIo={availableIo}/{maxIo}.");
         }
     }
@@ -43,8 +44,7 @@ public abstract class NodeLogic : IDisposable
     protected void SetEvaluationStage(string stage)
     {
         Volatile.Write(ref _evaluationStage, stage);
-        if (ActiveEvaluations.TryGetValue(this, out var active))
-            ActiveEvaluations[this] = (active.StartedTimestamp, Environment.CurrentManagedThreadId);
+        Volatile.Write(ref _evaluationThreadId, Environment.CurrentManagedThreadId);
     }
 
     private readonly Dictionary<string, (InputsContainer container, PropertyChangedEventHandler handler)>
@@ -269,7 +269,7 @@ public abstract class NodeLogic : IDisposable
     private async Task EvaluateExclusiveAsync(EvaluationContext? context)
     {
         var started = Stopwatch.GetTimestamp();
-        ActiveEvaluations[this] = (started, Environment.CurrentManagedThreadId);
+        ActiveEvaluations[this] = started;
         SetEvaluationStage("waiting for node evaluation setup");
         try
         {
@@ -457,7 +457,7 @@ public abstract class NodeLogic : IDisposable
 
     protected async Task<T?> GetInputAsync<T>([CallerMemberName] string name = null!)
     {
-        SetEvaluationStage($"waiting for input '{name}'");
+        SetEvaluationStage("waiting for input");
         object? value;
         try
         {
@@ -483,7 +483,7 @@ public abstract class NodeLogic : IDisposable
 
     protected T? GetInput<T>([CallerMemberName] string name = null!)
     {
-        SetEvaluationStage($"synchronously waiting for input '{name}'");
+        SetEvaluationStage("synchronously waiting for input");
         object? value;
         try
         {
@@ -573,7 +573,7 @@ public abstract class NodeLogic : IDisposable
 
     protected void SetOutput(object? value, [CallerMemberName] string name = null!)
     {
-        SetEvaluationStage($"publishing output '{name}'");
+        SetEvaluationStage("publishing output");
         Outputs[name].SetValue(value, EvaluationContext);
     }
 
@@ -583,13 +583,13 @@ public abstract class NodeLogic : IDisposable
     /// </summary>
     protected void SetOutputWithoutPreview(object? value, [CallerMemberName] string name = null!)
     {
-        SetEvaluationStage($"publishing output '{name}' without preview");
+        SetEvaluationStage("publishing output without preview");
         Outputs[name].SetValue(value, EvaluationContext, createPreview: false);
     }
 
     protected async Task<T?> GetOutputAsync<T>([CallerMemberName] string name = null!)
     {
-        SetEvaluationStage($"waiting for output '{name}'");
+        SetEvaluationStage("waiting for output");
         object? value;
         try
         {
@@ -613,7 +613,7 @@ public abstract class NodeLogic : IDisposable
 
     protected T? GetOutput<T>([CallerMemberName] string name = null!)
     {
-        SetEvaluationStage($"synchronously waiting for output '{name}'");
+        SetEvaluationStage("synchronously waiting for output");
         object? value;
         try
         {
