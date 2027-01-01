@@ -223,4 +223,5 @@
 <data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>렌더링 효과 생성 중...</value></data>
 <data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>CPU에서 이미지 생성 중...</value></data>
 <data name="ShaderCompilationFinishing" xml:space="preserve"><value>마무리 중...</value></data>
+<data name="ShaderCompilationRasterizingGpu" xml:space="preserve"><value>GPU 셰이더 출력 렌더링 중...</value></data>
 </root>
