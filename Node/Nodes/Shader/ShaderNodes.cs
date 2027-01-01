@@ -6,6 +6,7 @@ using Node.Localize;
 using Node.Utility;
 using Node.ValueTypes;
 using Vortice.DCommon;
+using Vortice;
 using Vortice.Direct2D1;
 using Vortice.DXGI;
 using Vortice.Mathematics;
@@ -466,7 +467,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 }
                 finally
                 {
-                    dc.EndDraw();
+                    dc.EndDraw().CheckError();
                 }
             }
             finally
@@ -475,7 +476,7 @@ public sealed class ShaderTextureNode : NodeLogic
                 dc.Target = previousTarget;
             }
 
-            commandList.Close();
+            commandList.Close().CheckError();
 
             // Validate the graph while the shader node can still fall back to CPU.
             // Otherwise YMM discovers the invalid graph later in TimelineSource.Update.
