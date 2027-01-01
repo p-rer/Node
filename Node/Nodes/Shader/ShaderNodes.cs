@@ -255,7 +255,7 @@ public sealed class ShaderTextureNode : NodeLogic
                     gpuOutput is null)
                     throw new InvalidOperationException("Direct2D did not produce a shader output image.");
 
-                Debug.WriteLine($"[ShaderTextureNode] Direct2D effect setup/image-graph creation: {gpuSetupTimer.ElapsedMilliseconds} ms. Pixel execution is deferred until the output image is consumed.");
+                Debug.WriteLine($"[ShaderTextureNode] Direct2D effect setup/image-graph creation: {gpuSetupTimer.ElapsedMilliseconds} ms; GPU bitmap materialization follows.");
                 if (!await InputsStillMatchAsync(channels, width, height))
                 {
                     await Calculate();
