@@ -378,6 +378,16 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (currentSet.Add(connection))
                     Connections.Add(connection);
 
+            // A removed/replaced connection must leave the viewport collections immediately;
+            // waiting for the next layout pass could retain a visual referencing disposed ports.
+            for (var i = VisibleConnections.Count - 1; i >= 0; i--)
+                if (!currentSet.Contains(VisibleConnections[i]))
+                    VisibleConnections.RemoveAt(i);
+            for (var i = VisibleProblemConnections.Count - 1; i >= 0; i--)
+                if (!currentSet.Contains(VisibleProblemConnections[i]) ||
+                    !VisibleProblemConnections[i].HasProblem)
+                    VisibleProblemConnections.RemoveAt(i);
+
             // The WPF hit-test/tooltip overlay is needed only for incompatible edges.
             var desiredProblems = desiredConnections.Where(connection => connection.HasProblem).ToHashSet();
             for (var i = ProblemConnections.Count - 1; i >= 0; i--)
