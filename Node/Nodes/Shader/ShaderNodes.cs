@@ -23,6 +23,10 @@ namespace Node.Nodes.Shader;
     nameof(TextNode.ShaderTextureNodeDescription), typeof(TextNode))]
 public sealed class ShaderTextureNode : NodeLogic
 {
+    private const int MaxCpuFallbackExpressionNodes = 65536;
+    private const int MaxCpuFallbackExpressionDepth = 256;
+    private const long MaxCpuFallbackPixelOperations = 16_000_000;
+
     private ID2D1Bitmap1? _bitmap;
     private VideoEffectsLoader? _gpuEffect;
     private ID2D1Bitmap1? _gpuInputBitmap;
@@ -266,6 +270,50 @@ public sealed class ShaderTextureNode : NodeLogic
             Debug.WriteLine($"[ShaderTextureNode] GPU compilation unavailable; using CPU fallback: {compileError}");
         }
 
+        // The processor synchronously waits for the graph result. An unrestricted CPU
+        // fallback would therefore turn a shader that is too large for GPU compilation
+        // into an application-wide stall. Bound the total pixel-expression work before
+        // allocating the target bitmap or compiling large dynamic delegates.
+        var cpuExpressionNodeCount = 0;
+        var cpuExpressionDepth = 0;
+        for (var i = 0; i < channels.Length; i++)
+        {
+            if (channels[i].Kind is ExpressionKind.Constant or ExpressionKind.SymbolicConstant)
+                continue;
+
+            var remainingNodes = MaxCpuFallbackExpressionNodes - cpuExpressionNodeCount;
+            if (remainingNodes <= 0 ||
+                !ShaderExpressionCompiler.TryMeasureEvaluationComplexity(
+                    channels[i],
+                    remainingNodes,
+                    MaxCpuFallbackExpressionDepth,
+                    out var channelNodeCount,
+                    out var channelDepth))
+            {
+                throw new InvalidOperationException(
+                    $"GPU shader compilation failed ({compileError ?? "Direct2D shader creation failed"}), " +
+                    $"and CPU fallback was rejected because the expression exceeds the " +
+                    $"{MaxCpuFallbackExpressionNodes:N0}-node or {MaxCpuFallbackExpressionDepth:N0}-level safety limit.");
+            }
+
+            cpuExpressionNodeCount += channelNodeCount;
+            cpuExpressionDepth = Math.Max(cpuExpressionDepth, channelDepth);
+        }
+
+        var estimatedPixelOperations = (long)width * height * cpuExpressionNodeCount;
+        if (estimatedPixelOperations > MaxCpuFallbackPixelOperations)
+        {
+            throw new InvalidOperationException(
+                $"GPU shader compilation failed ({compileError ?? "Direct2D shader creation failed"}). " +
+                $"CPU fallback would evaluate approximately {estimatedPixelOperations:N0} expression nodes " +
+                $"({width}x{height}, {cpuExpressionNodeCount:N0} nodes per pixel), exceeding the " +
+                $"{MaxCpuFallbackPixelOperations:N0}-operation safety limit.");
+        }
+
+        Debug.WriteLine(
+            $"[ShaderTextureNode] CPU fallback accepted: expressionNodes={cpuExpressionNodeCount}; " +
+            $"depth={cpuExpressionDepth}; estimatedPixelOperations={estimatedPixelOperations:N0}.");
+
         SetEvaluationStage("rasterizing CPU shader fallback");
         DisposeGpuResources();
 
@@ -273,6 +321,8 @@ public sealed class ShaderTextureNode : NodeLogic
         // Return to the captured context only for Direct2D bitmap creation/upload.
         var pixels = new byte[checked(width * height * 4)];
         var cpuTimer = Stopwatch.StartNew();
+        long evaluatorCompileMilliseconds = 0;
+        long rasterizationMilliseconds = 0;
         await Task.Run(() =>
         {
             var constantChannels = new byte?[channels.Length];
@@ -280,10 +330,13 @@ public sealed class ShaderTextureNode : NodeLogic
                 if (channels[i].Kind is ExpressionKind.Constant or ExpressionKind.SymbolicConstant)
                     constantChannels[i] = EvaluateChannel(channels[i], null);
 
+            var evaluatorCompileTimer = Stopwatch.StartNew();
             var compiledChannels = channels
                 .Select(ShaderExpressionCompiler.Compile)
                 .ToArray();
+            evaluatorCompileMilliseconds = evaluatorCompileTimer.ElapsedMilliseconds;
 
+            var rasterizationTimer = Stopwatch.StartNew();
             Parallel.For(0, height, new ParallelOptions
             {
                 MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1)
@@ -315,6 +368,7 @@ public sealed class ShaderTextureNode : NodeLogic
                     pixels[offset++] = alpha;
                 }
             });
+            rasterizationMilliseconds = rasterizationTimer.ElapsedMilliseconds;
         });
 
         if (!await InputsStillMatchAsync(channels, width, height))
@@ -323,7 +377,10 @@ public sealed class ShaderTextureNode : NodeLogic
             return;
         }
 
-        Debug.WriteLine($"[ShaderTextureNode] CPU fallback rasterization: {cpuTimer.ElapsedMilliseconds} ms ({width}x{height}, reason: {compileError ?? "GPU effect unavailable"}).");
+        Debug.WriteLine(
+            $"[ShaderTextureNode] CPU fallback completed: total={cpuTimer.ElapsedMilliseconds} ms; " +
+            $"delegateCompile={evaluatorCompileMilliseconds} ms; pixelEvaluation={rasterizationMilliseconds} ms; " +
+            $"size={width}x{height}; nodes={cpuExpressionNodeCount}; reason={compileError ?? "GPU effect unavailable"}.");
 
         SetEvaluationStage("uploading CPU shader bitmap");
         ID2D1Bitmap1? bitmap = null;
