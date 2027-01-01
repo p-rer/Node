@@ -271,6 +271,9 @@ public sealed class ShaderTextureNode : NodeLogic
             Debug.WriteLine($"[ShaderTextureNode] GPU compilation unavailable; using CPU fallback: {compileError}");
         }
 
+        // Release any previous GPU resources even when the bounded fallback is rejected.
+        DisposeGpuResources();
+
         // The processor synchronously waits for the graph result. An unrestricted CPU
         // fallback would therefore turn a shader that is too large for GPU compilation
         // into an application-wide stall. Bound the total pixel-expression work before
@@ -324,7 +327,6 @@ public sealed class ShaderTextureNode : NodeLogic
             $"depth={cpuExpressionDepth}; estimatedNodeEvaluations={estimatedNodeEvaluations:N0}.");
 
         SetEvaluationStage("rasterizing CPU shader fallback");
-        DisposeGpuResources();
 
         // CPU fallback: compile expressions and rasterize independent rows on workers.
         // Return to the captured context only for Direct2D bitmap creation/upload.
