@@ -67,27 +67,26 @@ public sealed class Expression : IEquatable<Expression>
         // is O(1), so the guard itself never has to traverse an already-large expression.
         var nodeCount = 1;
         var depth = 1;
-
-        void IncludeChild(Expression? child)
-        {
-            if (child is null) return;
-
-            nodeCount = Math.Min(
-                MaxEagerSimplificationNodeCount + 1,
-                nodeCount + child._structuralNodeCount);
-            depth = Math.Max(
-                depth,
-                Math.Min(MaxEagerSimplificationDepth + 1, child._structuralDepth + 1));
-        }
-
-        IncludeChild(left);
-        IncludeChild(right);
+        IncludeStructuralChild(left, ref nodeCount, ref depth);
+        IncludeStructuralChild(right, ref nodeCount, ref depth);
         if (Arguments is not null)
             foreach (var argument in Arguments)
-                IncludeChild(argument);
+                IncludeStructuralChild(argument, ref nodeCount, ref depth);
 
         _structuralNodeCount = nodeCount;
         _structuralDepth = depth;
+    }
+
+    private static void IncludeStructuralChild(Expression? child, ref int nodeCount, ref int depth)
+    {
+        if (child is null) return;
+
+        nodeCount = Math.Min(
+            MaxEagerSimplificationNodeCount + 1,
+            nodeCount + child._structuralNodeCount);
+        depth = Math.Max(
+            depth,
+            Math.Min(MaxEagerSimplificationDepth + 1, child._structuralDepth + 1));
     }
 
     private bool IsWithinEagerSimplificationBudget =>
@@ -356,7 +355,7 @@ public sealed class Expression : IEquatable<Expression>
         if (exponent.IsConstant && TryGetFiniteRationalValue(exponent, out var representedExponent))
         {
             if (representedExponent.IsZero)
-                return IsProvablyNonZero(value)
+                return value.IsWithinEagerSimplificationBudget && IsProvablyNonZero(value)
                     ? exponent.IsApproximate ? ApproximateRational(ExactRational.One) : Rational((BigInteger)1)
                     : new Expression(ExpressionKind.Power, left: value, right: exponent);
             if (representedExponent == ExactRational.One) return value;
