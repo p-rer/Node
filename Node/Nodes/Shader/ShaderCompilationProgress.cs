@@ -116,7 +116,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
             {
                 if (_disposed)
                 {
-                    dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
+                    dispatcher.InvokeShutdown();
                     return;
                 }
 
