@@ -32,10 +32,6 @@ public sealed class ShaderTextureNode : NodeLogic
     private VideoEffectsLoader? _gpuEffect;
     private ID2D1Bitmap1? _gpuInputBitmap;
     private ID2D1Image? _cachedOutput;
-    private AffineTransform2D? _originTransform;
-    private ID2D1Image? _originTransformOutput;
-    private object? _originTransformDevices;
-    private IntPtr _originTransformDeviceContext;
     private Guid _gpuShaderId;
     private int _gpuInputWidth;
     private int _gpuInputHeight;
@@ -263,7 +259,7 @@ public sealed class ShaderTextureNode : NodeLogic
 
                 var centeredOutput = CenterOrigin(gpuOutput, width, height);
                 _bitmap?.Dispose();
-                _bitmap = null;
+                _bitmap = centeredOutput;
                 _cachedOutput = centeredOutput;
                 CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
                 SetOutputWithoutPreview(new ImageWrapper { Image = centeredOutput }, nameof(Output));
@@ -422,9 +418,18 @@ public sealed class ShaderTextureNode : NodeLogic
             throw;
         }
 
-        var centeredBitmap = CenterOrigin(bitmap, width, height);
+        ID2D1Bitmap1 centeredBitmap;
+        try
+        {
+            centeredBitmap = CenterOrigin(bitmap, width, height);
+        }
+        finally
+        {
+            bitmap.Dispose();
+        }
+
         _bitmap?.Dispose();
-        _bitmap = bitmap;
+        _bitmap = centeredBitmap;
         _cachedOutput = centeredBitmap;
         CacheInputs(channels, width, height, dc.NativePointer, EvaluationContext.Devices);
         SetOutputWithoutPreview(new ImageWrapper { Image = centeredBitmap }, nameof(Output));
@@ -432,42 +437,49 @@ public sealed class ShaderTextureNode : NodeLogic
         return;
     }
 
-    private ID2D1Image CenterOrigin(ID2D1Image image, int width, int height)
+    private ID2D1Bitmap1 CenterOrigin(ID2D1Image image, int width, int height)
     {
         if (EvaluationContext is null)
             throw new NullReferenceException(nameof(EvaluationContext));
 
-        var devices = EvaluationContext.Devices;
-        var dc = devices.DeviceContext;
-        if (_originTransform is not null &&
-            (!ReferenceEquals(_originTransformDevices, devices) ||
-             _originTransformDeviceContext != dc.NativePointer))
-            DisposeOriginTransform();
+        var dc = EvaluationContext.Devices.DeviceContext;
+        var properties = new BitmapProperties1(
+            new PixelFormat(Format.B8G8R8A8_UNorm, AlphaMode.Premultiplied),
+            96f,
+            96f,
+            BitmapOptions.Target);
+        var snapshot = dc.CreateBitmap(new SizeI(width, height), IntPtr.Zero, 0, properties);
+        var previousTransform = dc.Transform;
+        using var previousTarget = dc.Target;
+        try
+        {
+            // A shader effect output is a live graph node. Drawing it into a dedicated
+            // bitmap freezes this evaluation before the reusable effect is updated for
+            // another frame; the timeline can then consume the image independently.
+            dc.Target = snapshot;
+            dc.Transform = System.Numerics.Matrix3x2.Identity;
+            dc.BeginDraw();
+            try
+            {
+                dc.DrawImage(image, new System.Numerics.Vector2(width * 0.5f, height * 0.5f));
+            }
+            finally
+            {
+                dc.EndDraw();
+            }
 
-        _originTransform ??= new AffineTransform2D(dc);
-        _originTransformDevices = devices;
-        _originTransformDeviceContext = dc.NativePointer;
-
-        _originTransform.SetInput(0, image, false);
-        // Move the texture's top-left corner to (-Width/2, -Height/2), placing its center at the origin.
-        _originTransform.TransformMatrix = System.Numerics.Matrix3x2.CreateTranslation(
-            -width * 0.5f,
-            -height * 0.5f);
-
-        _originTransformOutput?.Dispose();
-        _originTransformOutput = _originTransform.Output;
-        return _originTransformOutput;
-    }
-
-    private void DisposeOriginTransform()
-    {
-        _originTransformOutput?.Dispose();
-        _originTransformOutput = null;
-        _originTransform?.Dispose();
-        _originTransform = null;
-        _originTransformDevices = null;
-        _originTransformDeviceContext = IntPtr.Zero;
-        _cachedOutput = null;
+            return snapshot;
+        }
+        catch
+        {
+            snapshot.Dispose();
+            throw;
+        }
+        finally
+        {
+            dc.Transform = previousTransform;
+            dc.Target = previousTarget;
+        }
     }
 
     private async Task<bool> InputsStillMatchAsync(Expression[] channels, int width, int height)
@@ -507,7 +519,6 @@ public sealed class ShaderTextureNode : NodeLogic
 
     private void DisposeGpuResources()
     {
-        DisposeOriginTransform();
         _gpuEffect?.Dispose();
         _gpuEffect = null;
         _gpuInputBitmap?.Dispose();
