@@ -25,6 +25,7 @@ public sealed class ShaderTextureNode : NodeLogic
 {
     private const int MaxCpuFallbackExpressionNodes = 65536;
     private const int MaxCpuFallbackExpressionDepth = 256;
+    private const int MaxCpuFallbackParallelism = 8;
     private const long MaxCpuFallbackPixelOperations = 16_000_000;
 
     private ID2D1Bitmap1? _bitmap;
@@ -347,7 +348,7 @@ public sealed class ShaderTextureNode : NodeLogic
             var rasterizationTimer = Stopwatch.StartNew();
             Parallel.For(0, height, new ParallelOptions
             {
-                MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1)
+                MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount - 1, 1, MaxCpuFallbackParallelism)
             }, y =>
             {
                 var v = height > 1 ? y / (double)(height - 1) : 0d;
