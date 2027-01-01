@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 8;
+    public const int TestCount = 10;
 
     public static int Run()
     {
@@ -22,6 +22,8 @@ internal static class GraphNodePanelRegression
         RunCase("mouse-captured node remains realized after viewport movement", TestCapturedNodePinning, ref failures);
         RunCase("node reordering preserves existing item containers", TestMoveRetainsContainer, ref failures);
         RunCase("large preview content updates the indexed node bounds", TestPreviewBoundsInvalidation, ref failures);
+        RunCase("connection bounds follow endpoint movement", TestConnectionIndexTracksNodeMovement, ref failures);
+        RunCase("new connections invalidate the route spatial index", TestConnectionCollectionInvalidation, ref failures);
         return failures;
     }
 
@@ -181,6 +183,46 @@ internal static class GraphNodePanelRegression
         Check(ReferenceEquals(originalContainer, fixture.ContainerFor(first)),
             "selection reorder replaced the existing node container");
         Check(fixture.ContainerFor(first) != null, "moved node disappeared from the panel");
+    }
+
+    private static void TestConnectionIndexTracksNodeMovement()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var source = CreateNode(1500, 50);
+        var target = CreateNode(700, 50);
+        graph.Nodes.Add(source);
+        graph.Nodes.Add(target);
+        graph.Connections.Add(new ConnectionViewModel { FromNodeId = source.Id, ToNodeId = target.Id });
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
+            "reverse edge endpoints were not initially realized");
+
+        source.X = 5000;
+        target.X = 2500;
+        Pump();
+
+        Check(fixture.ContainerFor(source) == null && fixture.ContainerFor(target) == null,
+            "moving both endpoints did not remove the now-offscreen edge's node realizations");
+    }
+
+    private static void TestConnectionCollectionInvalidation()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var source = CreateNode(1500, 50);
+        var target = CreateNode(700, 50);
+        graph.Nodes.Add(source);
+        graph.Nodes.Add(target);
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.ContainerFor(source) == null && fixture.ContainerFor(target) == null,
+            "unconnected endpoints should remain virtualized");
+
+        graph.Connections.Add(new ConnectionViewModel { FromNodeId = source.Id, ToNodeId = target.Id });
+        Pump();
+
+        Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
+            "adding a crossing connection did not invalidate the route index");
     }
 
     private static NodeViewModel CreateNode(double x, double y)
