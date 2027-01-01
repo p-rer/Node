@@ -26,6 +26,8 @@ public sealed class PortViewModel : INotifyPropertyChanged
     private IEditorInfo? _editorInfo;
     private ImageSource? _outputPreviewImage;
     private string _outputPreviewText = "";
+    private Point _position;
+    private bool _hasPosition;
 
     public PortViewModel(
         string name,
@@ -195,8 +197,25 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     public Point Position
     {
-        get;
-        set => SetField(ref field, value);
+        get => _position;
+        set
+        {
+            SetField(ref _position, value);
+            if (!_hasPosition)
+            {
+                _hasPosition = true;
+                OnPropertyChanged(nameof(HasPosition));
+            }
+        }
+    }
+
+    public bool HasPosition => _hasPosition;
+
+    internal void ResetPosition()
+    {
+        if (!_hasPosition) return;
+        _hasPosition = false;
+        OnPropertyChanged(nameof(HasPosition));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

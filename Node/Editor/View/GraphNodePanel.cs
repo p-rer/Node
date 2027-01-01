@@ -39,6 +39,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private INotifyCollectionChanged? _connectionsCollection;
     private bool _indexDirty = true;
     private bool _connectionIndexDirty = true;
+    private bool _visibleConnectionsUpdateQueued;
+    private HashSet<ConnectionViewModel>? _pendingVisibleConnections;
 
     public GraphNodePanel()
     {
@@ -66,7 +68,9 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
         var viewport = GetWorldViewport(availableSize);
         var desiredNodes = QueryVisibleNodes(viewport);
-        IncludeNodesForVisibleConnections(desiredNodes, viewport);
+        var visibleConnections = QueryVisibleConnectionsForViewport(viewport);
+        QueueVisibleConnectionUpdate(visibleConnections);
+        IncludeNodesForVisibleConnections(desiredNodes, visibleConnections);
         IncludeActiveNode(desiredNodes);
         Realize(desiredNodes);
 
@@ -143,6 +147,10 @@ public sealed class GraphNodePanel : VirtualizingPanel
             if (_connectionsCollection != null)
                 _connectionsCollection.CollectionChanged -= OnConnectionsChanged;
         }
+
+        if (_graph != null)
+            _graph.UpdateVisibleConnections([]);
+        _pendingVisibleConnections = null;
 
         ClearIndex();
         _graph = graph;
@@ -377,10 +385,34 @@ public sealed class GraphNodePanel : VirtualizingPanel
         return result;
     }
 
-    private void IncludeNodesForVisibleConnections(HashSet<NodeViewModel> desired, Rect viewport)
+    private HashSet<ConnectionViewModel> QueryVisibleConnectionsForViewport(Rect viewport)
     {
         EnsureConnectionIndex();
-        foreach (var connection in QueryVisibleConnections(viewport))
+        return QueryVisibleConnections(viewport);
+    }
+
+    private void QueueVisibleConnectionUpdate(HashSet<ConnectionViewModel> visibleConnections)
+    {
+        _pendingVisibleConnections = visibleConnections;
+        if (_visibleConnectionsUpdateQueued || _graph == null)
+            return;
+
+        _visibleConnectionsUpdateQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.DataBind, new Action(() =>
+        {
+            _visibleConnectionsUpdateQueued = false;
+            var graph = _graph;
+            var pending = _pendingVisibleConnections;
+            _pendingVisibleConnections = null;
+            graph?.UpdateVisibleConnections(pending ?? []);
+        }));
+    }
+
+    private void IncludeNodesForVisibleConnections(
+        HashSet<NodeViewModel> desired,
+        IEnumerable<ConnectionViewModel> visibleConnections)
+    {
+        foreach (var connection in visibleConnections)
         {
             if (_nodesById.TryGetValue(connection.FromNodeId, out var from))
                 desired.Add(from);

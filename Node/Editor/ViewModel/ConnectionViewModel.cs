@@ -55,7 +55,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 
         _portPropertyChangedHandler = (_, e) =>
         {
-            if (e.PropertyName == nameof(PortViewModel.Position))
+            if (e.PropertyName is nameof(PortViewModel.Position) or nameof(PortViewModel.HasPosition))
             {
                 OnPropertyChanged(nameof(Geometry));
                 OnPropertyChanged(nameof(Brush));
@@ -85,8 +85,11 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     {
         get
         {
-            var start = FromPort?.Position ?? default;
-            var end = ToPort?.Position ?? default;
+            if (FromPort?.HasPosition != true || ToPort?.HasPosition != true)
+                return Geometry.Empty;
+
+            var start = FromPort.Position;
+            var end = ToPort.Position;
 
             var dx = Math.Abs(end.X - start.X) * 0.5;
 

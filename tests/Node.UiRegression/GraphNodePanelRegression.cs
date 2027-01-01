@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 12;
+    public const int TestCount = 13;
 
     public static int Run()
     {
@@ -26,6 +26,7 @@ internal static class GraphNodePanelRegression
         RunCase("new connections invalidate the route spatial index", TestConnectionCollectionInvalidation, ref failures);
         RunCase("adding a node preserves active control capture", TestNodeAdditionPreservesCapture, ref failures);
         RunCase("unrealized nodes expose nonzero layout dimensions", TestUnrealizedNodeDimensions, ref failures);
+        RunCase("offscreen connections are excluded from both render layers", TestVisibleConnectionCulling, ref failures);
         return failures;
     }
 
@@ -150,6 +151,38 @@ internal static class GraphNodePanelRegression
         Check(ReferenceEquals(Mouse.Captured, border), "viewport virtualization stole mouse capture");
         Check(fixture.ContainerFor(active) != null, "captured node was virtualized");
         Check(fixture.ContainerFor(destination) != null, "destination node was not realized");
+    }
+
+    private static void TestVisibleConnectionCulling()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var visibleSource = CreateNode(1500, 50);
+        var visibleTarget = CreateNode(700, 50);
+        var hiddenSource = CreateNode(20000, 50);
+        var hiddenTarget = CreateNode(21000, 50);
+        graph.Nodes.Add(visibleSource);
+        graph.Nodes.Add(visibleTarget);
+        graph.Nodes.Add(hiddenSource);
+        graph.Nodes.Add(hiddenTarget);
+        var visible = new ConnectionViewModel
+        {
+            FromNodeId = visibleSource.Id, ToNodeId = visibleTarget.Id, HasProblem = true
+        };
+        var hidden = new ConnectionViewModel
+        {
+            FromNodeId = hiddenSource.Id, ToNodeId = hiddenTarget.Id
+        };
+        graph.Connections.Add(visible);
+        graph.Connections.Add(hidden);
+
+        using var fixture = new Fixture(graph);
+        Pump();
+
+        Check(graph.VisibleConnections.Count == 1 && ReferenceEquals(graph.VisibleConnections[0], visible),
+            "offscreen edge was passed to the retained connection renderer");
+        Check(graph.VisibleProblemConnections.Count == 1 &&
+              ReferenceEquals(graph.VisibleProblemConnections[0], visible),
+            "offscreen edges were passed to the problem-edge tooltip layer");
     }
 
     private static void TestUnrealizedNodeDimensions()

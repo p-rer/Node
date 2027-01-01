@@ -32,12 +32,12 @@
                 </TransformGroup>
             </Canvas.RenderTransform>
 
-            <local:GraphConnectionLayer Connections="{Binding Connections}"
+            <local:GraphConnectionLayer Connections="{Binding VisibleConnections}"
                                          Width="{Binding ActualWidth, ElementName=RootGrid}"
                                          Height="{Binding ActualHeight, ElementName=RootGrid}"
                                          IsHitTestVisible="False" />
 
-            <ItemsControl ItemsSource="{Binding ProblemConnections, UpdateSourceTrigger=PropertyChanged}">
+            <ItemsControl ItemsSource="{Binding VisibleProblemConnections, UpdateSourceTrigger=PropertyChanged}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Canvas />

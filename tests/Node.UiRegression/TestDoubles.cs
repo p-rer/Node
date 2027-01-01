@@ -20,7 +20,11 @@ namespace Node.Editor.ViewModel
     {
         public Guid NodeId { get; } = Guid.NewGuid();
         public string Name { get; set; } = "port";
-        public Point Position { get; set; }
+        private Point _position;
+        private bool _hasPosition;
+        public Point Position { get => _position; set { _position = value; _hasPosition = true; } }
+        public bool HasPosition => _hasPosition;
+        internal void ResetPosition() => _hasPosition = false;
         public Brush Color => Brushes.White;
     }
     public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
@@ -31,6 +35,8 @@ namespace Node.Editor.ViewModel
         public string ToPortName { get; set; } = "";
         public Geometry Geometry => System.Windows.Media.Geometry.Empty;
         public Brush Brush => Brushes.White;
+        public bool HasProblem { get; set; }
+        public string? ProblemMessage { get; set; }
         public event PropertyChangedEventHandler? PropertyChanged;
         public void Dispose() { }
     }
@@ -85,8 +91,24 @@ namespace Node.Editor.ViewModel
         public double Height { get; set { field = value; Notify(); } }
         public Point? PendingContextPoint { get; set; }
         public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
+        public ObservableCollection<ConnectionViewModel> VisibleConnections { get; } = [];
+        public ObservableCollection<ConnectionViewModel> VisibleProblemConnections { get; } = [];
         public ObservableCollection<NodeViewModel> Nodes { get; } = [];
         public ObservableCollection<NodeViewModel> SelectedNodes { get; } = [];
+        internal void UpdateVisibleConnections(IEnumerable<ConnectionViewModel> visibleConnections)
+        {
+            var visible = visibleConnections.ToHashSet();
+            SyncVisible(VisibleConnections, visible);
+            SyncVisible(VisibleProblemConnections, visible.Where(connection => connection.HasProblem).ToHashSet());
+        }
+        private static void SyncVisible(ObservableCollection<ConnectionViewModel> current, HashSet<ConnectionViewModel> desired)
+        {
+            for (var i = current.Count - 1; i >= 0; i--)
+                if (!desired.Contains(current[i])) current.RemoveAt(i);
+            var existing = current.ToHashSet();
+            foreach (var connection in desired)
+                if (existing.Add(connection)) current.Add(connection);
+        }
         public int ConnectCount, SelectionCount, EndDragCount, LastPolygonCount;
         public object? LastConnection;
         public ICommand ConnectPortsCommand => new TestCommand(p => { ConnectCount++; LastConnection = p; });

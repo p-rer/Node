@@ -51,6 +51,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     public ObservableCollection<NodeViewModel> Nodes { get; } = [];
     public ObservableCollection<ConnectionViewModel> Connections { get; } = [];
     public ObservableCollection<ConnectionViewModel> ProblemConnections { get; } = [];
+    public ObservableCollection<ConnectionViewModel> VisibleConnections { get; } = [];
+    public ObservableCollection<ConnectionViewModel> VisibleProblemConnections { get; } = [];
 
     public IEditorInfo? EditorInfo
     {
@@ -153,9 +155,34 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             connection.Dispose();
         Connections.Clear();
         ProblemConnections.Clear();
+        VisibleConnections.Clear();
+        VisibleProblemConnections.Clear();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void UpdateVisibleConnections(IEnumerable<ConnectionViewModel> visibleConnections)
+    {
+        var visible = visibleConnections.ToHashSet();
+        ReconcileVisibleCollection(VisibleConnections, visible);
+        ReconcileVisibleCollection(
+            VisibleProblemConnections,
+            visible.Where(connection => connection.HasProblem).ToHashSet());
+    }
+
+    private static void ReconcileVisibleCollection(
+        ObservableCollection<ConnectionViewModel> current,
+        HashSet<ConnectionViewModel> desired)
+    {
+        for (var i = current.Count - 1; i >= 0; i--)
+            if (!desired.Contains(current[i]))
+                current.RemoveAt(i);
+
+        var existing = current.ToHashSet();
+        foreach (var connection in desired)
+            if (existing.Add(connection))
+                current.Add(connection);
+    }
 
     /// <summary>
     ///     グラフの現在状態を Nodes/Connections へ差分反映する。
