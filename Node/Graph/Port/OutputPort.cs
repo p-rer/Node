@@ -79,21 +79,23 @@ public class OutputPort : Port
     {
         bool isCached;
         lock (_cacheLock) isCached = _isCached;
-        if (!isCached) await Owner.EvaluateInternal().ConfigureAwait(false);
+        if (!isCached)
+            await Owner.EvaluateInternal().ConfigureAwait(false);
+        else
+            await Owner.SynchronizeEvaluationAsync(null).ConfigureAwait(false);
+
         lock (_cacheLock) return _cachedValue;
     }
 
     public async Task<object?> GetValue(EvaluationContext? context)
     {
-        // Check device affinity even when this output is cached. Otherwise a
-        // graph reused by another YMM processor can return an image/effect that
-        // belongs to the previous Direct2D device context without reevaluation.
-        Owner.EnsureEvaluationDeviceContext(context);
-
+        // Serialize even cached reads with in-flight evaluation and device changes.
         bool isCached;
         lock (_cacheLock) isCached = _isCached;
         if (!isCached)
             await Owner.EvaluateInternal(context).ConfigureAwait(false);
+        else
+            await Owner.SynchronizeEvaluationAsync(context).ConfigureAwait(false);
 
         return GetValueForContext(context);
     }
