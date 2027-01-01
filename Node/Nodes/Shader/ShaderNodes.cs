@@ -198,10 +198,11 @@ public sealed class ShaderTextureNode : NodeLogic
                     throw new InvalidOperationException("The runtime GPU shader variant limit has been reached.");
 
                 var gpuEffect = _gpuEffect;
+                var constantVectorCount = (shaderConstants.Length + 3) / 4;
                 if (gpuEffect is null || _gpuShaderId != shaderId)
                 {
                     DisposeGpuResources();
-                    var constantVectorCount = (shaderConstants.Length + 3) / 4;
+                    
                     var properties = new List<(Type type, string name)>
                     {
                         (typeof(float), "Width"),
@@ -235,7 +236,6 @@ public sealed class ShaderTextureNode : NodeLogic
                     _gpuInputHeight = height;
                 }
 
-                var constantVectorCount = (shaderConstants.Length + 3) / 4;
                 var shaderValues = new object[constantVectorCount + 3];
                 shaderValues[0] = (float)width;
                 shaderValues[1] = (float)height;
