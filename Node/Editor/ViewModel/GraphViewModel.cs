@@ -147,7 +147,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>
-    ///     グラフの現在状態から Nodes/Connections を作り直す。
+    ///     グラフの現在状態を Nodes/Connections へ差分反映する。
     ///     通常は GraphChanged/GraphUpdated イベント経由で自動的に呼ばれるが、
     ///     Undo/Redo がプロパティセッタを経由せずグラフを書き換えるような実装だと、
     ///     そのイベントチェーンが発火せず、パネルの表示が古いままになることがある。
