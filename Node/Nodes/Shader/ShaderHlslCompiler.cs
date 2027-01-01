@@ -21,9 +21,9 @@ internal static class ShaderHlslCompiler
     // Keep the bytecode cache aligned with the process-lifetime dynamic effect type cap.
     private const int MaxCachedShaderVariants = 128;
     private const int MaxUniformConstants = 256;
-    private const int MaxShaderExpressionNodes = 8192;
+    private const int MaxShaderExpressionNodes = 4096;
     private const int MaxShaderExpressionDepth = 16384;
-    private const int MaxShaderSourceLength = 2 * 1024 * 1024;
+    private const int MaxShaderSourceLength = 1024 * 1024;
 
     private static readonly ConcurrentDictionary<string, Lazy<byte[]>> BytecodeCache =
         new(StringComparer.Ordinal);
