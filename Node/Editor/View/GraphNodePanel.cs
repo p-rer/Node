@@ -255,7 +255,10 @@ public sealed class GraphNodePanel : VirtualizingPanel
              e.PropertyName != nameof(NodeViewModel.Y) &&
              e.PropertyName != nameof(NodeViewModel.Width) &&
              e.PropertyName != nameof(NodeViewModel.Height) &&
-             e.PropertyName != nameof(NodeViewModel.HasPreview)))
+             e.PropertyName != nameof(NodeViewModel.HasPreview) &&
+             e.PropertyName != nameof(NodeViewModel.PreviewText) &&
+             e.PropertyName != nameof(NodeViewModel.PreviewImage) &&
+             e.PropertyName != nameof(NodeViewModel.HasPreviewImage)))
             return;
 
         UpdateNodeInIndex(node);
@@ -332,11 +335,17 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private static Rect GetNodeBounds(NodeViewModel node)
     {
+        var previewHeight = node.HasPreview
+            ? Math.Min(2000, Math.Max(
+                PreviewHeightEstimate,
+                64 + Math.Ceiling(node.PreviewText.Length / 32d) * 16 +
+                (node.HasPreviewImage ? 160 : 0)))
+            : 0;
         var estimatedHeight = EstimatedBaseHeight
             + node.InputPorts.Count * PortHeightEstimate
             + node.OutputPorts.Count * PortHeightEstimate
             + node.SubGraphs.Count * SubGraphHeightEstimate
-            + (node.HasPreview ? PreviewHeightEstimate : 0);
+            + previewHeight;
 
         var width = Math.Max(EstimatedWidth, node.Width);
         var height = Math.Max(estimatedHeight, node.Height);

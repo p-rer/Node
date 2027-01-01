@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 7;
+    public const int TestCount = 8;
 
     public static int Run()
     {
@@ -21,6 +21,7 @@ internal static class GraphNodePanelRegression
         RunCase("port structure changes refresh estimated node bounds", TestPortStructureInvalidation, ref failures);
         RunCase("mouse-captured node remains realized after viewport movement", TestCapturedNodePinning, ref failures);
         RunCase("node reordering preserves existing item containers", TestMoveRetainsContainer, ref failures);
+        RunCase("large preview content updates the indexed node bounds", TestPreviewBoundsInvalidation, ref failures);
         return failures;
     }
 
@@ -142,6 +143,22 @@ internal static class GraphNodePanelRegression
         Check(ReferenceEquals(Mouse.Captured, border), "viewport virtualization stole mouse capture");
         Check(fixture.ContainerFor(active) != null, "captured node was virtualized");
         Check(fixture.ContainerFor(destination) != null, "destination node was not realized");
+    }
+
+    private static void TestPreviewBoundsInvalidation()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var node = CreateNode(40, -1000);
+        graph.Nodes.Add(node);
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.ContainerFor(node) == null, "node should initially be above the viewport");
+
+        node.HasPreview = true;
+        node.PreviewText = new string('x', 3000);
+        Pump();
+
+        Check(fixture.ContainerFor(node) != null, "expanded preview bounds did not realize the node");
     }
 
     private static void TestMoveRetainsContainer()

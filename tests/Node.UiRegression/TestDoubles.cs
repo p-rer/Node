@@ -46,7 +46,11 @@ namespace Node.Editor.ViewModel
         public ObservableCollection<object> OutputPorts { get; } = [];
         public ObservableCollection<object> SubGraphs { get; } = [];
         private bool _hasPreview;
+        private string _previewText = "";
+        private bool _hasPreviewImage;
         public bool HasPreview { get => _hasPreview; set { if (_hasPreview == value) return; _hasPreview = value; PropertyChanged?.Invoke(this, new(nameof(HasPreview))); } }
+        public string PreviewText { get => _previewText; set { if (_previewText == value) return; _previewText = value; PropertyChanged?.Invoke(this, new(nameof(PreviewText))); } }
+        public bool HasPreviewImage { get => _hasPreviewImage; set { if (_hasPreviewImage == value) return; _hasPreviewImage = value; PropertyChanged?.Invoke(this, new(nameof(HasPreviewImage))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
         public bool IsSelected { get; set; }
         public bool CanEditPorts { get; set; }
