@@ -9,9 +9,9 @@ using ValueExpression = Node.ValueTypes.Expression;
 namespace Node.Nodes.Shader;
 
 /// <summary>
-/// Translates the existing scalar expression tree into a Direct2D custom pixel shader.
-/// Expressions outside the supported HLSL subset are deliberately rejected so the
-/// caller can preserve their canonical CPU evaluation path.
+/// Translates the existing scalar expression graph into a Direct2D custom pixel shader.
+/// Shared expression objects are emitted once as HLSL temporaries. Unsupported or oversized
+/// expressions are rejected so the caller can apply its bounded CPU fallback policy.
 /// </summary>
 internal static class ShaderHlslCompiler
 {
