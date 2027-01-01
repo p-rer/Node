@@ -1152,9 +1152,7 @@ public sealed class Processor : IVideoEffectProcessor
 {
     private readonly IGraphicsDevicesAndContext _devices;
     private readonly NodeEffect _nodeEffect;
-    private ID2D1Image? _affineOutput;
 
-    private AffineTransform2D? _affineTransform;
     private ID2D1Bitmap1? _blankBitmap;
 
     private ID2D1Image? _currentInputImage;
@@ -1276,18 +1274,19 @@ public sealed class Processor : IVideoEffectProcessor
                         evaluatePreviews: false,
                         reportProgress: phase => _evaluationPhase = phase)
                     .GetAwaiter().GetResult();
-                _evaluationPhase = "resolving output image bounds";
+                _evaluationPhase = "validating output image bounds";
                 var outputImage = (outputDict["OutputImage"] as ImageWrapper)?.Image;
 
                 if (outputImage == null || outputImage.NativePointer == IntPtr.Zero)
                     throw new InvalidOperationException(TextUi.OutputImageIsNull);
                 _devices.DeviceContext.GetImageLocalBounds(outputImage);
 
+                // Return the exact graph image whose bounds were just validated.
+                // An additional identity AffineTransform2D only adds another deferred
+                // effect node and can make an otherwise valid command-list graph invalid
+                // when the host resolves the final image bounds.
                 _outputImage = outputImage;
                 _hasError = false;
-
-                _evaluationPhase = "applying outer affine transform";
-                ApplyAffineTransform(outputImage);
 
                 return effectDescription.DrawDescription;
             }
@@ -1299,7 +1298,6 @@ public sealed class Processor : IVideoEffectProcessor
 
                 _evaluationPhase = "recovering with blank image";
                 SetBlankImage();
-                ApplyAffineTransform(_blankBitmap!);
 
                 return effectDescription.DrawDescription;
             }
@@ -1369,12 +1367,6 @@ public sealed class Processor : IVideoEffectProcessor
 
             ClearInput();
 
-            _affineTransform?.SetInput(0, null, true);
-            _affineTransform?.Dispose();
-            _affineTransform = null;
-
-            _affineOutput?.Dispose();
-            _affineOutput = null;
             _outputImage = null;
 
             _blankBitmap?.Dispose();
@@ -1584,18 +1576,4 @@ public sealed class Processor : IVideoEffectProcessor
         _outputImage = _blankBitmap;
     }
 
-    private void ApplyAffineTransform(ID2D1Image input)
-    {
-        _affineTransform ??= new AffineTransform2D(_devices.DeviceContext)
-        {
-            BorderMode = BorderMode.Soft,
-            TransformMatrix = Matrix3x2.Identity
-        };
-
-        _affineTransform.SetInput(0, input, true);
-
-        _affineOutput?.Dispose();
-        _affineOutput = _affineTransform.Output;
-        _outputImage = _affineOutput;
-    }
 }
