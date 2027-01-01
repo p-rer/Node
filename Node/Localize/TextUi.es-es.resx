@@ -217,4 +217,10 @@
 <data name="OutputPreviewMask" xml:space="preserve"><value>Máscara</value></data>
 <data name="OutputPreviewBrush" xml:space="preserve"><value>Pincel</value></data>
 <data name="OutputPreviewOutline" xml:space="preserve"><value>Contorno</value></data>
+<data name="ShaderCompilationProgressTitle" xml:space="preserve"><value>Procesamiento de sombreadores</value></data>
+<data name="ShaderCompilationPreparing" xml:space="preserve"><value>Preparando...</value></data>
+<data name="ShaderCompilationCompiling" xml:space="preserve"><value>Compilando shader...</value></data>
+<data name="ShaderCompilationCreatingEffect" xml:space="preserve"><value>Creando el efecto de renderizado...</value></data>
+<data name="ShaderCompilationCpuFallback" xml:space="preserve"><value>Generando imagen en CPU...</value></data>
+<data name="ShaderCompilationFinishing" xml:space="preserve"><value>Finalizando...</value></data>
 </root>
