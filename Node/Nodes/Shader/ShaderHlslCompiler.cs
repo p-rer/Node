@@ -145,6 +145,7 @@ internal static class ShaderHlslCompiler
             return false;
         }
 
+        var sourceGenerationTimer = Stopwatch.StartNew();
         var expressions = new string[4];
         var constantValues = new List<float>();
         var expressionStatements = new StringBuilder();
@@ -167,15 +168,18 @@ internal static class ShaderHlslCompiler
         }
 
         var source = BuildSource(expressions, expressionStatements.ToString(), constantValues.Count);
+        var sourceGenerationMilliseconds = sourceGenerationTimer.ElapsedMilliseconds;
         Debug.WriteLine(
             $"[ShaderHlslCompiler] Generated shader: nodes={emittedNodeCount}; " +
-            $"sourceChars={source.Length}; uniforms={constantValues.Count}.");
+            $"sourceChars={source.Length}; uniforms={constantValues.Count}; " +
+            $"sourceGeneration={sourceGenerationMilliseconds} ms.");
         if (source.Length > MaxShaderSourceLength)
         {
             error = $"The generated shader source is {source.Length:N0} characters; the supported limit is {MaxShaderSourceLength:N0}.";
             return false;
         }
 
+        var bytecodeTimer = Stopwatch.StartNew();
         try
         {
             if (!BytecodeCache.TryGetValue(source, out var cached))
@@ -201,6 +205,9 @@ internal static class ShaderHlslCompiler
 
             bytecode = cached.Value;
             constants = constantValues.ToArray();
+            Debug.WriteLine(
+                $"[ShaderHlslCompiler] DXBC compile/cache: {bytecodeTimer.ElapsedMilliseconds} ms; " +
+                $"bytecodeBytes={bytecode.Length}.");
             return true;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException)
@@ -291,7 +298,7 @@ internal static class ShaderHlslCompiler
 
             if (!item.Expanded)
             {
-                pending.Push((current, true, item.Depth + 1));
+                pending.Push((current, true, item.Depth));
                 switch (current.Kind)
                 {
                     case ExpressionKind.Negate:
