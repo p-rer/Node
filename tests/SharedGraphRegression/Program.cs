@@ -305,6 +305,14 @@ internal static class Program
             Equal(1f, (float)extraction.Result["Output"]!);
         });
 
+        Check("runtime evaluation context disables intermediate output preview materialization", () =>
+        {
+            var context = new EvaluationContext(null!, null!, createOutputPreviews: false);
+            Equal(false, context.CreateOutputPreviews);
+            var editorContext = new EvaluationContext(null!, null!);
+            Equal(true, editorContext.CreateOutputPreviews);
+        });
+
         Check("concurrent output readers share one evaluation and cannot observe a partial cached result", () =>
         {
             var source = new CountingDelayedSourceNode(180) { Id = Guid.NewGuid() };
