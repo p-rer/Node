@@ -178,6 +178,7 @@ internal sealed class ShaderCompilationProgress : IDisposable
 
             ShowWindow(window, 1);
             UpdateWindow(window);
+            Debug.WriteLine("[ShaderCompilationProgress] Native progress window shown.");
 
             while (true)
             {
