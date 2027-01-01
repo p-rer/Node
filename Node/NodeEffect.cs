@@ -1195,6 +1195,8 @@ public sealed class Processor : IVideoEffectProcessor
 
     public DrawDescription Update(EffectDescription effectDescription)
     {
+        var lockWaitStarted = Stopwatch.GetTimestamp();
+
         // Start monitoring before acquiring the graph lock. If another thread keeps
         // the graph locked, the watchdog must still report the lock-wait phase.
         if (!_isEvaluating &&
@@ -1212,6 +1214,10 @@ public sealed class Processor : IVideoEffectProcessor
             // a nested Update cannot clear the outer invocation's in-progress state.
             if (_isEvaluating)
                 return effectDescription.DrawDescription;
+
+            var lockWait = Stopwatch.GetElapsedTime(lockWaitStarted);
+            if (lockWait >= TimeSpan.FromMilliseconds(250))
+                Debug.WriteLine($"[Processor] Graph lock acquisition took {lockWait.TotalMilliseconds:F0} ms.");
 
             _isEvaluating = true;
             var started = Stopwatch.GetTimestamp();
