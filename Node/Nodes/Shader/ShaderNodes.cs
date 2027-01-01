@@ -7,7 +7,6 @@ using Node.Utility;
 using Node.ValueTypes;
 using Vortice.DCommon;
 using Vortice.Direct2D1;
-using Vortice.Direct2D1.Effects;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 using AlphaMode = Vortice.DCommon.AlphaMode;
@@ -32,10 +31,7 @@ public sealed class ShaderTextureNode : NodeLogic
     private VideoEffectsLoader? _gpuEffect;
     private ID2D1Bitmap1? _gpuInputBitmap;
     private ID2D1Image? _cachedOutput;
-    private AffineTransform2D? _originTransform;
-    private ID2D1Image? _originTransformOutput;
-    private object? _originTransformDevices;
-    private IntPtr _originTransformDeviceContext;
+    private ID2D1CommandList? _centeredOutputCommandList;
     private Guid _gpuShaderId;
     private int _gpuInputWidth;
     private int _gpuInputHeight;
@@ -266,6 +262,8 @@ public sealed class ShaderTextureNode : NodeLogic
                 }
 
                 var centeredOutput = CenterOrigin(gpuOutput, width, height);
+                _centeredOutputCommandList?.Dispose();
+                _centeredOutputCommandList = centeredOutput;
                 _bitmap?.Dispose();
                 _bitmap = null;
                 _cachedOutput = centeredOutput;
@@ -430,6 +428,8 @@ public sealed class ShaderTextureNode : NodeLogic
         }
 
         var centeredBitmap = CenterOrigin(bitmap, width, height);
+        _centeredOutputCommandList?.Dispose();
+        _centeredOutputCommandList = centeredBitmap;
         _bitmap?.Dispose();
         _bitmap = bitmap;
         _cachedOutput = centeredBitmap;
@@ -439,42 +439,65 @@ public sealed class ShaderTextureNode : NodeLogic
         return;
     }
 
-    private ID2D1Image CenterOrigin(ID2D1Image image, int width, int height)
+    private ID2D1CommandList CenterOrigin(ID2D1Image image, int width, int height)
     {
         if (EvaluationContext is null)
             throw new NullReferenceException(nameof(EvaluationContext));
 
-        var devices = EvaluationContext.Devices;
-        var dc = devices.DeviceContext;
-        if (_originTransform is not null &&
-            (!ReferenceEquals(_originTransformDevices, devices) ||
-             _originTransformDeviceContext != dc.NativePointer))
-            DisposeOriginTransform();
+        var dc = EvaluationContext.Devices.DeviceContext;
+        var commandList = dc.CreateCommandList();
+        var previousTransform = dc.Transform;
+        try
+        {
+            using var previousTarget = dc.Target;
+            try
+            {
+                dc.Target = commandList;
+                // Record the translation into a closed command list. This creates an
+                // immutable graph boundary instead of returning a live transform effect
+                // whose input may be changed by a later evaluation.
+                dc.Transform = System.Numerics.Matrix3x2.CreateTranslation(
+                    -width * 0.5f,
+                    -height * 0.5f);
+                dc.BeginDraw();
+                try
+                {
+                    dc.DrawImage(image, System.Numerics.Vector2.Zero);
+                }
+                finally
+                {
+                    dc.EndDraw();
+                }
+            }
+            finally
+            {
+                dc.Transform = previousTransform;
+                dc.Target = previousTarget;
+            }
 
-        _originTransform ??= new AffineTransform2D(dc);
-        _originTransformDevices = devices;
-        _originTransformDeviceContext = dc.NativePointer;
+            commandList.Close();
 
-        _originTransform.SetInput(0, image, false);
-        // Move the texture's top-left corner to (-Width/2, -Height/2), placing its center at the origin.
-        _originTransform.TransformMatrix = System.Numerics.Matrix3x2.CreateTranslation(
-            -width * 0.5f,
-            -height * 0.5f);
+            // Validate the graph while the shader node can still fall back to CPU.
+            // Otherwise YMM discovers the invalid graph later in TimelineSource.Update.
+            var bounds = dc.GetImageLocalBounds(commandList);
+            if (!float.IsFinite(bounds.Left) ||
+                !float.IsFinite(bounds.Top) ||
+                !float.IsFinite(bounds.Right) ||
+                !float.IsFinite(bounds.Bottom) ||
+                bounds.Right <= bounds.Left ||
+                bounds.Bottom <= bounds.Top)
+                throw new InvalidOperationException(
+                    $"The centered shader image has invalid bounds: {bounds}.");
 
-        _originTransformOutput?.Dispose();
-        _originTransformOutput = _originTransform.Output;
-        return _originTransformOutput;
-    }
-
-    private void DisposeOriginTransform()
-    {
-        _originTransformOutput?.Dispose();
-        _originTransformOutput = null;
-        _originTransform?.Dispose();
-        _originTransform = null;
-        _originTransformDevices = null;
-        _originTransformDeviceContext = IntPtr.Zero;
-        _cachedOutput = null;
+            Debug.WriteLine(
+                $"[ShaderTextureNode] Centered command-list output validated; size={width}x{height}; bounds={bounds}.");
+            return commandList;
+        }
+        catch
+        {
+            commandList.Dispose();
+            throw;
+        }
     }
 
     private async Task<bool> InputsStillMatchAsync(Expression[] channels, int width, int height)
@@ -514,7 +537,9 @@ public sealed class ShaderTextureNode : NodeLogic
 
     private void DisposeGpuResources()
     {
-        DisposeOriginTransform();
+        _centeredOutputCommandList?.Dispose();
+        _centeredOutputCommandList = null;
+        _cachedOutput = null;
         _gpuEffect?.Dispose();
         _gpuEffect = null;
         _gpuInputBitmap?.Dispose();
