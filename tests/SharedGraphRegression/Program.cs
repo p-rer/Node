@@ -134,6 +134,37 @@ internal static class Program
                     out _,
                     out _))
                 throw new Exception("The CPU fallback complexity estimator did not detect the expanded DAG workload.");
+
+            if (!ShaderExpressionCompiler.TryMeasureEvaluationComplexity(
+                    repeated,
+                    65536,
+                    256,
+                    out var repeatedNodeCount,
+                    out var repeatedDepth) ||
+                repeatedNodeCount == 0 ||
+                repeatedDepth == 0)
+                throw new Exception("The CPU fallback complexity estimator rejected a small supported expression.");
+
+            var oversizedTree = u;
+            for (var i = 0; i < 4096; i++)
+                oversizedTree = Expression.Restore(
+                    ExpressionKind.Multiply,
+                    0,
+                    null,
+                    oversizedTree,
+                    v,
+                    0,
+                    false,
+                    null,
+                    null);
+            if (ShaderHlslCompiler.TryCompile(
+                    [oversizedTree, Expression.Rational(0), Expression.Rational(0), Expression.Rational(1)],
+                    out _,
+                    out _,
+                    out error))
+                throw new Exception("An expression beyond the GPU node budget was unexpectedly accepted.");
+            if (error is null || !error.Contains("node GPU compilation limit", StringComparison.Ordinal))
+                throw new Exception($"The GPU node-budget rejection was not reported clearly: {error}");
         });
         Check("unsupported shader expressions remain eligible for CPU fallback", () =>
         {
