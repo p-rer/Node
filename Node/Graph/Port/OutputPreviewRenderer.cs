@@ -26,6 +26,9 @@ internal static class OutputPreviewRenderer
 
     public static OutputPreviewData? Create(object? value, EvaluationContext? evaluationContext)
     {
+        if (evaluationContext?.CreateOutputPreviews == false)
+            return null;
+
         try
         {
             if (value is OutlineWrapper { Path: { } outline })
