@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -12,6 +13,34 @@ namespace Node.Graph;
 
 public abstract class NodeLogic : IDisposable
 {
+    private static readonly ConcurrentDictionary<NodeLogic, (long StartedTimestamp, int ThreadId)> ActiveEvaluations = new();
+    private static readonly System.Threading.Timer EvaluationWatchdog = new(
+        ReportActiveEvaluations,
+        null,
+        TimeSpan.FromSeconds(5),
+        TimeSpan.FromSeconds(5));
+
+    private string _evaluationStage = "idle";
+
+    private static void ReportActiveEvaluations(object? state)
+    {
+        foreach (var entry in ActiveEvaluations)
+        {
+            var elapsed = Stopwatch.GetElapsedTime(entry.Value.StartedTimestamp);
+            if (elapsed < TimeSpan.FromSeconds(5)) continue;
+
+            Debug.WriteLine(
+                $"[NodeLogic] Node evaluation is still running after {elapsed.TotalSeconds:F1}s; " +
+                $"node={entry.Key.GetType().FullName}; id={entry.Key.Id}; " +
+                $"stage={Volatile.Read(ref entry.Key._evaluationStage)}; thread={entry.Value.ThreadId}.");
+        }
+    }
+
+    private void SetEvaluationStage(string stage)
+    {
+        Volatile.Write(ref _evaluationStage, stage);
+    }
+
     private readonly Dictionary<string, (InputsContainer container, PropertyChangedEventHandler handler)>
         _dynamicHandlers = new();
 
@@ -233,6 +262,23 @@ public abstract class NodeLogic : IDisposable
 
     private async Task EvaluateExclusiveAsync(EvaluationContext? context)
     {
+        var started = Stopwatch.GetTimestamp();
+        ActiveEvaluations[this] = (started, Environment.CurrentManagedThreadId);
+        SetEvaluationStage("waiting for node evaluation setup");
+        try
+        {
+            await EvaluateExclusiveCoreAsync(context).ConfigureAwait(false);
+        }
+        finally
+        {
+            ActiveEvaluations.TryRemove(this, out _);
+            SetEvaluationStage("idle");
+        }
+    }
+
+    private async Task EvaluateExclusiveCoreAsync(EvaluationContext? context)
+    {
+        SetEvaluationStage("checking device context");
         EnsureEvaluationDeviceContext(context);
         if (_isEvaluated) return;
 
@@ -254,6 +300,7 @@ public abstract class NodeLogic : IDisposable
             // capture a WPF Dispatcher: synchronous legacy input getters may wait for
             // an upstream async node whose continuation would otherwise need that
             // blocked Dispatcher. Preserve any non-WPF host synchronization context.
+            SetEvaluationStage("starting Calculate");
             Task calculation;
             var previousSynchronizationContext = SynchronizationContext.Current;
             var suppressDispatcherContext = previousSynchronizationContext is DispatcherSynchronizationContext;
@@ -270,6 +317,7 @@ public abstract class NodeLogic : IDisposable
             }
 
             await calculation.ConfigureAwait(false);
+            SetEvaluationStage("finalizing Calculate");
             success = true;
             SetError(null);
         }
@@ -399,7 +447,16 @@ public abstract class NodeLogic : IDisposable
 
     protected async Task<T?> GetInputAsync<T>([CallerMemberName] string name = null!)
     {
-        var value = await Inputs[name].GetValue(EvaluationContext).ConfigureAwait(false);
+        SetEvaluationStage($"waiting for input '{name}'");
+        object? value;
+        try
+        {
+            value = await Inputs[name].GetValue(EvaluationContext).ConfigureAwait(false);
+        }
+        finally
+        {
+            SetEvaluationStage("calculating");
+        }
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -416,7 +473,16 @@ public abstract class NodeLogic : IDisposable
 
     protected T? GetInput<T>([CallerMemberName] string name = null!)
     {
-        var value = Inputs[name].GetValue(EvaluationContext).GetAwaiter().GetResult();
+        SetEvaluationStage($"synchronously waiting for input '{name}'");
+        object? value;
+        try
+        {
+            value = Inputs[name].GetValue(EvaluationContext).GetAwaiter().GetResult();
+        }
+        finally
+        {
+            SetEvaluationStage("calculating");
+        }
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -511,7 +577,16 @@ public abstract class NodeLogic : IDisposable
 
     protected async Task<T?> GetOutputAsync<T>([CallerMemberName] string name = null!)
     {
-        var value = await Outputs[name].GetValue().ConfigureAwait(false);
+        SetEvaluationStage($"waiting for output '{name}'");
+        object? value;
+        try
+        {
+            value = await Outputs[name].GetValue().ConfigureAwait(false);
+        }
+        finally
+        {
+            SetEvaluationStage("calculating");
+        }
         if (value is null) return default;
         if (value is T typed) return typed;
         try
@@ -526,7 +601,16 @@ public abstract class NodeLogic : IDisposable
 
     protected T? GetOutput<T>([CallerMemberName] string name = null!)
     {
-        var value = Outputs[name].GetValue().GetAwaiter().GetResult();
+        SetEvaluationStage($"synchronously waiting for output '{name}'");
+        object? value;
+        try
+        {
+            value = Outputs[name].GetValue().GetAwaiter().GetResult();
+        }
+        finally
+        {
+            SetEvaluationStage("calculating");
+        }
         if (value is null) return default;
         if (value is T typed) return typed;
         try
