@@ -45,10 +45,10 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private double _height;
     private int _zOrder;
 
-    internal const double EstimatedWidth = 512;
-    private const double EstimatedBaseHeight = 260;
-    private const double EstimatedPortHeight = 48;
-    private const double EstimatedSubGraphHeight = 36;
+    internal const double EstimatedWidth = 420;
+    private const double EstimatedBaseHeight = 88;
+    private const double EstimatedPortHeight = 32;
+    private const double EstimatedSubGraphHeight = 28;
     private const double EstimatedPreviewHeight = 180;
     private const double MaximumEstimatedPreviewHeight = 2000;
 

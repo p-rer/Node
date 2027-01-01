@@ -117,7 +117,7 @@ internal static class GraphNodePanelRegression
     private static void TestPortStructureInvalidation()
     {
         var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
-        var node = CreateNode(30, -500);
+        var node = CreateNode(30, -460);
         graph.Nodes.Add(node);
 
         using var fixture = new Fixture(graph);
@@ -158,7 +158,7 @@ internal static class GraphNodePanelRegression
         Check(node.Width > 0, "unrealized node width was zero");
         Check(node.Height > 0, "unrealized node height was zero");
         node.InputPorts.Add(new object());
-        Check(node.Height >= 308, "unrealized node height did not account for its ports");
+        Check(node.Height >= 120, "unrealized node height did not account for its ports");
     }
 
     private static void TestNodeAdditionPreservesCapture()
