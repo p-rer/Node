@@ -428,6 +428,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     break;
                 }
 
+                vm.ZOrder = NextNodeZOrder();
                 Nodes.Add(vm);
                 foreach (var port in vm.InputPorts)
                     port.ApplyDefaultToGraph();
