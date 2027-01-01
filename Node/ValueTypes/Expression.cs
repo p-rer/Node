@@ -36,8 +36,8 @@ public sealed class Expression : IEquatable<Expression>
     [ThreadStatic] private static int _eagerSimplificationCallDepth;
 
     private readonly double _constantValue;
-    private readonly int _structuralNodeCount;
-    private readonly int _structuralDepth;
+    private readonly byte _structuralNodeCount;
+    private readonly byte _structuralDepth;
 
     public Expression()
     {
@@ -73,8 +73,8 @@ public sealed class Expression : IEquatable<Expression>
             foreach (var argument in Arguments)
                 IncludeStructuralChild(argument, ref nodeCount, ref depth);
 
-        _structuralNodeCount = nodeCount;
-        _structuralDepth = depth;
+        _structuralNodeCount = (byte)nodeCount;
+        _structuralDepth = (byte)depth;
     }
 
     private static void IncludeStructuralChild(Expression? child, ref int nodeCount, ref int depth)
