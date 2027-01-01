@@ -117,7 +117,7 @@ public sealed class ShaderTextureNode : NodeLogic
             Equals(_cachedBlue, channels[2]) &&
             Equals(_cachedAlpha, channels[3]))
         {
-            Output = new ImageWrapper { Image = _cachedOutput };
+            SetOutputWithoutPreview(new ImageWrapper { Image = _cachedOutput });
             return;
         }
 
