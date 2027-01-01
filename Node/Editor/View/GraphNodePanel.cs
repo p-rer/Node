@@ -78,9 +78,13 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     protected override Size ArrangeOverride(Size finalSize)
     {
+        var owner = ItemsControl.GetItemsOwner(this);
+        if (owner == null)
+            return finalSize;
+
         foreach (UIElement child in InternalChildren)
         {
-            if (ItemContainerGenerator.ItemFromContainer(child) is not NodeViewModel node)
+            if (owner.ItemContainerGenerator.ItemFromContainer(child) is not NodeViewModel node)
                 continue;
 
             var desired = child.DesiredSize;
@@ -412,16 +416,9 @@ public sealed class GraphNodePanel : VirtualizingPanel
                 && presenter.Content is NodeViewModel contentNode && _bounds.ContainsKey(contentNode))
                 return contentNode;
 
-            DependencyObject? parent = null;
-            try
-            {
-                parent = VisualTreeHelper.GetParent(element);
-            }
-            catch (InvalidOperationException)
-            {
-                // FrameworkContentElement instances participate in the logical tree instead.
-            }
-
+            var parent = element is Visual or Visual3D
+                ? VisualTreeHelper.GetParent(element)
+                : null;
             element = parent ?? LogicalTreeHelper.GetParent(element);
         }
 
@@ -430,13 +427,18 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private void Realize(HashSet<NodeViewModel> desiredNodes)
     {
+        var owner = ItemsControl.GetItemsOwner(this);
+        if (owner == null)
+            return;
+
         var generator = ItemContainerGenerator;
+        var containers = owner.ItemContainerGenerator;
 
         // Remove in reverse visual order so generator positions remain valid.
         for (var i = InternalChildren.Count - 1; i >= 0; i--)
         {
             var child = InternalChildren[i];
-            if (generator.ItemFromContainer(child) is NodeViewModel node && desiredNodes.Contains(node))
+            if (containers.ItemFromContainer(child) is NodeViewModel node && desiredNodes.Contains(node))
                 continue;
 
             generator.Remove(new GeneratorPosition(i, 0), 1);
@@ -451,7 +453,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
                      .Select(node => _indices[node])
                      .OrderBy(index => index))
         {
-            var child = generator.ContainerFromIndex(itemIndex) as UIElement;
+            var child = containers.ContainerFromIndex(itemIndex) as UIElement;
             var newlyRealized = child == null;
             var position = generator.GeneratorPositionFromIndex(itemIndex);
             var childIndex = position.Index + (position.Offset == 0 ? 0 : 1);
