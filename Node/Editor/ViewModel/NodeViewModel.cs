@@ -85,11 +85,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
 
-        // Preview-node layout metadata must stay current even while its view is virtualized.
-        // Other nodes subscribe only when their interactive WPF subtree is realized.
-        if (NodeLogic is PreviewNode)
-            SubscribeEvaluationStateChanged();
-
         ApplyInputDefaultsWithoutViewModels();
 
         var visualState = graph.GetVisualState(Id);
@@ -97,6 +92,14 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         _y = visualState?.Y ?? 0;
 
         IsError = nodeLogic.HasError;
+
+        // Preview-node layout metadata must stay current even while its view is virtualized.
+        // Capture the post-default state once, then keep only this lightweight notification path.
+        if (NodeLogic is PreviewNode)
+        {
+            SubscribeEvaluationStateChanged();
+            RefreshEvaluationState();
+        }
     }
 
     public ICommand EditArgumentPortsCommand =>
