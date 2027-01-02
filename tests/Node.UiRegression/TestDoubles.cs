@@ -35,6 +35,7 @@ namespace Node.Editor.ViewModel
         public string ToPortName { get; set; } = "";
         public Geometry Geometry => System.Windows.Media.Geometry.Empty;
         public Brush Brush => Brushes.White;
+        public Pen DrawingPen => new(Brush, 2);
         public bool HasProblem { get; set; }
         public string? ProblemMessage { get; set; }
         public event PropertyChangedEventHandler? PropertyChanged;

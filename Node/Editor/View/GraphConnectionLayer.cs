@@ -127,11 +127,7 @@ public sealed class GraphConnectionLayer : FrameworkElement
             if (geometry.IsEmpty)
                 continue;
 
-            var pen = new Pen(connection.Brush, 2);
-            if (pen.CanFreeze)
-                pen.Freeze();
-
-            drawingContext.DrawGeometry(null, pen, geometry);
+            drawingContext.DrawGeometry(null, connection.DrawingPen, geometry);
         }
     }
 }

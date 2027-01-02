@@ -31,6 +31,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     private readonly PropertyChangedEventHandler _portPropertyChangedHandler;
     private Geometry? _cachedGeometry;
     private Brush? _cachedBrush;
+    private Pen? _cachedPen;
 
     public ConnectionViewModel(
         NodeConnection connection,
@@ -61,6 +62,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             {
                 _cachedGeometry = null;
                 _cachedBrush = null;
+                _cachedPen = null;
                 OnPropertyChanged(nameof(Geometry));
                 OnPropertyChanged(nameof(Brush));
             }
@@ -135,6 +137,20 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             brush.GradientStops.Add(new GradientStop(toColor, 0.6));
             brush.Freeze();
             return _cachedBrush = brush;
+        }
+    }
+
+    internal Pen DrawingPen
+    {
+        get
+        {
+            if (_cachedPen != null)
+                return _cachedPen;
+
+            var pen = new Pen(Brush, 2);
+            if (pen.CanFreeze)
+                pen.Freeze();
+            return _cachedPen = pen;
         }
     }
 

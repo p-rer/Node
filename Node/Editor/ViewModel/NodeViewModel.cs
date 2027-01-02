@@ -81,7 +81,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         var subGraphPortNode = nodeLogic as ISubGraphPortNode;
         var innerArgumentDefinitions = subGraphPortNode?.InnerArguments?.GetPortDefinitions();
         var innerReturnDefinitions = subGraphPortNode?.InnerReturn?.GetPortDefinitions();
-        var argumentDefinitions = (nodeLogic as ArgumentsNode)?.GetPortDefinitions();
+        var argumentDefinitions = nodeLogic is IPortDefinitionNode { DynamicPortsAreOutputs: true }
+            ? null
+            : (nodeLogic as ArgumentsNode)?.GetPortDefinitions();
         var inputDefinitions = dynamicPortDefinitions ?? innerArgumentDefinitions;
         var outputDefinitions = nodeLogic is IPortDefinitionNode { DynamicPortsAreOutputs: true }
             ? dynamicPortDefinitions
