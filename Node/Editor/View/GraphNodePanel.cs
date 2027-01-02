@@ -597,9 +597,11 @@ public sealed class GraphNodePanel : VirtualizingPanel
         }
 
         var changed = false;
+        var owner = ItemsControl.GetItemsOwner(this);
         foreach (var node in _realizingEndpointNodes.ToArray())
         {
-            if (!_endpointRequestsByNode.TryGetValue(node, out var endpoints) ||
+            if (owner?.Items.Contains(node) != true ||
+                !_endpointRequestsByNode.TryGetValue(node, out var endpoints) ||
                 endpoints.All(endpoint => endpoint.HasPosition))
             {
                 _realizingEndpointNodes.Remove(node);
@@ -632,7 +634,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
             processedQueueItems++;
             var node = _endpointRealizationQueue.Dequeue();
             _queuedEndpointNodes.Remove(node);
-            if (!_endpointRequestsByNode.TryGetValue(node, out var endpoints) ||
+            if (owner?.Items.Contains(node) != true ||
+                !_endpointRequestsByNode.TryGetValue(node, out var endpoints) ||
                 endpoints.All(endpoint => endpoint.HasPosition) ||
                 !_nodesById.ContainsKey(node.Id))
                 continue;
