@@ -205,6 +205,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         return state;
     }
 
+    internal PortViewModel? GetPortIfMaterialized(PortDirection direction, string name)
+    {
+        var ports = direction == PortDirection.Input ? _inputPorts : _outputPorts;
+        return ports?.FirstOrDefault(port => port.Name == name);
+    }
+
     internal void UpdateInputValueIfMaterialized(string portName, object? value)
     {
         var port = _inputPorts?.FirstOrDefault(candidate => candidate.Name == portName);
@@ -498,7 +504,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         }
 
         OnPropertyChanged(nameof(IsViewDataCreated));
-        _graphViewModel.AttachConnectionsForNode(this);
     }
 
     private void ApplyInputDefaultsWithoutViewModels()
@@ -569,9 +574,20 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         UnsubscribeEvaluationStateChanged();
         NodeLogic.NeedToReinitializeInputPorts -= _needToReinitializeInputPortsHandler;
 
+        if (_outputPorts != null)
+            foreach (var port in _outputPorts)
+                port.DetachEndpointState();
+        if (_inputPorts != null)
+            foreach (var port in _inputPorts)
+                port.DetachEndpointState();
         if (_subGraphs != null)
             foreach (var subGraph in _subGraphs)
                 subGraph.Dispose();
+
+        _inputPorts = null;
+        _outputPorts = null;
+        _subGraphs = null;
+        _viewDataCreated = false;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
