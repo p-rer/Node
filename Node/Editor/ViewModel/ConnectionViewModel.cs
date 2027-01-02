@@ -33,21 +33,26 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     public ConnectionViewModel(
         NodeConnection connection,
         Dictionary<Guid, NodeViewModel> nodeViewModels)
+        : this(connection, BuildPortIndex(nodeViewModels))
+    {
+    }
+
+    internal ConnectionViewModel(
+        NodeConnection connection,
+        IReadOnlyDictionary<(Guid NodeId, PortDirection Direction, string Name), PortViewModel> portIndex)
     {
         FromNodeId = connection.FromId;
         FromPortName = connection.FromPort;
         ToNodeId = connection.ToId;
         ToPortName = connection.ToPort;
 
-        if (nodeViewModels.TryGetValue(FromNodeId, out var fromNode))
-            FromPort = fromNode.OutputPorts.FirstOrDefault(p => p.Name == FromPortName);
+        portIndex.TryGetValue((FromNodeId, PortDirection.Output, FromPortName), out var fromPort);
+        portIndex.TryGetValue((ToNodeId, PortDirection.Input, ToPortName), out var toPort);
+        FromPort = fromPort;
+        ToPort = toPort;
 
-        if (nodeViewModels.TryGetValue(ToNodeId, out var toNode))
-        {
-            ToPort = toNode.InputPorts.FirstOrDefault(p => p.Name == ToPortName);
-            if (ToPort != null)
-                ToPort.IsConnected = true;
-        }
+        if (ToPort != null)
+            ToPort.IsConnected = true;
 
         if (FromPort != null && ToPort != null)
             ProblemMessage = CreateProblemMessage(
@@ -67,6 +72,21 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
 
         if (ToPort != null)
             ToPort.PropertyChanged += _portPropertyChangedHandler;
+    }
+
+    private static Dictionary<(Guid NodeId, PortDirection Direction, string Name), PortViewModel>
+        BuildPortIndex(Dictionary<Guid, NodeViewModel> nodeViewModels)
+    {
+        var result = new Dictionary<(Guid, PortDirection, string), PortViewModel>();
+        foreach (var node in nodeViewModels.Values)
+        {
+            foreach (var port in node.InputPorts)
+                result[(node.Id, PortDirection.Input, port.Name)] = port;
+            foreach (var port in node.OutputPorts)
+                result[(node.Id, PortDirection.Output, port.Name)] = port;
+        }
+
+        return result;
     }
 
     public Guid FromNodeId { get; }
