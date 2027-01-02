@@ -34,6 +34,10 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     private Pen? _cachedPen;
     private readonly NodeViewModel? _fromNode;
     private readonly NodeViewModel? _toNode;
+    private readonly Type? _fromPortValueType;
+    private readonly Type? _toPortValueType;
+    private readonly PortContext? _fromPortContext;
+    private readonly PortContext? _toPortContext;
     private readonly PortEndpointState? _fromEndpoint;
     private readonly PortEndpointState? _toEndpoint;
 
@@ -61,11 +65,21 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         _fromEndpoint = fromNode?.GetEndpointState(PortDirection.Output, FromPortName);
         _toEndpoint = toNode?.GetEndpointState(PortDirection.Input, ToPortName);
 
-        if (_fromNode != null && _toNode != null &&
-            _fromNode.NodeLogic.Outputs.TryGetValue(FromPortName, out var output) &&
-            _toNode.NodeLogic.Inputs.TryGetValue(ToPortName, out var input))
+        if (_fromNode?.NodeLogic.Outputs.TryGetValue(FromPortName, out var output) == true)
+        {
+            _fromPortValueType = output.ValueType;
+            _fromPortContext = output.Context;
+        }
+
+        if (_toNode?.NodeLogic.Inputs.TryGetValue(ToPortName, out var input) == true)
+        {
+            _toPortValueType = input.ValueType;
+            _toPortContext = input.Context;
+        }
+
+        if (_fromPortValueType != null && _toPortValueType != null)
             ProblemMessage = CreateProblemMessage(
-                output.ValueType, input.ValueType, output.Context, input.Context);
+                _fromPortValueType, _toPortValueType, _fromPortContext, _toPortContext);
 
         if (_toNode?.GetPortIfMaterialized(PortDirection.Input, ToPortName) is { } materializedInput)
             materializedInput.IsConnected = true;
@@ -91,8 +105,23 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             _toEndpoint.PropertyChanged += _endpointPropertyChangedHandler;
     }
 
-    public bool IsBoundToNodes(NodeViewModel from, NodeViewModel to) =>
-        ReferenceEquals(_fromNode, from) && ReferenceEquals(_toNode, to);
+    public bool IsBoundToNodes(NodeViewModel from, NodeViewModel to)
+    {
+        if (!ReferenceEquals(_fromNode, from) || !ReferenceEquals(_toNode, to))
+            return false;
+
+        var hasFrom = from.NodeLogic.Outputs.TryGetValue(FromPortName, out var currentFrom);
+        var hasTo = to.NodeLogic.Inputs.TryGetValue(ToPortName, out var currentTo);
+        if (hasFrom != (_fromPortValueType != null) || hasTo != (_toPortValueType != null))
+            return false;
+
+        return (!hasFrom ||
+                currentFrom!.ValueType == _fromPortValueType &&
+                Equals(currentFrom.Context, _fromPortContext)) &&
+               (!hasTo ||
+                currentTo!.ValueType == _toPortValueType &&
+                Equals(currentTo.Context, _toPortContext));
+    }
 
     internal PortEndpointState? FromEndpoint => _fromEndpoint;
     internal PortEndpointState? ToEndpoint => _toEndpoint;
