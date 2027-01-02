@@ -54,7 +54,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         EditArgumentPortsCommand =
             new RelayCommand(() => { EditArgumentPortsRequested?.Invoke(this, EventArgs.Empty); });
 
-        var nodeAttr = nodeLogic.GetType().GetCustomAttribute<NodeAttribute>();
+        var nodeAttr = NodePropertyCache.GetNodeAttribute(nodeLogic.GetType());
         if (nodeAttr == null) throw new InvalidOperationException();
         DisplayName = nodeAttr.GetLabel();
         Category = nodeAttr.GetCategoryName();
