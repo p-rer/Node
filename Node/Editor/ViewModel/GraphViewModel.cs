@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using Node.Editor.Command;
 using Node.Graph;
 using Node.Graph.Events;
@@ -23,6 +24,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private readonly NodeGraph _graph;
     private readonly EventHandler _graphUpdatedHandler;
     private int _syncQueued;
+    private double _zoom = 1.0;
+    private double _panX;
+    private double _panY;
+    private Matrix _cameraMatrix = Matrix.Identity;
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -101,21 +106,44 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public double Zoom
     {
-        get;
-        set => SetField(ref field, value);
-    } = 1.0;
+        get => _zoom;
+        set
+        {
+            if (!SetField(ref _zoom, value)) return;
+            UpdateCameraMatrix();
+        }
+    }
 
     public double PanX
     {
-        get;
-        set => SetField(ref field, value);
-    } = 0.0;
+        get => _panX;
+        set
+        {
+            if (!SetField(ref _panX, value)) return;
+            UpdateCameraMatrix();
+        }
+    }
 
     public double PanY
     {
-        get;
-        set => SetField(ref field, value);
-    } = 0.0;
+        get => _panY;
+        set
+        {
+            if (!SetField(ref _panY, value)) return;
+            UpdateCameraMatrix();
+        }
+    }
+
+    public Matrix CameraMatrix
+    {
+        get => _cameraMatrix;
+        private set => SetField(ref _cameraMatrix, value);
+    }
+
+    private void UpdateCameraMatrix()
+    {
+        CameraMatrix = new Matrix(_zoom, 0, 0, _zoom, _panX, _panY);
+    }
 
     public double Width { get; set; }
 
@@ -278,16 +306,27 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     SelectedNodes.Add(vm);
             }
 
+            UpdateSelectionZIndices();
+
             foreach (var oldConnection in Connections)
                 oldConnection.Dispose();
             Connections.Clear();
+
+            var portIndex = new Dictionary<(Guid NodeId, PortDirection Direction, string Name), PortViewModel>();
+            foreach (var node in Nodes)
+            {
+                foreach (var port in node.InputPorts)
+                    portIndex[(node.Id, PortDirection.Input, port.Name)] = port;
+                foreach (var port in node.OutputPorts)
+                    portIndex[(node.Id, PortDirection.Output, port.Name)] = port;
+            }
 
             foreach (var conn in _graph.Connections)
             {
                 if (!resolved.ContainsKey(conn.FromId) || !resolved.ContainsKey(conn.ToId))
                     continue;
 
-                Connections.Add(new ConnectionViewModel(conn, resolved));
+                Connections.Add(new ConnectionViewModel(conn, portIndex));
             }
 
             // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
@@ -299,7 +338,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             // グラフ復元・再同期で新規作成した VM について、宣言された既定値をグラフへ反映する。
             foreach (var node in created)
             foreach (var port in node.InputPorts)
-                port.ApplyDefaultToGraph();
+                if (node.NodeLogic.Inputs.TryGetValue(port.Name, out var inputPort))
+                    port.ApplyDefaultToGraph(inputPort.LocalValue);
         }
     }
 
@@ -580,13 +620,14 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public void SelectAll()
     {
-        // AddToSelection は選択ノードを最前面へ並べ替えるため、全選択では使わない。
         foreach (var node in Nodes)
         {
             if (SelectedNodes.Contains(node)) continue;
             SelectedNodes.Add(node);
             node.IsSelected = true;
         }
+
+        UpdateSelectionZIndices();
     }
 
     internal void RestoreSelection(IEnumerable<Guid> selectedNodeIds)
@@ -600,6 +641,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             if (node.IsSelected)
                 SelectedNodes.Add(node);
         }
+
+        UpdateSelectionZIndices();
     }
 
     public void ClearSelection()
@@ -608,6 +651,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             n.IsSelected = false;
 
         SelectedNodes.Clear();
+        UpdateSelectionZIndices();
     }
 
     public void ApplyRectSelection(Rect rect, bool additive)
@@ -620,8 +664,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             var nodeRect = new Rect(node.X * Zoom + PanX, node.Y * Zoom + PanY, node.Width * Zoom, node.Height * Zoom);
 
             if (rect.IntersectsWith(nodeRect))
-                AddToSelection(node);
+                AddToSelectionCore(node);
         }
+
+        UpdateSelectionZIndices();
     }
 
     public void ApplyLassoSelection(IReadOnlyList<Point> polygon, bool additive)
@@ -638,9 +684,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 node.Y + node.Height / 2));
 
             if (IsPointInPolygon(center))
-                AddToSelection(node);
+                AddToSelectionCore(node);
         }
 
+        UpdateSelectionZIndices();
         return;
 
         bool IsPointInPolygon(Point p)
@@ -666,15 +713,32 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public void AddToSelection(NodeViewModel node)
     {
-        if (!SelectedNodes.Contains(node))
-        {
-            SelectedNodes.Add(node);
-            node.IsSelected = true;
-        }
+        AddToSelectionCore(node);
+        UpdateSelectionZIndices();
+    }
 
-        var index = Nodes.IndexOf(node);
-        if (index >= 0 && index != Nodes.Count - 1)
-            Nodes.Move(index, Nodes.Count - 1);
+    private void AddToSelectionCore(NodeViewModel node)
+    {
+        if (SelectedNodes.Contains(node)) return;
+        SelectedNodes.Add(node);
+        node.IsSelected = true;
+    }
+
+    internal void RemoveFromSelection(NodeViewModel node)
+    {
+        if (!SelectedNodes.Remove(node)) return;
+        node.IsSelected = false;
+        UpdateSelectionZIndices();
+    }
+
+    private void UpdateSelectionZIndices()
+    {
+        var selectedIndices = new Dictionary<NodeViewModel, int>(SelectedNodes.Count);
+        for (var i = 0; i < SelectedNodes.Count; i++)
+            selectedIndices[SelectedNodes[i]] = i + 1;
+
+        foreach (var node in Nodes)
+            node.ZIndex = selectedIndices.TryGetValue(node, out var index) ? index : 0;
     }
 
     public void SelectSingle(NodeViewModel node)

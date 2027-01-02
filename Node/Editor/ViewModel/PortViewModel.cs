@@ -26,6 +26,13 @@ public sealed class PortViewModel : INotifyPropertyChanged
     private IEditorInfo? _editorInfo;
     private ImageSource? _outputPreviewImage;
     private string _outputPreviewText = "";
+    private OutputPreviewData? _outputPreviewData;
+    private object? _outputPreviewValue;
+    private OutputPort? _outputPreviewSource;
+    private bool _hasOutputPreviewValue;
+    private bool _outputPreviewSourceLoaded = true;
+    private bool _outputPreviewTextCreated = true;
+    private bool _outputPreviewImageCreated = true;
 
     public PortViewModel(
         string name,
@@ -61,6 +68,49 @@ public sealed class PortViewModel : INotifyPropertyChanged
         NodeGraph graph,
         Guid nodeId,
         PortContext? portContext)
+        : this(name, label, description, color, valueType, direction, controlAttribute, editorAttribute,
+            editorPropertyOwner, editorPropertyInfo, editorInfo, graph, nodeId, portContext, null, false)
+    {
+    }
+
+    internal PortViewModel(
+        string name,
+        string label,
+        string description,
+        string color,
+        Type valueType,
+        PortDirection direction,
+        PropertyControlBaseAttribute? controlAttribute,
+        PropertyEditorAttribute2? editorAttribute,
+        object? editorPropertyOwner,
+        PropertyInfo? editorPropertyInfo,
+        IEditorInfo? editorInfo,
+        NodeGraph graph,
+        Guid nodeId,
+        PortContext? portContext,
+        object? initialValue)
+        : this(name, label, description, color, valueType, direction, controlAttribute, editorAttribute,
+            editorPropertyOwner, editorPropertyInfo, editorInfo, graph, nodeId, portContext, initialValue, true)
+    {
+    }
+
+    private PortViewModel(
+        string name,
+        string label,
+        string description,
+        string color,
+        Type valueType,
+        PortDirection direction,
+        PropertyControlBaseAttribute? controlAttribute,
+        PropertyEditorAttribute2? editorAttribute,
+        object? editorPropertyOwner,
+        PropertyInfo? editorPropertyInfo,
+        IEditorInfo? editorInfo,
+        NodeGraph graph,
+        Guid nodeId,
+        PortContext? portContext,
+        object? initialValue,
+        bool hasInitialValue)
     {
         Name = name;
         Label = label;
@@ -79,10 +129,17 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
         if (direction == PortDirection.Input)
         {
-            lock (graph.GraphLock)
+            if (hasInitialValue)
             {
-                if (graph.Nodes.TryGetValue(nodeId, out var node) && node.Inputs.TryGetValue(name, out var port))
-                    _currentValue = port.LocalValue;
+                _currentValue = initialValue;
+            }
+            else
+            {
+                lock (graph.GraphLock)
+                {
+                    if (graph.Nodes.TryGetValue(nodeId, out var node) && node.Inputs.TryGetValue(name, out var port))
+                        _currentValue = port.LocalValue;
+                }
             }
 
             if (_currentValue == null && controlAttribute != null)
@@ -100,14 +157,44 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     public string OutputPreviewText
     {
-        get => _outputPreviewText;
-        private set => SetField(ref _outputPreviewText, value);
+        get
+        {
+            EnsureOutputPreviewLoaded();
+            if (!_outputPreviewTextCreated)
+            {
+                _outputPreviewText = _hasOutputPreviewValue ? FormatOutputPreview(_outputPreviewValue) : "";
+                _outputPreviewTextCreated = true;
+            }
+
+            return _outputPreviewText;
+        }
     }
 
     public ImageSource? OutputPreviewImage
     {
-        get => _outputPreviewImage;
-        private set => SetField(ref _outputPreviewImage, value);
+        get
+        {
+            EnsureOutputPreviewLoaded();
+            if (!_outputPreviewImageCreated)
+            {
+                if (_outputPreviewData is { } preview)
+                {
+                    var bitmap = BitmapSource.Create(
+                        preview.Width, preview.Height, 96, 96, PixelFormats.Pbgra32, null,
+                        preview.Pixels, preview.Stride);
+                    bitmap.Freeze();
+                    _outputPreviewImage = bitmap;
+                }
+                else
+                {
+                    _outputPreviewImage = null;
+                }
+
+                _outputPreviewImageCreated = true;
+            }
+
+            return _outputPreviewImage;
+        }
     }
 
     public string ToolTipText => string.IsNullOrWhiteSpace(OutputPreviewText)
@@ -201,19 +288,45 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    internal void SetOutputPreviewSource(OutputPort outputPort)
+    {
+        if (Direction != PortDirection.Output)
+            throw new InvalidOperationException("Only output ports can provide output previews.");
+
+        _outputPreviewSource = outputPort;
+        _outputPreviewSourceLoaded = false;
+    }
+
+    private void EnsureOutputPreviewLoaded()
+    {
+        if (_outputPreviewSourceLoaded) return;
+        _outputPreviewSourceLoaded = true;
+
+        if (_outputPreviewSource is { } output)
+        {
+            _hasOutputPreviewValue = output.TryGetCachedValue(out _outputPreviewValue);
+            output.TryGetCachedPreview(out _outputPreviewData);
+        }
+
+        _outputPreviewTextCreated = false;
+        _outputPreviewImageCreated = false;
+    }
+
     internal void UpdateOutputPreview(bool hasValue, object? value, OutputPreviewData? preview)
     {
         if (Direction != PortDirection.Output) return;
-        OutputPreviewText = hasValue ? FormatOutputPreview(value) : "";
-        BitmapSource? bitmap = null;
-        if (preview is not null)
-        {
-            bitmap = BitmapSource.Create(preview.Width, preview.Height, 96, 96, PixelFormats.Pbgra32,
-                null, preview.Pixels, preview.Stride);
-            bitmap.Freeze();
-        }
 
-        OutputPreviewImage = bitmap;
+        _hasOutputPreviewValue = hasValue;
+        _outputPreviewValue = value;
+        _outputPreviewData = preview;
+        _outputPreviewSourceLoaded = true;
+        _outputPreviewText = "";
+        _outputPreviewImage = null;
+        _outputPreviewTextCreated = false;
+        _outputPreviewImageCreated = false;
+
+        OnPropertyChanged(nameof(OutputPreviewText));
+        OnPropertyChanged(nameof(OutputPreviewImage));
         OnPropertyChanged(nameof(ToolTipText));
     }
 
@@ -277,14 +390,24 @@ public sealed class PortViewModel : INotifyPropertyChanged
     internal void ApplyDefaultToGraph()
     {
         if (Direction != PortDirection.Input) return;
+
+        object? currentValue;
         lock (_graph.GraphLock)
         {
-            if (!_graph.Nodes.TryGetValue(NodeId, out var node) || !node.Inputs.TryGetValue(Name, out var port))
+            if (!_graph.Nodes.TryGetValue(NodeId, out var node) ||
+                !node.Inputs.TryGetValue(Name, out var port))
                 return;
-            if (port.LocalValue != null) return;
+            currentValue = port.LocalValue;
         }
 
-        if (ControlAttribute == null) return;
+        ApplyDefaultToGraph(currentValue);
+    }
+
+    internal void ApplyDefaultToGraph(object? currentGraphValue)
+    {
+        if (Direction != PortDirection.Input || currentGraphValue != null || ControlAttribute == null)
+            return;
+
         var defaultValue = ControlAttribute.GetDefaultValue();
         if (defaultValue == null) return;
         _graph.SetInputValueWithoutCommit(NodeId, Name, defaultValue);

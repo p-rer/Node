@@ -24,12 +24,9 @@
         </ContextMenu>
     </UserControl.ContextMenu>
     <Grid x:Name="RootGrid" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-        <Canvas>
-            <Canvas.LayoutTransform>
-                <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
-            </Canvas.LayoutTransform>
+        <Canvas RenderTransformOrigin="0,0">
             <Canvas.RenderTransform>
-                <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
+                <MatrixTransform Matrix="{Binding CameraMatrix}" />
             </Canvas.RenderTransform>
 
             <ItemsControl ItemsSource="{Binding Connections, UpdateSourceTrigger=PropertyChanged}"
@@ -90,6 +87,7 @@
                     <Style TargetType="ContentPresenter">
                         <Setter Property="Canvas.Left" Value="{Binding X}" />
                         <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                        <Setter Property="Panel.ZIndex" Value="{Binding ZIndex}" />
                     </Style>
                 </ItemsControl.ItemContainerStyle>
 

@@ -101,8 +101,7 @@ public partial class NodeView
             {
                 if (graphVm.SelectedNodes.Contains(vm))
                 {
-                    graphVm.SelectedNodes.Remove(vm);
-                    vm.IsSelected = false;
+                    graphVm.RemoveFromSelection(vm);
                 }
                 else
                 {
