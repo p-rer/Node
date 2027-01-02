@@ -584,10 +584,13 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             foreach (var subGraph in _subGraphs)
                 subGraph.Dispose();
 
+        var hadViewData = _viewDataCreated;
         _inputPorts = null;
         _outputPorts = null;
         _subGraphs = null;
         _viewDataCreated = false;
+        if (hadViewData)
+            OnPropertyChanged(nameof(IsViewDataCreated));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

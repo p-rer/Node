@@ -54,8 +54,8 @@ namespace Node.Editor.ViewModel
         public string ToPortName { get; set; } = "";
         public PortViewModel? FromPort { get; set; }
         public PortViewModel? ToPort { get; set; }
-        public PortEndpointState? FromEndpoint { get; set; }
-        public PortEndpointState? ToEndpoint { get; set; }
+        internal PortEndpointState? FromEndpoint { get; set; }
+        internal PortEndpointState? ToEndpoint { get; set; }
         public Geometry Geometry => System.Windows.Media.Geometry.Empty;
         public Brush Brush => Brushes.White;
         public Pen DrawingPen => new(Brush, 2);
@@ -95,7 +95,7 @@ namespace Node.Editor.ViewModel
         public bool HasPreviewImage { get => _hasPreviewImage; set { if (_hasPreviewImage == value) return; _hasPreviewImage = value; PropertyChanged?.Invoke(this, new(nameof(HasPreviewImage))); PropertyChanged?.Invoke(this, new(nameof(EstimatedHeight))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
         public void ActivateView() { ThrowOnPortAccess = false; }
-        public void DeactivateView() { }
+        public void DeactivateView() { ThrowOnPortAccess = true; }
         private int _zOrder;
         public int ZOrder { get => _zOrder; set { if (_zOrder == value) return; _zOrder = value; PropertyChanged?.Invoke(this, new(nameof(ZOrder))); } }
         public bool IsSelected { get; set; }

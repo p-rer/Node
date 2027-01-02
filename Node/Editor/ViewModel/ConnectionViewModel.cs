@@ -91,8 +91,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     public bool IsBoundToNodes(NodeViewModel from, NodeViewModel to) =>
         ReferenceEquals(_fromNode, from) && ReferenceEquals(_toNode, to);
 
-    public PortEndpointState? FromEndpoint => _fromEndpoint;
-    public PortEndpointState? ToEndpoint => _toEndpoint;
+    internal PortEndpointState? FromEndpoint => _fromEndpoint;
+    internal PortEndpointState? ToEndpoint => _toEndpoint;
 
     public Guid FromNodeId { get; }
     public string FromPortName { get; }
