@@ -47,6 +47,15 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private Rect _realizedViewport = Rect.Empty;
     private bool _cameraChangedSinceLastMeasure;
     private readonly DispatcherTimer _viewportIdleTimer;
+    private readonly DispatcherTimer _endpointRealizationTimer;
+    private const int EndpointNodesPerFrame = 2;
+    private const int MaximumEndpointRealizationFrames = 24;
+    private readonly Queue<NodeViewModel> _endpointRealizationQueue = [];
+    private readonly HashSet<NodeViewModel> _queuedEndpointNodes = [];
+    private readonly HashSet<NodeViewModel> _realizingEndpointNodes = [];
+    private readonly Dictionary<NodeViewModel, HashSet<PortEndpointState>> _endpointRequestsByNode = [];
+    private readonly Dictionary<NodeViewModel, int> _endpointRealizationAttempts = [];
+    private int _lastEndpointRealizationBatchSize;
     private int _viewportMeasurePassCount;
     private int _maxConnectionIndexLevel;
 
@@ -64,6 +73,12 @@ public sealed class GraphNodePanel : VirtualizingPanel
                 InvalidateMeasure();
         };
 
+        _endpointRealizationTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(16)
+        };
+        _endpointRealizationTimer.Tick += OnEndpointRealizationTick;
+
         Loaded += (_, _) =>
         {
             AttachGraph(ResolveGraph());
@@ -72,6 +87,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
         Unloaded += (_, _) =>
         {
             _viewportIdleTimer.Stop();
+            _endpointRealizationTimer.Stop();
+            ClearEndpointRealizationRequests();
             AttachGraph(null);
         };
         DataContextChanged += (_, _) =>
@@ -85,6 +102,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
     public int RealizedItemCount => InternalChildren.Count;
     internal int ViewportMeasurePassCount => _viewportMeasurePassCount;
     internal int MaxConnectionIndexLevel => _maxConnectionIndexLevel;
+    internal int LastEndpointRealizationBatchSize => _lastEndpointRealizationBatchSize;
+    internal int PendingEndpointRealizationCount => _endpointRealizationQueue.Count;
 
     protected override Size MeasureOverride(Size availableSize)
     {
@@ -98,7 +117,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
         var desiredNodes = QueryVisibleNodes(viewport);
         var visibleConnections = QueryVisibleConnectionsForViewport(viewport);
         QueueVisibleConnectionUpdate(visibleConnections);
-        IncludeNodesForVisibleConnections(desiredNodes, visibleConnections);
+        UpdateEndpointRealizationRequests(desiredNodes, visibleConnections);
+        IncludeNodesForVisibleConnections(desiredNodes);
         IncludeActiveNode(desiredNodes);
         Realize(desiredNodes);
 
@@ -170,6 +190,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
             return;
 
         _viewportIdleTimer.Stop();
+        _endpointRealizationTimer.Stop();
+        ClearEndpointRealizationRequests();
         _cameraChangedSinceLastMeasure = false;
 
         if (_graph != null)
@@ -514,19 +536,130 @@ public sealed class GraphNodePanel : VirtualizingPanel
         }));
     }
 
-    private void IncludeNodesForVisibleConnections(
-        HashSet<NodeViewModel> desired,
+    private void UpdateEndpointRealizationRequests(
+        HashSet<NodeViewModel> viewportNodes,
         IEnumerable<ConnectionViewModel> visibleConnections)
     {
+        var requests = new Dictionary<NodeViewModel, HashSet<PortEndpointState>>();
+
+        void AddRequest(Guid nodeId, PortEndpointState? endpoint)
+        {
+            if (endpoint is null || endpoint.HasPosition ||
+                !_nodesById.TryGetValue(nodeId, out var node) ||
+                viewportNodes.Contains(node))
+                return;
+
+            if (!requests.TryGetValue(node, out var endpoints))
+                requests.Add(node, endpoints = []);
+            endpoints.Add(endpoint);
+        }
+
         foreach (var connection in visibleConnections)
         {
-            if (connection.FromEndpoint?.HasPosition != true &&
-                _nodesById.TryGetValue(connection.FromNodeId, out var from))
-                desired.Add(from);
-            if (connection.ToEndpoint?.HasPosition != true &&
-                _nodesById.TryGetValue(connection.ToNodeId, out var to))
-                desired.Add(to);
+            AddRequest(connection.FromNodeId, connection.FromEndpoint);
+            AddRequest(connection.ToNodeId, connection.ToEndpoint);
         }
+
+        _endpointRequestsByNode.Clear();
+        foreach (var (node, endpoints) in requests)
+            _endpointRequestsByNode.Add(node, endpoints);
+
+        foreach (var node in _realizingEndpointNodes.ToArray())
+        {
+            if (_endpointRequestsByNode.ContainsKey(node))
+                continue;
+
+            _realizingEndpointNodes.Remove(node);
+            _endpointRealizationAttempts.Remove(node);
+        }
+
+        foreach (var node in requests.Keys)
+            if (!_realizingEndpointNodes.Contains(node) && _queuedEndpointNodes.Add(node))
+                _endpointRealizationQueue.Enqueue(node);
+
+        if (_endpointRealizationQueue.Count > 0 || _realizingEndpointNodes.Count > 0)
+            _endpointRealizationTimer.Start();
+        else
+            _endpointRealizationTimer.Stop();
+    }
+
+    private void IncludeNodesForVisibleConnections(HashSet<NodeViewModel> desired)
+    {
+        desired.UnionWith(_realizingEndpointNodes);
+    }
+
+    private void OnEndpointRealizationTick(object? sender, EventArgs e)
+    {
+        if (!IsLoaded || _graph == null)
+        {
+            _endpointRealizationTimer.Stop();
+            return;
+        }
+
+        var changed = false;
+        foreach (var node in _realizingEndpointNodes.ToArray())
+        {
+            if (!_endpointRequestsByNode.TryGetValue(node, out var endpoints) ||
+                endpoints.All(endpoint => endpoint.HasPosition))
+            {
+                _realizingEndpointNodes.Remove(node);
+                _endpointRealizationAttempts.Remove(node);
+                changed = true;
+                continue;
+            }
+
+            var attempts = _endpointRealizationAttempts.GetValueOrDefault(node) + 1;
+            if (attempts >= MaximumEndpointRealizationFrames)
+            {
+                // A legacy/nonvisual port may have a graph connection but no PortView.
+                // Stop pinning the node indefinitely; the edge remains empty until a valid
+                // endpoint is measured by a later realization.
+                _realizingEndpointNodes.Remove(node);
+                _endpointRealizationAttempts.Remove(node);
+                changed = true;
+            }
+            else
+            {
+                _endpointRealizationAttempts[node] = attempts;
+            }
+        }
+
+        _lastEndpointRealizationBatchSize = 0;
+        while (_endpointRealizationQueue.Count > 0 &&
+               _lastEndpointRealizationBatchSize < EndpointNodesPerFrame)
+        {
+            var node = _endpointRealizationQueue.Dequeue();
+            _queuedEndpointNodes.Remove(node);
+            if (!_endpointRequestsByNode.TryGetValue(node, out var endpoints) ||
+                endpoints.All(endpoint => endpoint.HasPosition) ||
+                !_nodesById.ContainsKey(node.Id))
+                continue;
+
+            if (_realizingEndpointNodes.Add(node))
+            {
+                _endpointRealizationAttempts[node] = 0;
+                _lastEndpointRealizationBatchSize++;
+                changed = true;
+            }
+        }
+
+        if (changed)
+            InvalidateMeasure();
+
+        if (_endpointRealizationQueue.Count > 0 || _realizingEndpointNodes.Count > 0)
+            _endpointRealizationTimer.Start();
+        else
+            _endpointRealizationTimer.Stop();
+    }
+
+    private void ClearEndpointRealizationRequests()
+    {
+        _endpointRealizationQueue.Clear();
+        _queuedEndpointNodes.Clear();
+        _realizingEndpointNodes.Clear();
+        _endpointRequestsByNode.Clear();
+        _endpointRealizationAttempts.Clear();
+        _lastEndpointRealizationBatchSize = 0;
     }
 
     private void EnsureConnectionIndex()
