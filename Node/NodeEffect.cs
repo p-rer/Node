@@ -419,8 +419,9 @@ public sealed class NodeEffect : VideoEffectBase
         lock (graph.GraphLock)
         {
             var restoreStarted = Stopwatch.GetTimestamp();
-            var tempGraph = previousSnapshot is not null
-                ? Serializer.Restore(value, graph, previousSnapshot)
+            var baselineSnapshot = _liveGraphSnapshot ?? previousSnapshot;
+            var tempGraph = baselineSnapshot is not null
+                ? Serializer.Restore(value, graph, baselineSnapshot)
                 : Serializer.Restore(value);
             restoreElapsed = Stopwatch.GetElapsedTime(restoreStarted);
 
