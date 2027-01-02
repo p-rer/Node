@@ -28,7 +28,9 @@ public sealed class PortViewModel : INotifyPropertyChanged
     private string _outputPreviewText = "";
     private OutputPreviewData? _outputPreviewData;
     private object? _outputPreviewValue;
+    private OutputPort? _outputPreviewSource;
     private bool _hasOutputPreviewValue;
+    private bool _outputPreviewSourceLoaded = true;
     private bool _outputPreviewTextCreated = true;
     private bool _outputPreviewImageCreated = true;
 
@@ -157,6 +159,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
     {
         get
         {
+            EnsureOutputPreviewLoaded();
             if (!_outputPreviewTextCreated)
             {
                 _outputPreviewText = _hasOutputPreviewValue ? FormatOutputPreview(_outputPreviewValue) : "";
@@ -171,6 +174,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
     {
         get
         {
+            EnsureOutputPreviewLoaded();
             if (!_outputPreviewImageCreated)
             {
                 if (_outputPreviewData is { } preview)
@@ -284,6 +288,30 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    internal void SetOutputPreviewSource(OutputPort outputPort)
+    {
+        if (Direction != PortDirection.Output)
+            throw new InvalidOperationException("Only output ports can provide output previews.");
+
+        _outputPreviewSource = outputPort;
+        _outputPreviewSourceLoaded = false;
+    }
+
+    private void EnsureOutputPreviewLoaded()
+    {
+        if (_outputPreviewSourceLoaded) return;
+        _outputPreviewSourceLoaded = true;
+
+        if (_outputPreviewSource is { } output)
+        {
+            _hasOutputPreviewValue = output.TryGetCachedValue(out _outputPreviewValue);
+            output.TryGetCachedPreview(out _outputPreviewData);
+        }
+
+        _outputPreviewTextCreated = false;
+        _outputPreviewImageCreated = false;
+    }
+
     internal void UpdateOutputPreview(bool hasValue, object? value, OutputPreviewData? preview)
     {
         if (Direction != PortDirection.Output) return;
@@ -291,6 +319,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
         _hasOutputPreviewValue = hasValue;
         _outputPreviewValue = value;
         _outputPreviewData = preview;
+        _outputPreviewSourceLoaded = true;
         _outputPreviewText = "";
         _outputPreviewImage = null;
         _outputPreviewTextCreated = false;
