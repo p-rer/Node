@@ -214,6 +214,41 @@ internal static class Program
                 throw new Exception("An unsupported expression was incorrectly accepted by the GPU compiler.");
         });
 
+        Check("node evaluation notifications schedule one dispatcher refresh per node", () =>
+        {
+            var graph = new NodeGraph();
+            var node = new SnapshotInputTestNode { Id = Guid.NewGuid() };
+            graph.AddNode(node);
+            using var graphViewModel = new GraphViewModel(graph, new NodeEditorViewModel());
+
+            var dispatcher = Application.Current.Dispatcher;
+            var postedRefreshes = 0;
+            EventHandler<DispatcherHookEventArgs> onOperationPosted = (_, args) =>
+            {
+                if (args.Operation.Priority == DispatcherPriority.Background)
+                    postedRefreshes++;
+            };
+
+            dispatcher.Hooks.OperationPosted += onOperationPosted;
+            try
+            {
+                for (var i = 0; i < 32; i++)
+                    node.ForceInvalidate();
+            }
+            finally
+            {
+                dispatcher.Hooks.OperationPosted -= onOperationPosted;
+            }
+
+            Equal(1, postedRefreshes);
+
+            var frame = new DispatcherFrame();
+            dispatcher.BeginInvoke(
+                DispatcherPriority.ApplicationIdle,
+                new Action(() => frame.Continue = false));
+            Dispatcher.PushFrame(frame);
+        });
+
         Check("snapshot restoration reuses unchanged nodes and reconnects only changed endpoints", () =>
         {
             GraphSnapshot CopySnapshot(
