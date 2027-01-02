@@ -336,6 +336,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             var resolved = new Dictionary<Guid, NodeViewModel>();
             var order = new List<NodeViewModel>();
+            var created = new List<NodeViewModel>();
             foreach (var node in _graph.Nodes.Values)
             {
                 NodeViewModel vm;
@@ -348,6 +349,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     try
                     {
                         vm = new NodeViewModel(node, _graph, this);
+                        created.Add(vm);
                     }
                     catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                     {
@@ -499,7 +501,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             // Preserve the established ordering: initialize defaults after all node and
             // connection model synchronization is complete, without creating PortViewModels.
-            foreach (var node in Nodes)
+            foreach (var node in created)
                 node.InitializeInputDefaults();
 
         }
