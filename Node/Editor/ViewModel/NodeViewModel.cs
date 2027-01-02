@@ -325,9 +325,14 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         RefreshOutputPreviews();
         if (NodeLogic is PreviewNode previewNode)
         {
-            var previousEstimatedHeight = EstimatedHeight;
+            var previousBitmap = PreviewImage as BitmapSource;
             var nextPreviewText = previewNode.PreviewText;
             var data = previewNode.PreviewImage;
+            var previewLayoutChanged =
+                PreviewText != nextPreviewText ||
+                HasPreview != previewNode.HasPreview ||
+                (previousBitmap?.PixelWidth ?? 0) != (data?.Width ?? 0) ||
+                (previousBitmap?.PixelHeight ?? 0) != (data?.Height ?? 0);
             PreviewText = nextPreviewText;
             var bitmap = data is null
                 ? null
@@ -340,7 +345,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             OnPropertyChanged(nameof(HasPreview));
             OnPropertyChanged(nameof(HasPreviewImage));
 
-            if (Math.Abs(previousEstimatedHeight - EstimatedHeight) > 0.01)
+            if (previewLayoutChanged)
             {
                 InvalidateMeasuredHeight();
                 OnPropertyChanged(nameof(EstimatedHeight));

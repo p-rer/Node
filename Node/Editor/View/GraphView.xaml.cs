@@ -153,11 +153,21 @@ public partial class GraphView
 
     private void OnGraphPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        // DrawingContext content is retained; clearing the VM alone does not erase it.
+        // The adorner only renders the transient port-drag preview. Camera changes do not affect
+        // it unless a connection gesture is active; permanent edges are handled by the retained layer.
         if (e.PropertyName is nameof(GraphViewModel.DraggingFromPort)
-            or nameof(GraphViewModel.TemporaryEndPoint) or nameof(GraphViewModel.ConnectionRejectionMessage)
-            or nameof(GraphViewModel.Zoom)
-            or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY) or null or "")
+            or nameof(GraphViewModel.TemporaryEndPoint)
+            or nameof(GraphViewModel.ConnectionRejectionMessage)
+            or null or "")
+        {
+            _connectionAdorner?.InvalidateVisual();
+            return;
+        }
+
+        if (e.PropertyName is nameof(GraphViewModel.Zoom)
+            or nameof(GraphViewModel.PanX)
+            or nameof(GraphViewModel.PanY)
+            && _observedGraph?.DraggingFromPort != null)
             _connectionAdorner?.InvalidateVisual();
     }
 
