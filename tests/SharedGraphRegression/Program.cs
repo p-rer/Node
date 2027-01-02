@@ -214,6 +214,144 @@ internal static class Program
                 throw new Exception("An unsupported expression was incorrectly accepted by the GPU compiler.");
         });
 
+        Check("snapshot restoration reuses unchanged nodes and reconnects only changed endpoints", () =>
+        {
+            GraphSnapshot CopySnapshot(
+                GraphSnapshot source,
+                Func<NodeSnapshot, NodeSnapshot> copyNode)
+            {
+                return new GraphSnapshot
+                {
+                    Nodes = source.Nodes.Select(copyNode).ToList(),
+                    Connections = source.Connections.ToList(),
+                    EffectTypeNames = new Dictionary<string, string>(source.EffectTypeNames),
+                    BrushTypeNames = new Dictionary<string, string>(source.BrushTypeNames)
+                };
+            }
+
+            NodeSnapshot CopyNodeSnapshot(
+                NodeSnapshot node,
+                double? x = null,
+                double? y = null,
+                Dictionary<string, PortDefinitionSnapshot>? portDefinitions = null)
+            {
+                return new NodeSnapshot
+                {
+                    Id = node.Id,
+                    TypeName = node.TypeName,
+                    InputsValues = new Dictionary<string, object?>(node.InputsValues),
+                    SubGraphs = new Dictionary<string, GraphSnapshot>(node.SubGraphs),
+                    PortDefinitions = portDefinitions ??
+                                     new Dictionary<string, PortDefinitionSnapshot>(node.PortDefinitions),
+                    CustomData = new Dictionary<string, object?>(node.CustomData),
+                    X = x ?? node.X,
+                    Y = y ?? node.Y
+                };
+            }
+
+            var graph = new NodeGraph();
+            var definitions = new[] { new PortDefinition("Value", typeof(float), DefaultValue: 3f) };
+            var arguments = new ArgumentsNode(definitions) { Id = Guid.NewGuid() };
+            var returns = new ReturnNode(definitions) { Id = Guid.NewGuid() };
+            graph.AddNode(arguments);
+            graph.AddNode(returns);
+            Equal(true, graph.Connect(arguments.Id, "Value", returns.Id, "Value"));
+
+            var initial = Serializer.Create(graph);
+            var positionOnly = CopySnapshot(initial, node => CopyNodeSnapshot(
+                node,
+                x: node.Id == arguments.Id ? node.X + 24 : null,
+                y: node.Id == arguments.Id ? node.Y + 12 : null));
+
+            var positionRestore = Serializer.Restore(positionOnly, graph, initial);
+            graph.UpdateGraph(positionRestore);
+
+            if (!ReferenceEquals(graph.GetNode(arguments.Id), arguments) ||
+                !ReferenceEquals(graph.GetNode(returns.Id), returns))
+                throw new Exception("A position-only snapshot recreated an unchanged NodeLogic instance.");
+            Equal(24d, graph.GetVisualState(arguments.Id)!.X);
+            Equal(12d, graph.GetVisualState(arguments.Id)!.Y);
+            Equal(1, graph.Connections.Count);
+            Equal(true, returns.Inputs["Value"].IsConnected);
+
+            var originalDefinition = positionOnly.Nodes.Single(node => node.Id == arguments.Id)
+                .PortDefinitions["Value"];
+            var changedDefinitions = new Dictionary<string, PortDefinitionSnapshot>(
+                positionOnly.Nodes.Single(node => node.Id == arguments.Id).PortDefinitions)
+            {
+                ["Value"] = new PortDefinitionSnapshot
+                {
+                    Name = originalDefinition.Name,
+                    TypeName = originalDefinition.TypeName,
+                    Label = originalDefinition.Label + " changed",
+                    Description = originalDefinition.Description,
+                    DefaultValue = originalDefinition.DefaultValue,
+                    IsCustom = originalDefinition.IsCustom,
+                    Settings = originalDefinition.Settings,
+                    Context = originalDefinition.Context
+                }
+            };
+            var changedNodeSnapshot = CopySnapshot(positionOnly, node =>
+                node.Id == arguments.Id
+                    ? CopyNodeSnapshot(node, portDefinitions: changedDefinitions)
+                    : CopyNodeSnapshot(node));
+
+            var changedRestore = Serializer.Restore(changedNodeSnapshot, graph, positionOnly);
+            graph.UpdateGraph(changedRestore);
+
+            var restoredArguments = graph.GetNode(arguments.Id)!;
+            if (ReferenceEquals(restoredArguments, arguments))
+                throw new Exception("A node with changed port definitions was incorrectly reused.");
+            if (!ReferenceEquals(graph.GetNode(returns.Id), returns))
+                throw new Exception("An unchanged downstream node was unnecessarily recreated.");
+            if (!ReferenceEquals(arguments.OwnerGraph, null))
+                throw new Exception("A replaced NodeLogic retained its old OwnerGraph.");
+            if (!ReferenceEquals(restoredArguments.OwnerGraph, graph) ||
+                !ReferenceEquals(returns.OwnerGraph, graph))
+                throw new Exception("Restored or reused nodes have an incorrect OwnerGraph.");
+            Equal(1, graph.Connections.Count);
+            Equal(true, returns.Inputs["Value"].IsConnected);
+        });
+
+        Check("snapshot restoration recreates nodes whose unconnected input values changed", () =>
+        {
+            var graph = new NodeGraph();
+            var node = new SynchronousInputSinkNode { Id = Guid.NewGuid() };
+            graph.AddNode(node);
+            graph.SetInputValue(node.Id, "Input", 2f);
+
+            var previous = Serializer.Create(graph);
+            var changed = new GraphSnapshot
+            {
+                Nodes = previous.Nodes.Select(snapshot => new NodeSnapshot
+                {
+                    Id = snapshot.Id,
+                    TypeName = snapshot.TypeName,
+                    InputsValues = new Dictionary<string, object?>(snapshot.InputsValues)
+                    {
+                        ["Input"] = 5f
+                    },
+                    SubGraphs = new Dictionary<string, GraphSnapshot>(snapshot.SubGraphs),
+                    PortDefinitions = new Dictionary<string, PortDefinitionSnapshot>(snapshot.PortDefinitions),
+                    CustomData = new Dictionary<string, object?>(snapshot.CustomData),
+                    X = snapshot.X,
+                    Y = snapshot.Y
+                }).ToList(),
+                Connections = previous.Connections.ToList(),
+                EffectTypeNames = new Dictionary<string, string>(previous.EffectTypeNames),
+                BrushTypeNames = new Dictionary<string, string>(previous.BrushTypeNames)
+            };
+
+            var restored = Serializer.Restore(changed, graph, previous);
+            graph.UpdateGraph(restored);
+            var restoredNode = graph.GetNode(node.Id)!;
+            if (ReferenceEquals(restoredNode, node))
+                throw new Exception("A node with a changed local input value was incorrectly reused.");
+            Equal(5f, (float)restoredNode.Inputs["Input"].LocalValue!);
+            if (!ReferenceEquals(node.OwnerGraph, null))
+                throw new Exception("The replaced input node retained its old graph owner.");
+        });
+
         Check("argument node outputs survive graph invalidation and preserve every port value", () =>
         {
             var graph = new NodeGraph();
