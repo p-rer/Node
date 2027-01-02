@@ -432,7 +432,11 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 !usesDynamicContainer)
             {
                 // 先に新しい端子を作り切ってから差し替える。途中で例外が出ても InputPorts が空のまま残らない。
-                var newPorts = CreateInputPorts(logic, _graph).ToList();
+                var newPorts = CreateInputPorts(
+                    logic,
+                    _graph,
+                    (logic as IPortDefinitionNode)?.GetPortDefinitions(),
+                    (logic as ISubGraphPortNode)?.InnerArguments?.GetPortDefinitions()).ToList();
                 InputPorts.Clear();
                 foreach (var portVm in newPorts)
                     InputPorts.Add(portVm);
@@ -475,7 +479,11 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
             logic.SwapDynamicContainer(@event.PropName, @event.NewContainer);
 
-            var rebuiltPorts = CreateInputPorts(logic, _graph).ToList();
+            var rebuiltPorts = CreateInputPorts(
+                    logic,
+                    _graph,
+                    (logic as IPortDefinitionNode)?.GetPortDefinitions(),
+                    (logic as ISubGraphPortNode)?.InnerArguments?.GetPortDefinitions()).ToList();
             InputPorts.Clear();
             foreach (var portVm in rebuiltPorts)
                 InputPorts.Add(portVm);
