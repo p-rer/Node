@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
@@ -265,13 +266,27 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (Interlocked.Exchange(ref _evaluationRefreshQueued, 1) != 0)
             return;
 
-        dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        var queuedAt = Stopwatch.GetTimestamp();
+        try
         {
-            // 更新開始前に解除する。更新中に新しい通知が発生した場合は、次の1件を投入できる。
+            dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+            {
+                // 更新開始前に解除する。更新中に新しい通知が発生した場合は、次の1件を投入できる。
+                Interlocked.Exchange(ref _evaluationRefreshQueued, 0);
+                var queueDelay = Stopwatch.GetElapsedTime(queuedAt);
+                if (queueDelay >= TimeSpan.FromMilliseconds(250))
+                    Debug.WriteLine(
+                        $"[NodeViewModel] Evaluation UI refresh waited {queueDelay.TotalMilliseconds:F0} ms in the Dispatcher queue; node={Id}.");
+
+                if (!_isDisposed)
+                    RefreshEvaluationState();
+            }));
+        }
+        catch (InvalidOperationException)
+        {
+            // Dispatcher が予約直前に終了した場合も、保留フラグを残さない。
             Interlocked.Exchange(ref _evaluationRefreshQueued, 0);
-            if (!_isDisposed)
-                RefreshEvaluationState();
-        }));
+        }
     }
 
     private void RefreshOutputPreviews()
