@@ -9,6 +9,9 @@ namespace Node.Editor.View;
 
 public partial class NodeView
 {
+    private static readonly Queue<WeakReference<NodeView>> PendingCacheScaleUpdates = new();
+    private static readonly HashSet<NodeView> QueuedCacheScaleUpdates = [];
+    private static DispatcherTimer? _cacheScaleScheduler;
     // ノードのドラッグ・クリック用
     private const double DragThreshold = 4.0;
     private NodeViewModel? _argumentPortsVm;
@@ -37,7 +40,7 @@ public partial class NodeView
         _cacheScaleTimer.Tick += (_, _) =>
         {
             _cacheScaleTimer.Stop();
-            UpdateCacheScale();
+            QueueCacheScaleUpdate();
         };
 
         Loaded += OnLoaded;
@@ -57,6 +60,8 @@ public partial class NodeView
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         FinishDrag();
+        _cacheScaleTimer.Stop();
+        QueuedCacheScaleUpdates.Remove(this);
         (DataContext as NodeViewModel)?.DeactivateView();
         ObserveArgumentPorts(null);
         ObserveCacheGraph(null);
@@ -90,12 +95,54 @@ public partial class NodeView
         _cacheScaleTimer.Start();
     }
 
+    private void QueueCacheScaleUpdate()
+    {
+        if (_cacheGraph == null || !IsLoaded || !QueuedCacheScaleUpdates.Add(this))
+            return;
+
+        PendingCacheScaleUpdates.Enqueue(new WeakReference<NodeView>(this));
+        _cacheScaleScheduler ??= CreateCacheScaleScheduler();
+        _cacheScaleScheduler.Start();
+    }
+
+    private static DispatcherTimer CreateCacheScaleScheduler()
+    {
+        var timer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(16)
+        };
+        timer.Tick += (_, _) =>
+        {
+            while (PendingCacheScaleUpdates.Count > 0)
+            {
+                var pending = PendingCacheScaleUpdates.Dequeue();
+                if (!pending.TryGetTarget(out var view) ||
+                    !QueuedCacheScaleUpdates.Remove(view))
+                    continue;
+
+                if (view.IsLoaded)
+                    view.UpdateCacheScale();
+                break;
+            }
+
+            if (PendingCacheScaleUpdates.Count == 0)
+                _cacheScaleScheduler?.Stop();
+        };
+        return timer;
+    }
+
     private void UpdateCacheScale()
     {
         if (_cacheGraph == null)
             return;
 
         var targetScale = Math.Clamp(_cacheGraph.Zoom, 0.5, 2.0);
+        if (ActualWidth > 0 && ActualHeight > 0)
+        {
+            var dimensionLimit = Math.Min(2048.0 / ActualWidth, 2048.0 / ActualHeight);
+            targetScale = Math.Min(targetScale, Math.Max(0.25, dimensionLimit));
+        }
+
         if (Math.Abs(_bitmapCache.RenderAtScale - targetScale) >= 0.125)
             _bitmapCache.RenderAtScale = targetScale;
     }

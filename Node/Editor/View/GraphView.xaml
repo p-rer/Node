@@ -24,10 +24,7 @@
         </ContextMenu>
     </UserControl.ContextMenu>
     <Grid x:Name="RootGrid" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-        <Canvas>
-            <Canvas.RenderTransform>
-                <Binding Path="CameraTransform" />
-            </Canvas.RenderTransform>
+        <Canvas RenderTransform="{Binding CameraTransform}">
 
             <local:GraphConnectionLayer Connections="{Binding VisibleConnections}"
                                          Width="{Binding ActualWidth, ElementName=RootGrid}"
