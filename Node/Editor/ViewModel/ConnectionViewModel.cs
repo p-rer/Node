@@ -67,6 +67,9 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             ProblemMessage = CreateProblemMessage(
                 output.ValueType, input.ValueType, output.Context, input.Context);
 
+        if (_toNode?.GetPortIfMaterialized(PortDirection.Input, ToPortName) is { } materializedInput)
+            materializedInput.IsConnected = true;
+
         _endpointPropertyChangedHandler = (_, e) =>
         {
             if (e.PropertyName is null or "" or

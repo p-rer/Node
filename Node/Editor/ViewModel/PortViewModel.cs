@@ -228,17 +228,21 @@ public sealed class PortViewModel : INotifyPropertyChanged
             return;
         }
 
-        if (endpointState != null && _hasPosition)
-            endpointState.SetPosition(_position);
-
-        if (_endpointState?.HasPosition == true)
-        {
-            _position = _endpointState.Position;
-            _hasPosition = true;
-        }
+        var currentHasPosition = _endpointState?.HasPosition ?? _hasPosition;
+        var currentPosition = _endpointState?.Position ?? _position;
+        if (endpointState != null && currentHasPosition)
+            endpointState.SetPosition(currentPosition);
 
         _endpointState = endpointState;
-        endpointState?.SetColor(Color);
+        if (endpointState == null)
+        {
+            _position = currentPosition;
+            _hasPosition = currentHasPosition;
+        }
+        else
+        {
+            endpointState.SetColor(Color);
+        }
     }
 
     internal void DetachEndpointState()

@@ -80,10 +80,10 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         Description = nodeAttr.GetDescription();
         Color = nodeAttr.GetCategoryColor();
 
+        ApplyInputDefaultsWithoutViewModels();
+
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
-
-        ApplyInputDefaultsWithoutViewModels();
 
         var visualState = graph.GetVisualState(Id);
         _x = visualState?.X ?? 0;
