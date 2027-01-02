@@ -337,7 +337,11 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (!resolved.ContainsKey(connection.FromId) || !resolved.ContainsKey(connection.ToId))
                     continue;
 
-                var key = GetConnectionKey(connection);
+                var key = (
+                    connection.FromId,
+                    connection.FromPort,
+                    connection.ToId,
+                    connection.ToPort);
                 portIndex.TryGetValue(
                     (connection.FromId, PortDirection.Output, connection.FromPort),
                     out var fromPort);
@@ -393,15 +397,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     connection.ToPortName);
             }
 
-            static (Guid FromId, string FromPort, Guid ToId, string ToPort) GetConnectionKey(
-                NodeConnection connection)
-            {
-                return (
-                    connection.FromId,
-                    connection.FromPort,
-                    connection.ToId,
-                    connection.ToPort);
-            }
 
             // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
             var connectedPorts = Connections.Select(c => c.ToPort).OfType<PortViewModel>().ToHashSet();
