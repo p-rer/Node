@@ -44,6 +44,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private bool _visibleConnectionsUpdateQueued;
     private HashSet<ConnectionViewModel>? _pendingVisibleConnections;
     private Rect _realizedViewport = Rect.Empty;
+    private bool _cameraChangedSinceLastMeasure;
     private readonly DispatcherTimer _viewportIdleTimer;
     private int _viewportMeasurePassCount;
     private int _maxConnectionIndexLevel;
@@ -58,7 +59,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         _viewportIdleTimer.Tick += (_, _) =>
         {
             _viewportIdleTimer.Stop();
-            if (IsLoaded)
+            if (IsLoaded && _cameraChangedSinceLastMeasure)
                 InvalidateMeasure();
         };
 
@@ -87,6 +88,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
     protected override Size MeasureOverride(Size availableSize)
     {
         _viewportMeasurePassCount++;
+        _cameraChangedSinceLastMeasure = false;
         EnsureGraphAttached();
         EnsureIndex();
 
@@ -200,6 +202,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
             // RenderTransform moves the existing scene without layout. Keep the current realized
             // region alive while the viewport remains inside its overscan, and only query/rebuild
             // the item set when the camera approaches that region's boundary.
+            _cameraChangedSinceLastMeasure = true;
             _viewportIdleTimer.Stop();
             _viewportIdleTimer.Start();
             if (NeedsViewportRefresh())
@@ -321,10 +324,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
              e.PropertyName != nameof(NodeViewModel.Y) &&
              e.PropertyName != nameof(NodeViewModel.Width) &&
              e.PropertyName != nameof(NodeViewModel.Height) &&
-             e.PropertyName != nameof(NodeViewModel.HasPreview) &&
-             e.PropertyName != nameof(NodeViewModel.PreviewText) &&
-             e.PropertyName != nameof(NodeViewModel.PreviewImage) &&
-             e.PropertyName != nameof(NodeViewModel.HasPreviewImage))
+             e.PropertyName != nameof(NodeViewModel.EstimatedHeight))
             return;
 
         UpdateNodeInIndex(node);
@@ -452,7 +452,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
         if (_visibleConnectionsUpdateQueued)
         {
-            if (_pendingVisibleConnections!.SetEquals(visibleConnections))
+            if (_pendingVisibleConnections?.SetEquals(visibleConnections) == true)
                 return;
 
             _pendingVisibleConnections = visibleConnections;

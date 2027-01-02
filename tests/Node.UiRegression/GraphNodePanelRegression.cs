@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 15;
+    public const int TestCount = 16;
 
     public static int Run()
     {
@@ -29,6 +29,7 @@ internal static class GraphNodePanelRegression
         RunCase("offscreen connections are excluded from both render layers", TestVisibleConnectionCulling, ref failures);
         RunCase("small pan and zoom changes do not trigger layout passes", TestCameraChangesUseRenderTransform, ref failures);
         RunCase("long connections use a coarse spatial index instead of overflow scans", TestLongConnectionUsesCoarseIndex, ref failures);
+        RunCase("camera idle performs one deferred culling refresh", TestCameraIdleRefresh, ref failures);
         return failures;
     }
 
@@ -177,6 +178,23 @@ internal static class GraphNodePanelRegression
 
         Check(fixture.Panel.ViewportMeasurePassCount > initialMeasureCount,
             "crossing the realization boundary did not refresh virtualized items");
+    }
+
+    private static void TestCameraIdleRefresh()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        graph.Nodes.Add(CreateNode(20, 20));
+
+        using var fixture = new Fixture(graph);
+        var initialMeasureCount = fixture.Panel.ViewportMeasurePassCount;
+        graph.Zoom = 1.5;
+        Pump(60);
+        Check(fixture.Panel.ViewportMeasurePassCount == initialMeasureCount,
+            "zoom-in did not stay on the render-transform path during interaction");
+
+        Pump(240);
+        Check(fixture.Panel.ViewportMeasurePassCount == initialMeasureCount + 1,
+            "camera idle did not schedule exactly one culling refresh");
     }
 
     private static void TestLongConnectionUsesCoarseIndex()
@@ -362,10 +380,10 @@ internal static class GraphNodePanelRegression
         throw new InvalidOperationException($"Could not find {typeof(T).Name}");
     }
 
-    private static void Pump()
+    private static void Pump(int durationMs = 50)
     {
         var frame = new DispatcherFrame();
-        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(50) };
+        var timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(durationMs) };
         timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
         timer.Start();
         Dispatcher.PushFrame(frame);
