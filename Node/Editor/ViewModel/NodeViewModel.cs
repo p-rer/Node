@@ -112,6 +112,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         internal set => SetField(ref field, value);
     }
 
+    public int ZIndex
+    {
+        get;
+        internal set => SetField(ref field, value);
+    }
+
     public bool IsError
     {
         get;
