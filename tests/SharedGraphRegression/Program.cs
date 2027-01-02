@@ -461,6 +461,53 @@ internal static class Program
                 throw new Exception("A connection with replaced endpoint ports retained its old ConnectionViewModel.");
         });
 
+        Check("snapshot restoration reconnects a reused input to a different source", () =>
+        {
+            var graph = new NodeGraph();
+            var definitions = new[] { new PortDefinition("Value", typeof(float), DefaultValue: 0f) };
+            var firstSource = new ArgumentsNode(definitions) { Id = Guid.NewGuid() };
+            var secondSource = new ArgumentsNode(definitions) { Id = Guid.NewGuid() };
+            var returns = new ReturnNode(definitions) { Id = Guid.NewGuid() };
+            graph.AddNode(firstSource);
+            graph.AddNode(secondSource);
+            graph.AddNode(returns);
+            Equal(true, graph.Connect(firstSource.Id, "Value", returns.Id, "Value"));
+
+            firstSource.InjectArgument("Value", 11f);
+            secondSource.InjectArgument("Value", 22f);
+            var initialValue = returns.Inputs["Value"].GetValue().GetAwaiter().GetResult();
+            Equal(11f, (float)initialValue!);
+
+            var previous = Serializer.Create(graph);
+            var changed = new GraphSnapshot
+            {
+                Nodes = previous.Nodes.ToList(),
+                Connections =
+                [
+                    new ConnectionSnapshot
+                    {
+                        FromId = secondSource.Id,
+                        FromPort = "Value",
+                        ToId = returns.Id,
+                        ToPort = "Value"
+                    }
+                ],
+                EffectTypeNames = new Dictionary<string, string>(previous.EffectTypeNames),
+                BrushTypeNames = new Dictionary<string, string>(previous.BrushTypeNames)
+            };
+
+            graph.UpdateGraph(Serializer.Restore(changed, graph, previous));
+
+            if (!ReferenceEquals(graph.GetNode(firstSource.Id), firstSource) ||
+                !ReferenceEquals(graph.GetNode(secondSource.Id), secondSource) ||
+                !ReferenceEquals(graph.GetNode(returns.Id), returns))
+                throw new Exception("Changing a connection unnecessarily recreated one of its endpoint nodes.");
+            Equal(1, graph.Connections.Count);
+            Equal(secondSource.Id, graph.Connections[0].FromId);
+            var restoredValue = returns.Inputs["Value"].GetValue().GetAwaiter().GetResult();
+            Equal(22f, (float)restoredValue!);
+        });
+
         Check("snapshot restoration recreates nodes whose unconnected input values changed", () =>
         {
             var graph = new NodeGraph();
