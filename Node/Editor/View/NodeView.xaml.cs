@@ -136,15 +136,25 @@ public partial class NodeView
         if (_cacheGraph == null)
             return;
 
-        var targetScale = Math.Clamp(_cacheGraph.Zoom, 0.5, 2.0);
+        var targetScale = Math.Clamp(_cacheGraph.Zoom, 0.5, 5.0);
         if (ActualWidth > 0 && ActualHeight > 0)
         {
             var dimensionLimit = Math.Min(2048.0 / ActualWidth, 2048.0 / ActualHeight);
-            targetScale = Math.Min(targetScale, Math.Max(0.25, dimensionLimit));
+            if (targetScale > dimensionLimit)
+            {
+                // Do not leave a visibly undersampled cached bitmap at high zoom. In this
+                // range, preserve vector-quality WPF rendering instead of trading fidelity
+                // for cache reuse; the cache can be re-enabled after zooming back out.
+                CacheMode = null;
+                return;
+            }
         }
 
-        if (Math.Abs(_bitmapCache.RenderAtScale - targetScale) >= 0.125)
+        if (Math.Abs(_bitmapCache.RenderAtScale - targetScale) >= 0.01)
             _bitmapCache.RenderAtScale = targetScale;
+
+        if (!ReferenceEquals(CacheMode, _bitmapCache))
+            CacheMode = _bitmapCache;
     }
 
     private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
