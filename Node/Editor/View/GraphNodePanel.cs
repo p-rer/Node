@@ -53,6 +53,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private readonly Queue<NodeViewModel> _endpointRealizationQueue = [];
     private readonly HashSet<NodeViewModel> _queuedEndpointNodes = [];
     private readonly HashSet<NodeViewModel> _realizingEndpointNodes = [];
+    private readonly HashSet<PortEndpointState> _endpointsWithoutVisuals = [];
     private readonly Dictionary<NodeViewModel, HashSet<PortEndpointState>> _endpointRequestsByNode = [];
     private readonly Dictionary<NodeViewModel, int> _endpointRealizationAttempts = [];
     private int _lastEndpointRealizationBatchSize;
@@ -259,6 +260,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private void OnConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
         _connectionIndexDirty = true;
+        _endpointsWithoutVisuals.Clear();
         InvalidateMeasure();
     }
 
@@ -386,12 +388,14 @@ public sealed class GraphNodePanel : VirtualizingPanel
              e.PropertyName != nameof(NodeViewModel.EstimatedHeight))
             return;
 
+        _endpointsWithoutVisuals.Clear();
         UpdateNodeInIndex(node);
         InvalidateMeasure();
     }
 
     private void OnNodePortsChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        _endpointsWithoutVisuals.Clear();
         if (sender is INotifyCollectionChanged collection &&
             _collectionOwners.TryGetValue(collection, out var node))
             UpdateNodeInIndex(node);
@@ -544,7 +548,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
         void AddRequest(Guid nodeId, PortEndpointState? endpoint)
         {
-            if (endpoint is null || endpoint.HasPosition ||
+            if (endpoint is null || endpoint.HasPosition || _endpointsWithoutVisuals.Contains(endpoint) ||
                 !_nodesById.TryGetValue(nodeId, out var node) ||
                 viewportNodes.Contains(node))
                 return;
@@ -614,8 +618,10 @@ public sealed class GraphNodePanel : VirtualizingPanel
             if (attempts >= MaximumEndpointRealizationFrames)
             {
                 // A legacy/nonvisual port may have a graph connection but no PortView.
-                // Stop pinning the node indefinitely; the edge remains empty until a valid
-                // endpoint is measured by a later realization.
+                // Remember this endpoint until the graph or its node layout changes, otherwise
+                // each later measure would enqueue the same unmeasurable port forever.
+                foreach (var endpoint in endpoints.Where(candidate => !candidate.HasPosition))
+                    _endpointsWithoutVisuals.Add(endpoint);
                 _realizingEndpointNodes.Remove(node);
                 _endpointRealizationAttempts.Remove(node);
                 changed = true;
@@ -664,6 +670,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         _realizingEndpointNodes.Clear();
         _endpointRequestsByNode.Clear();
         _endpointRealizationAttempts.Clear();
+        _endpointsWithoutVisuals.Clear();
         _lastEndpointRealizationBatchSize = 0;
     }
 

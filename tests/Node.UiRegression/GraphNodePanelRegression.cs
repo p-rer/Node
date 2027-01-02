@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 22;
+    public const int TestCount = 23;
 
     public static int Run()
     {
@@ -36,6 +36,7 @@ internal static class GraphNodePanelRegression
         RunCase("cached long-range edge endpoints do not realize remote node views", TestCachedEndpointVirtualization, ref failures);
         RunCase("virtualized nodes release view collections without panel rehydration", TestViewDataRelease, ref failures);
         RunCase("long-range connection endpoints are realized in bounded frame batches", TestEndpointRealizationIsBudgeted, ref failures);
+        RunCase("nonvisual connection endpoints are not retried indefinitely", TestUnrealizableEndpointIsNotRetried, ref failures);
         return failures;
     }
 
@@ -221,6 +222,33 @@ internal static class GraphNodePanelRegression
             "long route was not moved to a coarser spatial-index level");
         Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
             "long connection crossing the viewport did not realize both endpoints");
+    }
+
+    private static void TestUnrealizableEndpointIsNotRetried()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var source = CreateNode(-200000, 50);
+        var target = CreateNode(200000, 50);
+        graph.Nodes.Add(source);
+        graph.Nodes.Add(target);
+        graph.Connections.Add(new ConnectionViewModel
+        {
+            FromNodeId = source.Id,
+            ToNodeId = target.Id,
+            FromPortName = "out",
+            ToPortName = "in",
+            FromEndpoint = new PortEndpointState(),
+            ToEndpoint = new PortEndpointState()
+        });
+
+        using var fixture = new Fixture(graph);
+        Pump(600);
+        Check(fixture.Panel.PendingEndpointRealizationCount == 0,
+            "nonvisual endpoints remained in the progressive realization queue");
+        var measureCount = fixture.Panel.ViewportMeasurePassCount;
+        Pump(240);
+        Check(fixture.Panel.ViewportMeasurePassCount == measureCount,
+            "nonvisual endpoints kept forcing viewport layout passes");
     }
 
     private static void TestEndpointRealizationIsBudgeted()
