@@ -345,15 +345,15 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
                 if (reusableConnections.TryGetValue(key, out var candidates) && candidates.Count > 0)
                 {
-                    var existing = candidates.Dequeue();
-                    if (ReferenceEquals(existing.FromPort, fromPort) && ReferenceEquals(existing.ToPort, toPort))
+                    var existingConnection = candidates.Dequeue();
+                    if (ReferenceEquals(existingConnection.FromPort, fromPort) && ReferenceEquals(existingConnection.ToPort, toPort))
                     {
-                        desiredConnections.Add(existing);
+                        desiredConnections.Add(existingConnection);
                         continue;
                     }
 
-                    existing.Dispose();
-                    Connections.Remove(existing);
+                    existingConnection.Dispose();
+                    Connections.Remove(existingConnection);
                 }
 
                 desiredConnections.Add(new ConnectionViewModel(conn, resolved));
