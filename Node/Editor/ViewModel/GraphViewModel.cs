@@ -261,6 +261,12 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                         continue;
                     }
 
+                if (_graph.GetVisualState(node.Id) is { } visualState)
+                {
+                    vm.X = visualState.X;
+                    vm.Y = visualState.Y;
+                }
+
                 resolved[node.Id] = vm;
                 order.Add(vm);
             }
@@ -308,10 +314,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             UpdateSelectionZIndices();
 
-            foreach (var oldConnection in Connections)
-                oldConnection.Dispose();
-            Connections.Clear();
-
             var portIndex = new Dictionary<(Guid NodeId, PortDirection Direction, string Name), PortViewModel>();
             foreach (var node in Nodes)
             {
@@ -321,12 +323,84 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     portIndex[(node.Id, PortDirection.Output, port.Name)] = port;
             }
 
-            foreach (var conn in _graph.Connections)
+            // 同じ接続定義に加えて両端のPortViewModelも同一の場合だけ接続VMを再利用する。
+            // ノードVMが差し替わった場合は、同じ接続IDでもイベント購読先が変わるため再生成する。
+            var existingConnections = new Dictionary<
+                (Guid FromId, string FromPort, Guid ToId, string ToPort),
+                ConnectionViewModel>();
+            foreach (var connection in Connections)
+                existingConnections[GetConnectionKey(connection)] = connection;
+
+            var nextConnections = new List<ConnectionViewModel>(_graph.Connections.Count);
+            foreach (var connection in _graph.Connections)
             {
-                if (!resolved.ContainsKey(conn.FromId) || !resolved.ContainsKey(conn.ToId))
+                if (!resolved.ContainsKey(connection.FromId) || !resolved.ContainsKey(connection.ToId))
                     continue;
 
-                Connections.Add(new ConnectionViewModel(conn, portIndex));
+                var key = GetConnectionKey(connection);
+                portIndex.TryGetValue(
+                    (connection.FromId, PortDirection.Output, connection.FromPort),
+                    out var fromPort);
+                portIndex.TryGetValue(
+                    (connection.ToId, PortDirection.Input, connection.ToPort),
+                    out var toPort);
+
+                if (existingConnections.TryGetValue(key, out var reusableConnection) &&
+                    ReferenceEquals(reusableConnection.FromPort, fromPort) &&
+                    ReferenceEquals(reusableConnection.ToPort, toPort))
+                {
+                    nextConnections.Add(reusableConnection);
+                }
+                else
+                {
+                    nextConnections.Add(new ConnectionViewModel(connection, portIndex));
+                }
+            }
+
+            var retainedConnections = nextConnections.ToHashSet();
+            for (var i = Connections.Count - 1; i >= 0; i--)
+            {
+                var connection = Connections[i];
+                if (retainedConnections.Contains(connection)) continue;
+                connection.Dispose();
+                Connections.RemoveAt(i);
+            }
+
+            for (var i = 0; i < nextConnections.Count; i++)
+            {
+                var connection = nextConnections[i];
+                var currentIndex = Connections.IndexOf(connection);
+                if (currentIndex < 0)
+                    Connections.Insert(i, connection);
+                else if (currentIndex != i)
+                    Connections.Move(currentIndex, i);
+            }
+
+            while (Connections.Count > nextConnections.Count)
+            {
+                var last = Connections[^1];
+                last.Dispose();
+                Connections.RemoveAt(Connections.Count - 1);
+            }
+
+            static (Guid FromId, string FromPort, Guid ToId, string ToPort) GetConnectionKey(
+                ConnectionViewModel connection)
+            {
+                return (
+                    connection.FromNodeId,
+                    connection.FromPortName,
+                    connection.ToNodeId,
+                    connection.ToPortName);
+            }
+
+            static (Guid FromId, string FromPort, Guid ToId, string ToPort) GetConnectionKey(
+                NodeConnection connection)
+            {
+                return (
+                    connection.FromId,
+                    connection.FromPort,
+                    connection.ToId,
+                    connection.ToPort);
             }
 
             // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
