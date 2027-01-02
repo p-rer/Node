@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Reflection;
-using Newtonsoft.Json.Linq;
 using Node.Graph.Attributes;
 using Node.Nodes.Effect.DynamicLoaded;
 using Node.Nodes.Func;
@@ -391,9 +390,9 @@ public static class Serializer
         // X/Y は NodeLogic の演算状態ではなくグラフの表示状態なので、VMを保持したまま反映する。
         return left.Id == right.Id &&
                string.Equals(left.TypeName, right.TypeName, StringComparison.Ordinal) &&
-               AreSerializedValuesEquivalent(left.InputsValues, right.InputsValues) &&
-               AreSerializedValuesEquivalent(left.CustomData, right.CustomData) &&
-               AreSerializedValuesEquivalent(left.PortDefinitions, right.PortDefinitions) &&
+               AreObjectDictionariesEquivalent(left.InputsValues, right.InputsValues) &&
+               AreObjectDictionariesEquivalent(left.CustomData, right.CustomData) &&
+               ArePortDefinitionDictionariesEquivalent(left.PortDefinitions, right.PortDefinitions) &&
                AreSubGraphsEquivalent(left.SubGraphs, right.SubGraphs);
     }
 
@@ -417,8 +416,8 @@ public static class Serializer
     {
         if (left.Nodes.Count != right.Nodes.Count ||
             left.Connections.Count != right.Connections.Count ||
-            !AreSerializedValuesEquivalent(left.EffectTypeNames, right.EffectTypeNames) ||
-            !AreSerializedValuesEquivalent(left.BrushTypeNames, right.BrushTypeNames))
+            !AreStringDictionariesEquivalent(left.EffectTypeNames, right.EffectTypeNames) ||
+            !AreStringDictionariesEquivalent(left.BrushTypeNames, right.BrushTypeNames))
             return false;
 
         var rightNodes = right.Nodes.GroupBy(node => node.Id).ToDictionary(group => group.Key, group => group.First());
@@ -442,18 +441,76 @@ public static class Serializer
         return (connection.FromId, connection.FromPort, connection.ToId, connection.ToPort);
     }
 
-    private static bool AreSerializedValuesEquivalent(object? left, object? right)
+    private static bool AreStringDictionariesEquivalent(
+        IReadOnlyDictionary<string, string> left,
+        IReadOnlyDictionary<string, string> right)
+    {
+        if (left.Count != right.Count) return false;
+        foreach (var (key, value) in left)
+            if (!right.TryGetValue(key, out var other) ||
+                !string.Equals(value, other, StringComparison.Ordinal))
+                return false;
+        return true;
+    }
+
+    private static bool AreObjectDictionariesEquivalent(
+        IReadOnlyDictionary<string, object?> left,
+        IReadOnlyDictionary<string, object?> right)
+    {
+        if (left.Count != right.Count) return false;
+        foreach (var (key, value) in left)
+            if (!right.TryGetValue(key, out var other) ||
+                !AreObjectValuesEquivalent(value, other))
+                return false;
+        return true;
+    }
+
+    private static bool ArePortDefinitionDictionariesEquivalent(
+        IReadOnlyDictionary<string, PortDefinitionSnapshot> left,
+        IReadOnlyDictionary<string, PortDefinitionSnapshot> right)
+    {
+        if (left.Count != right.Count) return false;
+        foreach (var (key, definition) in left)
+        {
+            if (!right.TryGetValue(key, out var other) ||
+                !string.Equals(definition.Name, other.Name, StringComparison.Ordinal) ||
+                !string.Equals(definition.TypeName, other.TypeName, StringComparison.Ordinal) ||
+                !string.Equals(definition.Label, other.Label, StringComparison.Ordinal) ||
+                !string.Equals(definition.Description, other.Description, StringComparison.Ordinal) ||
+                !AreObjectValuesEquivalent(definition.DefaultValue, other.DefaultValue) ||
+                definition.IsCustom != other.IsCustom ||
+                !string.Equals(definition.Settings, other.Settings, StringComparison.Ordinal) ||
+                !AreObjectValuesEquivalent(definition.Context, other.Context))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool AreObjectValuesEquivalent(object? left, object? right)
     {
         if (ReferenceEquals(left, right)) return true;
+        if (left is null || right is null) return false;
+        if (left.GetType() == right.GetType() && left.Equals(right)) return true;
 
         try
         {
-            return JToken.DeepEquals(JToken.FromObject(left!), JToken.FromObject(right!));
+            return System.Text.Json.JsonSerializer.Serialize(left) ==
+                   System.Text.Json.JsonSerializer.Serialize(right);
         }
         catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
         {
-            // 比較できない値は安全側に倒し、そのノードを再生成する。
-            return false;
+            try
+            {
+                return Newtonsoft.Json.Linq.JToken.DeepEquals(
+                    Newtonsoft.Json.Linq.JToken.FromObject(left),
+                    Newtonsoft.Json.Linq.JToken.FromObject(right));
+            }
+            catch (Exception comparisonException) when (!ExceptionPolicy.IsFatal(comparisonException))
+            {
+                // 比較できない値は安全側に倒し、そのノードを再生成する。
+                return false;
+            }
         }
     }
 
