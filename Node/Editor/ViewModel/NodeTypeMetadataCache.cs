@@ -23,6 +23,9 @@ internal sealed record NodePropertyMetadata(
 /// </summary>
 internal static class NodeTypeMetadataCache
 {
+    public static NodePropertyMetadata MissingProperty { get; } =
+        new(null, null, null, null, null, null, null);
+
     private static readonly ConditionalWeakTable<Type, NodeAttribute> NodeAttributes = new();
     private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, NodePropertyMetadata>>
         Properties = new();

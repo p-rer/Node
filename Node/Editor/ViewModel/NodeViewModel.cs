@@ -566,7 +566,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     var containerProperty = NodeTypeMetadataCache.GetProperty(nodeType, name[..separator]).Property;
                     var containerInstance = containerProperty?.GetValue(NodeLogic);
                     propertyMetadata = containerInstance is null
-                        ? NodeTypeMetadataCache.GetProperty(nodeType, name[(separator + 1)..])
+                        ? NodeTypeMetadataCache.MissingProperty
                         : NodeTypeMetadataCache.GetProperty(containerInstance.GetType(), name[(separator + 1)..]);
                 }
                 else
@@ -1005,8 +1005,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 var containerInstance = containerProperty?.GetValue(node);
                 if (containerInstance == null)
                 {
-                    propertyMetadata = NodeTypeMetadataCache.GetProperty(nodeType, name[(separator + 1)..]);
-                    order = (containerProperty?.MetadataToken ?? 0, propertyMetadata.Property?.MetadataToken ?? 0);
+                    propertyMetadata = NodeTypeMetadataCache.MissingProperty;
+                    order = (containerProperty?.MetadataToken ?? 0, 0);
                 }
                 else
                 {
