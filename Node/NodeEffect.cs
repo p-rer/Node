@@ -907,12 +907,9 @@ public sealed class NodeEffect : VideoEffectBase
 
     internal bool ApplyPendingExternalUpdateLocked()
     {
-        if (InternalGraph is null) return false;
+        if (InternalGraph is not { } graph) return false;
         var pending = _sharedUpdates.TakePending(GraphId);
         if (pending == null) return false;
-
-        var graph = InternalGraph;
-        if (graph is null) return false;
 
         var restoreStarted = Stopwatch.GetTimestamp();
         var tempGraph = _liveGraphSnapshot is { } previousSnapshot
