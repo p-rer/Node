@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using Node.Editor.Command;
 using Node.Graph;
 using Node.Graph.Events;
@@ -23,6 +24,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private readonly NodeGraph _graph;
     private readonly EventHandler _graphUpdatedHandler;
     private int _syncQueued;
+    private double _zoom = 1.0;
+    private double _panX;
+    private double _panY;
+    private Matrix _cameraMatrix = Matrix.Identity;
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -101,21 +106,44 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public double Zoom
     {
-        get;
-        set => SetField(ref field, value);
-    } = 1.0;
+        get => _zoom;
+        set
+        {
+            if (!SetField(ref _zoom, value)) return;
+            UpdateCameraMatrix();
+        }
+    }
 
     public double PanX
     {
-        get;
-        set => SetField(ref field, value);
-    } = 0.0;
+        get => _panX;
+        set
+        {
+            if (!SetField(ref _panX, value)) return;
+            UpdateCameraMatrix();
+        }
+    }
 
     public double PanY
     {
-        get;
-        set => SetField(ref field, value);
-    } = 0.0;
+        get => _panY;
+        set
+        {
+            if (!SetField(ref _panY, value)) return;
+            UpdateCameraMatrix();
+        }
+    }
+
+    public Matrix CameraMatrix
+    {
+        get => _cameraMatrix;
+        private set => SetField(ref _cameraMatrix, value);
+    }
+
+    private void UpdateCameraMatrix()
+    {
+        CameraMatrix = new Matrix(_zoom, 0, 0, _zoom, _panX, _panY);
+    }
 
     public double Width { get; set; }
 
@@ -277,6 +305,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 foreach (var vm in newSelection)
                     SelectedNodes.Add(vm);
             }
+
+            UpdateSelectionZIndices();
 
             foreach (var oldConnection in Connections)
                 oldConnection.Dispose();
