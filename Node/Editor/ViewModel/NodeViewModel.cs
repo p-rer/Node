@@ -366,52 +366,59 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         IsError = NodeLogic.HasError;
 
-        // Preview bitmaps are view resources, not graph-model state. Offscreen nodes retain
-        // their logical metadata but do not allocate WPF BitmapSources until their view is loaded.
         if (_isViewActive)
-        {
             RefreshOutputPreviews();
-            if (NodeLogic is PreviewNode previewNode)
+
+        if (NodeLogic is PreviewNode previewNode)
+        {
+            var nextPreviewText = previewNode.PreviewText;
+            var data = previewNode.PreviewImage;
+            var currentHasPreview = previewNode.HasPreview;
+            var nextPixelWidth = data?.Width ?? 0;
+            var nextPixelHeight = data?.Height ?? 0;
+            var previewLayoutChanged =
+                PreviewText != nextPreviewText ||
+                _lastHasPreview != currentHasPreview ||
+                _previewPixelWidth != nextPixelWidth ||
+                _previewPixelHeight != nextPixelHeight;
+
+            // Keep virtualization metadata current even when the node has no realized view.
+            // Only the WPF BitmapSource allocation is deferred until the view becomes active.
+            _lastHasPreview = currentHasPreview;
+            _previewPixelWidth = nextPixelWidth;
+            _previewPixelHeight = nextPixelHeight;
+            PreviewText = nextPreviewText;
+
+            if (_isViewActive)
             {
-                var nextPreviewText = previewNode.PreviewText;
-                var data = previewNode.PreviewImage;
-                var currentHasPreview = previewNode.HasPreview;
-                var nextPixelWidth = data?.Width ?? 0;
-                var nextPixelHeight = data?.Height ?? 0;
-                var previewLayoutChanged =
-                    PreviewText != nextPreviewText ||
-                    _lastHasPreview != currentHasPreview ||
-                    _previewPixelWidth != nextPixelWidth ||
-                    _previewPixelHeight != nextPixelHeight;
-
-                _lastHasPreview = currentHasPreview;
-                _previewPixelWidth = nextPixelWidth;
-                _previewPixelHeight = nextPixelHeight;
-                PreviewText = nextPreviewText;
-
                 var bitmap = data is null
                     ? null
                     : BitmapSource.Create(
                         data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
                 bitmap?.Freeze();
                 PreviewImage = bitmap;
-
-                var hasPreviewImage = bitmap is not null;
-                if (_hasPreviewImage != hasPreviewImage)
-                {
-                    _hasPreviewImage = hasPreviewImage;
-                    OnPropertyChanged(nameof(HasPreviewImage));
-                }
-
-                OnPropertyChanged(nameof(PreviewText));
                 OnPropertyChanged(nameof(PreviewImage));
-                OnPropertyChanged(nameof(HasPreview));
+            }
+            else if (PreviewImage != null)
+            {
+                PreviewImage = null;
+                OnPropertyChanged(nameof(PreviewImage));
+            }
 
-                if (previewLayoutChanged)
-                {
-                    InvalidateMeasuredHeight();
-                    OnPropertyChanged(nameof(EstimatedHeight));
-                }
+            var hasPreviewImage = data is not null;
+            if (_hasPreviewImage != hasPreviewImage)
+            {
+                _hasPreviewImage = hasPreviewImage;
+                OnPropertyChanged(nameof(HasPreviewImage));
+            }
+
+            OnPropertyChanged(nameof(PreviewText));
+            OnPropertyChanged(nameof(HasPreview));
+
+            if (previewLayoutChanged)
+            {
+                InvalidateMeasuredHeight();
+                OnPropertyChanged(nameof(EstimatedHeight));
             }
         }
 
