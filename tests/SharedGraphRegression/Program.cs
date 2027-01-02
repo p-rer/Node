@@ -520,7 +520,9 @@ internal static class Program
             var previous = Serializer.Create(graph);
 
             var addedSource = new ArgumentsNode(definitions) { Id = Guid.NewGuid() };
-            var addedSourceSnapshot = Serializer.Create(new NodeGraphWithSingleNode(addedSource)).Nodes.Single();
+            var addedSourceGraph = new NodeGraph();
+            addedSourceGraph.AddNode(addedSource);
+            var addedSourceSnapshot = Serializer.Create(addedSourceGraph).Nodes.Single();
             var retainedReturnSnapshot = previous.Nodes.Single(node => node.Id == returns.Id);
             var changed = new GraphSnapshot
             {
@@ -1513,14 +1515,6 @@ internal sealed class DynamicContainerTestNode : NodeLogic
     protected override Task Calculate()
     {
         return Task.CompletedTask;
-    }
-}
-
-internal sealed class NodeGraphWithSingleNode : NodeGraph
-{
-    internal NodeGraphWithSingleNode(NodeLogic node)
-    {
-        AddNode(node);
     }
 }
 
