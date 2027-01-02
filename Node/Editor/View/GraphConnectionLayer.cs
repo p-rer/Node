@@ -8,9 +8,9 @@ using Node.Editor.ViewModel;
 namespace Node.Editor.View;
 
 /// <summary>
-/// Retained connection renderer. Each edge owns a lightweight DrawingVisual, allowing
-/// endpoint changes to redraw only the affected edge without creating WPF controls.
-/// GraphView and its existing overlays remain responsible for all pointer and keyboard input.
+/// A batched retained renderer for permanent graph edges. All visible routes are recorded
+/// into one DrawingVisual, while GraphView and the original WPF controls continue to own
+/// pointer, keyboard, focus, capture, and routed-event behavior.
 /// </summary>
 public sealed class GraphConnectionLayer : FrameworkElement
 {
@@ -22,15 +22,15 @@ public sealed class GraphConnectionLayer : FrameworkElement
             new FrameworkPropertyMetadata(null, OnConnectionsChanged));
 
     private readonly VisualCollection _visuals;
-    private readonly Dictionary<ConnectionViewModel, DrawingVisual> _visualByConnection = [];
-    private readonly HashSet<ConnectionViewModel> _pendingRedraws = [];
+    private readonly DrawingVisual _scene = new();
+    private readonly HashSet<ConnectionViewModel> _observedConnections = [];
     private IEnumerable? _items;
     private INotifyCollectionChanged? _collection;
     private bool _redrawQueued;
 
     public GraphConnectionLayer()
     {
-        _visuals = new VisualCollection(this);
+        _visuals = new VisualCollection(this) { _scene };
         IsHitTestVisible = false;
     }
 
@@ -40,9 +40,14 @@ public sealed class GraphConnectionLayer : FrameworkElement
         set => SetValue(ConnectionsProperty, value);
     }
 
-    protected override int VisualChildrenCount => _visuals.Count;
+    protected override int VisualChildrenCount => 1;
 
-    protected override Visual GetVisualChild(int index) => _visuals[index];
+    protected override Visual GetVisualChild(int index)
+    {
+        if (index != 0)
+            throw new ArgumentOutOfRangeException(nameof(index));
+        return _scene;
+    }
 
     private static void OnConnectionsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
@@ -51,143 +56,82 @@ public sealed class GraphConnectionLayer : FrameworkElement
 
     private void SetConnections(IEnumerable? connections)
     {
-        _items = connections;
+        if (ReferenceEquals(_items, connections))
+        {
+            QueueRedraw();
+            return;
+        }
+
         if (_collection != null)
             _collection.CollectionChanged -= OnCollectionChanged;
 
-        foreach (var connection in _visualByConnection.Keys.ToArray())
-            RemoveConnection(connection);
-
+        _items = connections;
         _collection = connections as INotifyCollectionChanged;
         if (_collection != null)
             _collection.CollectionChanged += OnCollectionChanged;
 
-        if (connections != null)
-            foreach (var item in connections)
-                if (item is ConnectionViewModel connection)
-                    AddConnection(connection);
+        RefreshObservedConnections();
+        QueueRedraw();
     }
 
     private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        if (e.Action == NotifyCollectionChangedAction.Move)
-        {
-            ReorderVisuals();
-            return;
-        }
-
-        if (e.Action == NotifyCollectionChangedAction.Reset)
-        {
-            foreach (var connection in _visualByConnection.Keys.ToArray())
-                RemoveConnection(connection);
-
-            if (_items != null)
-                foreach (var item in _items)
-                    if (item is ConnectionViewModel connection)
-                        AddConnection(connection);
-        }
-        else
-        {
-            if (e.OldItems != null)
-                foreach (var item in e.OldItems)
-                    if (item is ConnectionViewModel connection)
-                        RemoveConnection(connection);
-
-            if (e.NewItems != null)
-                foreach (var item in e.NewItems)
-                    if (item is ConnectionViewModel connection)
-                        AddConnection(connection);
-        }
-
-        ReorderVisuals();
+        RefreshObservedConnections();
+        QueueRedraw();
     }
 
-    private void ReorderVisuals()
+    private void RefreshObservedConnections()
     {
-        if (_items == null)
-            return;
+        var current = _items?.OfType<ConnectionViewModel>().ToHashSet() ?? [];
 
-        var targetIndex = 0;
-        foreach (var item in _items)
+        foreach (var removed in _observedConnections.Where(connection => !current.Contains(connection)).ToArray())
         {
-            if (item is not ConnectionViewModel connection ||
-                !_visualByConnection.TryGetValue(connection, out var visual))
+            removed.PropertyChanged -= OnConnectionPropertyChanged;
+            _observedConnections.Remove(removed);
+        }
+
+        foreach (var added in current)
+        {
+            if (!_observedConnections.Add(added))
                 continue;
-
-            var currentIndex = _visuals.IndexOf(visual);
-            if (currentIndex != targetIndex)
-            {
-                _visuals.Remove(visual);
-                _visuals.Insert(targetIndex, visual);
-            }
-
-            targetIndex++;
+            added.PropertyChanged += OnConnectionPropertyChanged;
         }
-    }
-
-    private void AddConnection(ConnectionViewModel connection)
-    {
-        if (_visualByConnection.ContainsKey(connection))
-            return;
-
-        var visual = new DrawingVisual();
-        _visualByConnection.Add(connection, visual);
-        _visuals.Add(visual);
-        connection.PropertyChanged += OnConnectionPropertyChanged;
-        DrawConnection(connection, visual);
-    }
-
-    private void RemoveConnection(ConnectionViewModel connection)
-    {
-        if (!_visualByConnection.Remove(connection, out var visual))
-            return;
-
-        connection.PropertyChanged -= OnConnectionPropertyChanged;
-        _pendingRedraws.Remove(connection);
-        _visuals.Remove(visual);
     }
 
     private void OnConnectionPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (sender is not ConnectionViewModel connection ||
-            (e.PropertyName != string.Empty && e.PropertyName != null &&
-             e.PropertyName != nameof(ConnectionViewModel.Geometry) &&
-             e.PropertyName != nameof(ConnectionViewModel.Brush)))
-            return;
+        if (e.PropertyName is null or "" or nameof(ConnectionViewModel.Geometry) or nameof(ConnectionViewModel.Brush))
+            QueueRedraw();
+    }
 
-        // Geometry and Brush are raised consecutively for a port move. Coalesce both changes
-        // into one render-priority update, while still accepting either property independently.
-        if (!_visualByConnection.ContainsKey(connection) || !_pendingRedraws.Add(connection))
-            return;
-
+    private void QueueRedraw()
+    {
         if (_redrawQueued)
             return;
 
         _redrawQueued = true;
-        Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(FlushPendingRedraws));
+        Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(FlushRedraw));
     }
 
-    private void FlushPendingRedraws()
+    private void FlushRedraw()
     {
         _redrawQueued = false;
-        if (_pendingRedraws.Count == 0)
+        using var drawingContext = _scene.RenderOpen();
+
+        if (_items == null)
             return;
 
-        var pending = _pendingRedraws.ToArray();
-        _pendingRedraws.Clear();
-        foreach (var connection in pending)
-            if (_visualByConnection.TryGetValue(connection, out var visual))
-                DrawConnection(connection, visual);
-    }
+        foreach (var connection in _items.OfType<ConnectionViewModel>())
+        {
+            var geometry = connection.Geometry;
+            if (geometry.IsEmpty)
+                continue;
 
-    private static void DrawConnection(ConnectionViewModel connection, DrawingVisual visual)
-    {
-        using var drawingContext = visual.RenderOpen();
-        var geometry = connection.Geometry;
-        var brush = connection.Brush;
-        var pen = new Pen(brush, 2);
-        if (pen.CanFreeze)
-            pen.Freeze();
-        drawingContext.DrawGeometry(null, pen, geometry);
+            var pen = new Pen(connection.Brush, 2);
+            if (pen.CanFreeze)
+                pen.Freeze();
+
+            drawingContext.DrawGeometry(null, pen, geometry);
+        }
     }
 }

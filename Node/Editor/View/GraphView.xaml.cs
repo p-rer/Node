@@ -164,9 +164,7 @@ public partial class GraphView
             return;
         }
 
-        if ((e.PropertyName is nameof(GraphViewModel.Zoom)
-             or nameof(GraphViewModel.PanX)
-             or nameof(GraphViewModel.PanY)) &&
+        if (e.PropertyName == nameof(GraphViewModel.CameraTransform) &&
             _observedGraph?.DraggingFromPort != null)
             _connectionAdorner?.InvalidateVisual();
     }
@@ -261,8 +259,7 @@ public partial class GraphView
             var current = e.GetPosition(RootGrid);
             var delta = current - _panStart;
 
-            vm.PanX += delta.X;
-            vm.PanY += delta.Y;
+            vm.PanBy(delta.X, delta.Y);
 
             _panStart = current;
             return;
@@ -353,10 +350,7 @@ public partial class GraphView
         if (newZoom < 0.1) newZoom = 0.1;
         if (newZoom > 5.0) newZoom = 5.0;
 
-        vm.Zoom = newZoom;
-
-        vm.PanX = mousePos.X - (mousePos.X - vm.PanX) * (newZoom / oldZoom);
-        vm.PanY = mousePos.Y - (mousePos.Y - vm.PanY) * (newZoom / oldZoom);
+        vm.ZoomAt(mousePos, newZoom);
 
         e.Handled = true;
     }

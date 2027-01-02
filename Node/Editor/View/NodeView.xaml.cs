@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Node.Editor.ViewModel;
 using Node.Graph.Port;
 
@@ -13,6 +14,14 @@ public partial class NodeView
     private NodeViewModel? _argumentPortsVm;
     private GraphViewModel? _dragGraph;
     private bool _isDragging;
+    private readonly BitmapCache _bitmapCache = new()
+    {
+        EnableClearType = true,
+        RenderAtScale = 1.0,
+        SnapsToDevicePixels = true
+    };
+    private readonly DispatcherTimer _cacheScaleTimer;
+    private GraphViewModel? _cacheGraph;
 
     private bool _isMouseDown;
     private Point _mouseDownPos;
@@ -20,16 +29,75 @@ public partial class NodeView
     public NodeView()
     {
         InitializeComponent();
-
-        Loaded += (_, _) => ObserveArgumentPorts(DataContext as NodeViewModel);
-        Unloaded += (_, _) =>
+        CacheMode = _bitmapCache;
+        _cacheScaleTimer = new DispatcherTimer(DispatcherPriority.Background)
         {
-            FinishDrag();
-            ObserveArgumentPorts(null);
+            Interval = TimeSpan.FromMilliseconds(180)
         };
+        _cacheScaleTimer.Tick += (_, _) =>
+        {
+            _cacheScaleTimer.Stop();
+            UpdateCacheScale();
+        };
+
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
         SizeChanged += OnSizeChanged;
         LostMouseCapture += OnLostMouseCapture;
         DataContextChanged += OnDataContextChanged;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        ObserveArgumentPorts(DataContext as NodeViewModel);
+        (DataContext as NodeViewModel)?.ActivateView();
+        ObserveCacheGraph(FindParent<GraphView>(this)?.DataContext as GraphViewModel);
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        FinishDrag();
+        (DataContext as NodeViewModel)?.DeactivateView();
+        ObserveArgumentPorts(null);
+        ObserveCacheGraph(null);
+    }
+
+    private void ObserveCacheGraph(GraphViewModel? graph)
+    {
+        if (ReferenceEquals(_cacheGraph, graph))
+        {
+            UpdateCacheScale();
+            return;
+        }
+
+        if (_cacheGraph != null)
+            _cacheGraph.PropertyChanged -= OnCacheGraphPropertyChanged;
+
+        _cacheGraph = graph;
+        if (_cacheGraph != null)
+            _cacheGraph.PropertyChanged += OnCacheGraphPropertyChanged;
+
+        _cacheScaleTimer.Stop();
+        UpdateCacheScale();
+    }
+
+    private void OnCacheGraphPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(GraphViewModel.Zoom) or null or ""))
+            return;
+
+        _cacheScaleTimer.Stop();
+        _cacheScaleTimer.Start();
+    }
+
+    private void UpdateCacheScale()
+    {
+        if (_cacheGraph == null)
+            return;
+
+        var targetScale = Math.Clamp(_cacheGraph.Zoom, 0.5, 2.0);
+        if (Math.Abs(_bitmapCache.RenderAtScale - targetScale) >= 0.125)
+            _bitmapCache.RenderAtScale = targetScale;
     }
 
     private void OnMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -131,6 +199,11 @@ public partial class NodeView
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         FinishDrag();
+        if (IsLoaded)
+        {
+            (e.OldValue as NodeViewModel)?.DeactivateView();
+            (e.NewValue as NodeViewModel)?.ActivateView();
+        }
         ObserveArgumentPorts(IsLoaded ? e.NewValue as NodeViewModel : null);
     }
 

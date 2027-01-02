@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 17;
+    public const int TestCount = 18;
 
     public static int Run()
     {
@@ -31,6 +31,7 @@ internal static class GraphNodePanelRegression
         RunCase("long connections use a coarse spatial index instead of overflow scans", TestLongConnectionUsesCoarseIndex, ref failures);
         RunCase("camera idle performs one deferred culling refresh", TestCameraIdleRefresh, ref failures);
         RunCase("visible edges retain the graph's canonical order", TestVisibleConnectionOrder, ref failures);
+        RunCase("many permanent edges share one retained drawing visual", TestConnectionRendererBatching, ref failures);
         return failures;
     }
 
@@ -216,6 +217,18 @@ internal static class GraphNodePanelRegression
             "long route was not moved to a coarser spatial-index level");
         Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
             "long connection crossing the viewport did not realize both endpoints");
+    }
+
+    private static void TestConnectionRendererBatching()
+    {
+        var layer = new GraphConnectionLayer();
+        var connections = Enumerable.Range(0, 1000)
+            .Select(_ => new ConnectionViewModel())
+            .ToArray();
+
+        layer.Connections = connections;
+        Check(VisualTreeHelper.GetChildrenCount(layer) == 1,
+            "the edge renderer created more than one retained visual for 1000 connections");
     }
 
     private static void TestVisibleConnectionOrder()

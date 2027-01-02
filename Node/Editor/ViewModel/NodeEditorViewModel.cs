@@ -134,9 +134,7 @@ public sealed class NodeEditorViewModel : IToolViewModel
                 ? projectState.EditorInfos[tabState.GraphIndex]
                 : null;
             var tab = new TabViewModel(graph, tabState.Title, this, CloseTab, editorInfo);
-            tab.GraphViewModel.Zoom = tabState.Zoom;
-            tab.GraphViewModel.PanX = tabState.PanX;
-            tab.GraphViewModel.PanY = tabState.PanY;
+            tab.GraphViewModel.SetCamera(tabState.Zoom, tabState.PanX, tabState.PanY);
 
             tab.GraphViewModel.RestoreSelection(tabState.SelectedNodeIds);
 
@@ -335,10 +333,10 @@ public sealed class NodeEditorViewModel : IToolViewModel
 
         zoom = Math.Max(0.1, Math.Min(5.0, zoom));
 
-        graphVm.Zoom = zoom;
-
-        graphVm.PanX = (viewportWidth - width * zoom) / 2 - minX * zoom;
-        graphVm.PanY = (viewportHeight - height * zoom) / 2 - minY * zoom;
+        graphVm.SetCamera(
+            zoom,
+            (viewportWidth - width * zoom) / 2 - minX * zoom,
+            (viewportHeight - height * zoom) / 2 - minY * zoom);
     }
 
     private void ResetZoom()
@@ -347,9 +345,7 @@ public sealed class NodeEditorViewModel : IToolViewModel
             return;
 
         var graphVm = SelectedTab.GraphViewModel;
-        graphVm.Zoom = 1.0;
-        graphVm.PanX = 0;
-        graphVm.PanY = 0;
+        graphVm.SetCamera(1.0, 0, 0);
     }
 
     private void ZoomUp()
@@ -367,9 +363,10 @@ public sealed class NodeEditorViewModel : IToolViewModel
         var cx = graphVm.Width / 2;
         var cy = graphVm.Height / 2;
 
-        graphVm.Zoom = newZoom;
-        graphVm.PanX = cx - (cx - graphVm.PanX) * (newZoom / oldZoom);
-        graphVm.PanY = cy - (cy - graphVm.PanY) * (newZoom / oldZoom);
+        graphVm.SetCamera(
+            newZoom,
+            cx - (cx - graphVm.PanX) * (newZoom / oldZoom),
+            cy - (cy - graphVm.PanY) * (newZoom / oldZoom));
     }
 
     private void ZoomDown()
@@ -387,9 +384,10 @@ public sealed class NodeEditorViewModel : IToolViewModel
         var cx = graphVm.Width / 2;
         var cy = graphVm.Height / 2;
 
-        graphVm.Zoom = newZoom;
-        graphVm.PanX = cx - (cx - graphVm.PanX) * (newZoom / oldZoom);
-        graphVm.PanY = cy - (cy - graphVm.PanY) * (newZoom / oldZoom);
+        graphVm.SetCamera(
+            newZoom,
+            cx - (cx - graphVm.PanX) * (newZoom / oldZoom),
+            cy - (cy - graphVm.PanY) * (newZoom / oldZoom));
     }
 
     private void Copy()

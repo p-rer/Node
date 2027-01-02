@@ -26,10 +26,7 @@
     <Grid x:Name="RootGrid" Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
         <Canvas>
             <Canvas.RenderTransform>
-                <TransformGroup>
-                    <ScaleTransform ScaleX="{Binding Zoom}" ScaleY="{Binding Zoom}" />
-                    <TranslateTransform X="{Binding PanX}" Y="{Binding PanY}" />
-                </TransformGroup>
+                <Binding Path="CameraTransform" />
             </Canvas.RenderTransform>
 
             <local:GraphConnectionLayer Connections="{Binding VisibleConnections}"

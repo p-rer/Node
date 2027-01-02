@@ -62,6 +62,8 @@ namespace Node.Editor.ViewModel
         public ImageSource? PreviewImage { get => _previewImage; set { if (ReferenceEquals(_previewImage, value)) return; _previewImage = value; PropertyChanged?.Invoke(this, new(nameof(PreviewImage))); } }
         public bool HasPreviewImage { get => _hasPreviewImage; set { if (_hasPreviewImage == value) return; _hasPreviewImage = value; PropertyChanged?.Invoke(this, new(nameof(HasPreviewImage))); PropertyChanged?.Invoke(this, new(nameof(EstimatedHeight))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
+        public void ActivateView() { }
+        public void DeactivateView() { }
         private int _zOrder;
         public int ZOrder { get => _zOrder; set { if (_zOrder == value) return; _zOrder = value; PropertyChanged?.Invoke(this, new(nameof(ZOrder))); } }
         public bool IsSelected { get; set; }
@@ -80,13 +82,40 @@ namespace Node.Editor.ViewModel
     {
         public event PropertyChangedEventHandler? PropertyChanged;
         private void Notify([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new(name));
+        private double _zoom = 1;
+        private double _panX;
+        private double _panY;
+        private readonly MatrixTransform _cameraTransform = new();
+        public MatrixTransform CameraTransform => _cameraTransform;
         public PortViewModel? DraggingFromPort { get; set { field = value; Notify(); } }
         public PortViewModel? HoveringPort { get; set { field = value; Notify(); } }
         public string? ConnectionRejectionMessage { get; set { field = value; Notify(); } }
         public Point? TemporaryEndPoint { get; set { field = value; Notify(); } }
-        public double Zoom { get; set { field = value; Notify(); } } = 1;
-        public double PanX { get; set { field = value; Notify(); } }
-        public double PanY { get; set { field = value; Notify(); } }
+        public double Zoom { get => _zoom; set => SetCamera(value, _panX, _panY); }
+        public double PanX { get => _panX; set => SetCamera(_zoom, value, _panY); }
+        public double PanY { get => _panY; set => SetCamera(_zoom, _panX, value); }
+        public void SetCamera(double zoom, double panX, double panY)
+        {
+            var zoomChanged = _zoom != zoom;
+            var panXChanged = _panX != panX;
+            var panYChanged = _panY != panY;
+            if (!zoomChanged && !panXChanged && !panYChanged) return;
+            _zoom = zoom;
+            _panX = panX;
+            _panY = panY;
+            if (zoomChanged) Notify(nameof(Zoom));
+            if (panXChanged) Notify(nameof(PanX));
+            if (panYChanged) Notify(nameof(PanY));
+            _cameraTransform.Matrix = new Matrix(zoom, 0, 0, zoom, panX, panY);
+            Notify(nameof(CameraTransform));
+        }
+        public void PanBy(double deltaX, double deltaY) => SetCamera(_zoom, _panX + deltaX, _panY + deltaY);
+        public void ZoomAt(Point point, double newZoom)
+        {
+            if (_zoom <= 0) return;
+            var ratio = newZoom / _zoom;
+            SetCamera(newZoom, point.X - (point.X - _panX) * ratio, point.Y - (point.Y - _panY) * ratio);
+        }
         public double Width { get; set { field = value; Notify(); } }
         public double Height { get; set { field = value; Notify(); } }
         public Point? PendingContextPoint { get; set; }

@@ -45,6 +45,10 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private double _height;
     private int _zOrder;
     private bool _lastHasPreview;
+    private bool _isViewActive;
+    private bool _hasPreviewImage;
+    private int _previewPixelWidth;
+    private int _previewPixelHeight;
 
     internal const double EstimatedWidth = 420;
     private const double EstimatedBaseHeight = 88;
@@ -108,7 +112,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             RefreshEvaluationState();
         };
         nodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
-        RefreshOutputPreviews();
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
@@ -142,7 +145,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     public string PreviewText { get; private set; } = "";
     public ImageSource? PreviewImage { get; private set; }
     public bool HasPreview => NodeLogic is PreviewNode previewNode && previewNode.HasPreview;
-    public bool HasPreviewImage => PreviewImage is not null;
+    public bool HasPreviewImage => _hasPreviewImage;
 
     public string ToolTipText
     {
@@ -282,6 +285,31 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         SetField(ref _height, 0, nameof(Height));
     }
 
+    internal void ActivateView()
+    {
+        if (_isDisposed || _isViewActive)
+            return;
+
+        _isViewActive = true;
+        RefreshEvaluationState();
+    }
+
+    internal void DeactivateView()
+    {
+        if (!_isViewActive)
+            return;
+
+        _isViewActive = false;
+        foreach (var port in OutputPorts)
+            port.UpdateOutputPreview(false, null, null);
+
+        if (PreviewImage != null)
+        {
+            PreviewImage = null;
+            OnPropertyChanged(nameof(PreviewImage));
+        }
+    }
+
     public void Dispose()
     {
         if (_isDisposed) return;
@@ -324,35 +352,53 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private void RefreshEvaluationState()
     {
         IsError = NodeLogic.HasError;
-        RefreshOutputPreviews();
-        if (NodeLogic is PreviewNode previewNode)
-        {
-            var previousBitmap = PreviewImage as BitmapSource;
-            var nextPreviewText = previewNode.PreviewText;
-            var data = previewNode.PreviewImage;
-            var currentHasPreview = previewNode.HasPreview;
-            var previewLayoutChanged =
-                PreviewText != nextPreviewText ||
-                _lastHasPreview != currentHasPreview ||
-                (previousBitmap?.PixelWidth ?? 0) != (data?.Width ?? 0) ||
-                (previousBitmap?.PixelHeight ?? 0) != (data?.Height ?? 0);
-            _lastHasPreview = currentHasPreview;
-            PreviewText = nextPreviewText;
-            var bitmap = data is null
-                ? null
-                : BitmapSource.Create(
-                    data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
-            bitmap?.Freeze();
-            PreviewImage = bitmap;
-            OnPropertyChanged(nameof(PreviewText));
-            OnPropertyChanged(nameof(PreviewImage));
-            OnPropertyChanged(nameof(HasPreview));
-            OnPropertyChanged(nameof(HasPreviewImage));
 
-            if (previewLayoutChanged)
+        // Preview bitmaps are view resources, not graph-model state. Offscreen nodes retain
+        // their logical metadata but do not allocate WPF BitmapSources until their view is loaded.
+        if (_isViewActive)
+        {
+            RefreshOutputPreviews();
+            if (NodeLogic is PreviewNode previewNode)
             {
-                InvalidateMeasuredHeight();
-                OnPropertyChanged(nameof(EstimatedHeight));
+                var nextPreviewText = previewNode.PreviewText;
+                var data = previewNode.PreviewImage;
+                var currentHasPreview = previewNode.HasPreview;
+                var nextPixelWidth = data?.Width ?? 0;
+                var nextPixelHeight = data?.Height ?? 0;
+                var previewLayoutChanged =
+                    PreviewText != nextPreviewText ||
+                    _lastHasPreview != currentHasPreview ||
+                    _previewPixelWidth != nextPixelWidth ||
+                    _previewPixelHeight != nextPixelHeight;
+
+                _lastHasPreview = currentHasPreview;
+                _previewPixelWidth = nextPixelWidth;
+                _previewPixelHeight = nextPixelHeight;
+                PreviewText = nextPreviewText;
+
+                var bitmap = data is null
+                    ? null
+                    : BitmapSource.Create(
+                        data.Width, data.Height, 96, 96, PixelFormats.Pbgra32, null, data.Pixels, data.Stride);
+                bitmap?.Freeze();
+                PreviewImage = bitmap;
+
+                var hasPreviewImage = bitmap is not null;
+                if (_hasPreviewImage != hasPreviewImage)
+                {
+                    _hasPreviewImage = hasPreviewImage;
+                    OnPropertyChanged(nameof(HasPreviewImage));
+                }
+
+                OnPropertyChanged(nameof(PreviewText));
+                OnPropertyChanged(nameof(PreviewImage));
+                OnPropertyChanged(nameof(HasPreview));
+
+                if (previewLayoutChanged)
+                {
+                    InvalidateMeasuredHeight();
+                    OnPropertyChanged(nameof(EstimatedHeight));
+                }
             }
         }
 

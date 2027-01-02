@@ -29,6 +29,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     };
 
     private readonly PropertyChangedEventHandler _portPropertyChangedHandler;
+    private Geometry? _cachedGeometry;
+    private Brush? _cachedBrush;
 
     public ConnectionViewModel(
         NodeConnection connection,
@@ -57,6 +59,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         {
             if (e.PropertyName is nameof(PortViewModel.Position) or nameof(PortViewModel.HasPosition))
             {
+                _cachedGeometry = null;
+                _cachedBrush = null;
                 OnPropertyChanged(nameof(Geometry));
                 OnPropertyChanged(nameof(Brush));
             }
@@ -85,23 +89,23 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     {
         get
         {
+            if (_cachedGeometry != null)
+                return _cachedGeometry;
+
             if (FromPort?.HasPosition != true || ToPort?.HasPosition != true)
-                return Geometry.Empty;
+                return _cachedGeometry = Geometry.Empty;
 
             var start = FromPort.Position;
             var end = ToPort.Position;
-
             var dx = Math.Abs(end.X - start.X) * 0.5;
-
             var c1 = start with { X = start.X + dx };
             var c2 = end with { X = end.X - dx };
 
             var fig = new PathFigure { StartPoint = start };
             fig.Segments.Add(new BezierSegment(c1, c2, end, true));
-
             var geometry = new PathGeometry([fig]);
             geometry.Freeze();
-            return geometry;
+            return _cachedGeometry = geometry;
         }
     }
 
@@ -109,11 +113,11 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     {
         get
         {
-            if (FromPort is null || ToPort is null)
-                return new SolidColorBrush(Colors.SlateGray);
+            if (_cachedBrush != null)
+                return _cachedBrush;
 
-            if (HasProblem)
-                return Brushes.Red;
+            if (FromPort is null || ToPort is null)
+                return _cachedBrush = new SolidColorBrush(Colors.SlateGray);
 
             var reverseX = ToPort.Position.X < FromPort.Position.X;
             var reverseY = ToPort.Position.Y < FromPort.Position.Y;
@@ -130,7 +134,7 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             brush.GradientStops.Add(new GradientStop(fromColor, 0.4));
             brush.GradientStops.Add(new GradientStop(toColor, 0.6));
             brush.Freeze();
-            return brush;
+            return _cachedBrush = brush;
         }
     }
 

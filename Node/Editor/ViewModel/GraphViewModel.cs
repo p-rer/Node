@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media;
 using Node.Editor.Command;
 using Node.Graph;
 using Node.Graph.Events;
@@ -26,6 +27,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private int _nextNodeZOrder;
     private double _width;
     private double _height;
+    private double _zoom = 1.0;
+    private double _panX;
+    private double _panY;
+    private readonly MatrixTransform _cameraTransform = new();
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -107,21 +112,86 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public double Zoom
     {
-        get;
-        set => SetField(ref field, value);
-    } = 1.0;
+        get => _zoom;
+        set
+        {
+            if (SetField(ref _zoom, value))
+                UpdateCameraTransform();
+        }
+    }
 
     public double PanX
     {
-        get;
-        set => SetField(ref field, value);
-    } = 0.0;
+        get => _panX;
+        set
+        {
+            if (SetField(ref _panX, value))
+                UpdateCameraTransform();
+        }
+    }
 
     public double PanY
     {
-        get;
-        set => SetField(ref field, value);
-    } = 0.0;
+        get => _panY;
+        set
+        {
+            if (SetField(ref _panY, value))
+                UpdateCameraTransform();
+        }
+    }
+
+    public MatrixTransform CameraTransform => _cameraTransform;
+
+    internal void SetCamera(double zoom, double panX, double panY)
+    {
+        var changed = false;
+        if (!EqualityComparer<double>.Default.Equals(_zoom, zoom))
+        {
+            _zoom = zoom;
+            OnPropertyChanged(nameof(Zoom));
+            changed = true;
+        }
+
+        if (!EqualityComparer<double>.Default.Equals(_panX, panX))
+        {
+            _panX = panX;
+            OnPropertyChanged(nameof(PanX));
+            changed = true;
+        }
+
+        if (!EqualityComparer<double>.Default.Equals(_panY, panY))
+        {
+            _panY = panY;
+            OnPropertyChanged(nameof(PanY));
+            changed = true;
+        }
+
+        if (changed)
+            UpdateCameraTransform();
+    }
+
+    internal void PanBy(double deltaX, double deltaY)
+    {
+        SetCamera(Zoom, PanX + deltaX, PanY + deltaY);
+    }
+
+    internal void ZoomAt(Point viewportPoint, double newZoom)
+    {
+        if (_zoom <= 0)
+            return;
+
+        var ratio = newZoom / _zoom;
+        SetCamera(
+            newZoom,
+            viewportPoint.X - (viewportPoint.X - _panX) * ratio,
+            viewportPoint.Y - (viewportPoint.Y - _panY) * ratio);
+    }
+
+    private void UpdateCameraTransform()
+    {
+        _cameraTransform.Matrix = new Matrix(_zoom, 0, 0, _zoom, _panX, _panY);
+        OnPropertyChanged(nameof(CameraTransform));
+    }
 
     public double Width
     {

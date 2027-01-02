@@ -200,8 +200,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private void OnGraphPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(GraphViewModel.Zoom)
-            or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY))
+        if (e.PropertyName == nameof(GraphViewModel.CameraTransform))
         {
             // RenderTransform moves the existing scene without layout. Keep the current realized
             // region alive while the viewport remains inside its overscan, and only query/rebuild
