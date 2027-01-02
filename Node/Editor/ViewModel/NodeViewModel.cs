@@ -82,6 +82,14 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         Description = nodeAttr.GetDescription();
         Color = nodeAttr.GetCategoryColor();
 
+        _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
+        nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
+
+        // Preview-node layout metadata must stay current even while its view is virtualized.
+        // Other nodes subscribe only when their interactive WPF subtree is realized.
+        if (NodeLogic is PreviewNode)
+            SubscribeEvaluationStateChanged();
+
         ApplyInputDefaultsWithoutViewModels();
 
         var visualState = graph.GetVisualState(Id);
@@ -89,11 +97,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         _y = visualState?.Y ?? 0;
 
         IsError = nodeLogic.HasError;
-        // Evaluation notifications are subscribed only while this node has a realized view.
-        // Offscreen nodes do not need to enqueue UI work for every graph evaluation.
-
-        _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
-        nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
     }
 
     public ICommand EditArgumentPortsCommand =>
@@ -360,8 +363,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             return;
 
         _isViewActive = true;
-        _evaluationStateChangedHandler ??= CreateEvaluationStateChangedHandler();
-        NodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
+        SubscribeEvaluationStateChanged();
         RefreshEvaluationState();
     }
 
@@ -371,11 +373,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             return;
 
         _isViewActive = false;
-        if (_evaluationStateChangedHandler != null)
-        {
-            NodeLogic.EvaluationStateChanged -= _evaluationStateChangedHandler;
-            _evaluationStateChangedHandler = null;
-        }
+        if (NodeLogic is not PreviewNode)
+            UnsubscribeEvaluationStateChanged();
         if (_outputPorts != null)
             foreach (var port in _outputPorts)
                 port.UpdateOutputPreview(false, null, null);
@@ -387,11 +386,29 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
+    private void SubscribeEvaluationStateChanged()
+    {
+        if (_evaluationStateChangedHandler != null)
+            return;
+
+        _evaluationStateChangedHandler = CreateEvaluationStateChangedHandler();
+        NodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
+    }
+
+    private void UnsubscribeEvaluationStateChanged()
+    {
+        if (_evaluationStateChangedHandler == null)
+            return;
+
+        NodeLogic.EvaluationStateChanged -= _evaluationStateChangedHandler;
+        _evaluationStateChangedHandler = null;
+    }
+
     private EventHandler CreateEvaluationStateChangedHandler()
     {
         return (sender, _) =>
         {
-            if (_isDisposed || !_isViewActive)
+            if (_isDisposed || (!_isViewActive && NodeLogic is not PreviewNode))
                 return;
 
             var dispatcher = Application.Current?.Dispatcher;
@@ -399,7 +416,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             {
                 dispatcher.BeginInvoke(() =>
                 {
-                    if (!_isDisposed && _isViewActive)
+                    if (!_isDisposed && (_isViewActive || NodeLogic is PreviewNode))
                         RefreshEvaluationState();
                 });
                 return;
@@ -519,8 +536,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (_isDisposed) return;
         _isDisposed = true;
 
-        if (_evaluationStateChangedHandler != null)
-            NodeLogic.EvaluationStateChanged -= _evaluationStateChangedHandler;
+        UnsubscribeEvaluationStateChanged();
         NodeLogic.NeedToReinitializeInputPorts -= _needToReinitializeInputPortsHandler;
 
         if (_subGraphs != null)
