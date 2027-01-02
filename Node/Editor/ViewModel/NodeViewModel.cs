@@ -218,7 +218,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             return;
 
         port.UpdateValueFromGraph(value);
-        InvalidateCachedPortPositions();
     }
 
     internal void SynchronizeConnectedEndpoints(
@@ -409,15 +408,28 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
         if (_outputPorts != null)
             foreach (var port in _outputPorts)
-            {
                 port.UpdateOutputPreview(false, null, null);
-                port.DetachEndpointState();
-            }
 
+        ReleaseViewData();
+
+        if (PreviewImage != null)
+        {
+            PreviewImage = null;
+            OnPropertyChanged(nameof(PreviewImage));
+        }
+    }
+
+    private void ReleaseViewData()
+    {
+        if (!_viewDataCreated)
+            return;
+
+        if (_outputPorts != null)
+            foreach (var port in _outputPorts)
+                port.DetachEndpointState();
         if (_inputPorts != null)
             foreach (var port in _inputPorts)
                 port.DetachEndpointState();
-
         if (_subGraphs != null)
             foreach (var subGraph in _subGraphs)
                 subGraph.Dispose();
@@ -427,12 +439,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         _subGraphs = null;
         _viewDataCreated = false;
         OnPropertyChanged(nameof(IsViewDataCreated));
-
-        if (PreviewImage != null)
-        {
-            PreviewImage = null;
-            OnPropertyChanged(nameof(PreviewImage));
-        }
     }
 
     private void SubscribeEvaluationStateChanged()
@@ -504,13 +510,13 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             _subGraphs = new ObservableCollection<SubGraphViewModel>(
                 CreateSubGraphs(NodeLogic));
 
-            var connectedInputs = _graph.Connections
-                .Where(connection => connection.ToId == Id)
-                .Select(connection => connection.ToPort)
+            var connectedInputs = _endpointStates.Keys
+                .Where(key => key.Direction == PortDirection.Input)
+                .Select(key => key.Name)
                 .ToHashSet(StringComparer.Ordinal);
-            var connectedOutputs = _graph.Connections
-                .Where(connection => connection.FromId == Id)
-                .Select(connection => connection.FromPort)
+            var connectedOutputs = _endpointStates.Keys
+                .Where(key => key.Direction == PortDirection.Output)
+                .Select(key => key.Name)
                 .ToHashSet(StringComparer.Ordinal);
 
             foreach (var port in _inputPorts)
@@ -844,6 +850,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         lock (_graph.GraphLock)
         {
             if (_isDisposed) return;
+            var releaseViewDataAfterUpdate = !_isViewActive;
             var logic = (NodeLogic)sender!;
             InvalidateMeasuredSize();
 
@@ -863,6 +870,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     portVm.ApplyDefaultToGraph();
                 _portSignature = CreatePortSignature(logic);
                 _graph.OnGraphChanged(new ConnectionChangedEventArgs(null, null, Id, null));
+                if (releaseViewDataAfterUpdate)
+                    ReleaseViewData();
                 return;
             }
 
@@ -932,6 +941,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
             _portSignature = CreatePortSignature(logic);
             _graph.OnGraphChanged(new ConnectionChangedEventArgs(null, null, Id, null));
+            if (releaseViewDataAfterUpdate)
+                ReleaseViewData();
         }
     }
 

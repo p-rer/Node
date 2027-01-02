@@ -70,7 +70,8 @@ public partial class NodeView
         {
             // A GraphView/tab unload may temporarily unload every child. Release the heavy
             // editor metadata only when this panel remains active and the item was virtualized.
-            if (!IsLoaded && ownerPanel?.IsLoaded == true)
+            if (!IsLoaded && ownerPanel?.IsLoaded == true &&
+                (DataContext == null || ReferenceEquals(DataContext, viewModel)))
                 viewModel?.DeactivateView();
         }));
         ObserveArgumentPorts(null);

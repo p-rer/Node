@@ -174,8 +174,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     }
 
     /// <summary>
-    ///     GraphViewModel がノードの VM を使い回すようになったため、端子の PropertyChanged への購読を
-    ///     接続の VM を捨てるたびに解除する。解除しないと、古い接続の VM が端子の位置変更に反応し続ける。
+    ///     接続の VM を破棄する際に端点状態の PropertyChanged 購読を解除する。
+    ///     解除しないと、破棄済み接続が端点座標の更新を監視し続ける。
     /// </summary>
     public void Dispose()
     {
