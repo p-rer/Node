@@ -36,21 +36,31 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     public ConnectionViewModel(
         NodeConnection connection,
         Dictionary<Guid, NodeViewModel> nodeViewModels)
+        : this(
+            connection,
+            nodeViewModels.TryGetValue(connection.FromId, out var fromNode)
+                ? fromNode.OutputPorts.FirstOrDefault(port => port.Name == connection.FromPort)
+                : null,
+            nodeViewModels.TryGetValue(connection.ToId, out var toNode)
+                ? toNode.InputPorts.FirstOrDefault(port => port.Name == connection.ToPort)
+                : null)
+    {
+    }
+
+    internal ConnectionViewModel(
+        NodeConnection connection,
+        PortViewModel? fromPort,
+        PortViewModel? toPort)
     {
         FromNodeId = connection.FromId;
         FromPortName = connection.FromPort;
         ToNodeId = connection.ToId;
         ToPortName = connection.ToPort;
+        FromPort = fromPort;
+        ToPort = toPort;
 
-        if (nodeViewModels.TryGetValue(FromNodeId, out var fromNode))
-            FromPort = fromNode.OutputPorts.FirstOrDefault(p => p.Name == FromPortName);
-
-        if (nodeViewModels.TryGetValue(ToNodeId, out var toNode))
-        {
-            ToPort = toNode.InputPorts.FirstOrDefault(p => p.Name == ToPortName);
-            if (ToPort != null)
-                ToPort.IsConnected = true;
-        }
+        if (ToPort != null)
+            ToPort.IsConnected = true;
 
         if (FromPort != null && ToPort != null)
             ProblemMessage = CreateProblemMessage(

@@ -410,6 +410,18 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             // not tear down every edge when an unrelated node or value changes.
             // Use queues instead of ToDictionary so malformed duplicate edges cannot abort
             // synchronization before the renderer gets a chance to recover the graph.
+            // Resolve port names once per graph sync. Repeated FirstOrDefault scans per
+            // connection made dense graphs approach O(E * P) initialization work.
+            var outputPortsByKey = new Dictionary<(Guid NodeId, string PortName), PortViewModel>();
+            var inputPortsByKey = new Dictionary<(Guid NodeId, string PortName), PortViewModel>();
+            foreach (var node in resolved.Values)
+            {
+                foreach (var port in node.OutputPorts)
+                    outputPortsByKey.TryAdd((node.Id, port.Name), port);
+                foreach (var port in node.InputPorts)
+                    inputPortsByKey.TryAdd((node.Id, port.Name), port);
+            }
+
             var reusableConnections = Connections
                 .GroupBy(connection => (connection.FromNodeId, connection.FromPortName,
                     connection.ToNodeId, connection.ToPortName))
@@ -418,12 +430,11 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             foreach (var conn in _graph.Connections)
             {
-                if (!resolved.TryGetValue(conn.FromId, out var fromNode) ||
-                    !resolved.TryGetValue(conn.ToId, out var toNode))
+                if (!resolved.ContainsKey(conn.FromId) || !resolved.ContainsKey(conn.ToId))
                     continue;
 
-                var fromPort = fromNode.OutputPorts.FirstOrDefault(port => port.Name == conn.FromPort);
-                var toPort = toNode.InputPorts.FirstOrDefault(port => port.Name == conn.ToPort);
+                outputPortsByKey.TryGetValue((conn.FromId, conn.FromPort), out var fromPort);
+                inputPortsByKey.TryGetValue((conn.ToId, conn.ToPort), out var toPort);
                 var key = (conn.FromId, conn.FromPort, conn.ToId, conn.ToPort);
 
                 if (reusableConnections.TryGetValue(key, out var candidates) && candidates.Count > 0)
@@ -439,7 +450,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     Connections.Remove(existingConnection);
                 }
 
-                desiredConnections.Add(new ConnectionViewModel(conn, resolved));
+                desiredConnections.Add(new ConnectionViewModel(conn, fromPort, toPort));
             }
 
             foreach (var obsolete in reusableConnections.Values.SelectMany(queue => queue))
