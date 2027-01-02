@@ -121,7 +121,8 @@ public sealed class NodeGraph
                         out var output, out var input))
                     continue;
 
-                input.Connect(output);
+                if (!input.IsConnected)
+                    input.Connect(output);
             }
 
             Connections.Add(connection);
