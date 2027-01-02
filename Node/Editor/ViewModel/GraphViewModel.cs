@@ -497,6 +497,11 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (connection.HasProblem && currentProblems.Add(connection))
                     ProblemConnections.Add(connection);
 
+            // Preserve the established ordering: initialize defaults after all node and
+            // connection model synchronization is complete, without creating PortViewModels.
+            foreach (var node in Nodes)
+                node.InitializeInputDefaults();
+
         }
     }
 
@@ -517,6 +522,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     break;
                 }
 
+                vm.InitializeInputDefaults();
                 vm.ZOrder = NextNodeZOrder();
                 Nodes.Add(vm);
                 break;

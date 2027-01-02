@@ -44,6 +44,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private ObservableCollection<SubGraphViewModel>? _subGraphs;
     private readonly Dictionary<(PortDirection Direction, string Name), PortEndpointState> _endpointStates = [];
     private bool _viewDataCreated;
+    private bool _inputDefaultsApplied;
 
     private double _x;
     private double _y;
@@ -83,8 +84,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
-
-        ApplyInputDefaultsWithoutViewModels();
 
         var visualState = graph.GetVisualState(Id);
         _x = visualState?.X ?? 0;
@@ -538,6 +537,18 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         }
 
         OnPropertyChanged(nameof(IsViewDataCreated));
+    }
+
+    internal void InitializeInputDefaults()
+    {
+        lock (_graph.GraphLock)
+        {
+            if (_inputDefaultsApplied || _isDisposed)
+                return;
+
+            ApplyInputDefaultsWithoutViewModels();
+            _inputDefaultsApplied = true;
+        }
     }
 
     private void ApplyInputDefaultsWithoutViewModels()
