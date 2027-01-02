@@ -7,6 +7,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Node.Editor.Attributes;
 using Node.Editor.Command;
 using Node.Editor.View;
@@ -33,6 +34,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private readonly EventHandler<NeedToReinitializeInputPortsEvent> _needToReinitializeInputPortsHandler;
     internal readonly NodeLogic NodeLogic;
     private bool _isDisposed;
+    private int _evaluationRefreshQueued;
 
     /// <summary>
     ///     この VM が表示している端子構成の識別子。GraphViewModel が VM を使い回してよいかの判定に使う。
@@ -86,22 +88,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         _y = visualState?.Y ?? 0;
 
         IsError = nodeLogic.HasError;
-        _evaluationStateChangedHandler = (sender, _) =>
-        {
-            if (_isDisposed) return;
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher != null && !dispatcher.CheckAccess())
-            {
-                dispatcher.BeginInvoke(() =>
-                {
-                    if (!_isDisposed)
-                        RefreshEvaluationState();
-                });
-                return;
-            }
-
-            RefreshEvaluationState();
-        };
+        _evaluationStateChangedHandler = (_, _) => QueueEvaluationStateRefresh();
         nodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
@@ -258,6 +245,34 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void QueueEvaluationStateRefresh()
+    {
+        if (_isDisposed) return;
+
+        var dispatcher = Application.Current?.Dispatcher;
+        if (dispatcher is null)
+        {
+            RefreshEvaluationState();
+            return;
+        }
+
+        if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+            return;
+
+        // 評価完了・無効化通知が短時間に集中しても、ノードごとにDispatcher操作を1件に集約する。
+        // キュー投入前にフラグを立てることで、UIスレッド上からの連続通知も同じ経路で集約する。
+        if (Interlocked.Exchange(ref _evaluationRefreshQueued, 1) != 0)
+            return;
+
+        dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            // 更新開始前に解除する。更新中に新しい通知が発生した場合は、次の1件を投入できる。
+            Interlocked.Exchange(ref _evaluationRefreshQueued, 0);
+            if (!_isDisposed)
+                RefreshEvaluationState();
+        }));
+    }
 
     private void RefreshOutputPreviews()
     {
