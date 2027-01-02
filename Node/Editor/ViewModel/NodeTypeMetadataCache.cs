@@ -7,12 +7,6 @@ using YukkuriMovieMaker.Commons;
 
 namespace Node.Editor.ViewModel;
 
-internal sealed record NodeTypePresentation(
-    string DisplayName,
-    string Category,
-    string Description,
-    string Color);
-
 internal sealed record NodePropertyMetadata(
     PropertyInfo? Property,
     LegacyInputPortAttribute? LegacyInput,
@@ -29,24 +23,17 @@ internal sealed record NodePropertyMetadata(
 /// </summary>
 internal static class NodeTypeMetadataCache
 {
-    private static readonly ConditionalWeakTable<Type, NodeTypePresentation> Presentations = new();
+    private static readonly ConditionalWeakTable<Type, NodeAttribute> NodeAttributes = new();
     private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, NodePropertyMetadata>>
         Properties = new();
 
-    public static NodeTypePresentation GetPresentation(Type nodeType)
+    public static NodeAttribute GetNodeAttribute(Type nodeType)
     {
-        return Presentations.GetValue(nodeType, static type =>
-        {
-            var attribute = type.GetCustomAttribute<NodeAttribute>()
-                            ?? throw new InvalidOperationException(
-                                $"Node type '{type.FullName}' does not declare NodeAttribute.");
-
-            return new NodeTypePresentation(
-                attribute.GetLabel(),
-                attribute.GetCategoryName(),
-                attribute.GetDescription(),
-                attribute.GetCategoryColor());
-        });
+        return NodeAttributes.GetValue(
+            nodeType,
+            static type => type.GetCustomAttribute<NodeAttribute>()
+                           ?? throw new InvalidOperationException(
+                               $"Node type '{type.FullName}' does not declare NodeAttribute."));
     }
 
     public static NodePropertyMetadata GetProperty(Type ownerType, string propertyName)

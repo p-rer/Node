@@ -73,11 +73,13 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
         Id = nodeLogic.Id;
 
-        var presentation = NodeTypeMetadataCache.GetPresentation(nodeLogic.GetType());
-        DisplayName = presentation.DisplayName;
-        Category = presentation.Category;
-        Description = presentation.Description;
-        Color = presentation.Color;
+        var nodeAttribute = NodeTypeMetadataCache.GetNodeAttribute(nodeLogic.GetType());
+        // Resolve localized resource properties per instance so a runtime culture change
+        // is reflected, while the costly attribute lookup itself remains type-cached.
+        DisplayName = nodeAttribute.GetLabel();
+        Category = nodeAttribute.GetCategoryName();
+        Description = nodeAttribute.GetDescription();
+        Color = nodeAttribute.GetCategoryColor();
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
