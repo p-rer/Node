@@ -98,13 +98,15 @@ namespace Node.Editor.ViewModel
         internal void UpdateVisibleConnections(IEnumerable<ConnectionViewModel> visibleConnections)
         {
             var visible = visibleConnections.ToHashSet();
-            SyncVisible(VisibleConnections, visible);
-            SyncVisible(VisibleProblemConnections, visible.Where(connection => connection.HasProblem).ToHashSet());
+            var ordered = Connections.Where(visible.Contains).ToArray();
+            SyncVisible(VisibleConnections, ordered);
+            SyncVisible(VisibleProblemConnections, ordered.Where(connection => connection.HasProblem).ToArray());
         }
-        private static void SyncVisible(ObservableCollection<ConnectionViewModel> current, HashSet<ConnectionViewModel> desired)
+        private static void SyncVisible(ObservableCollection<ConnectionViewModel> current, IReadOnlyCollection<ConnectionViewModel> desired)
         {
+            var desiredSet = desired.ToHashSet();
             for (var i = current.Count - 1; i >= 0; i--)
-                if (!desired.Contains(current[i])) current.RemoveAt(i);
+                if (!desiredSet.Contains(current[i])) current.RemoveAt(i);
             var existing = current.ToHashSet();
             foreach (var connection in desired)
                 if (existing.Add(connection)) current.Add(connection);

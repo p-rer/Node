@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 16;
+    public const int TestCount = 17;
 
     public static int Run()
     {
@@ -30,6 +30,7 @@ internal static class GraphNodePanelRegression
         RunCase("small pan and zoom changes do not trigger layout passes", TestCameraChangesUseRenderTransform, ref failures);
         RunCase("long connections use a coarse spatial index instead of overflow scans", TestLongConnectionUsesCoarseIndex, ref failures);
         RunCase("camera idle performs one deferred culling refresh", TestCameraIdleRefresh, ref failures);
+        RunCase("visible edges retain the graph's canonical order", TestVisibleConnectionOrder, ref failures);
         return failures;
     }
 
@@ -215,6 +216,32 @@ internal static class GraphNodePanelRegression
             "long route was not moved to a coarser spatial-index level");
         Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
             "long connection crossing the viewport did not realize both endpoints");
+    }
+
+    private static void TestVisibleConnectionOrder()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var firstSource = CreateNode(700, 80);
+        var firstTarget = CreateNode(500, 80);
+        var secondSource = CreateNode(-400, 80);
+        var secondTarget = CreateNode(-600, 80);
+        graph.Nodes.Add(firstSource);
+        graph.Nodes.Add(firstTarget);
+        graph.Nodes.Add(secondSource);
+        graph.Nodes.Add(secondTarget);
+
+        var first = new ConnectionViewModel { FromNodeId = firstSource.Id, ToNodeId = firstTarget.Id };
+        var second = new ConnectionViewModel { FromNodeId = secondSource.Id, ToNodeId = secondTarget.Id };
+        graph.Connections.Add(first);
+        graph.Connections.Add(second);
+
+        using var fixture = new Fixture(graph);
+        Pump();
+
+        Check(graph.VisibleConnections.Count == 2, "both intersecting connections were not made visible");
+        Check(ReferenceEquals(graph.VisibleConnections[0], first) &&
+              ReferenceEquals(graph.VisibleConnections[1], second),
+            "spatial-index traversal changed the graph's connection order");
     }
 
     private static void TestVisibleConnectionCulling()

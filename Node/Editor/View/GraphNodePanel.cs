@@ -32,6 +32,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private readonly Dictionary<ConnectionViewModel, EdgeCellKey[]> _connectionCells = [];
     private readonly Dictionary<EdgeCellKey, HashSet<ConnectionViewModel>> _connectionBuckets = [];
     private readonly Dictionary<NodeViewModel, HashSet<ConnectionViewModel>> _connectionsByNode = [];
+    private readonly HashSet<ConnectionViewModel> _unindexedConnections = [];
     private readonly Dictionary<Guid, NodeViewModel> _nodesById = [];
     private readonly HashSet<NodeViewModel> _overflowNodes = [];
     private readonly HashSet<NodeViewModel> _observedNodes = [];
@@ -549,7 +550,10 @@ public sealed class GraphNodePanel : VirtualizingPanel
         {
             var cellSize = CellSize * (double)(1L << level);
             if (!TryGetCellRange(bounds, cellSize, out var minX, out var minY, out var maxX, out var maxY))
+            {
+                _unindexedConnections.Add(connection);
                 return;
+            }
 
             var cellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
             if (cellCount > MaximumIndexedCellsPerNode)
@@ -570,11 +574,14 @@ public sealed class GraphNodePanel : VirtualizingPanel
             _maxConnectionIndexLevel = Math.Max(_maxConnectionIndexLevel, level);
             return;
         }
+
+        _unindexedConnections.Add(connection);
     }
 
     private void RemoveConnectionFromIndex(ConnectionViewModel connection)
     {
         _connectionBounds.Remove(connection);
+        _unindexedConnections.Remove(connection);
         if (!_connectionCells.Remove(connection, out var occupied))
             return;
 
@@ -589,7 +596,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private HashSet<ConnectionViewModel> QueryVisibleConnections(Rect viewport)
     {
-        var result = new HashSet<ConnectionViewModel>();
+        var result = new HashSet<ConnectionViewModel>(
+            _unindexedConnections.Where(connection => _connectionBounds[connection].IntersectsWith(viewport)));
         for (var level = 0; level <= _maxConnectionIndexLevel; level++)
         {
             var cellSize = CellSize * (double)(1L << level);
@@ -634,6 +642,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         _connectionCells.Clear();
         _connectionBuckets.Clear();
         _connectionsByNode.Clear();
+        _unindexedConnections.Clear();
         _maxConnectionIndexLevel = 0;
         _connectionIndexDirty = true;
     }

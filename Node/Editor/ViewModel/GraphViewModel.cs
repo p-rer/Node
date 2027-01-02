@@ -164,18 +164,20 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     internal void UpdateVisibleConnections(IEnumerable<ConnectionViewModel> visibleConnections)
     {
         var visible = visibleConnections.ToHashSet();
-        ReconcileVisibleCollection(VisibleConnections, visible);
+        var orderedVisible = Connections.Where(visible.Contains).ToArray();
+        ReconcileVisibleCollection(VisibleConnections, orderedVisible);
         ReconcileVisibleCollection(
             VisibleProblemConnections,
-            visible.Where(connection => connection.HasProblem).ToHashSet());
+            orderedVisible.Where(connection => connection.HasProblem).ToArray());
     }
 
     private static void ReconcileVisibleCollection(
         ObservableCollection<ConnectionViewModel> current,
-        HashSet<ConnectionViewModel> desired)
+        IReadOnlyCollection<ConnectionViewModel> desired)
     {
+        var desiredSet = desired.ToHashSet();
         for (var i = current.Count - 1; i >= 0; i--)
-            if (!desired.Contains(current[i]))
+            if (!desiredSet.Contains(current[i]))
                 current.RemoveAt(i);
 
         var existing = current.ToHashSet();
