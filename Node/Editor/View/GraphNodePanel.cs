@@ -506,9 +506,11 @@ public sealed class GraphNodePanel : VirtualizingPanel
     {
         foreach (var connection in visibleConnections)
         {
-            if (_nodesById.TryGetValue(connection.FromNodeId, out var from))
+            if (connection.FromPort?.HasPosition != true &&
+                _nodesById.TryGetValue(connection.FromNodeId, out var from))
                 desired.Add(from);
-            if (_nodesById.TryGetValue(connection.ToNodeId, out var to))
+            if (connection.ToPort?.HasPosition != true &&
+                _nodesById.TryGetValue(connection.ToNodeId, out var to))
                 desired.Add(to);
         }
     }

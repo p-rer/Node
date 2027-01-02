@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 19;
+    public const int TestCount = 20;
 
     public static int Run()
     {
@@ -33,6 +33,7 @@ internal static class GraphNodePanelRegression
         RunCase("visible edges retain the graph's canonical order", TestVisibleConnectionOrder, ref failures);
         RunCase("many permanent edges share one retained drawing visual", TestConnectionRendererBatching, ref failures);
         RunCase("viewport indexing does not materialize offscreen node port collections", TestLazyNodeViewData, ref failures);
+        RunCase("cached long-range edge endpoints do not realize remote node views", TestCachedEndpointVirtualization, ref failures);
         return failures;
     }
 
@@ -218,6 +219,37 @@ internal static class GraphNodePanelRegression
             "long route was not moved to a coarser spatial-index level");
         Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
             "long connection crossing the viewport did not realize both endpoints");
+    }
+
+    private static void TestCachedEndpointVirtualization()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var source = CreateNode(-200000, 50);
+        var target = CreateNode(200000, 50);
+        graph.Nodes.Add(source);
+        graph.Nodes.Add(target);
+
+        var sourcePort = new PortViewModel { Name = "out" };
+        sourcePort.Position = new Point(-199780, 80);
+        var targetPort = new PortViewModel { Name = "in" };
+        targetPort.Position = new Point(200000, 80);
+        var edge = new ConnectionViewModel
+        {
+            FromNodeId = source.Id,
+            ToNodeId = target.Id,
+            FromPortName = "out",
+            ToPortName = "in",
+            FromPort = sourcePort,
+            ToPort = targetPort
+        };
+        graph.Connections.Add(edge);
+
+        using var fixture = new Fixture(graph);
+        Pump();
+
+        Check(graph.VisibleConnections.Contains(edge), "long-range crossing edge was not retained");
+        Check(fixture.ContainerFor(source) == null && fixture.ContainerFor(target) == null,
+            "nodes with cached port coordinates were realized only to redraw their connection");
     }
 
     private static void TestLazyNodeViewData()

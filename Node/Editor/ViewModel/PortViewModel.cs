@@ -218,6 +218,15 @@ public sealed class PortViewModel : INotifyPropertyChanged
         OnPropertyChanged(nameof(HasPosition));
     }
 
+    internal void TranslatePosition(Vector delta)
+    {
+        if (!_hasPosition || delta.LengthSquared < 1e-12)
+            return;
+
+        _position += delta;
+        OnPropertyChanged(nameof(Position));
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal void UpdateOutputPreview(bool hasValue, object? value, OutputPreviewData? preview)

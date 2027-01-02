@@ -250,7 +250,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         {
             if (Math.Abs(_x - value) > 0.0001)
             {
+                var delta = new Vector(value - _x, 0);
                 _x = value;
+                TranslateMaterializedPortPositions(delta);
                 OnPropertyChanged();
             }
         }
@@ -263,7 +265,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         {
             if (Math.Abs(_y - value) > 0.0001)
             {
+                var delta = new Vector(0, value - _y);
                 _y = value;
+                TranslateMaterializedPortPositions(delta);
                 OnPropertyChanged();
             }
         }
@@ -300,6 +304,16 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                    + NodeLogic.SubGraphs.Count * EstimatedSubGraphHeight
                    + previewHeight;
         }
+    }
+
+    private void TranslateMaterializedPortPositions(Vector delta)
+    {
+        if (_inputPorts != null)
+            foreach (var port in _inputPorts)
+                port.TranslatePosition(delta);
+        if (_outputPorts != null)
+            foreach (var port in _outputPorts)
+                port.TranslatePosition(delta);
     }
 
     private void InvalidateMeasuredSize()

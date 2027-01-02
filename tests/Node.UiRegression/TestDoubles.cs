@@ -26,6 +26,11 @@ namespace Node.Editor.ViewModel
         public bool HasPosition => _hasPosition;
         internal void ResetPosition() => _hasPosition = false;
         public Brush Color => Brushes.White;
+        internal void TranslatePosition(Vector delta)
+        {
+            if (!_hasPosition) return;
+            _position += delta;
+        }
     }
     public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     {
@@ -33,6 +38,8 @@ namespace Node.Editor.ViewModel
         public Guid ToNodeId { get; set; }
         public string FromPortName { get; set; } = "";
         public string ToPortName { get; set; } = "";
+        public PortViewModel? FromPort { get; set; }
+        public PortViewModel? ToPort { get; set; }
         public Geometry Geometry => System.Windows.Media.Geometry.Empty;
         public Brush Brush => Brushes.White;
         public Pen DrawingPen => new(Brush, 2);

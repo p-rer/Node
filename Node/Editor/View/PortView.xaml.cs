@@ -35,8 +35,8 @@ public partial class PortView
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         LayoutUpdated -= UpdatePosition;
-        if (DataContext is PortViewModel vm)
-            vm.ResetPosition();
+        // Keep the last measured graph-space position so long-range connections can
+        // remain rendered without realizing this offscreen node again.
         CancelConnection();
     }
 
