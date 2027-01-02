@@ -6,8 +6,8 @@ using Node.Graph.Attributes;
 namespace Node.Editor.ViewModel;
 
 /// <summary>
-///     Reuses immutable reflection lookup results across instances of the same node type.
-///     Attribute instances and node-specific property owners are deliberately not cached.
+///     Reuses reflection lookup results across instances of the same node type.
+///     Only the immutable NodeAttribute is cached; property attributes and node-specific owners remain per instance.
 /// </summary>
 internal static class NodePropertyCache
 {
