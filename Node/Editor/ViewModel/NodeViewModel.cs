@@ -190,7 +190,11 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     internal void UpdateInputValueIfMaterialized(string portName, object? value)
     {
         var port = _inputPorts?.FirstOrDefault(candidate => candidate.Name == portName);
-        port?.UpdateValueFromGraph(value);
+        if (port == null || Equals(port.CurrentValue, value))
+            return;
+
+        port.UpdateValueFromGraph(value);
+        InvalidateCachedPortPositions();
     }
 
     internal void RefreshConnectedInputStates(IReadOnlySet<string> connectedPortNames)
@@ -198,8 +202,16 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (_inputPorts == null)
             return;
 
+        var changed = false;
         foreach (var port in _inputPorts)
-            port.IsConnected = connectedPortNames.Contains(port.Name);
+        {
+            var connected = connectedPortNames.Contains(port.Name);
+            changed |= port.IsConnected != connected;
+            port.IsConnected = connected;
+        }
+
+        if (changed)
+            InvalidateCachedPortPositions();
     }
 
     public bool CanEditPorts =>
@@ -320,6 +332,17 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         SetField(ref _width, 0, nameof(Width));
         InvalidateMeasuredHeight();
+        InvalidateCachedPortPositions();
+    }
+
+    private void InvalidateCachedPortPositions()
+    {
+        if (_inputPorts != null)
+            foreach (var port in _inputPorts)
+                port.ResetPosition();
+        if (_outputPorts != null)
+            foreach (var port in _outputPorts)
+                port.ResetPosition();
     }
 
     private void InvalidateMeasuredHeight()
@@ -591,6 +614,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             if (previewLayoutChanged)
             {
                 InvalidateMeasuredHeight();
+                InvalidateCachedPortPositions();
                 OnPropertyChanged(nameof(EstimatedHeight));
             }
         }
