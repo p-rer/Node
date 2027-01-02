@@ -348,6 +348,118 @@ internal static class Program
             Equal(true, returns.Inputs["Value"].IsConnected);
         });
 
+        Check("graph view synchronization preserves unchanged node and connection view models", () =>
+        {
+            GraphSnapshot CopySnapshot(
+                GraphSnapshot source,
+                Func<NodeSnapshot, NodeSnapshot> copyNode)
+            {
+                return new GraphSnapshot
+                {
+                    Nodes = source.Nodes.Select(copyNode).ToList(),
+                    Connections = source.Connections.ToList(),
+                    EffectTypeNames = new Dictionary<string, string>(source.EffectTypeNames),
+                    BrushTypeNames = new Dictionary<string, string>(source.BrushTypeNames)
+                };
+            }
+
+            NodeSnapshot CopyNodeSnapshot(
+                NodeSnapshot node,
+                double? x = null,
+                double? y = null,
+                Dictionary<string, PortDefinitionSnapshot>? portDefinitions = null)
+            {
+                return new NodeSnapshot
+                {
+                    Id = node.Id,
+                    TypeName = node.TypeName,
+                    InputsValues = new Dictionary<string, object?>(node.InputsValues),
+                    SubGraphs = new Dictionary<string, GraphSnapshot>(node.SubGraphs),
+                    PortDefinitions = portDefinitions ??
+                                     new Dictionary<string, PortDefinitionSnapshot>(node.PortDefinitions),
+                    CustomData = new Dictionary<string, object?>(node.CustomData),
+                    X = x ?? node.X,
+                    Y = y ?? node.Y
+                };
+            }
+
+            void DrainDispatcher()
+            {
+                var frame = new DispatcherFrame();
+                Application.Current.Dispatcher.BeginInvoke(
+                    DispatcherPriority.ApplicationIdle,
+                    new Action(() => frame.Continue = false));
+                Dispatcher.PushFrame(frame);
+            }
+
+            var graph = new NodeGraph();
+            var definitions = new[] { new PortDefinition("Value", typeof(float), DefaultValue: 3f) };
+            var arguments = new ArgumentsNode(definitions) { Id = Guid.NewGuid() };
+            var returns = new ReturnNode(definitions) { Id = Guid.NewGuid() };
+            graph.AddNode(arguments);
+            graph.AddNode(returns);
+            Equal(true, graph.Connect(arguments.Id, "Value", returns.Id, "Value"));
+
+            var editor = new NodeEditorViewModel();
+            using var graphViewModel = new GraphViewModel(graph, editor);
+            var argumentViewModel = graphViewModel.Nodes.Single(node => node.Id == arguments.Id);
+            var returnViewModel = graphViewModel.Nodes.Single(node => node.Id == returns.Id);
+            var connectionViewModel = graphViewModel.Connections.Single();
+
+            var initial = Serializer.Create(graph);
+            var positionOnly = CopySnapshot(initial, node => CopyNodeSnapshot(
+                node,
+                x: node.Id == arguments.Id ? 18 : null,
+                y: node.Id == arguments.Id ? 36 : null));
+            graph.UpdateGraph(Serializer.Restore(positionOnly, graph, initial));
+            editor.OnGraphUpdated();
+            DrainDispatcher();
+
+            if (!ReferenceEquals(graphViewModel.Nodes.Single(node => node.Id == arguments.Id), argumentViewModel) ||
+                !ReferenceEquals(graphViewModel.Nodes.Single(node => node.Id == returns.Id), returnViewModel))
+                throw new Exception("A position-only restore recreated an unchanged NodeViewModel.");
+            if (!ReferenceEquals(graphViewModel.Connections.Single(), connectionViewModel))
+                throw new Exception("A position-only restore recreated an unchanged ConnectionViewModel.");
+            Equal(18d, argumentViewModel.X);
+            Equal(36d, argumentViewModel.Y);
+
+            var originalDefinition = positionOnly.Nodes.Single(node => node.Id == arguments.Id)
+                .PortDefinitions["Value"];
+            var changedDefinitions = new Dictionary<string, PortDefinitionSnapshot>(
+                positionOnly.Nodes.Single(node => node.Id == arguments.Id).PortDefinitions)
+            {
+                ["Value"] = new PortDefinitionSnapshot
+                {
+                    Name = originalDefinition.Name,
+                    TypeName = originalDefinition.TypeName,
+                    Label = originalDefinition.Label + " updated",
+                    Description = originalDefinition.Description,
+                    DefaultValue = originalDefinition.DefaultValue,
+                    IsCustom = originalDefinition.IsCustom,
+                    Settings = originalDefinition.Settings,
+                    Context = originalDefinition.Context
+                }
+            };
+            var changed = CopySnapshot(positionOnly, node =>
+                node.Id == arguments.Id
+                    ? CopyNodeSnapshot(node, portDefinitions: changedDefinitions)
+                    : CopyNodeSnapshot(node));
+
+            graph.UpdateGraph(Serializer.Restore(changed, graph, positionOnly));
+            editor.OnGraphUpdated();
+            DrainDispatcher();
+
+            var updatedArgumentViewModel = graphViewModel.Nodes.Single(node => node.Id == arguments.Id);
+            var updatedReturnViewModel = graphViewModel.Nodes.Single(node => node.Id == returns.Id);
+            var updatedConnectionViewModel = graphViewModel.Connections.Single();
+            if (ReferenceEquals(updatedArgumentViewModel, argumentViewModel))
+                throw new Exception("A changed node retained its old NodeViewModel.");
+            if (!ReferenceEquals(updatedReturnViewModel, returnViewModel))
+                throw new Exception("An unchanged downstream node lost its NodeViewModel.");
+            if (ReferenceEquals(updatedConnectionViewModel, connectionViewModel))
+                throw new Exception("A connection with replaced endpoint ports retained its old ConnectionViewModel.");
+        });
+
         Check("snapshot restoration recreates nodes whose unconnected input values changed", () =>
         {
             var graph = new NodeGraph();
