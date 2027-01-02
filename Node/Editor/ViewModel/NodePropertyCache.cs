@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Node.Graph.Attributes;
 
 namespace Node.Editor.ViewModel;
 
@@ -11,8 +12,10 @@ namespace Node.Editor.ViewModel;
 internal static class NodePropertyCache
 {
     private sealed record PropertyLookup(PropertyInfo? Property);
+    private sealed record NodeAttributeLookup(NodeAttribute? Attribute);
 
     private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, PropertyLookup>> Cache = new();
+    private static readonly ConditionalWeakTable<Type, NodeAttributeLookup> NodeAttributes = new();
 
     public static PropertyInfo? GetProperty(Type ownerType, string propertyName)
     {
@@ -23,5 +26,12 @@ internal static class NodePropertyCache
         return properties.GetOrAdd(
             propertyName,
             name => new PropertyLookup(ownerType.GetProperty(name))).Property;
+    }
+
+    public static NodeAttribute? GetNodeAttribute(Type nodeType)
+    {
+        return NodeAttributes.GetValue(
+            nodeType,
+            static type => new NodeAttributeLookup(type.GetCustomAttribute<NodeAttribute>())).Attribute;
     }
 }
