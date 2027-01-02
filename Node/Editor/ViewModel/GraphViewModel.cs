@@ -654,8 +654,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             var nodeRect = new Rect(node.X * Zoom + PanX, node.Y * Zoom + PanY, node.Width * Zoom, node.Height * Zoom);
 
             if (rect.IntersectsWith(nodeRect))
-                AddToSelection(node);
+                AddToSelectionCore(node);
         }
+
+        UpdateSelectionZIndices();
     }
 
     public void ApplyLassoSelection(IReadOnlyList<Point> polygon, bool additive)
@@ -672,9 +674,10 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 node.Y + node.Height / 2));
 
             if (IsPointInPolygon(center))
-                AddToSelection(node);
+                AddToSelectionCore(node);
         }
 
+        UpdateSelectionZIndices();
         return;
 
         bool IsPointInPolygon(Point p)
@@ -700,13 +703,15 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public void AddToSelection(NodeViewModel node)
     {
-        if (!SelectedNodes.Contains(node))
-        {
-            SelectedNodes.Add(node);
-            node.IsSelected = true;
-        }
-
+        AddToSelectionCore(node);
         UpdateSelectionZIndices();
+    }
+
+    private void AddToSelectionCore(NodeViewModel node)
+    {
+        if (SelectedNodes.Contains(node)) return;
+        SelectedNodes.Add(node);
+        node.IsSelected = true;
     }
 
     internal void RemoveFromSelection(NodeViewModel node)
@@ -718,12 +723,12 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     private void UpdateSelectionZIndices()
     {
-        for (var i = 0; i < Nodes.Count; i++)
-        {
-            var node = Nodes[i];
-            var selectedIndex = SelectedNodes.IndexOf(node);
-            node.ZIndex = selectedIndex < 0 ? 0 : selectedIndex + 1;
-        }
+        var selectedIndices = new Dictionary<NodeViewModel, int>(SelectedNodes.Count);
+        for (var i = 0; i < SelectedNodes.Count; i++)
+            selectedIndices[SelectedNodes[i]] = i + 1;
+
+        foreach (var node in Nodes)
+            node.ZIndex = selectedIndices.TryGetValue(node, out var index) ? index : 0;
     }
 
     public void SelectSingle(NodeViewModel node)
