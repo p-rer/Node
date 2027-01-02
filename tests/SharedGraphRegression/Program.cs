@@ -508,6 +508,55 @@ internal static class Program
             Equal(22f, (float)restoredValue!);
         });
 
+        Check("snapshot restoration adds and removes nodes without replacing retained nodes", () =>
+        {
+            var graph = new NodeGraph();
+            var definitions = new[] { new PortDefinition("Value", typeof(float), DefaultValue: 0f) };
+            var removedSource = new ArgumentsNode(definitions) { Id = Guid.NewGuid() };
+            var returns = new ReturnNode(definitions) { Id = Guid.NewGuid() };
+            graph.AddNode(removedSource);
+            graph.AddNode(returns);
+            Equal(true, graph.Connect(removedSource.Id, "Value", returns.Id, "Value"));
+            var previous = Serializer.Create(graph);
+
+            var addedSource = new ArgumentsNode(definitions) { Id = Guid.NewGuid() };
+            var addedSourceSnapshot = Serializer.Create(new NodeGraphWithSingleNode(addedSource)).Nodes.Single();
+            var retainedReturnSnapshot = previous.Nodes.Single(node => node.Id == returns.Id);
+            var changed = new GraphSnapshot
+            {
+                Nodes = [retainedReturnSnapshot, addedSourceSnapshot],
+                Connections =
+                [
+                    new ConnectionSnapshot
+                    {
+                        FromId = addedSource.Id,
+                        FromPort = "Value",
+                        ToId = returns.Id,
+                        ToPort = "Value"
+                    }
+                ],
+                EffectTypeNames = new Dictionary<string, string>(previous.EffectTypeNames),
+                BrushTypeNames = new Dictionary<string, string>(previous.BrushTypeNames)
+            };
+
+            graph.UpdateGraph(Serializer.Restore(changed, graph, previous));
+            var restoredSource = graph.GetNode(addedSource.Id) as ArgumentsNode
+                                 ?? throw new Exception("The added node was not restored.");
+            if (graph.GetNode(removedSource.Id) is not null)
+                throw new Exception("The removed node remained in the graph.");
+            if (!ReferenceEquals(graph.GetNode(returns.Id), returns))
+                throw new Exception("The retained node was unnecessarily recreated.");
+            if (!ReferenceEquals(removedSource.OwnerGraph, null))
+                throw new Exception("The removed node retained its old OwnerGraph.");
+            if (!ReferenceEquals(restoredSource.OwnerGraph, graph))
+                throw new Exception("The added node was not assigned to the live graph.");
+            Equal(1, graph.Connections.Count);
+            Equal(addedSource.Id, graph.Connections[0].FromId);
+            restoredSource.InjectArgument("Value", 37f);
+            var restoredValue = returns.Inputs["Value"].GetValue().GetAwaiter().GetResult();
+            Equal(37f, (float)restoredValue!);
+        });
+
         Check("snapshot restoration recreates nodes whose unconnected input values changed", () =>
         {
             var graph = new NodeGraph();
@@ -1464,6 +1513,14 @@ internal sealed class DynamicContainerTestNode : NodeLogic
     protected override Task Calculate()
     {
         return Task.CompletedTask;
+    }
+}
+
+internal sealed class NodeGraphWithSingleNode : NodeGraph
+{
+    internal NodeGraphWithSingleNode(NodeLogic node)
+    {
+        AddNode(node);
     }
 }
 
