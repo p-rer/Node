@@ -103,7 +103,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             RefreshEvaluationState();
         };
         nodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
-        RefreshOutputPreviews();
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
@@ -724,7 +723,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     DynamicPortsAreOutputs: true
                 } && definition != null;
 
-            yield return new PortViewModel(
+            var portViewModel = new PortViewModel(
                 name,
                 portAttr?.GetLabel() ?? definition?.GetDisplayLabel() ?? name,
                 portAttr?.GetDescription() ?? (isVectorComponentPort ? TextNode.VectorComponentDescription : ""),
@@ -744,6 +743,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 node.Id,
                 port.Context
             );
+            portViewModel.SetOutputPreviewSource(port);
+            yield return portViewModel;
         }
     }
 
