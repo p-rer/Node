@@ -169,6 +169,9 @@ public sealed class GraphNodePanel : VirtualizingPanel
         if (ReferenceEquals(_graph, graph))
             return;
 
+        _viewportIdleTimer.Stop();
+        _cameraChangedSinceLastMeasure = false;
+
         if (_graph != null)
         {
             _graph.PropertyChanged -= OnGraphPropertyChanged;

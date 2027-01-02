@@ -70,6 +70,12 @@ public sealed class GraphConnectionLayer : FrameworkElement
 
     private void OnCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
+        if (e.Action == NotifyCollectionChangedAction.Move)
+        {
+            ReorderVisuals();
+            return;
+        }
+
         if (e.Action == NotifyCollectionChangedAction.Reset)
         {
             foreach (var connection in _visualByConnection.Keys.ToArray())
