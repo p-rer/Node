@@ -31,6 +31,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private double _panX;
     private double _panY;
     private readonly MatrixTransform _cameraTransform = new();
+    private static readonly IReadOnlySet<string> EmptyPortNameSet =
+        new HashSet<string>(StringComparer.Ordinal);
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -458,12 +460,21 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     group => group.Key,
                     group => (IReadOnlySet<string>)group.Select(connection => connection.ToPortName)
                         .ToHashSet(StringComparer.Ordinal));
+            var connectedOutputNamesByNode = Connections
+                .GroupBy(connection => connection.FromNodeId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => (IReadOnlySet<string>)group.Select(connection => connection.FromPortName)
+                        .ToHashSet(StringComparer.Ordinal));
             foreach (var node in Nodes)
             {
-                if (connectedInputNamesByNode.TryGetValue(node.Id, out var connectedNames))
-                    node.RefreshConnectedInputStates(connectedNames);
-                else
-                    node.RefreshConnectedInputStates(new HashSet<string>(StringComparer.Ordinal));
+                var inputNames = connectedInputNamesByNode.TryGetValue(node.Id, out var inputs)
+                    ? inputs
+                    : EmptyPortNameSet;
+                var outputNames = connectedOutputNamesByNode.TryGetValue(node.Id, out var outputs)
+                    ? outputs
+                    : EmptyPortNameSet;
+                node.SynchronizeConnectedEndpoints(inputNames, outputNames);
             }
 
             // A removed/replaced connection must leave the viewport collections immediately;

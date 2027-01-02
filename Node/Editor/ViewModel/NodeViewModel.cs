@@ -221,20 +221,38 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         InvalidateCachedPortPositions();
     }
 
-    internal void RefreshConnectedInputStates(IReadOnlySet<string> connectedPortNames)
+    internal void SynchronizeConnectedEndpoints(
+        IReadOnlySet<string> connectedInputNames,
+        IReadOnlySet<string> connectedOutputNames)
     {
-        if (_inputPorts == null)
-            return;
-
-        var changed = false;
-        foreach (var port in _inputPorts)
+        foreach (var key in _endpointStates.Keys.ToArray())
         {
-            var connected = connectedPortNames.Contains(port.Name);
-            changed |= port.IsConnected != connected;
-            port.IsConnected = connected;
+            var keep = key.Direction == PortDirection.Input
+                ? connectedInputNames.Contains(key.Name)
+                : connectedOutputNames.Contains(key.Name);
+            if (!keep)
+                _endpointStates.Remove(key);
         }
 
-        if (changed)
+        if (!_viewDataCreated)
+            return;
+
+        var layoutChanged = false;
+        foreach (var port in _inputPorts!)
+        {
+            var connected = connectedInputNames.Contains(port.Name);
+            layoutChanged |= port.IsConnected != connected;
+            port.IsConnected = connected;
+            port.BindEndpointState(connected ? GetEndpointState(PortDirection.Input, port.Name) : null);
+        }
+
+        foreach (var port in _outputPorts!)
+            port.BindEndpointState(
+                connectedOutputNames.Contains(port.Name)
+                    ? GetEndpointState(PortDirection.Output, port.Name)
+                    : null);
+
+        if (layoutChanged)
             InvalidateCachedPortPositions();
     }
 
@@ -486,17 +504,29 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             _subGraphs = new ObservableCollection<SubGraphViewModel>(
                 CreateSubGraphs(NodeLogic));
 
-            foreach (var port in _inputPorts)
-                port.BindEndpointState(GetEndpointState(PortDirection.Input, port.Name));
-            foreach (var port in _outputPorts)
-                port.BindEndpointState(GetEndpointState(PortDirection.Output, port.Name));
-
             var connectedInputs = _graph.Connections
                 .Where(connection => connection.ToId == Id)
                 .Select(connection => connection.ToPort)
                 .ToHashSet(StringComparer.Ordinal);
+            var connectedOutputs = _graph.Connections
+                .Where(connection => connection.FromId == Id)
+                .Select(connection => connection.FromPort)
+                .ToHashSet(StringComparer.Ordinal);
+
             foreach (var port in _inputPorts)
+            {
                 port.IsConnected = connectedInputs.Contains(port.Name);
+                port.BindEndpointState(
+                    connectedInputs.Contains(port.Name)
+                        ? GetEndpointState(PortDirection.Input, port.Name)
+                        : null);
+            }
+
+            foreach (var port in _outputPorts)
+                port.BindEndpointState(
+                    connectedOutputs.Contains(port.Name)
+                        ? GetEndpointState(PortDirection.Output, port.Name)
+                        : null);
 
             _portSignature = CreatePortSignature(
                 NodeLogic, dynamicPortDefinitions, innerArgumentDefinitions, innerReturnDefinitions);

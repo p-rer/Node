@@ -222,6 +222,21 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     internal void BindEndpointState(PortEndpointState? endpointState)
     {
+        if (ReferenceEquals(_endpointState, endpointState))
+        {
+            endpointState?.SetColor(Color);
+            return;
+        }
+
+        if (endpointState != null && _hasPosition)
+            endpointState.SetPosition(_position);
+
+        if (_endpointState?.HasPosition == true)
+        {
+            _position = _endpointState.Position;
+            _hasPosition = true;
+        }
+
         _endpointState = endpointState;
         endpointState?.SetColor(Color);
     }
