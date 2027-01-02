@@ -236,6 +236,9 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         var nodeViewModelsReused = 0;
         var connectionViewModelsCreated = 0;
         var connectionViewModelsReused = 0;
+        var nodeBuildStarted = Stopwatch.GetTimestamp();
+        var nodeBuildElapsed = TimeSpan.Zero;
+        var connectionSyncElapsed = TimeSpan.Zero;
         var selectedIds = SelectedNodes.Select(node => node.Id).ToHashSet();
 
         lock (_graph.GraphLock)
@@ -279,6 +282,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 resolved[node.Id] = vm;
                 order.Add(vm);
             }
+            nodeBuildElapsed = Stopwatch.GetElapsedTime(nodeBuildStarted);
 
             // Nodes の並びは描画順（前面に出した順）。既存の並びを保ったまま差分だけを反映する。
             var keep = order.ToHashSet();
@@ -323,6 +327,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             UpdateSelectionZIndices();
 
+            var connectionSyncStarted = Stopwatch.GetTimestamp();
             var portIndex = new Dictionary<(Guid NodeId, PortDirection Direction, string Name), PortViewModel>();
             foreach (var node in Nodes)
             {
@@ -400,6 +405,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 last.Dispose();
                 Connections.RemoveAt(Connections.Count - 1);
             }
+            connectionSyncElapsed = Stopwatch.GetElapsedTime(connectionSyncStarted);
 
             static (Guid FromId, string FromPort, Guid ToId, string ToPort) GetConnectionKey(
                 ConnectionViewModel connection)
@@ -428,6 +434,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         if (syncElapsed >= TimeSpan.FromMilliseconds(100))
             Debug.WriteLine(
                 $"[GraphViewModel] Graph synchronization took {syncElapsed.TotalMilliseconds:F0} ms; " +
+                $"nodeVmBuild={nodeBuildElapsed.TotalMilliseconds:F0} ms; " +
+                $"connectionSync={connectionSyncElapsed.TotalMilliseconds:F0} ms; " +
                 $"nodes={_graph.Nodes.Count} (VM reused={nodeViewModelsReused}, created={nodeViewModelsCreated}); " +
                 $"connections={_graph.Connections.Count} (VM reused={connectionViewModelsReused}, created={connectionViewModelsCreated}).");
     }
