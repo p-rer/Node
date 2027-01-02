@@ -451,17 +451,19 @@ public sealed class GraphNodePanel : VirtualizingPanel
         if (_graph == null)
             return;
 
+        var orderedVisible = _graph.Connections.Where(visibleConnections.Contains).ToArray();
         if (_visibleConnectionsUpdateQueued)
         {
-            if (_pendingVisibleConnections?.SetEquals(visibleConnections) == true)
+            var pending = _pendingVisibleConnections;
+            if (pending != null &&
+                _graph.Connections.Where(pending.Contains).SequenceEqual(orderedVisible))
                 return;
 
             _pendingVisibleConnections = visibleConnections;
             return;
         }
 
-        if (_graph.VisibleConnections.Count == visibleConnections.Count &&
-            visibleConnections.SetEquals(_graph.VisibleConnections))
+        if (_graph.VisibleConnections.SequenceEqual(orderedVisible))
             return;
 
         _pendingVisibleConnections = visibleConnections;

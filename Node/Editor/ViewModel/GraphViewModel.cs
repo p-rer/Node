@@ -173,17 +173,28 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     private static void ReconcileVisibleCollection(
         ObservableCollection<ConnectionViewModel> current,
-        IReadOnlyCollection<ConnectionViewModel> desired)
+        IReadOnlyList<ConnectionViewModel> desired)
     {
         var desiredSet = desired.ToHashSet();
         for (var i = current.Count - 1; i >= 0; i--)
             if (!desiredSet.Contains(current[i]))
                 current.RemoveAt(i);
 
-        var existing = current.ToHashSet();
-        foreach (var connection in desired)
-            if (existing.Add(connection))
-                current.Add(connection);
+        for (var targetIndex = 0; targetIndex < desired.Count; targetIndex++)
+        {
+            var connection = desired[targetIndex];
+            if (targetIndex < current.Count && ReferenceEquals(current[targetIndex], connection))
+                continue;
+
+            var existingIndex = current.IndexOf(connection);
+            if (existingIndex >= 0)
+                current.Move(existingIndex, targetIndex);
+            else
+                current.Insert(targetIndex, connection);
+        }
+
+        while (current.Count > desired.Count)
+            current.RemoveAt(current.Count - 1);
     }
 
     /// <summary>

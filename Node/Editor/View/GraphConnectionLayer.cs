@@ -24,6 +24,7 @@ public sealed class GraphConnectionLayer : FrameworkElement
     private readonly VisualCollection _visuals;
     private readonly Dictionary<ConnectionViewModel, DrawingVisual> _visualByConnection = [];
     private readonly HashSet<ConnectionViewModel> _pendingRedraws = [];
+    private IEnumerable? _items;
     private INotifyCollectionChanged? _collection;
     private bool _redrawQueued;
 
@@ -50,6 +51,7 @@ public sealed class GraphConnectionLayer : FrameworkElement
 
     private void SetConnections(IEnumerable? connections)
     {
+        _items = connections;
         if (_collection != null)
             _collection.CollectionChanged -= OnCollectionChanged;
 
@@ -72,18 +74,49 @@ public sealed class GraphConnectionLayer : FrameworkElement
         {
             foreach (var connection in _visualByConnection.Keys.ToArray())
                 RemoveConnection(connection);
+
+            if (_items != null)
+                foreach (var item in _items)
+                    if (item is ConnectionViewModel connection)
+                        AddConnection(connection);
         }
-        else if (e.OldItems != null)
+        else
         {
-            foreach (var item in e.OldItems)
-                if (item is ConnectionViewModel connection)
-                    RemoveConnection(connection);
+            if (e.OldItems != null)
+                foreach (var item in e.OldItems)
+                    if (item is ConnectionViewModel connection)
+                        RemoveConnection(connection);
+
+            if (e.NewItems != null)
+                foreach (var item in e.NewItems)
+                    if (item is ConnectionViewModel connection)
+                        AddConnection(connection);
         }
 
-        if (e.NewItems != null)
-            foreach (var item in e.NewItems)
-                if (item is ConnectionViewModel connection)
-                    AddConnection(connection);
+        ReorderVisuals();
+    }
+
+    private void ReorderVisuals()
+    {
+        if (_items == null)
+            return;
+
+        var targetIndex = 0;
+        foreach (var item in _items)
+        {
+            if (item is not ConnectionViewModel connection ||
+                !_visualByConnection.TryGetValue(connection, out var visual))
+                continue;
+
+            var currentIndex = _visuals.IndexOf(visual);
+            if (currentIndex != targetIndex)
+            {
+                _visuals.Remove(visual);
+                _visuals.Insert(targetIndex, visual);
+            }
+
+            targetIndex++;
+        }
     }
 
     private void AddConnection(ConnectionViewModel connection)
