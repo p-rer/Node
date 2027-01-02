@@ -31,6 +31,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private double _panX;
     private double _panY;
     private readonly MatrixTransform _cameraTransform = new();
+    private readonly Dictionary<Guid, List<ConnectionViewModel>> _connectionsByNodeId = [];
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -317,11 +318,36 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private void UpdatePortValue(ValueChangedEventArgs e)
     {
         var node = Nodes.FirstOrDefault(n => n.Id == e.NodeId);
-        if (node == null) return;
+        node?.UpdateInputValueIfMaterialized(e.PortName, e.NewValue);
+    }
 
-        var port = node.InputPorts.FirstOrDefault(p => p.Name == e.PortName);
-        if (port != null)
-            port.UpdateValueFromGraph(e.NewValue);
+    internal void AttachConnectionsForNode(NodeViewModel node)
+    {
+        if (!_connectionsByNodeId.TryGetValue(node.Id, out var connections))
+            return;
+
+        foreach (var connection in connections)
+            connection.RefreshEndpoints();
+    }
+
+    private void RebuildConnectionAdjacency()
+    {
+        _connectionsByNodeId.Clear();
+        foreach (var connection in Connections)
+        {
+            if (!_connectionsByNodeId.TryGetValue(connection.FromNodeId, out var fromConnections))
+                _connectionsByNodeId.Add(connection.FromNodeId, fromConnections = []);
+            fromConnections.Add(connection);
+
+            if (connection.ToNodeId != connection.FromNodeId)
+            {
+                if (!_connectionsByNodeId.TryGetValue(connection.ToNodeId, out var toConnections))
+                    _connectionsByNodeId.Add(connection.ToNodeId, toConnections = []);
+                toConnections.Add(connection);
+            }
+
+            connection.RefreshEndpoints();
+        }
     }
 
     private void SyncFromGraph()
@@ -337,7 +363,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 existing[oldVm.Id] = oldVm;
 
             var resolved = new Dictionary<Guid, NodeViewModel>();
-            var created = new HashSet<NodeViewModel>();
             var order = new List<NodeViewModel>();
             foreach (var node in _graph.Nodes.Values)
             {
@@ -351,7 +376,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     try
                     {
                         vm = new NodeViewModel(node, _graph, this);
-                        created.Add(vm);
                     }
                     catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                     {
@@ -410,18 +434,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             // not tear down every edge when an unrelated node or value changes.
             // Use queues instead of ToDictionary so malformed duplicate edges cannot abort
             // synchronization before the renderer gets a chance to recover the graph.
-            // Resolve port names once per graph sync. Repeated FirstOrDefault scans per
-            // connection made dense graphs approach O(E * P) initialization work.
-            var outputPortsByKey = new Dictionary<(Guid NodeId, string PortName), PortViewModel>();
-            var inputPortsByKey = new Dictionary<(Guid NodeId, string PortName), PortViewModel>();
-            foreach (var node in resolved.Values)
-            {
-                foreach (var port in node.OutputPorts)
-                    outputPortsByKey.TryAdd((node.Id, port.Name), port);
-                foreach (var port in node.InputPorts)
-                    inputPortsByKey.TryAdd((node.Id, port.Name), port);
-            }
-
             var reusableConnections = Connections
                 .GroupBy(connection => (connection.FromNodeId, connection.FromPortName,
                     connection.ToNodeId, connection.ToPortName))
@@ -430,17 +442,15 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             foreach (var conn in _graph.Connections)
             {
-                if (!resolved.ContainsKey(conn.FromId) || !resolved.ContainsKey(conn.ToId))
+                if (!resolved.TryGetValue(conn.FromId, out var fromNode) ||
+                    !resolved.TryGetValue(conn.ToId, out var toNode))
                     continue;
 
-                outputPortsByKey.TryGetValue((conn.FromId, conn.FromPort), out var fromPort);
-                inputPortsByKey.TryGetValue((conn.ToId, conn.ToPort), out var toPort);
                 var key = (conn.FromId, conn.FromPort, conn.ToId, conn.ToPort);
-
                 if (reusableConnections.TryGetValue(key, out var candidates) && candidates.Count > 0)
                 {
                     var existingConnection = candidates.Dequeue();
-                    if (ReferenceEquals(existingConnection.FromPort, fromPort) && ReferenceEquals(existingConnection.ToPort, toPort))
+                    if (existingConnection.IsBoundToNodes(fromNode, toNode))
                     {
                         desiredConnections.Add(existingConnection);
                         continue;
@@ -450,7 +460,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     Connections.Remove(existingConnection);
                 }
 
-                desiredConnections.Add(new ConnectionViewModel(conn, fromPort, toPort));
+                desiredConnections.Add(new ConnectionViewModel(conn, fromNode, toNode));
             }
 
             foreach (var obsolete in reusableConnections.Values.SelectMany(queue => queue))
@@ -472,6 +482,21 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (currentSet.Add(connection))
                     Connections.Add(connection);
 
+            RebuildConnectionAdjacency();
+            var connectedInputNamesByNode = Connections
+                .GroupBy(connection => connection.ToNodeId)
+                .ToDictionary(
+                    group => group.Key,
+                    group => (IReadOnlySet<string>)group.Select(connection => connection.ToPortName)
+                        .ToHashSet(StringComparer.Ordinal));
+            foreach (var node in Nodes)
+            {
+                if (connectedInputNamesByNode.TryGetValue(node.Id, out var connectedNames))
+                    node.RefreshConnectedInputStates(connectedNames);
+                else
+                    node.RefreshConnectedInputStates(new HashSet<string>(StringComparer.Ordinal));
+            }
+
             // A removed/replaced connection must leave the viewport collections immediately;
             // waiting for the next layout pass could retain a visual referencing disposed ports.
             for (var i = VisibleConnections.Count - 1; i >= 0; i--)
@@ -492,16 +517,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (connection.HasProblem && currentProblems.Add(connection))
                     ProblemConnections.Add(connection);
 
-            // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
-            var connectedPorts = Connections.Select(c => c.ToPort).OfType<PortViewModel>().ToHashSet();
-            foreach (var node in Nodes)
-            foreach (var port in node.InputPorts)
-                port.IsConnected = connectedPorts.Contains(port);
-
-            // グラフ復元・再同期で新規作成した VM について、宣言された既定値をグラフへ反映する。
-            foreach (var node in created)
-            foreach (var port in node.InputPorts)
-                port.ApplyDefaultToGraph();
         }
     }
 
@@ -524,8 +539,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
                 vm.ZOrder = NextNodeZOrder();
                 Nodes.Add(vm);
-                foreach (var port in vm.InputPorts)
-                    port.ApplyDefaultToGraph();
                 break;
             }
 

@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 18;
+    public const int TestCount = 19;
 
     public static int Run()
     {
@@ -32,6 +32,7 @@ internal static class GraphNodePanelRegression
         RunCase("camera idle performs one deferred culling refresh", TestCameraIdleRefresh, ref failures);
         RunCase("visible edges retain the graph's canonical order", TestVisibleConnectionOrder, ref failures);
         RunCase("many permanent edges share one retained drawing visual", TestConnectionRendererBatching, ref failures);
+        RunCase("viewport indexing does not materialize offscreen node port collections", TestLazyNodeViewData, ref failures);
         return failures;
     }
 
@@ -217,6 +218,25 @@ internal static class GraphNodePanelRegression
             "long route was not moved to a coarser spatial-index level");
         Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
             "long connection crossing the viewport did not realize both endpoints");
+    }
+
+    private static void TestLazyNodeViewData()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var visible = CreateNode(20, 20);
+        var offscreen = CreateNode(8000, 8000);
+        visible.ThrowOnPortAccess = true;
+        offscreen.ThrowOnPortAccess = true;
+        graph.Nodes.Add(visible);
+        graph.Nodes.Add(offscreen);
+
+        using var fixture = new Fixture(graph);
+
+        Check(fixture.ContainerFor(visible) != null, "visible node was not realized");
+        Check(fixture.ContainerFor(offscreen) == null, "offscreen node was realized");
+        Check(visible.ThrowOnPortAccess && offscreen.ThrowOnPortAccess,
+            "viewport indexing eagerly accessed port collections");
+        Check(fixture.Panel.RealizedItemCount == 1, "unexpected realized node count");
     }
 
     private static void TestConnectionRendererBatching()

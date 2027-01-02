@@ -32,39 +32,35 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     private Geometry? _cachedGeometry;
     private Brush? _cachedBrush;
     private Pen? _cachedPen;
+    private readonly NodeViewModel? _fromNode;
+    private readonly NodeViewModel? _toNode;
 
     public ConnectionViewModel(
         NodeConnection connection,
         Dictionary<Guid, NodeViewModel> nodeViewModels)
         : this(
             connection,
-            nodeViewModels.TryGetValue(connection.FromId, out var fromNode)
-                ? fromNode.OutputPorts.FirstOrDefault(port => port.Name == connection.FromPort)
-                : null,
-            nodeViewModels.TryGetValue(connection.ToId, out var toNode)
-                ? toNode.InputPorts.FirstOrDefault(port => port.Name == connection.ToPort)
-                : null)
+            nodeViewModels.GetValueOrDefault(connection.FromId),
+            nodeViewModels.GetValueOrDefault(connection.ToId))
     {
     }
 
     internal ConnectionViewModel(
         NodeConnection connection,
-        PortViewModel? fromPort,
-        PortViewModel? toPort)
+        NodeViewModel? fromNode,
+        NodeViewModel? toNode)
     {
         FromNodeId = connection.FromId;
         FromPortName = connection.FromPort;
         ToNodeId = connection.ToId;
         ToPortName = connection.ToPort;
-        FromPort = fromPort;
-        ToPort = toPort;
+        _fromNode = fromNode;
+        _toNode = toNode;
 
-        if (ToPort != null)
-            ToPort.IsConnected = true;
-
-        if (FromPort != null && ToPort != null)
+        if (_fromNode?.NodeLogic.Outputs.TryGetValue(FromPortName, out var output) == true &&
+            _toNode?.NodeLogic.Inputs.TryGetValue(ToPortName, out var input) == true)
             ProblemMessage = CreateProblemMessage(
-                FromPort.ValueType, ToPort.ValueType, FromPort.Context, ToPort.Context);
+                output.ValueType, input.ValueType, output.Context, input.Context);
 
         _portPropertyChangedHandler = (_, e) =>
         {
@@ -78,11 +74,44 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             }
         };
 
+        RefreshEndpoints();
+    }
+
+    public bool IsBoundToNodes(NodeViewModel from, NodeViewModel to) =>
+        ReferenceEquals(_fromNode, from) && ReferenceEquals(_toNode, to);
+
+    internal void RefreshEndpoints()
+    {
+        AttachEndpoints(
+            _fromNode?.GetPortIfMaterialized(PortDirection.Output, FromPortName),
+            _toNode?.GetPortIfMaterialized(PortDirection.Input, ToPortName));
+    }
+
+    private void AttachEndpoints(PortViewModel? fromPort, PortViewModel? toPort)
+    {
+        if (ReferenceEquals(FromPort, fromPort) && ReferenceEquals(ToPort, toPort))
+            return;
+
+        if (FromPort != null)
+            FromPort.PropertyChanged -= _portPropertyChangedHandler;
+        if (ToPort != null)
+            ToPort.PropertyChanged -= _portPropertyChangedHandler;
+
+        FromPort = fromPort;
+        ToPort = toPort;
+        if (ToPort != null)
+            ToPort.IsConnected = true;
+
         if (FromPort != null)
             FromPort.PropertyChanged += _portPropertyChangedHandler;
-
         if (ToPort != null)
             ToPort.PropertyChanged += _portPropertyChangedHandler;
+
+        _cachedGeometry = null;
+        _cachedBrush = null;
+        _cachedPen = null;
+        OnPropertyChanged(nameof(Geometry));
+        OnPropertyChanged(nameof(Brush));
     }
 
     public Guid FromNodeId { get; }
@@ -90,8 +119,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     public Guid ToNodeId { get; }
     public string ToPortName { get; }
 
-    public PortViewModel? FromPort { get; }
-    public PortViewModel? ToPort { get; }
+    public PortViewModel? FromPort { get; private set; }
+    public PortViewModel? ToPort { get; private set; }
 
     public string? ProblemMessage { get; }
 

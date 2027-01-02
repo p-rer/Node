@@ -50,10 +50,18 @@ namespace Node.Editor.ViewModel
         public const double EstimatedWidth = 420;
         public double Width { get => _width > 0 ? _width : EstimatedWidth; set { if (_width == value) return; _width = value; PropertyChanged?.Invoke(this, new(nameof(Width))); } }
         public double Height { get => _height > 0 ? _height : EstimatedHeight; set { if (_height == value) return; _height = value; PropertyChanged?.Invoke(this, new(nameof(Height))); } }
-        public double EstimatedHeight => 88 + InputPorts.Count * 32 + OutputPorts.Count * 32 + SubGraphs.Count * 28 + (HasPreview ? Math.Min(2000, Math.Max(180, 64 + Math.Ceiling(PreviewText.Length / 32d) * 16 + (HasPreviewImage ? 160 : 0))) : 0);
-        public ObservableCollection<object> InputPorts { get; } = [];
-        public ObservableCollection<object> OutputPorts { get; } = [];
-        public ObservableCollection<object> SubGraphs { get; } = [];
+        public double EstimatedHeight => 88 + _inputPorts.Count * 32 + _outputPorts.Count * 32 + _subGraphs.Count * 28 + (HasPreview ? Math.Min(2000, Math.Max(180, 64 + Math.Ceiling(PreviewText.Length / 32d) * 16 + (HasPreviewImage ? 160 : 0))) : 0);
+        private readonly ObservableCollection<object> _inputPorts = [];
+        private readonly ObservableCollection<object> _outputPorts = [];
+        private readonly ObservableCollection<object> _subGraphs = [];
+        public ObservableCollection<object> InputPorts =>
+            ThrowOnPortAccess ? throw new InvalidOperationException("Unrealized node port data was accessed.") : _inputPorts;
+        public ObservableCollection<object> OutputPorts =>
+            ThrowOnPortAccess ? throw new InvalidOperationException("Unrealized node port data was accessed.") : _outputPorts;
+        public ObservableCollection<object> SubGraphs =>
+            ThrowOnPortAccess ? throw new InvalidOperationException("Unrealized node port data was accessed.") : _subGraphs;
+        public bool ThrowOnPortAccess { get; set; }
+        public bool IsViewDataCreated => !ThrowOnPortAccess;
         private bool _hasPreview;
         private string _previewText = "";
         private bool _hasPreviewImage;
@@ -63,7 +71,7 @@ namespace Node.Editor.ViewModel
         public ImageSource? PreviewImage { get => _previewImage; set { if (ReferenceEquals(_previewImage, value)) return; _previewImage = value; PropertyChanged?.Invoke(this, new(nameof(PreviewImage))); } }
         public bool HasPreviewImage { get => _hasPreviewImage; set { if (_hasPreviewImage == value) return; _hasPreviewImage = value; PropertyChanged?.Invoke(this, new(nameof(HasPreviewImage))); PropertyChanged?.Invoke(this, new(nameof(EstimatedHeight))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
-        public void ActivateView() { }
+        public void ActivateView() { ThrowOnPortAccess = false; }
         public void DeactivateView() { }
         private int _zOrder;
         public int ZOrder { get => _zOrder; set { if (_zOrder == value) return; _zOrder = value; PropertyChanged?.Invoke(this, new(nameof(ZOrder))); } }

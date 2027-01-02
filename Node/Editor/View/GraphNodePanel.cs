@@ -264,9 +264,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
             _observedNodes.Add(node);
             node.PropertyChanged += OnNodePropertyChanged;
-            SubscribeNodeCollection(node.InputPorts, node);
-            SubscribeNodeCollection(node.OutputPorts, node);
-            SubscribeNodeCollection(node.SubGraphs, node);
+            if (node.IsViewDataCreated)
+                SubscribeNodeCollections(node);
             _indices[node] = i;
             _nodesById[node.Id] = node;
             AddNodeToIndex(node);
@@ -294,17 +293,29 @@ public sealed class GraphNodePanel : VirtualizingPanel
         foreach (var node in _observedNodes)
         {
             node.PropertyChanged -= OnNodePropertyChanged;
-            node.InputPorts.CollectionChanged -= OnNodePortsChanged;
-            node.OutputPorts.CollectionChanged -= OnNodePortsChanged;
-            node.SubGraphs.CollectionChanged -= OnNodePortsChanged;
+            if (node.IsViewDataCreated)
+            {
+                node.InputPorts.CollectionChanged -= OnNodePortsChanged;
+                node.OutputPorts.CollectionChanged -= OnNodePortsChanged;
+                node.SubGraphs.CollectionChanged -= OnNodePortsChanged;
+            }
         }
 
         _observedNodes.Clear();
         _collectionOwners.Clear();
     }
 
+    private void SubscribeNodeCollections(NodeViewModel node)
+    {
+        SubscribeNodeCollection(node.InputPorts, node);
+        SubscribeNodeCollection(node.OutputPorts, node);
+        SubscribeNodeCollection(node.SubGraphs, node);
+    }
+
     private void SubscribeNodeCollection(INotifyCollectionChanged collection, NodeViewModel node)
     {
+        if (_collectionOwners.ContainsKey(collection))
+            return;
         collection.CollectionChanged += OnNodePortsChanged;
         _collectionOwners.Add(collection, node);
     }
@@ -313,6 +324,15 @@ public sealed class GraphNodePanel : VirtualizingPanel
     {
         if (sender is not NodeViewModel node)
             return;
+
+        if (e.PropertyName == nameof(NodeViewModel.IsViewDataCreated))
+        {
+            if (node.IsViewDataCreated)
+                SubscribeNodeCollections(node);
+            UpdateNodeInIndex(node);
+            InvalidateMeasure();
+            return;
+        }
 
         if (e.PropertyName == nameof(NodeViewModel.ZOrder))
         {
