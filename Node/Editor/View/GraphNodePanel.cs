@@ -625,9 +625,11 @@ public sealed class GraphNodePanel : VirtualizingPanel
         }
 
         _lastEndpointRealizationBatchSize = 0;
+        var processedQueueItems = 0;
         while (_endpointRealizationQueue.Count > 0 &&
-               _lastEndpointRealizationBatchSize < EndpointNodesPerFrame)
+               processedQueueItems < EndpointNodesPerFrame)
         {
+            processedQueueItems++;
             var node = _endpointRealizationQueue.Dequeue();
             _queuedEndpointNodes.Remove(node);
             if (!_endpointRequestsByNode.TryGetValue(node, out var endpoints) ||
