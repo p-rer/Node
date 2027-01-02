@@ -347,6 +347,27 @@ internal static class Program
                 throw new Exception("Restored or reused nodes have an incorrect OwnerGraph.");
             Equal(1, graph.Connections.Count);
             Equal(true, returns.Inputs["Value"].IsConnected);
+
+            var withoutDynamicOutput = CopySnapshot(changedNodeSnapshot, node =>
+                node.Id == arguments.Id
+                    ? CopyNodeSnapshot(node, portDefinitions: new Dictionary<string, PortDefinitionSnapshot>())
+                    : CopyNodeSnapshot(node));
+            var withoutConnection = new GraphSnapshot
+            {
+                Nodes = withoutDynamicOutput.Nodes,
+                Connections = [],
+                EffectTypeNames = withoutDynamicOutput.EffectTypeNames,
+                BrushTypeNames = withoutDynamicOutput.BrushTypeNames
+            };
+            graph.UpdateGraph(Serializer.Restore(withoutConnection, graph, changedNodeSnapshot));
+            var argumentsWithoutPort = graph.GetNode(arguments.Id)!;
+            if (ReferenceEquals(argumentsWithoutPort, restoredArguments) ||
+                argumentsWithoutPort.Outputs.ContainsKey("Value"))
+                throw new Exception("Removing a dynamic output definition did not replace the node port set.");
+            Equal(0, graph.Connections.Count);
+            Equal(false, returns.Inputs["Value"].IsConnected);
+            if (!ReferenceEquals(graph.GetNode(returns.Id), returns))
+                throw new Exception("Removing a connected dynamic port unnecessarily replaced its destination node.");
         });
 
         Check("graph view synchronization preserves unchanged node and connection view models", () =>
