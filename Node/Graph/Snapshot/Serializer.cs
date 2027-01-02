@@ -244,25 +244,12 @@ public static class Serializer
 
                 // サブグラフの引数・戻り値の定義からノードの端子が決まるノードがあるため、
                 // 入力値の復元より先にサブグラフを復元して端子を確定させる。
-                var previousNode = canReuseNodes
-                    ? existingGraph!.Nodes.GetValueOrDefault(nodeSnap.Id)
-                    : null;
-                previousNodeSnapshots.TryGetValue(nodeSnap.Id, out var previousNodeSnapshot);
                 foreach (var subGraphKvp in nodeSnap.SubGraphs)
                 {
-                    NodeGraph? previousSubGraph = null;
-                    GraphSnapshot? previousSubGraphSnapshot = null;
-                    if (previousNode is not null)
-                    {
-                        previousNode.SubGraphs.TryGetValue(subGraphKvp.Key, out previousSubGraph);
-                        previousNodeSnapshot?.SubGraphs.TryGetValue(
-                            subGraphKvp.Key,
-                            out previousSubGraphSnapshot);
-                    }
-
-                    var subGraph = previousSubGraph is not null && previousSubGraphSnapshot is not null
-                        ? Restore(subGraphKvp.Value, false, previousSubGraph, previousSubGraphSnapshot)
-                        : Restore(subGraphKvp.Value, false, null, null);
+                    // 親ノードが変更された場合はそのサブグラフも新しい実体として復元する。
+                    // 既存サブグラフを別の仮グラフへ移すと、開いているサブグラフタブの参照を切断するため、
+                    // サブグラフ単位の差分適用は別の管理境界として扱う。
+                    var subGraph = Restore(subGraphKvp.Value, false, null, null);
                     graph.SetSubgraph(node.Id, subGraphKvp.Key, subGraph);
 
                     AutoBindSubGraphNodes(node, subGraphKvp.Key, subGraph);
@@ -387,12 +374,15 @@ public static class Serializer
         if (rightNodes.Count != right.Nodes.Count) return false;
         foreach (var leftNode in left.Nodes)
             if (!rightNodes.TryGetValue(leftNode.Id, out var rightNode) ||
+                leftNode.X != rightNode.X ||
+                leftNode.Y != rightNode.Y ||
                 !AreNodeSnapshotsEquivalent(leftNode, rightNode))
                 return false;
 
-        return AreSerializedValuesEquivalent(
-            left.Connections.Select(ToConnectionKey).ToHashSet(),
-            right.Connections.Select(ToConnectionKey).ToHashSet());
+        return left.Connections
+            .Select(ToConnectionKey)
+            .ToHashSet()
+            .SetEquals(right.Connections.Select(ToConnectionKey));
     }
 
     private static (Guid FromId, string FromPort, Guid ToId, string ToPort) ToConnectionKey(
