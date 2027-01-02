@@ -1441,7 +1441,6 @@ public sealed class Processor : IVideoEffectProcessor
                 if (_nodeEffect._liveGraphSnapshotGraphId != _nodeEffect.GraphId)
                 {
                     _nodeEffect._liveGraphSnapshot = _nodeEffect.Graph;
-                _nodeEffect._liveGraphSnapshotGraphId = _nodeEffect.GraphId;
                     _nodeEffect._liveGraphSnapshotGraphId = _nodeEffect.GraphId;
                 }
                 else
@@ -1473,6 +1472,7 @@ public sealed class Processor : IVideoEffectProcessor
 
                 _nodeEffect.InternalGraph = graph;
                 _nodeEffect._liveGraphSnapshot = _nodeEffect.Graph;
+                _nodeEffect._liveGraphSnapshotGraphId = _nodeEffect.GraphId;
 
                 _inputNode = graph.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault() ??
                              new ArgumentsNode(
