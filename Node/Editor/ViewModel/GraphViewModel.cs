@@ -384,6 +384,9 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             for (var i = 0; i < nextConnections.Count; i++)
             {
                 var connection = nextConnections[i];
+                if (i < Connections.Count && ReferenceEquals(Connections[i], connection))
+                    continue;
+
                 var currentIndex = Connections.IndexOf(connection);
                 if (currentIndex < 0)
                     Connections.Insert(i, connection);
@@ -407,7 +410,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     connection.ToNodeId,
                     connection.ToPortName);
             }
-
 
             // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
             var connectedPorts = Connections.Select(c => c.ToPort).OfType<PortViewModel>().ToHashSet();
