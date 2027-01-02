@@ -203,20 +203,33 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
         if (Interlocked.Exchange(ref _syncQueued, 1) != 0) return;
 
-        dispatcher.BeginInvoke(new Action(() =>
+        var queuedAt = Stopwatch.GetTimestamp();
+        try
+        {
+            dispatcher.BeginInvoke(new Action(() =>
+            {
+                Interlocked.Exchange(ref _syncQueued, 0);
+                var queueDelay = Stopwatch.GetElapsedTime(queuedAt);
+                if (queueDelay >= TimeSpan.FromMilliseconds(100))
+                    Debug.WriteLine(
+                        $"[GraphViewModel] Graph synchronization waited {queueDelay.TotalMilliseconds:F0} ms in the Dispatcher queue.");
+
+                if (IsDisposed) return;
+
+                try
+                {
+                    SyncFromGraph();
+                }
+                catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
+                {
+                    Debug.WriteLine($"[GraphViewModel] SyncFromGraph failed: {ex}");
+                }
+            }));
+        }
+        catch (InvalidOperationException)
         {
             Interlocked.Exchange(ref _syncQueued, 0);
-            if (IsDisposed) return;
-
-            try
-            {
-                SyncFromGraph();
-            }
-            catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
-            {
-                Debug.WriteLine($"[GraphViewModel] SyncFromGraph failed: {ex}");
-            }
-        }));
+        }
     }
 
     private void UpdatePortValue(ValueChangedEventArgs e)
