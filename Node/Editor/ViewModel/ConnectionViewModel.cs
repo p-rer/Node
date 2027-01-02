@@ -57,8 +57,9 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         _fromNode = fromNode;
         _toNode = toNode;
 
-        if (_fromNode?.NodeLogic.Outputs.TryGetValue(FromPortName, out var output) == true &&
-            _toNode?.NodeLogic.Inputs.TryGetValue(ToPortName, out var input) == true)
+        if (_fromNode != null && _toNode != null &&
+            _fromNode.NodeLogic.Outputs.TryGetValue(FromPortName, out var output) &&
+            _toNode.NodeLogic.Inputs.TryGetValue(ToPortName, out var input))
             ProblemMessage = CreateProblemMessage(
                 output.ValueType, input.ValueType, output.Context, input.Context);
 

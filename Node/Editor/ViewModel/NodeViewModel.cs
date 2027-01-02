@@ -27,7 +27,7 @@ namespace Node.Editor.ViewModel;
 
 public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 {
-    private readonly EventHandler _evaluationStateChangedHandler;
+    private EventHandler? _evaluationStateChangedHandler;
     private readonly NodeGraph _graph;
     private readonly GraphViewModel _graphViewModel;
     private readonly EventHandler<NeedToReinitializeInputPortsEvent> _needToReinitializeInputPortsHandler;
@@ -38,6 +38,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     ///     この VM が表示している端子構成の識別子。GraphViewModel が VM を使い回してよいかの判定に使う。
     /// </summary>
     private string _portSignature = "";
+    private ICommand? _editArgumentPortsCommand;
     private ObservableCollection<PortViewModel>? _inputPorts;
     private ObservableCollection<PortViewModel>? _outputPorts;
     private ObservableCollection<SubGraphViewModel>? _subGraphs;
@@ -88,29 +89,16 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         _y = visualState?.Y ?? 0;
 
         IsError = nodeLogic.HasError;
-        _evaluationStateChangedHandler = (sender, _) =>
-        {
-            if (_isDisposed) return;
-            var dispatcher = Application.Current?.Dispatcher;
-            if (dispatcher != null && !dispatcher.CheckAccess())
-            {
-                dispatcher.BeginInvoke(() =>
-                {
-                    if (!_isDisposed)
-                        RefreshEvaluationState();
-                });
-                return;
-            }
-
-            RefreshEvaluationState();
-        };
-        nodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
+        // Evaluation notifications are subscribed only while this node has a realized view.
+        // Offscreen nodes do not need to enqueue UI work for every graph evaluation.
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
     }
 
-    public ICommand EditArgumentPortsCommand { get; }
+    public ICommand EditArgumentPortsCommand =>
+        _editArgumentPortsCommand ??= new RelayCommand(
+            () => EditArgumentPortsRequested?.Invoke(this, EventArgs.Empty));
 
     public NodeEditorViewModel ParentEditor { get; }
 
@@ -335,6 +323,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             return;
 
         _isViewActive = true;
+        _evaluationStateChangedHandler ??= CreateEvaluationStateChangedHandler();
+        NodeLogic.EvaluationStateChanged += _evaluationStateChangedHandler;
         RefreshEvaluationState();
     }
 
@@ -344,6 +334,11 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             return;
 
         _isViewActive = false;
+        if (_evaluationStateChangedHandler != null)
+        {
+            NodeLogic.EvaluationStateChanged -= _evaluationStateChangedHandler;
+            _evaluationStateChangedHandler = null;
+        }
         if (_outputPorts != null)
             foreach (var port in _outputPorts)
                 port.UpdateOutputPreview(false, null, null);
@@ -353,6 +348,28 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             PreviewImage = null;
             OnPropertyChanged(nameof(PreviewImage));
         }
+    }
+
+    private EventHandler CreateEvaluationStateChangedHandler()
+    {
+        return (sender, _) =>
+        {
+            if (_isDisposed || !_isViewActive)
+                return;
+
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                dispatcher.BeginInvoke(() =>
+                {
+                    if (!_isDisposed && _isViewActive)
+                        RefreshEvaluationState();
+                });
+                return;
+            }
+
+            RefreshEvaluationState();
+        };
     }
 
     private void EnsureViewData()
@@ -465,7 +482,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         if (_isDisposed) return;
         _isDisposed = true;
 
-        NodeLogic.EvaluationStateChanged -= _evaluationStateChangedHandler;
+        if (_evaluationStateChangedHandler != null)
+            NodeLogic.EvaluationStateChanged -= _evaluationStateChangedHandler;
         NodeLogic.NeedToReinitializeInputPorts -= _needToReinitializeInputPortsHandler;
 
         if (_subGraphs != null)
