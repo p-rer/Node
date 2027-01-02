@@ -236,13 +236,14 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         var nodeViewModelsReused = 0;
         var connectionViewModelsCreated = 0;
         var connectionViewModelsReused = 0;
-        var nodeBuildStarted = Stopwatch.GetTimestamp();
         var nodeBuildElapsed = TimeSpan.Zero;
         var connectionSyncElapsed = TimeSpan.Zero;
         var selectedIds = SelectedNodes.Select(node => node.Id).ToHashSet();
 
         lock (_graph.GraphLock)
         {
+            var nodeBuildStarted = Stopwatch.GetTimestamp();
+
             // NodeLogic が同一で端子構成も変わっていない VM は使い回す。作り直すとノードの View が
             // 破棄され、ドラッグ中のマウスキャプチャや選択、編集中のコントロールの状態が失われる。
             var existing = new Dictionary<Guid, NodeViewModel>();
