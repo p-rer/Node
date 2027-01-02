@@ -610,13 +610,14 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     public void SelectAll()
     {
-        // AddToSelection は選択ノードを最前面へ並べ替えるため、全選択では使わない。
         foreach (var node in Nodes)
         {
             if (SelectedNodes.Contains(node)) continue;
             SelectedNodes.Add(node);
             node.IsSelected = true;
         }
+
+        UpdateSelectionZIndices();
     }
 
     internal void RestoreSelection(IEnumerable<Guid> selectedNodeIds)
@@ -630,6 +631,8 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             if (node.IsSelected)
                 SelectedNodes.Add(node);
         }
+
+        UpdateSelectionZIndices();
     }
 
     public void ClearSelection()
@@ -638,6 +641,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             n.IsSelected = false;
 
         SelectedNodes.Clear();
+        UpdateSelectionZIndices();
     }
 
     public void ApplyRectSelection(Rect rect, bool additive)
@@ -702,9 +706,24 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             node.IsSelected = true;
         }
 
-        var index = Nodes.IndexOf(node);
-        if (index >= 0 && index != Nodes.Count - 1)
-            Nodes.Move(index, Nodes.Count - 1);
+        UpdateSelectionZIndices();
+    }
+
+    internal void RemoveFromSelection(NodeViewModel node)
+    {
+        if (!SelectedNodes.Remove(node)) return;
+        node.IsSelected = false;
+        UpdateSelectionZIndices();
+    }
+
+    private void UpdateSelectionZIndices()
+    {
+        for (var i = 0; i < Nodes.Count; i++)
+        {
+            var node = Nodes[i];
+            var selectedIndex = SelectedNodes.IndexOf(node);
+            node.ZIndex = selectedIndex < 0 ? 0 : selectedIndex + 1;
+        }
     }
 
     public void SelectSingle(NodeViewModel node)
