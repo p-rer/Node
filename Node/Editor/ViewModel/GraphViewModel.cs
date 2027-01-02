@@ -231,6 +231,11 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     private void SyncFromGraph()
     {
+        var syncStarted = Stopwatch.GetTimestamp();
+        var nodeViewModelsCreated = 0;
+        var nodeViewModelsReused = 0;
+        var connectionViewModelsCreated = 0;
+        var connectionViewModelsReused = 0;
         var selectedIds = SelectedNodes.Select(node => node.Id).ToHashSet();
 
         lock (_graph.GraphLock)
@@ -248,12 +253,16 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             {
                 NodeViewModel vm;
                 if (existing.TryGetValue(node.Id, out var reusable) && reusable.IsBackedBy(node))
+                {
                     vm = reusable;
+                    nodeViewModelsReused++;
+                }
                 else
                     try
                     {
                         vm = new NodeViewModel(node, _graph, this);
                         created.Add(vm);
+                        nodeViewModelsCreated++;
                     }
                     catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                     {
@@ -354,10 +363,12 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     ReferenceEquals(reusableConnection.ToPort, toPort))
                 {
                     nextConnections.Add(reusableConnection);
+                    connectionViewModelsReused++;
                 }
                 else
                 {
                     nextConnections.Add(new ConnectionViewModel(connection, portIndex));
+                    connectionViewModelsCreated++;
                 }
             }
 
@@ -410,6 +421,13 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (node.NodeLogic.Inputs.TryGetValue(port.Name, out var inputPort))
                     port.ApplyDefaultToGraph(inputPort.LocalValue);
         }
+
+        var syncElapsed = Stopwatch.GetElapsedTime(syncStarted);
+        if (syncElapsed >= TimeSpan.FromMilliseconds(100))
+            Debug.WriteLine(
+                $"[GraphViewModel] Graph synchronization took {syncElapsed.TotalMilliseconds:F0} ms; " +
+                $"nodes={_graph.Nodes.Count} (VM reused={nodeViewModelsReused}, created={nodeViewModelsCreated}); " +
+                $"connections={_graph.Connections.Count} (VM reused={connectionViewModelsReused}, created={connectionViewModelsCreated}).");
     }
 
     private void OnGraphChanged(object? sender, GraphChangedEventArgs e)
