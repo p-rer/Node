@@ -164,10 +164,10 @@ public partial class GraphView
             return;
         }
 
-        if (e.PropertyName is nameof(GraphViewModel.Zoom)
-            or nameof(GraphViewModel.PanX)
-            or nameof(GraphViewModel.PanY)
-            && _observedGraph?.DraggingFromPort != null)
+        if ((e.PropertyName is nameof(GraphViewModel.Zoom)
+             or nameof(GraphViewModel.PanX)
+             or nameof(GraphViewModel.PanY)) &&
+            _observedGraph?.DraggingFromPort != null)
             _connectionAdorner?.InvalidateVisual();
     }
 

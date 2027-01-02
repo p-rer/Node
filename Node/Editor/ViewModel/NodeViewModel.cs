@@ -44,6 +44,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private double _width;
     private double _height;
     private int _zOrder;
+    private bool _lastHasPreview;
 
     internal const double EstimatedWidth = 420;
     private const double EstimatedBaseHeight = 88;
@@ -55,6 +56,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     public NodeViewModel(NodeLogic nodeLogic, NodeGraph graph, GraphViewModel graphViewModel)
     {
         NodeLogic = nodeLogic;
+        _lastHasPreview = nodeLogic is PreviewNode initialPreview && initialPreview.HasPreview;
         _graph = graph;
         _graphViewModel = graphViewModel;
         ParentEditor = graphViewModel.ParentEditor;
@@ -328,11 +330,13 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             var previousBitmap = PreviewImage as BitmapSource;
             var nextPreviewText = previewNode.PreviewText;
             var data = previewNode.PreviewImage;
+            var currentHasPreview = previewNode.HasPreview;
             var previewLayoutChanged =
                 PreviewText != nextPreviewText ||
-                HasPreview != previewNode.HasPreview ||
+                _lastHasPreview != currentHasPreview ||
                 (previousBitmap?.PixelWidth ?? 0) != (data?.Width ?? 0) ||
                 (previousBitmap?.PixelHeight ?? 0) != (data?.Height ?? 0);
+            _lastHasPreview = currentHasPreview;
             PreviewText = nextPreviewText;
             var bitmap = data is null
                 ? null
