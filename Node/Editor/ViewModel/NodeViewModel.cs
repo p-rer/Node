@@ -77,16 +77,27 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         Description = nodeAttr.GetDescription();
         Color = nodeAttr.GetCategoryColor();
 
+        var dynamicPortDefinitions = (nodeLogic as IPortDefinitionNode)?.GetPortDefinitions();
+        var subGraphPortNode = nodeLogic as ISubGraphPortNode;
+        var innerArgumentDefinitions = subGraphPortNode?.InnerArguments?.GetPortDefinitions();
+        var innerReturnDefinitions = subGraphPortNode?.InnerReturn?.GetPortDefinitions();
+        var argumentDefinitions = (nodeLogic as ArgumentsNode)?.GetPortDefinitions();
+        var inputDefinitions = dynamicPortDefinitions ?? innerArgumentDefinitions;
+        var outputDefinitions = nodeLogic is IPortDefinitionNode { DynamicPortsAreOutputs: true }
+            ? dynamicPortDefinitions
+            : argumentDefinitions ?? innerReturnDefinitions;
+
         InputPorts = new ObservableCollection<PortViewModel>(
-            CreateInputPorts(nodeLogic, graph)
+            CreateInputPorts(nodeLogic, graph, inputDefinitions)
         );
         OutputPorts = new ObservableCollection<PortViewModel>(
-            CreateOutputPorts(nodeLogic, graph)
+            CreateOutputPorts(nodeLogic, graph, outputDefinitions)
         );
         SubGraphs = new ObservableCollection<SubGraphViewModel>(
             CreateSubGraphs(nodeLogic)
         );
-        _portSignature = CreatePortSignature(nodeLogic);
+        _portSignature = CreatePortSignature(
+            nodeLogic, dynamicPortDefinitions, innerArgumentDefinitions, innerReturnDefinitions);
 
         HasSubGraph = nodeLogic.SubGraphs.Count > 0;
 
@@ -462,6 +473,27 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         try
         {
+            var subGraphNode = node as ISubGraphPortNode;
+            return CreatePortSignature(
+                node,
+                (node as IPortDefinitionNode)?.GetPortDefinitions(),
+                subGraphNode?.InnerArguments?.GetPortDefinitions(),
+                subGraphNode?.InnerReturn?.GetPortDefinitions());
+        }
+        catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
+        {
+            return Guid.NewGuid().ToString();
+        }
+    }
+
+    private static string CreatePortSignature(
+        NodeLogic node,
+        PortDefinition[]? dynamicDefinitions,
+        PortDefinition[]? innerArgumentDefinitions,
+        PortDefinition[]? innerReturnDefinitions)
+    {
+        try
+        {
             var builder = new StringBuilder();
             foreach (var (name, port) in node.Inputs)
                 builder.Append(name).Append(':').Append(RuntimeHelpers.GetHashCode(port.ValueType)).Append(':')
@@ -472,10 +504,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                     .Append(port.Context?.Provider).Append(':').Append(port.Context?.Payload).Append(';');
             builder.Append('|');
 
-            var subGraphNode = node as ISubGraphPortNode;
-            AppendDefinitions(builder, (node as IPortDefinitionNode)?.GetPortDefinitions());
-            AppendDefinitions(builder, subGraphNode?.InnerArguments?.GetPortDefinitions());
-            AppendDefinitions(builder, subGraphNode?.InnerReturn?.GetPortDefinitions());
+            AppendDefinitions(builder, dynamicDefinitions);
+            AppendDefinitions(builder, innerArgumentDefinitions);
+            AppendDefinitions(builder, innerReturnDefinitions);
             builder.Append('|');
 
             foreach (var (name, subGraph) in node.SubGraphs)
@@ -561,7 +592,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
             logic.SwapDynamicContainer(@event.PropName, @event.NewContainer);
 
-            var rebuiltPorts = CreateInputPorts(logic, _graph).ToList();
+            var inputDefinitions = (logic as IPortDefinitionNode)?.GetPortDefinitions()
+                                   ?? (logic as ISubGraphPortNode)?.InnerArguments?.GetPortDefinitions();
+            var rebuiltPorts = CreateInputPorts(logic, _graph, inputDefinitions).ToList();
             InputPorts.Clear();
             foreach (var portVm in rebuiltPorts)
                 InputPorts.Add(portVm);
@@ -629,44 +662,49 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         _graph.SetVisualState(Id, _x, _y);
     }
 
-    private IEnumerable<PortViewModel> CreateInputPorts(NodeLogic node, NodeGraph graph)
+    private IEnumerable<PortViewModel> CreateInputPorts(
+        NodeLogic node,
+        NodeGraph graph,
+        PortDefinition[]? definitions)
     {
         var dynamicNode = node as IPortDefinitionNode;
         var subGraphNode = node as ISubGraphPortNode;
-        var definitions = dynamicNode?.GetPortDefinitions() ??
-                          subGraphNode?.InnerArguments?.GetPortDefinitions();
+        var definitionsByName = new Dictionary<string, PortDefinition>(StringComparer.Ordinal);
+        if (definitions != null)
+            foreach (var definition in definitions)
+                definitionsByName.TryAdd(definition.Name, definition);
 
-        var orderedKeys = node.Inputs.Keys.OrderBy(name =>
+        var nodeType = node.GetType();
+        var orderedPorts = node.Inputs.Keys.Select(name =>
         {
-            if (!name.Contains('.')) return (0, 0);
-            var parts = name.Split('.', 2);
-            var containerProp = node.GetType().GetProperty(parts[0]);
-            if (containerProp == null) return (0, 0);
-            var containerInstance = containerProp.GetValue(node);
-            var subProp = containerInstance?.GetType().GetProperty(parts[1]);
-            return (containerProp.MetadataToken, subProp?.MetadataToken ?? 0);
-        });
-
-        foreach (var name in orderedKeys)
-        {
-            var port = node.Inputs[name];
-            PropertyInfo? prop;
-            object? editorPropertyOwner;
-            if (name.Contains('.'))
+            PropertyInfo? property;
+            object? editorPropertyOwner = node;
+            (int, int) order;
+            var separator = name.IndexOf('.');
+            if (separator >= 0)
             {
-                var parts = name.Split('.', 2);
-                var containerProp = node.GetType().GetProperty(parts[0]);
-                var containerInstance = containerProp?.GetValue(node);
-                prop = containerInstance?.GetType().GetProperty(parts[1]);
+                var containerProperty = nodeType.GetProperty(name[..separator]);
+                var containerInstance = containerProperty?.GetValue(node);
+                property = containerInstance?.GetType().GetProperty(name[(separator + 1)..]);
                 editorPropertyOwner = containerInstance;
+                order = (containerProperty?.MetadataToken ?? 0, property?.MetadataToken ?? 0);
             }
             else
             {
-                prop = node.GetType().GetProperty(name);
-                editorPropertyOwner = node;
+                property = nodeType.GetProperty(name);
+                order = (0, 0);
             }
 
-            var definition = definitions?.FirstOrDefault(d => d.Name == name);
+            return (Name: name, Property: property, EditorPropertyOwner: editorPropertyOwner, Order: order);
+        }).OrderBy(item => item.Order);
+
+        foreach (var item in orderedPorts)
+        {
+            var name = item.Name;
+            var port = node.Inputs[name];
+            var prop = item.Property;
+            var editorPropertyOwner = item.EditorPropertyOwner;
+            definitionsByName.TryGetValue(name, out var definition);
             var isTextPort = dynamicNode?.DynamicPortKind == DynamicPortKind.Text && definition != null;
             var isPartOfSpeechPort =
                 dynamicNode?.DynamicPortKind == DynamicPortKind.PartOfSpeech && definition != null;
@@ -756,19 +794,23 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         return prop.GetCustomAttribute<PropertyEditorAttribute2>();
     }
 
-    private IEnumerable<PortViewModel> CreateOutputPorts(NodeLogic node, NodeGraph graph)
+    private IEnumerable<PortViewModel> CreateOutputPorts(
+        NodeLogic node,
+        NodeGraph graph,
+        PortDefinition[]? argumentDefinitions)
     {
         var subGraphNode = node as ISubGraphPortNode;
-        var argumentDefinitions = node is IPortDefinitionNode { DynamicPortsAreOutputs: true } dynamicNode
-            ? dynamicNode.GetPortDefinitions()
-            : (node as ArgumentsNode)?.GetPortDefinitions() ?? subGraphNode?.InnerReturn?.GetPortDefinitions();
+        var definitionsByName = new Dictionary<string, PortDefinition>(StringComparer.Ordinal);
+        if (argumentDefinitions != null)
+            foreach (var definition in argumentDefinitions)
+                definitionsByName.TryAdd(definition.Name, definition);
 
         foreach (var (name, port) in node.Outputs)
         {
             var prop = node.GetType().GetProperty(name);
             var portAttr = prop?.GetCustomAttribute<OutputPortAttribute>();
             var portColorAttr = prop?.GetCustomAttribute<PortColorSettingAttribute>();
-            var definition = argumentDefinitions?.FirstOrDefault(d => d.Name == name);
+            definitionsByName.TryGetValue(name, out var definition);
             var isVectorComponentPort =
                 node is IPortDefinitionNode
                 {
