@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 13;
+    public const int TestCount = 15;
 
     public static int Run()
     {
@@ -27,6 +27,8 @@ internal static class GraphNodePanelRegression
         RunCase("adding a node preserves active control capture", TestNodeAdditionPreservesCapture, ref failures);
         RunCase("unrealized nodes expose nonzero layout dimensions", TestUnrealizedNodeDimensions, ref failures);
         RunCase("offscreen connections are excluded from both render layers", TestVisibleConnectionCulling, ref failures);
+        RunCase("small pan and zoom changes do not trigger layout passes", TestCameraChangesUseRenderTransform, ref failures);
+        RunCase("long connections use a coarse spatial index instead of overflow scans", TestLongConnectionUsesCoarseIndex, ref failures);
         return failures;
     }
 
@@ -87,8 +89,8 @@ internal static class GraphNodePanelRegression
     private static void TestCrossingConnection()
     {
         var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
-        var left = CreateNode(-4000, 50);
-        var right = CreateNode(4000, 50);
+        var left = CreateNode(-200000, 50);
+        var right = CreateNode(200000, 50);
         var unrelated = CreateNode(9000, 9000);
         graph.Nodes.Add(left);
         graph.Nodes.Add(right);
@@ -151,6 +153,50 @@ internal static class GraphNodePanelRegression
         Check(ReferenceEquals(Mouse.Captured, border), "viewport virtualization stole mouse capture");
         Check(fixture.ContainerFor(active) != null, "captured node was virtualized");
         Check(fixture.ContainerFor(destination) != null, "destination node was not realized");
+    }
+
+    private static void TestCameraChangesUseRenderTransform()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        graph.Nodes.Add(CreateNode(20, 20));
+
+        using var fixture = new Fixture(graph);
+        var initialMeasureCount = fixture.Panel.ViewportMeasurePassCount;
+
+        graph.PanX = -8;
+        graph.PanY = -4;
+        graph.Zoom = 1.05;
+        Pump();
+
+        Check(fixture.Panel.ViewportMeasurePassCount == initialMeasureCount,
+            "a small camera change caused a graph layout pass");
+
+        graph.PanX = -2000;
+        graph.PanY = -2000;
+        Pump();
+
+        Check(fixture.Panel.ViewportMeasurePassCount > initialMeasureCount,
+            "crossing the realization boundary did not refresh virtualized items");
+    }
+
+    private static void TestLongConnectionUsesCoarseIndex()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var source = CreateNode(-200000, -200000);
+        var target = CreateNode(200000, 200000);
+        graph.Nodes.Add(source);
+        graph.Nodes.Add(target);
+        graph.Connections.Add(new ConnectionViewModel
+        {
+            FromNodeId = source.Id,
+            ToNodeId = target.Id
+        });
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.Panel.MaxConnectionIndexLevel > 0,
+            "long route was not moved to a coarser spatial-index level");
+        Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
+            "long connection crossing the viewport did not realize both endpoints");
     }
 
     private static void TestVisibleConnectionCulling()

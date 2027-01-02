@@ -18,19 +18,20 @@ namespace Node.Editor.View;
 public sealed class GraphNodePanel : VirtualizingPanel
 {
     private const double CellSize = 512;
-    private const double OverscanPixels = 192;
+    private const double OverscanPixels = 320;
+    private const double ViewportRefreshLeadPixels = 80;
     private const double MaximumIndexedCellsPerNode = 256;
-    private const double MaximumQueryCells = 4096;
+    private const double MaximumQueryCells = 16384;
+    private const int MaximumConnectionIndexLevel = 32;
 
     private readonly Dictionary<NodeViewModel, Rect> _bounds = [];
     private readonly Dictionary<NodeViewModel, int> _indices = [];
     private readonly Dictionary<NodeViewModel, CellKey[]> _nodeCells = [];
     private readonly Dictionary<CellKey, HashSet<NodeViewModel>> _cells = [];
     private readonly Dictionary<ConnectionViewModel, Rect> _connectionBounds = [];
-    private readonly Dictionary<ConnectionViewModel, CellKey[]> _connectionCells = [];
-    private readonly Dictionary<CellKey, HashSet<ConnectionViewModel>> _connectionBuckets = [];
+    private readonly Dictionary<ConnectionViewModel, EdgeCellKey[]> _connectionCells = [];
+    private readonly Dictionary<EdgeCellKey, HashSet<ConnectionViewModel>> _connectionBuckets = [];
     private readonly Dictionary<NodeViewModel, HashSet<ConnectionViewModel>> _connectionsByNode = [];
-    private readonly HashSet<ConnectionViewModel> _overflowConnections = [];
     private readonly Dictionary<Guid, NodeViewModel> _nodesById = [];
     private readonly HashSet<NodeViewModel> _overflowNodes = [];
     private readonly HashSet<NodeViewModel> _observedNodes = [];
@@ -42,16 +43,35 @@ public sealed class GraphNodePanel : VirtualizingPanel
     private bool _connectionIndexDirty = true;
     private bool _visibleConnectionsUpdateQueued;
     private HashSet<ConnectionViewModel>? _pendingVisibleConnections;
+    private Rect _realizedViewport = Rect.Empty;
+    private readonly DispatcherTimer _viewportIdleTimer;
+    private int _viewportMeasurePassCount;
+    private int _maxConnectionIndexLevel;
 
     public GraphNodePanel()
     {
         ClipToBounds = false;
+        _viewportIdleTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromMilliseconds(180)
+        };
+        _viewportIdleTimer.Tick += (_, _) =>
+        {
+            _viewportIdleTimer.Stop();
+            if (IsLoaded)
+                InvalidateMeasure();
+        };
+
         Loaded += (_, _) =>
         {
             AttachGraph(ResolveGraph());
             InvalidateMeasure();
         };
-        Unloaded += (_, _) => AttachGraph(null);
+        Unloaded += (_, _) =>
+        {
+            _viewportIdleTimer.Stop();
+            AttachGraph(null);
+        };
         DataContextChanged += (_, _) =>
         {
             AttachGraph(ResolveGraph());
@@ -61,13 +81,17 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     /// <summary>The number of currently realized item containers, useful for diagnostics.</summary>
     public int RealizedItemCount => InternalChildren.Count;
+    internal int ViewportMeasurePassCount => _viewportMeasurePassCount;
+    internal int MaxConnectionIndexLevel => _maxConnectionIndexLevel;
 
     protected override Size MeasureOverride(Size availableSize)
     {
+        _viewportMeasurePassCount++;
         EnsureGraphAttached();
         EnsureIndex();
 
         var viewport = GetWorldViewport(availableSize);
+        _realizedViewport = viewport;
         var desiredNodes = QueryVisibleNodes(viewport);
         var visibleConnections = QueryVisibleConnectionsForViewport(viewport);
         QueueVisibleConnectionUpdate(visibleConnections);
@@ -154,6 +178,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         _pendingVisibleConnections = null;
 
         ClearIndex();
+        _realizedViewport = Rect.Empty;
         _graph = graph;
         _connectionsCollection = graph?.Connections;
         if (graph != null)
@@ -169,10 +194,38 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private void OnGraphPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is null or "" or nameof(GraphViewModel.Zoom)
-            or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY)
-            or nameof(GraphViewModel.Width) or nameof(GraphViewModel.Height))
+        if (e.PropertyName is nameof(GraphViewModel.Zoom)
+            or nameof(GraphViewModel.PanX) or nameof(GraphViewModel.PanY))
+        {
+            // RenderTransform moves the existing scene without layout. Keep the current realized
+            // region alive while the viewport remains inside its overscan, and only query/rebuild
+            // the item set when the camera approaches that region's boundary.
+            _viewportIdleTimer.Stop();
+            _viewportIdleTimer.Start();
+            if (NeedsViewportRefresh())
+                InvalidateMeasure();
+            return;
+        }
+
+        if (e.PropertyName is null or "" or nameof(GraphViewModel.Width) or nameof(GraphViewModel.Height))
+        {
+            _realizedViewport = Rect.Empty;
+            _viewportIdleTimer.Stop();
             InvalidateMeasure();
+        }
+    }
+
+    private bool NeedsViewportRefresh()
+    {
+        if (_graph == null || _realizedViewport.IsEmpty)
+            return true;
+
+        var size = GetViewportSize(new Size(ActualWidth, ActualHeight));
+        var visible = GetVisibleWorldViewport(size);
+        var zoom = _graph.Zoom > 0 ? _graph.Zoom : 1;
+        var lead = ViewportRefreshLeadPixels / zoom;
+        visible.Inflate(lead, lead);
+        return !_realizedViewport.Contains(visible);
     }
 
     private void OnConnectionsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -394,10 +447,23 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private void QueueVisibleConnectionUpdate(HashSet<ConnectionViewModel> visibleConnections)
     {
-        _pendingVisibleConnections = visibleConnections;
-        if (_visibleConnectionsUpdateQueued || _graph == null)
+        if (_graph == null)
             return;
 
+        if (_visibleConnectionsUpdateQueued)
+        {
+            if (_pendingVisibleConnections!.SetEquals(visibleConnections))
+                return;
+
+            _pendingVisibleConnections = visibleConnections;
+            return;
+        }
+
+        if (_graph.VisibleConnections.Count == visibleConnections.Count &&
+            visibleConnections.SetEquals(_graph.VisibleConnections))
+            return;
+
+        _pendingVisibleConnections = visibleConnections;
         _visibleConnectionsUpdateQueued = true;
         Dispatcher.BeginInvoke(DispatcherPriority.DataBind, new Action(() =>
         {
@@ -474,38 +540,41 @@ public sealed class GraphNodePanel : VirtualizingPanel
             return;
 
         var bounds = GetConnectionBounds(fromBounds, toBounds);
+        if (bounds.IsEmpty || !double.IsFinite(bounds.Left) || !double.IsFinite(bounds.Top) ||
+            !double.IsFinite(bounds.Right) || !double.IsFinite(bounds.Bottom))
+            return;
+
         _connectionBounds[connection] = bounds;
-        if (!TryGetCellRange(bounds, out var minX, out var minY, out var maxX, out var maxY))
+        for (var level = 0; level <= MaximumConnectionIndexLevel; level++)
         {
-            _overflowConnections.Add(connection);
+            var cellSize = CellSize * (double)(1L << level);
+            if (!TryGetCellRange(bounds, cellSize, out var minX, out var minY, out var maxX, out var maxY))
+                return;
+
+            var cellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
+            if (cellCount > MaximumIndexedCellsPerNode)
+                continue;
+
+            var occupied = new List<EdgeCellKey>((int)cellCount);
+            for (var y = minY; y <= maxY; y++)
+            for (var x = minX; x <= maxX; x++)
+            {
+                var key = new EdgeCellKey(level, x, y);
+                if (!_connectionBuckets.TryGetValue(key, out var bucket))
+                    _connectionBuckets.Add(key, bucket = []);
+                bucket.Add(connection);
+                occupied.Add(key);
+            }
+
+            _connectionCells[connection] = [.. occupied];
+            _maxConnectionIndexLevel = Math.Max(_maxConnectionIndexLevel, level);
             return;
         }
-
-        var cellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
-        if (cellCount > MaximumIndexedCellsPerNode)
-        {
-            _overflowConnections.Add(connection);
-            return;
-        }
-
-        var occupied = new List<CellKey>((int)cellCount);
-        for (var y = minY; y <= maxY; y++)
-        for (var x = minX; x <= maxX; x++)
-        {
-            var key = new CellKey(x, y);
-            if (!_connectionBuckets.TryGetValue(key, out var bucket))
-                _connectionBuckets.Add(key, bucket = []);
-            bucket.Add(connection);
-            occupied.Add(key);
-        }
-
-        _connectionCells[connection] = [.. occupied];
     }
 
     private void RemoveConnectionFromIndex(ConnectionViewModel connection)
     {
         _connectionBounds.Remove(connection);
-        _overflowConnections.Remove(connection);
         if (!_connectionCells.Remove(connection, out var occupied))
             return;
 
@@ -520,32 +589,34 @@ public sealed class GraphNodePanel : VirtualizingPanel
 
     private HashSet<ConnectionViewModel> QueryVisibleConnections(Rect viewport)
     {
-        var result = new HashSet<ConnectionViewModel>(
-            _overflowConnections.Where(connection => _connectionBounds[connection].IntersectsWith(viewport)));
-        if (!TryGetCellRange(viewport, out var minX, out var minY, out var maxX, out var maxY))
+        var result = new HashSet<ConnectionViewModel>();
+        for (var level = 0; level <= _maxConnectionIndexLevel; level++)
         {
-            foreach (var (connection, bounds) in _connectionBounds)
-                if (bounds.IntersectsWith(viewport))
-                    result.Add(connection);
-            return result;
+            var cellSize = CellSize * (double)(1L << level);
+            if (!TryGetCellRange(viewport, cellSize, out var minX, out var minY, out var maxX, out var maxY))
+                return QueryVisibleConnectionsFallback(viewport);
+
+            var queryCellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
+            if (queryCellCount > MaximumQueryCells)
+                return QueryVisibleConnectionsFallback(viewport);
+
+            for (var y = minY; y <= maxY; y++)
+            for (var x = minX; x <= maxX; x++)
+                if (_connectionBuckets.TryGetValue(new EdgeCellKey(level, x, y), out var bucket))
+                    foreach (var connection in bucket)
+                        if (_connectionBounds[connection].IntersectsWith(viewport))
+                            result.Add(connection);
         }
 
-        var queryCellCount = (double)(maxX - minX + 1) * (maxY - minY + 1);
-        if (queryCellCount > MaximumQueryCells)
-        {
-            foreach (var (connection, bounds) in _connectionBounds)
-                if (bounds.IntersectsWith(viewport))
-                    result.Add(connection);
-            return result;
-        }
+        return result;
+    }
 
-        for (var y = minY; y <= maxY; y++)
-        for (var x = minX; x <= maxX; x++)
-            if (_connectionBuckets.TryGetValue(new CellKey(x, y), out var bucket))
-                foreach (var connection in bucket)
-                    if (_connectionBounds[connection].IntersectsWith(viewport))
-                        result.Add(connection);
-
+    private HashSet<ConnectionViewModel> QueryVisibleConnectionsFallback(Rect viewport)
+    {
+        var result = new HashSet<ConnectionViewModel>();
+        foreach (var (connection, bounds) in _connectionBounds)
+            if (bounds.IntersectsWith(viewport))
+                result.Add(connection);
         return result;
     }
 
@@ -563,7 +634,7 @@ public sealed class GraphNodePanel : VirtualizingPanel
         _connectionCells.Clear();
         _connectionBuckets.Clear();
         _connectionsByNode.Clear();
-        _overflowConnections.Clear();
+        _maxConnectionIndexLevel = 0;
         _connectionIndexDirty = true;
     }
 
@@ -678,14 +749,19 @@ public sealed class GraphNodePanel : VirtualizingPanel
         return InternalChildren.Count;
     }
 
+    private Rect GetVisibleWorldViewport(Size size)
+    {
+        var topLeft = _graph?.TransformToCanvas(new Point(0, 0)) ?? new Point();
+        var bottomRight = _graph?.TransformToCanvas(new Point(size.Width, size.Height))
+                          ?? new Point(size.Width, size.Height);
+        return new Rect(topLeft, bottomRight);
+    }
+
     private Rect GetWorldViewport(Size availableSize)
     {
         var size = GetViewportSize(availableSize);
         var zoom = _graph is { Zoom: > 0 } ? _graph.Zoom : 1;
-        var topLeft = _graph?.TransformToCanvas(new Point(0, 0)) ?? new Point();
-        var bottomRight = _graph?.TransformToCanvas(new Point(size.Width, size.Height))
-                          ?? new Point(size.Width, size.Height);
-        var viewport = new Rect(topLeft, bottomRight);
+        var viewport = GetVisibleWorldViewport(size);
         var overscan = OverscanPixels / zoom;
         viewport.Inflate(overscan, overscan);
         return viewport;
@@ -708,21 +784,39 @@ public sealed class GraphNodePanel : VirtualizingPanel
         return new Size(width, height);
     }
 
-    private static bool TryGetCellRange(Rect bounds, out long minX, out long minY, out long maxX, out long maxY)
+    private static bool TryGetCellRange(
+        Rect bounds,
+        out long minX,
+        out long minY,
+        out long maxX,
+        out long maxY)
+    {
+        return TryGetCellRange(bounds, CellSize, out minX, out minY, out maxX, out maxY);
+    }
+
+    private static bool TryGetCellRange(
+        Rect bounds,
+        double cellSize,
+        out long minX,
+        out long minY,
+        out long maxX,
+        out long maxY)
     {
         minX = minY = maxX = maxY = 0;
-        if (bounds.IsEmpty || !double.IsFinite(bounds.Left) || !double.IsFinite(bounds.Top)
+        if (bounds.IsEmpty || !double.IsFinite(cellSize) || cellSize <= 0
+            || !double.IsFinite(bounds.Left) || !double.IsFinite(bounds.Top)
             || !double.IsFinite(bounds.Right) || !double.IsFinite(bounds.Bottom)
             || Math.Abs(bounds.Left) > 1e12 || Math.Abs(bounds.Top) > 1e12
             || Math.Abs(bounds.Right) > 1e12 || Math.Abs(bounds.Bottom) > 1e12)
             return false;
 
-        minX = (long)Math.Floor(bounds.Left / CellSize);
-        minY = (long)Math.Floor(bounds.Top / CellSize);
-        maxX = (long)Math.Floor(bounds.Right / CellSize);
-        maxY = (long)Math.Floor(bounds.Bottom / CellSize);
+        minX = (long)Math.Floor(bounds.Left / cellSize);
+        minY = (long)Math.Floor(bounds.Top / cellSize);
+        maxX = (long)Math.Floor(bounds.Right / cellSize);
+        maxY = (long)Math.Floor(bounds.Bottom / cellSize);
         return true;
     }
 
     private readonly record struct CellKey(long X, long Y);
+    private readonly record struct EdgeCellKey(int Level, long X, long Y);
 }
