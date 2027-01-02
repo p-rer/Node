@@ -316,7 +316,7 @@ internal static class Program
         Check("snapshot restoration recreates nodes whose unconnected input values changed", () =>
         {
             var graph = new NodeGraph();
-            var node = new SynchronousInputSinkNode { Id = Guid.NewGuid() };
+            var node = new SnapshotInputTestNode { Id = Guid.NewGuid() };
             graph.AddNode(node);
             graph.SetInputValue(node.Id, "Input", 2f);
 
@@ -1268,6 +1268,25 @@ internal sealed class DynamicContainerTestNode : NodeLogic
 
     protected override Task Calculate()
     {
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class SnapshotInputTestNode : NodeLogic
+{
+    [InputPort("Input", "")]
+    public float Input
+    {
+        get => GetInput<float>();
+        set => SetInput(value);
+    }
+
+    [OutputPort("Output", "")]
+    public float Output { get; set; }
+
+    protected override Task Calculate()
+    {
+        SetOutput(Input, nameof(Output));
         return Task.CompletedTask;
     }
 }
