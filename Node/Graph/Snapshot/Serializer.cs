@@ -314,6 +314,57 @@ public static class Serializer
 
         return graph;
 
+        object? RestoreInputValue(Type targetType, object? rawValue)
+        {
+            try
+            {
+                return PropertyValueTypeConverter.ConvertRestoredValue(targetType, rawValue);
+            }
+            catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
+            {
+                Debug.WriteLine(
+                    $"[Serializer] Failed to convert restored input value to {targetType}: {ex}");
+                return null;
+            }
+        }
+
+        PortDefinition[] RestorePortDefinitions(Dictionary<string, PortDefinitionSnapshot> snapshots)
+        {
+            return snapshots.Values.Select(snap => snap.ToDefinition()).ToArray();
+        }
+
+        void AutoBindSubGraphNodes(NodeLogic node, string subGraphPropName, NodeGraph subGraph)
+        {
+            var nodeType = node.GetType();
+            var subGraphProp = nodeType.GetProperty(subGraphPropName);
+
+            if (subGraphProp == null) return;
+
+            var attr = subGraphProp.GetCustomAttribute<SubGraphAttribute>();
+            if (attr == null) return;
+
+            if (!string.IsNullOrEmpty(attr.ArgumentsNodeProperty))
+            {
+                var argumentsNode = subGraph.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault();
+                if (argumentsNode != null)
+                {
+                    var argsProp = nodeType.GetProperty(attr.ArgumentsNodeProperty);
+                    argsProp?.SetValue(node, argumentsNode);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(attr.ReturnNodeProperty))
+            {
+                var returnNode = subGraph.Nodes.Values.OfType<ReturnNode>().FirstOrDefault();
+                if (returnNode != null)
+                {
+                    var retProp = nodeType.GetProperty(attr.ReturnNodeProperty);
+                    retProp?.SetValue(node, returnNode);
+                }
+            }
+        }
+    }
+
     private static bool CanReuseNode(
         NodeSnapshot target,
         NodeSnapshot previous,
@@ -406,54 +457,4 @@ public static class Serializer
         }
     }
 
-        object? RestoreInputValue(Type targetType, object? rawValue)
-        {
-            try
-            {
-                return PropertyValueTypeConverter.ConvertRestoredValue(targetType, rawValue);
-            }
-            catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
-            {
-                Debug.WriteLine(
-                    $"[Serializer] Failed to convert restored input value to {targetType}: {ex}");
-                return null;
-            }
-        }
-
-        PortDefinition[] RestorePortDefinitions(Dictionary<string, PortDefinitionSnapshot> snapshots)
-        {
-            return snapshots.Values.Select(snap => snap.ToDefinition()).ToArray();
-        }
-
-        void AutoBindSubGraphNodes(NodeLogic node, string subGraphPropName, NodeGraph subGraph)
-        {
-            var nodeType = node.GetType();
-            var subGraphProp = nodeType.GetProperty(subGraphPropName);
-
-            if (subGraphProp == null) return;
-
-            var attr = subGraphProp.GetCustomAttribute<SubGraphAttribute>();
-            if (attr == null) return;
-
-            if (!string.IsNullOrEmpty(attr.ArgumentsNodeProperty))
-            {
-                var argumentsNode = subGraph.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault();
-                if (argumentsNode != null)
-                {
-                    var argsProp = nodeType.GetProperty(attr.ArgumentsNodeProperty);
-                    argsProp?.SetValue(node, argumentsNode);
-                }
-            }
-
-            if (!string.IsNullOrEmpty(attr.ReturnNodeProperty))
-            {
-                var returnNode = subGraph.Nodes.Values.OfType<ReturnNode>().FirstOrDefault();
-                if (returnNode != null)
-                {
-                    var retProp = nodeType.GetProperty(attr.ReturnNodeProperty);
-                    retProp?.SetValue(node, returnNode);
-                }
-            }
-        }
-    }
 }
