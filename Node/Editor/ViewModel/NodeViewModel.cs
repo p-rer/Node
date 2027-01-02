@@ -42,6 +42,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     private ObservableCollection<PortViewModel>? _inputPorts;
     private ObservableCollection<PortViewModel>? _outputPorts;
     private ObservableCollection<SubGraphViewModel>? _subGraphs;
+    private readonly Dictionary<(PortDirection Direction, string Name), PortEndpointState> _endpointStates = [];
     private bool _viewDataCreated;
 
     private double _x;
@@ -187,10 +188,21 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     public bool HasSubGraph => NodeLogic.SubGraphs.Count > 0;
     internal bool IsViewDataCreated => _viewDataCreated;
 
-    internal PortViewModel? GetPortIfMaterialized(PortDirection direction, string name)
+    internal PortEndpointState? GetEndpointState(PortDirection direction, string name)
     {
-        var ports = direction == PortDirection.Input ? _inputPorts : _outputPorts;
-        return ports?.FirstOrDefault(port => port.Name == name);
+        var exists = direction == PortDirection.Input
+            ? NodeLogic.Inputs.ContainsKey(name)
+            : NodeLogic.Outputs.ContainsKey(name);
+        if (!exists)
+            return null;
+
+        var key = (direction, name);
+        if (_endpointStates.TryGetValue(key, out var state))
+            return state;
+
+        state = new PortEndpointState();
+        _endpointStates.Add(key, state);
+        return state;
     }
 
     internal void UpdateInputValueIfMaterialized(string portName, object? value)
@@ -326,12 +338,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     private void TranslateMaterializedPortPositions(Vector delta)
     {
-        if (_inputPorts != null)
-            foreach (var port in _inputPorts)
-                port.TranslatePosition(delta);
-        if (_outputPorts != null)
-            foreach (var port in _outputPorts)
-                port.TranslatePosition(delta);
+        foreach (var endpoint in _endpointStates.Values)
+            endpoint.TranslatePosition(delta);
     }
 
     private void InvalidateMeasuredSize()
@@ -343,12 +351,8 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     private void InvalidateCachedPortPositions()
     {
-        if (_inputPorts != null)
-            foreach (var port in _inputPorts)
-                port.ResetPosition();
-        if (_outputPorts != null)
-            foreach (var port in _outputPorts)
-                port.ResetPosition();
+        foreach (var endpoint in _endpointStates.Values)
+            endpoint.ResetPosition();
     }
 
     private void InvalidateMeasuredHeight()
@@ -372,15 +376,33 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
     internal void DeactivateView()
     {
-        if (!_isViewActive)
+        if (!_isViewActive || _isDisposed)
             return;
 
         _isViewActive = false;
         if (NodeLogic is not PreviewNode)
             UnsubscribeEvaluationStateChanged();
+
         if (_outputPorts != null)
             foreach (var port in _outputPorts)
+            {
                 port.UpdateOutputPreview(false, null, null);
+                port.DetachEndpointState();
+            }
+
+        if (_inputPorts != null)
+            foreach (var port in _inputPorts)
+                port.DetachEndpointState();
+
+        if (_subGraphs != null)
+            foreach (var subGraph in _subGraphs)
+                subGraph.Dispose();
+
+        _inputPorts = null;
+        _outputPorts = null;
+        _subGraphs = null;
+        _viewDataCreated = false;
+        OnPropertyChanged(nameof(IsViewDataCreated));
 
         if (PreviewImage != null)
         {
@@ -457,6 +479,11 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 CreateOutputPorts(NodeLogic, _graph, outputDefinitions));
             _subGraphs = new ObservableCollection<SubGraphViewModel>(
                 CreateSubGraphs(NodeLogic));
+
+            foreach (var port in _inputPorts)
+                port.BindEndpointState(GetEndpointState(PortDirection.Input, port.Name));
+            foreach (var port in _outputPorts)
+                port.BindEndpointState(GetEndpointState(PortDirection.Output, port.Name));
 
             var connectedInputs = _graph.Connections
                 .Where(connection => connection.ToId == Id)

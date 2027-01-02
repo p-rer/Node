@@ -28,6 +28,7 @@ public sealed class PortViewModel : INotifyPropertyChanged
     private string _outputPreviewText = "";
     private Point _position;
     private bool _hasPosition;
+    private PortEndpointState? _endpointState;
 
     public PortViewModel(
         string name,
@@ -197,9 +198,17 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     public Point Position
     {
-        get => _position;
+        get => _endpointState?.Position ?? _position;
         set
         {
+            if (_endpointState != null)
+            {
+                _endpointState.SetPosition(value);
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(HasPosition));
+                return;
+            }
+
             SetField(ref _position, value);
             if (!_hasPosition)
             {
@@ -209,10 +218,28 @@ public sealed class PortViewModel : INotifyPropertyChanged
         }
     }
 
-    public bool HasPosition => _hasPosition;
+    public bool HasPosition => _endpointState?.HasPosition ?? _hasPosition;
+
+    internal void BindEndpointState(PortEndpointState? endpointState)
+    {
+        _endpointState = endpointState;
+        endpointState?.SetColor(Color);
+    }
+
+    internal void DetachEndpointState()
+    {
+        _endpointState = null;
+    }
 
     internal void ResetPosition()
     {
+        if (_endpointState != null)
+        {
+            _endpointState.ResetPosition();
+            OnPropertyChanged(nameof(HasPosition));
+            return;
+        }
+
         if (!_hasPosition) return;
         _hasPosition = false;
         OnPropertyChanged(nameof(HasPosition));
@@ -220,6 +247,12 @@ public sealed class PortViewModel : INotifyPropertyChanged
 
     internal void TranslatePosition(Vector delta)
     {
+        if (_endpointState != null)
+        {
+            _endpointState.TranslatePosition(delta);
+            return;
+        }
+
         if (!_hasPosition || delta.LengthSquared < 1e-12)
             return;
 

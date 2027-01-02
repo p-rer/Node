@@ -31,7 +31,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private double _panX;
     private double _panY;
     private readonly MatrixTransform _cameraTransform = new();
-    private readonly Dictionary<Guid, List<ConnectionViewModel>> _connectionsByNodeId = [];
 
     public GraphViewModel(NodeGraph graph, NodeEditorViewModel nodeEditorViewModel, IEditorInfo? editorInfo = null)
     {
@@ -321,35 +320,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         node?.UpdateInputValueIfMaterialized(e.PortName, e.NewValue);
     }
 
-    internal void AttachConnectionsForNode(NodeViewModel node)
-    {
-        if (!_connectionsByNodeId.TryGetValue(node.Id, out var connections))
-            return;
-
-        foreach (var connection in connections)
-            connection.RefreshEndpoints();
-    }
-
-    private void RebuildConnectionAdjacency()
-    {
-        _connectionsByNodeId.Clear();
-        foreach (var connection in Connections)
-        {
-            if (!_connectionsByNodeId.TryGetValue(connection.FromNodeId, out var fromConnections))
-                _connectionsByNodeId.Add(connection.FromNodeId, fromConnections = []);
-            fromConnections.Add(connection);
-
-            if (connection.ToNodeId != connection.FromNodeId)
-            {
-                if (!_connectionsByNodeId.TryGetValue(connection.ToNodeId, out var toConnections))
-                    _connectionsByNodeId.Add(connection.ToNodeId, toConnections = []);
-                toConnections.Add(connection);
-            }
-
-            connection.RefreshEndpoints();
-        }
-    }
-
     private void SyncFromGraph()
     {
         var selectedIds = SelectedNodes.Select(node => node.Id).ToHashSet();
@@ -482,7 +452,6 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (currentSet.Add(connection))
                     Connections.Add(connection);
 
-            RebuildConnectionAdjacency();
             var connectedInputNamesByNode = Connections
                 .GroupBy(connection => connection.ToNodeId)
                 .ToDictionary(

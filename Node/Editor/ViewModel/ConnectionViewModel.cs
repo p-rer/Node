@@ -28,12 +28,14 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         [typeof(object)] = "object"
     };
 
-    private readonly PropertyChangedEventHandler _portPropertyChangedHandler;
+    private readonly PropertyChangedEventHandler _endpointPropertyChangedHandler;
     private Geometry? _cachedGeometry;
     private Brush? _cachedBrush;
     private Pen? _cachedPen;
     private readonly NodeViewModel? _fromNode;
     private readonly NodeViewModel? _toNode;
+    private readonly PortEndpointState? _fromEndpoint;
+    private readonly PortEndpointState? _toEndpoint;
 
     public ConnectionViewModel(
         NodeConnection connection,
@@ -56,6 +58,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
         ToPortName = connection.ToPort;
         _fromNode = fromNode;
         _toNode = toNode;
+        _fromEndpoint = fromNode?.GetEndpointState(PortDirection.Output, FromPortName);
+        _toEndpoint = toNode?.GetEndpointState(PortDirection.Input, ToPortName);
 
         if (_fromNode != null && _toNode != null &&
             _fromNode.NodeLogic.Outputs.TryGetValue(FromPortName, out var output) &&
@@ -63,9 +67,12 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             ProblemMessage = CreateProblemMessage(
                 output.ValueType, input.ValueType, output.Context, input.Context);
 
-        _portPropertyChangedHandler = (_, e) =>
+        _endpointPropertyChangedHandler = (_, e) =>
         {
-            if (e.PropertyName is nameof(PortViewModel.Position) or nameof(PortViewModel.HasPosition))
+            if (e.PropertyName is null or "" or
+                nameof(PortEndpointState.Position) or
+                nameof(PortEndpointState.HasPosition) or
+                nameof(PortEndpointState.Color))
             {
                 _cachedGeometry = null;
                 _cachedBrush = null;
@@ -75,53 +82,25 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             }
         };
 
-        RefreshEndpoints();
+        if (_fromEndpoint != null)
+            _fromEndpoint.PropertyChanged += _endpointPropertyChangedHandler;
+        if (_toEndpoint != null)
+            _toEndpoint.PropertyChanged += _endpointPropertyChangedHandler;
     }
 
     public bool IsBoundToNodes(NodeViewModel from, NodeViewModel to) =>
         ReferenceEquals(_fromNode, from) && ReferenceEquals(_toNode, to);
 
-    internal void RefreshEndpoints()
-    {
-        AttachEndpoints(
-            _fromNode?.GetPortIfMaterialized(PortDirection.Output, FromPortName),
-            _toNode?.GetPortIfMaterialized(PortDirection.Input, ToPortName));
-    }
-
-    private void AttachEndpoints(PortViewModel? fromPort, PortViewModel? toPort)
-    {
-        if (ReferenceEquals(FromPort, fromPort) && ReferenceEquals(ToPort, toPort))
-            return;
-
-        if (FromPort != null)
-            FromPort.PropertyChanged -= _portPropertyChangedHandler;
-        if (ToPort != null)
-            ToPort.PropertyChanged -= _portPropertyChangedHandler;
-
-        FromPort = fromPort;
-        ToPort = toPort;
-        if (ToPort != null)
-            ToPort.IsConnected = true;
-
-        if (FromPort != null)
-            FromPort.PropertyChanged += _portPropertyChangedHandler;
-        if (ToPort != null)
-            ToPort.PropertyChanged += _portPropertyChangedHandler;
-
-        _cachedGeometry = null;
-        _cachedBrush = null;
-        _cachedPen = null;
-        OnPropertyChanged(nameof(Geometry));
-        OnPropertyChanged(nameof(Brush));
-    }
+    public PortEndpointState? FromEndpoint => _fromEndpoint;
+    public PortEndpointState? ToEndpoint => _toEndpoint;
 
     public Guid FromNodeId { get; }
     public string FromPortName { get; }
     public Guid ToNodeId { get; }
     public string ToPortName { get; }
 
-    public PortViewModel? FromPort { get; private set; }
-    public PortViewModel? ToPort { get; private set; }
+    public PortViewModel? FromPort => _fromNode?.GetPortIfMaterialized(PortDirection.Output, FromPortName);
+    public PortViewModel? ToPort => _toNode?.GetPortIfMaterialized(PortDirection.Input, ToPortName);
 
     public string? ProblemMessage { get; }
 
@@ -134,11 +113,11 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             if (_cachedGeometry != null)
                 return _cachedGeometry;
 
-            if (FromPort?.HasPosition != true || ToPort?.HasPosition != true)
+            if (_fromEndpoint?.HasPosition != true || _toEndpoint?.HasPosition != true)
                 return _cachedGeometry = Geometry.Empty;
 
-            var start = FromPort.Position;
-            var end = ToPort.Position;
+            var start = _fromEndpoint.Position;
+            var end = _toEndpoint.Position;
             var dx = Math.Abs(end.X - start.X) * 0.5;
             var c1 = start with { X = start.X + dx };
             var c2 = end with { X = end.X - dx };
@@ -158,11 +137,11 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
             if (_cachedBrush != null)
                 return _cachedBrush;
 
-            if (FromPort is null || ToPort is null)
+            if (_fromEndpoint is null || _toEndpoint is null)
                 return _cachedBrush = new SolidColorBrush(Colors.SlateGray);
 
-            var reverseX = ToPort.Position.X < FromPort.Position.X;
-            var reverseY = ToPort.Position.Y < FromPort.Position.Y;
+            var reverseX = _toEndpoint.Position.X < _fromEndpoint.Position.X;
+            var reverseY = _toEndpoint.Position.Y < _fromEndpoint.Position.Y;
             var brush = new LinearGradientBrush
             {
                 StartPoint = reverseX ? reverseY ? new Point(1, 1) : new Point(1, 0)
@@ -171,8 +150,8 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
                     : reverseY ? new Point(1, 1) : new Point(1, 0)
             };
 
-            var fromColor = ResolveColor(FromPort.Color);
-            var toColor = ResolveColor(ToPort.Color);
+            var fromColor = ResolveColor(_fromEndpoint.Color);
+            var toColor = ResolveColor(_toEndpoint.Color);
             brush.GradientStops.Add(new GradientStop(fromColor, 0.4));
             brush.GradientStops.Add(new GradientStop(toColor, 0.6));
             brush.Freeze();
@@ -200,10 +179,10 @@ public sealed class ConnectionViewModel : INotifyPropertyChanged, IDisposable
     /// </summary>
     public void Dispose()
     {
-        if (FromPort != null)
-            FromPort.PropertyChanged -= _portPropertyChangedHandler;
-        if (ToPort != null)
-            ToPort.PropertyChanged -= _portPropertyChangedHandler;
+        if (_fromEndpoint != null)
+            _fromEndpoint.PropertyChanged -= _endpointPropertyChangedHandler;
+        if (_toEndpoint != null)
+            _toEndpoint.PropertyChanged -= _endpointPropertyChangedHandler;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

@@ -25,6 +25,7 @@ public partial class NodeView
     };
     private readonly DispatcherTimer _cacheScaleTimer;
     private GraphViewModel? _cacheGraph;
+    private GraphNodePanel? _ownerPanel;
 
     private bool _isMouseDown;
     private Point _mouseDownPos;
@@ -52,6 +53,7 @@ public partial class NodeView
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        _ownerPanel = FindParent<GraphNodePanel>(this);
         ObserveArgumentPorts(DataContext as NodeViewModel);
         (DataContext as NodeViewModel)?.ActivateView();
         ObserveCacheGraph(FindParent<GraphView>(this)?.DataContext as GraphViewModel);
@@ -62,7 +64,15 @@ public partial class NodeView
         FinishDrag();
         _cacheScaleTimer.Stop();
         QueuedCacheScaleUpdates.Remove(this);
-        (DataContext as NodeViewModel)?.DeactivateView();
+        var viewModel = DataContext as NodeViewModel;
+        var ownerPanel = _ownerPanel;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            // A GraphView/tab unload may temporarily unload every child. Release the heavy
+            // editor metadata only when this panel remains active and the item was virtualized.
+            if (!IsLoaded && ownerPanel?.IsLoaded == true)
+                viewModel?.DeactivateView();
+        }));
         ObserveArgumentPorts(null);
         ObserveCacheGraph(null);
     }

@@ -229,18 +229,18 @@ internal static class GraphNodePanelRegression
         graph.Nodes.Add(source);
         graph.Nodes.Add(target);
 
-        var sourcePort = new PortViewModel { Name = "out" };
-        sourcePort.Position = new Point(-199780, 80);
-        var targetPort = new PortViewModel { Name = "in" };
-        targetPort.Position = new Point(200000, 80);
+        var sourcePort = new PortEndpointState();
+        sourcePort.SetPosition(new Point(-199780, 80));
+        var targetPort = new PortEndpointState();
+        targetPort.SetPosition(new Point(200000, 80));
         var edge = new ConnectionViewModel
         {
             FromNodeId = source.Id,
             ToNodeId = target.Id,
             FromPortName = "out",
             ToPortName = "in",
-            FromPort = sourcePort,
-            ToPort = targetPort
+            FromEndpoint = sourcePort,
+            ToEndpoint = targetPort
         };
         graph.Connections.Add(edge);
 

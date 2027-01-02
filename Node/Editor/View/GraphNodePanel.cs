@@ -312,6 +312,18 @@ public sealed class GraphNodePanel : VirtualizingPanel
         SubscribeNodeCollection(node.SubGraphs, node);
     }
 
+    private void UnsubscribeNodeCollections(NodeViewModel node)
+    {
+        foreach (var collection in _collectionOwners
+                     .Where(pair => ReferenceEquals(pair.Value, node))
+                     .Select(pair => pair.Key)
+                     .ToArray())
+        {
+            collection.CollectionChanged -= OnNodePortsChanged;
+            _collectionOwners.Remove(collection);
+        }
+    }
+
     private void SubscribeNodeCollection(INotifyCollectionChanged collection, NodeViewModel node)
     {
         if (_collectionOwners.ContainsKey(collection))
@@ -329,6 +341,8 @@ public sealed class GraphNodePanel : VirtualizingPanel
         {
             if (node.IsViewDataCreated)
                 SubscribeNodeCollections(node);
+            else
+                UnsubscribeNodeCollections(node);
             UpdateNodeInIndex(node);
             InvalidateMeasure();
             return;
@@ -506,10 +520,10 @@ public sealed class GraphNodePanel : VirtualizingPanel
     {
         foreach (var connection in visibleConnections)
         {
-            if (connection.FromPort?.HasPosition != true &&
+            if (connection.FromEndpoint?.HasPosition != true &&
                 _nodesById.TryGetValue(connection.FromNodeId, out var from))
                 desired.Add(from);
-            if (connection.ToPort?.HasPosition != true &&
+            if (connection.ToEndpoint?.HasPosition != true &&
                 _nodesById.TryGetValue(connection.ToNodeId, out var to))
                 desired.Add(to);
         }

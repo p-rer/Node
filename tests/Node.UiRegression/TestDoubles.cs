@@ -16,6 +16,20 @@ namespace Node.Editor.ViewModel
         public void Execute(object? p) => action(p);
         public event EventHandler? CanExecuteChanged { add { } remove { } }
     }
+    internal sealed class PortEndpointState : INotifyPropertyChanged
+    {
+        private Point _position;
+        private bool _hasPosition;
+        private string _color = "SlateGray";
+        public Point Position => _position;
+        public bool HasPosition => _hasPosition;
+        public string Color => _color;
+        public event PropertyChangedEventHandler? PropertyChanged;
+        public void SetPosition(Point value) { _position = value; _hasPosition = true; PropertyChanged?.Invoke(this, new(nameof(Position))); PropertyChanged?.Invoke(this, new(nameof(HasPosition))); }
+        public void ResetPosition() { _hasPosition = false; PropertyChanged?.Invoke(this, new(nameof(HasPosition))); }
+        public void TranslatePosition(Vector delta) { if (_hasPosition) { _position += delta; PropertyChanged?.Invoke(this, new(nameof(Position))); } }
+        public void SetColor(string value) { _color = value; PropertyChanged?.Invoke(this, new(nameof(Color))); }
+    }
     public sealed class PortViewModel
     {
         public Guid NodeId { get; } = Guid.NewGuid();
@@ -40,6 +54,8 @@ namespace Node.Editor.ViewModel
         public string ToPortName { get; set; } = "";
         public PortViewModel? FromPort { get; set; }
         public PortViewModel? ToPort { get; set; }
+        public PortEndpointState? FromEndpoint { get; set; }
+        public PortEndpointState? ToEndpoint { get; set; }
         public Geometry Geometry => System.Windows.Media.Geometry.Empty;
         public Brush Brush => Brushes.White;
         public Pen DrawingPen => new(Brush, 2);
