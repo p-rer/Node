@@ -490,27 +490,20 @@ public static class Serializer
     private static bool AreObjectValuesEquivalent(object? left, object? right)
     {
         if (ReferenceEquals(left, right)) return true;
-        if (left is null || right is null) return false;
-        if (left.GetType() == right.GetType() && left.Equals(right)) return true;
+        if (left is null || right is null || left.GetType() != right.GetType())
+            return false;
+        if (left.Equals(right)) return true;
 
         try
         {
-            return System.Text.Json.JsonSerializer.Serialize(left) ==
-                   System.Text.Json.JsonSerializer.Serialize(right);
+            return Newtonsoft.Json.Linq.JToken.DeepEquals(
+                Newtonsoft.Json.Linq.JToken.FromObject(left),
+                Newtonsoft.Json.Linq.JToken.FromObject(right));
         }
         catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
         {
-            try
-            {
-                return Newtonsoft.Json.Linq.JToken.DeepEquals(
-                    Newtonsoft.Json.Linq.JToken.FromObject(left),
-                    Newtonsoft.Json.Linq.JToken.FromObject(right));
-            }
-            catch (Exception comparisonException) when (!ExceptionPolicy.IsFatal(comparisonException))
-            {
-                // 比較できない値は安全側に倒し、そのノードを再生成する。
-                return false;
-            }
+            // 比較できない値は安全側に倒し、そのノードを再生成する。
+            return false;
         }
     }
 
