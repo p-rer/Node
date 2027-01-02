@@ -17,12 +17,7 @@ public partial class PortView
         Loaded += OnLoaded;
         LostMouseCapture += OnLostMouseCapture;
         Unloaded += OnUnloaded;
-        DataContextChanged += (_, e) =>
-        {
-            if (e.OldValue is PortViewModel previous)
-                previous.ResetPosition();
-            CancelConnection();
-        };
+        DataContextChanged += (_, _) => CancelConnection();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

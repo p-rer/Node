@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 20;
+    public const int TestCount = 21;
 
     public static int Run()
     {
@@ -34,6 +34,7 @@ internal static class GraphNodePanelRegression
         RunCase("many permanent edges share one retained drawing visual", TestConnectionRendererBatching, ref failures);
         RunCase("viewport indexing does not materialize offscreen node port collections", TestLazyNodeViewData, ref failures);
         RunCase("cached long-range edge endpoints do not realize remote node views", TestCachedEndpointVirtualization, ref failures);
+        RunCase("virtualized nodes release view collections without panel rehydration", TestViewDataRelease, ref failures);
         return failures;
     }
 
@@ -219,6 +220,26 @@ internal static class GraphNodePanelRegression
             "long route was not moved to a coarser spatial-index level");
         Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
             "long connection crossing the viewport did not realize both endpoints");
+    }
+
+    private static void TestViewDataRelease()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var node = CreateNode(20, 20);
+        graph.Nodes.Add(node);
+
+        using var fixture = new Fixture(graph);
+        Check(fixture.ContainerFor(node) != null, "visible node was not realized");
+        Check(!node.ThrowOnPortAccess, "node view data was not initially materialized");
+
+        node.DeactivateView();
+        Pump();
+        Check(node.ThrowOnPortAccess, "node view data was not released on virtualization");
+        Check(fixture.ContainerFor(node) != null, "releasing view data unexpectedly removed the node container");
+
+        node.ActivateView();
+        Pump();
+        Check(!node.ThrowOnPortAccess, "node view data was not materialized again");
     }
 
     private static void TestCachedEndpointVirtualization()

@@ -94,8 +94,18 @@ namespace Node.Editor.ViewModel
         public ImageSource? PreviewImage { get => _previewImage; set { if (ReferenceEquals(_previewImage, value)) return; _previewImage = value; PropertyChanged?.Invoke(this, new(nameof(PreviewImage))); } }
         public bool HasPreviewImage { get => _hasPreviewImage; set { if (_hasPreviewImage == value) return; _hasPreviewImage = value; PropertyChanged?.Invoke(this, new(nameof(HasPreviewImage))); PropertyChanged?.Invoke(this, new(nameof(EstimatedHeight))); } }
         public event PropertyChangedEventHandler? PropertyChanged;
-        public void ActivateView() { ThrowOnPortAccess = false; }
-        public void DeactivateView() { ThrowOnPortAccess = true; }
+        public void ActivateView()
+        {
+            if (!ThrowOnPortAccess) return;
+            ThrowOnPortAccess = false;
+            PropertyChanged?.Invoke(this, new(nameof(IsViewDataCreated)));
+        }
+        public void DeactivateView()
+        {
+            if (ThrowOnPortAccess) return;
+            ThrowOnPortAccess = true;
+            PropertyChanged?.Invoke(this, new(nameof(IsViewDataCreated)));
+        }
         private int _zOrder;
         public int ZOrder { get => _zOrder; set { if (_zOrder == value) return; _zOrder = value; PropertyChanged?.Invoke(this, new(nameof(ZOrder))); } }
         public bool IsSelected { get; set; }
