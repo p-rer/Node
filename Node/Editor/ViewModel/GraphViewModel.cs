@@ -312,12 +312,21 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 oldConnection.Dispose();
             Connections.Clear();
 
+            var portIndex = new Dictionary<(Guid NodeId, PortDirection Direction, string Name), PortViewModel>();
+            foreach (var node in Nodes)
+            {
+                foreach (var port in node.InputPorts)
+                    portIndex[(node.Id, PortDirection.Input, port.Name)] = port;
+                foreach (var port in node.OutputPorts)
+                    portIndex[(node.Id, PortDirection.Output, port.Name)] = port;
+            }
+
             foreach (var conn in _graph.Connections)
             {
                 if (!resolved.ContainsKey(conn.FromId) || !resolved.ContainsKey(conn.ToId))
                     continue;
 
-                Connections.Add(new ConnectionViewModel(conn, resolved));
+                Connections.Add(new ConnectionViewModel(conn, portIndex));
             }
 
             // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
