@@ -329,7 +329,12 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             // グラフ復元・再同期で新規作成した VM について、宣言された既定値をグラフへ反映する。
             foreach (var node in created)
             foreach (var port in node.InputPorts)
-                port.ApplyDefaultToGraph();
+            {
+                var currentValue = node.NodeLogic.Inputs.TryGetValue(port.Name, out var inputPort)
+                    ? inputPort.LocalValue
+                    : null;
+                port.ApplyDefaultToGraph(currentValue);
+            }
         }
     }
 
