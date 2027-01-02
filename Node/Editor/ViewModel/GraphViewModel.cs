@@ -31,6 +31,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
     private double _panX;
     private double _panY;
     private readonly MatrixTransform _cameraTransform = new();
+    private readonly Dictionary<ConnectionViewModel, int> _connectionOrder = [];
     private static readonly IReadOnlySet<string> EmptyPortNameSet =
         new HashSet<string>(StringComparer.Ordinal);
 
@@ -229,14 +230,19 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
         ProblemConnections.Clear();
         VisibleConnections.Clear();
         VisibleProblemConnections.Clear();
+        _connectionOrder.Clear();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal void UpdateVisibleConnections(IEnumerable<ConnectionViewModel> visibleConnections)
     {
-        var visible = visibleConnections.ToHashSet();
-        var orderedVisible = Connections.Where(visible.Contains).ToArray();
+        var visible = visibleConnections as HashSet<ConnectionViewModel>
+                      ?? visibleConnections.ToHashSet();
+        var orderedVisible = visible
+            .Where(_connectionOrder.ContainsKey)
+            .OrderBy(connection => _connectionOrder[connection])
+            .ToArray();
         ReconcileVisibleCollection(VisibleConnections, orderedVisible);
         ReconcileVisibleCollection(
             VisibleProblemConnections,
@@ -478,6 +484,11 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     : EmptyPortNameSet;
                 node.SynchronizeConnectedEndpoints(inputNames, outputNames);
             }
+
+            // Keep the canonical order in an index so viewport updates sort only their visible subset.
+            _connectionOrder.Clear();
+            for (var connectionIndex = 0; connectionIndex < Connections.Count; connectionIndex++)
+                _connectionOrder[Connections[connectionIndex]] = connectionIndex;
 
             // A removed/replaced connection must leave the viewport collections immediately;
             // waiting for the next layout pass could retain a visual referencing disposed ports.

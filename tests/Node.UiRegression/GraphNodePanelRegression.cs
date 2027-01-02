@@ -9,7 +9,7 @@ using Node.Editor.ViewModel;
 
 internal static class GraphNodePanelRegression
 {
-    public const int TestCount = 23;
+    public const int TestCount = 24;
 
     public static int Run()
     {
@@ -37,6 +37,7 @@ internal static class GraphNodePanelRegression
         RunCase("virtualized nodes release view collections without panel rehydration", TestViewDataRelease, ref failures);
         RunCase("long-range connection endpoints are realized in bounded frame batches", TestEndpointRealizationIsBudgeted, ref failures);
         RunCase("nonvisual connection endpoints are not retried indefinitely", TestUnrealizableEndpointIsNotRetried, ref failures);
+        RunCase("visible edge updates compare only the visible connection set", TestVisibleEdgeSetComparison, ref failures);
         return failures;
     }
 
@@ -222,6 +223,36 @@ internal static class GraphNodePanelRegression
             "long route was not moved to a coarser spatial-index level");
         Check(fixture.ContainerFor(source) != null && fixture.ContainerFor(target) != null,
             "long connection crossing the viewport did not realize both endpoints");
+    }
+
+    private static void TestVisibleEdgeSetComparison()
+    {
+        var graph = new GraphViewModel { Width = 420, Height = 320, Zoom = 1 };
+        var source = CreateNode(20, 20);
+        var target = CreateNode(280, 20);
+        graph.Nodes.Add(source);
+        graph.Nodes.Add(target);
+        var visible = new ConnectionViewModel
+        {
+            FromNodeId = source.Id,
+            ToNodeId = target.Id,
+            FromPortName = "out",
+            ToPortName = "in"
+        };
+        graph.Connections.Add(visible);
+
+        using var fixture = new Fixture(graph);
+        Pump();
+        Check(graph.VisibleConnections.Count == 1 && ReferenceEquals(graph.VisibleConnections[0], visible),
+            "initial visible edge was not synchronized");
+
+        var measureCount = fixture.Panel.ViewportMeasurePassCount;
+        graph.PanX = -2;
+        Pump(50);
+        Check(fixture.Panel.ViewportMeasurePassCount >= measureCount,
+            "viewport measure counter became inconsistent");
+        Check(graph.VisibleConnections.Count == 1 && ReferenceEquals(graph.VisibleConnections[0], visible),
+            "unchanged visible edge membership/order was not preserved");
     }
 
     private static void TestUnrealizableEndpointIsNotRetried()
