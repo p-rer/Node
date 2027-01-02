@@ -97,9 +97,9 @@ public sealed class NodeGraph
                 ReferenceEquals(oldNode, nextNode))
                 continue;
 
+            oldNode.Dispose();
             if (ReferenceEquals(oldNode.OwnerGraph, this))
                 oldNode.OwnerGraph = null;
-            oldNode.Dispose();
         }
 
         _nodes.Clear();
