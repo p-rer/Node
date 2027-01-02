@@ -427,7 +427,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             if (_isDisposed) return;
             var logic = (NodeLogic)sender!;
 
-            var dynamicProperty = logic.GetType().GetProperty(@event.PropName);
+            var dynamicProperty = NodePropertyCache.GetProperty(logic.GetType(), @event.PropName);
             var usesDynamicContainer = dynamicProperty?.GetCustomAttribute<InputPortAttribute>()?.IsDynamic == true;
             if (logic is IPortDefinitionNode { DynamicPortKind: not DynamicPortKind.Default } &&
                 !usesDynamicContainer)
@@ -497,7 +497,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 {
                     var subName = saved.Name[prefix.Length..];
                     var restoreValue = saved.LocalValue
-                                       ?? @event.NewContainer.GetType().GetProperty(subName)
+                                       ?? NodePropertyCache.GetProperty(@event.NewContainer.GetType(), subName)
                                            ?.GetValue(@event.NewContainer);
                     _graph.SetInputValueWithoutCommit(Id, saved.Name, restoreValue);
                 }
@@ -578,16 +578,16 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             {
                 var containerName = name[..dotIndex];
                 var propertyName = name[(dotIndex + 1)..];
-                var containerProp = node.GetType().GetProperty(containerName);
+                var containerProp = NodePropertyCache.GetProperty(node.GetType(), containerName);
                 var containerInstance = containerProp?.GetValue(node);
-                prop = containerInstance?.GetType().GetProperty(propertyName);
+                prop = containerInstance is null ? null : NodePropertyCache.GetProperty(containerInstance.GetType(), propertyName);
                 editorPropertyOwner = containerInstance;
                 rootOrder = containerProp?.MetadataToken ?? 0;
                 propertyOrder = prop?.MetadataToken ?? 0;
             }
             else
             {
-                prop = node.GetType().GetProperty(name);
+                prop = NodePropertyCache.GetProperty(node.GetType(), name);
                 editorPropertyOwner = node;
             }
 
@@ -711,7 +711,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
         foreach (var (name, port) in node.Outputs)
         {
-            var prop = node.GetType().GetProperty(name);
+            var prop = NodePropertyCache.GetProperty(node.GetType(), name);
             var portAttr = prop?.GetCustomAttribute<OutputPortAttribute>();
             var portColorAttr = prop?.GetCustomAttribute<PortColorSettingAttribute>();
             var definition = definitionsByName.TryGetValue(name, out var foundDefinition)
@@ -751,7 +751,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
     {
         foreach (var (name, subGraph) in node.SubGraphs)
         {
-            var prop = node.GetType().GetProperty(name);
+            var prop = NodePropertyCache.GetProperty(node.GetType(), name);
             var portAttr = prop?.GetCustomAttribute<SubGraphAttribute>();
 
             yield return new SubGraphViewModel(
