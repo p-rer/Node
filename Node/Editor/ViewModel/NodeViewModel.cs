@@ -73,12 +73,11 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
 
         Id = nodeLogic.Id;
 
-        var nodeAttr = nodeLogic.GetType().GetCustomAttribute<NodeAttribute>();
-        if (nodeAttr == null) throw new InvalidOperationException();
-        DisplayName = nodeAttr.GetLabel();
-        Category = nodeAttr.GetCategoryName();
-        Description = nodeAttr.GetDescription();
-        Color = nodeAttr.GetCategoryColor();
+        var presentation = NodeTypeMetadataCache.GetPresentation(nodeLogic.GetType());
+        DisplayName = presentation.DisplayName;
+        Category = presentation.Category;
+        Description = presentation.Description;
+        Color = presentation.Color;
 
         _needToReinitializeInputPortsHandler = QueueReinitializeInputPorts;
         nodeLogic.NeedToReinitializeInputPorts += _needToReinitializeInputPortsHandler;
@@ -558,20 +557,22 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 if (input.LocalValue != null)
                     continue;
 
-                PropertyInfo? property;
+                NodePropertyMetadata propertyMetadata;
                 var separator = name.IndexOf('.');
                 if (separator >= 0)
                 {
-                    var containerProperty = nodeType.GetProperty(name[..separator]);
+                    var containerProperty = NodeTypeMetadataCache.GetProperty(nodeType, name[..separator]).Property;
                     var containerInstance = containerProperty?.GetValue(NodeLogic);
-                    property = containerInstance?.GetType().GetProperty(name[(separator + 1)..]);
+                    propertyMetadata = containerInstance is null
+                        ? NodeTypeMetadataCache.GetProperty(nodeType, name[(separator + 1)..])
+                        : NodeTypeMetadataCache.GetProperty(containerInstance.GetType(), name[(separator + 1)..]);
                 }
                 else
                 {
-                    property = nodeType.GetProperty(name);
+                    propertyMetadata = NodeTypeMetadataCache.GetProperty(nodeType, name);
                 }
 
-                if (property?.GetCustomAttribute<LegacyInputPortAttribute>() != null)
+                if (propertyMetadata.LegacyInput != null)
                     continue;
 
                 definitionsByName.TryGetValue(name, out var definition);
@@ -583,7 +584,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                 var isVectorComponentPort =
                     dynamicNode?.DynamicPortKind == DynamicPortKind.VectorComponents && definition != null;
 
-                var controlAttribute = property?.GetCustomAttribute<PropertyControlBaseAttribute>()
+                var controlAttribute = propertyMetadata.Control
                                        ?? (isUnicodeRangePort ? new UnicodeRangeStylePortControlAttribute() : null)
                                        ?? (isPartOfSpeechPort ? new OptionalTextStylePortControlAttribute() : null)
                                        ?? (isTextPort ? new TextPortControlAttribute() : null)
@@ -851,8 +852,9 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             var logic = (NodeLogic)sender!;
             InvalidateMeasuredSize();
 
-            var dynamicProperty = logic.GetType().GetProperty(@event.PropName);
-            var usesDynamicContainer = dynamicProperty?.GetCustomAttribute<InputPortAttribute>()?.IsDynamic == true;
+            var dynamicProperty = NodeTypeMetadataCache.GetProperty(
+                logic.GetType(), @event.PropName).InputPort;
+            var usesDynamicContainer = dynamicProperty?.IsDynamic == true;
             if (logic is IPortDefinitionNode { DynamicPortKind: not DynamicPortKind.Default } &&
                 !usesDynamicContainer)
             {
@@ -991,32 +993,42 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         var nodeType = node.GetType();
         var orderedPorts = node.Inputs.Keys.Select(name =>
         {
-            PropertyInfo? property;
             object? editorPropertyOwner = node;
+            NodePropertyMetadata propertyMetadata;
             (int, int) order;
             var separator = name.IndexOf('.');
             if (separator >= 0)
             {
-                var containerProperty = nodeType.GetProperty(name[..separator]);
+                var containerProperty = NodeTypeMetadataCache.GetProperty(nodeType, name[..separator]).Property;
                 var containerInstance = containerProperty?.GetValue(node);
-                property = containerInstance?.GetType().GetProperty(name[(separator + 1)..]);
-                editorPropertyOwner = containerInstance;
-                order = (containerProperty?.MetadataToken ?? 0, property?.MetadataToken ?? 0);
+                if (containerInstance == null)
+                {
+                    propertyMetadata = NodeTypeMetadataCache.GetProperty(nodeType, name[(separator + 1)..]);
+                    order = (containerProperty?.MetadataToken ?? 0, propertyMetadata.Property?.MetadataToken ?? 0);
+                }
+                else
+                {
+                    editorPropertyOwner = containerInstance;
+                    propertyMetadata = NodeTypeMetadataCache.GetProperty(
+                        containerInstance.GetType(), name[(separator + 1)..]);
+                    order = (containerProperty?.MetadataToken ?? 0, propertyMetadata.Property?.MetadataToken ?? 0);
+                }
             }
             else
             {
-                property = nodeType.GetProperty(name);
+                propertyMetadata = NodeTypeMetadataCache.GetProperty(nodeType, name);
                 order = (0, 0);
             }
 
-            return (Name: name, Property: property, EditorPropertyOwner: editorPropertyOwner, Order: order);
+            return (Name: name, Metadata: propertyMetadata, EditorPropertyOwner: editorPropertyOwner, Order: order);
         }).OrderBy(item => item.Order);
 
         foreach (var item in orderedPorts)
         {
             var name = item.Name;
             var port = node.Inputs[name];
-            var prop = item.Property;
+            var metadata = item.Metadata;
+            var prop = metadata.Property;
             var editorPropertyOwner = item.EditorPropertyOwner;
             definitionsByName.TryGetValue(name, out var definition);
             var isTextPort = dynamicNode?.DynamicPortKind == DynamicPortKind.Text && definition != null;
@@ -1027,12 +1039,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             var isVectorComponentPort =
                 dynamicNode?.DynamicPortKind == DynamicPortKind.VectorComponents && definition != null;
 
-            if (prop?.GetCustomAttribute<LegacyInputPortAttribute>() != null)
+            if (metadata.LegacyInput != null)
                 continue;
 
-            var portAttr = prop?.GetCustomAttribute<InputPortAttribute>();
-            var portColorAttr = prop?.GetCustomAttribute<PortColorSettingAttribute>();
-            var controlAttr = prop?.GetCustomAttribute<PropertyControlBaseAttribute>()
+            var portAttr = metadata.InputPort;
+            var portColorAttr = metadata.PortColor;
+            var controlAttr = metadata.Control
                               ?? (isUnicodeRangePort ? new UnicodeRangeStylePortControlAttribute() : null)
                               ?? (isPartOfSpeechPort ? new OptionalTextStylePortControlAttribute() : null)
                               ?? (isTextPort ? new TextPortControlAttribute() : null)
@@ -1042,7 +1054,7 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
                               ?? (subGraphNode != null
                                   ? CreateSubGraphControlAttribute(port.ValueType)
                                   : null);
-            var editorAttr = controlAttr == null ? ResolveEditorAttribute(prop) : null;
+            var editorAttr = controlAttr == null ? metadata.Editor : null;
 
             yield return new PortViewModel(
                 name,
@@ -1093,21 +1105,6 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
         return nameof(Colors.DarkOrange);
     }
 
-    private static PropertyEditorAttribute2? ResolveEditorAttribute(PropertyInfo? prop)
-    {
-        if (prop == null) return null;
-
-        var portDefsField = prop.DeclaringType?.GetField("_portDefs", BindingFlags.NonPublic | BindingFlags.Static);
-        if (portDefsField?.GetValue(null) is Nodes.Effect.DynamicLoaded.PortDefinition[] portDefs)
-        {
-            var match = portDefs.FirstOrDefault(d => d.PropName == prop.Name);
-            if (match?.EditorAttributeInstance != null)
-                return match.EditorAttributeInstance;
-        }
-
-        return prop.GetCustomAttribute<PropertyEditorAttribute2>();
-    }
-
     private IEnumerable<PortViewModel> CreateOutputPorts(
         NodeLogic node,
         NodeGraph graph,
@@ -1119,11 +1116,12 @@ public sealed class NodeViewModel : INotifyPropertyChanged, IDisposable
             foreach (var definition in argumentDefinitions)
                 definitionsByName.TryAdd(definition.Name, definition);
 
+        var nodeType = node.GetType();
         foreach (var (name, port) in node.Outputs)
         {
-            var prop = node.GetType().GetProperty(name);
-            var portAttr = prop?.GetCustomAttribute<OutputPortAttribute>();
-            var portColorAttr = prop?.GetCustomAttribute<PortColorSettingAttribute>();
+            var metadata = NodeTypeMetadataCache.GetProperty(nodeType, name);
+            var portAttr = metadata.OutputPort;
+            var portColorAttr = metadata.PortColor;
             definitionsByName.TryGetValue(name, out var definition);
             var isVectorComponentPort =
                 node is IPortDefinitionNode
