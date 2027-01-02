@@ -60,20 +60,73 @@ public sealed class NodeGraph
 
     public void UpdateGraph(NodeGraph graph)
     {
-        // 旧ノードのD2Dリソースを解放してから差し替える。
-        // graph.Nodes は新しいインスタンス群なので Dispose しない。
-        foreach (var node in _nodes.Values)
-            node.Dispose();
+        ArgumentNullException.ThrowIfNull(graph);
+        if (ReferenceEquals(this, graph)) return;
+
+        var targetConnections = graph.Connections.ToArray();
+        var targetConnectionKeys = targetConnections
+            .Select(GetConnectionKey)
+            .ToHashSet();
+        var preservedConnectionKeys = new HashSet<(Guid FromId, string FromPort, Guid ToId, string ToPort)>();
+
+        // 既存の接続は、接続定義だけでなく両端のNodeLogic実体も同一の場合に限って維持する。
+        // 片側でもノードが差し替わる場合は旧InputPortから確実に解除してから新しい端子へ接続する。
+        foreach (var connection in Connections.ToArray())
+        {
+            var key = GetConnectionKey(connection);
+            var canPreserve = targetConnectionKeys.Contains(key) &&
+                              _nodes.TryGetValue(connection.FromId, out var oldFromNode) &&
+                              graph._nodes.TryGetValue(connection.FromId, out var newFromNode) &&
+                              ReferenceEquals(oldFromNode, newFromNode) &&
+                              _nodes.TryGetValue(connection.ToId, out var oldToNode) &&
+                              graph._nodes.TryGetValue(connection.ToId, out var newToNode) &&
+                              ReferenceEquals(oldToNode, newToNode);
+
+            if (canPreserve)
+                preservedConnectionKeys.Add(key);
+            else
+                DisconnectSilently(
+                    connection.FromId, connection.FromPort,
+                    connection.ToId, connection.ToPort);
+        }
+
+        // 維持対象でないノードだけを破棄する。再利用するNodeLogicの評価状態・GPUリソースは保持する。
+        foreach (var (nodeId, oldNode) in _nodes.ToArray())
+        {
+            if (graph._nodes.TryGetValue(nodeId, out var nextNode) &&
+                ReferenceEquals(oldNode, nextNode))
+                continue;
+
+            oldNode.Dispose();
+            if (ReferenceEquals(oldNode.OwnerGraph, this))
+                oldNode.OwnerGraph = null;
+        }
 
         _nodes.Clear();
-        foreach (var node in graph.Nodes)
+        foreach (var (nodeId, node) in graph._nodes)
         {
-            _nodes.Add(node.Key, node.Value);
-            node.Value.OwnerGraph = this;
+            _nodes.Add(nodeId, node);
+            node.OwnerGraph = this;
         }
 
         Connections.Clear();
-        foreach (var connection in graph.Connections) Connections.Add(connection);
+        foreach (var connection in targetConnections)
+        {
+            var key = GetConnectionKey(connection);
+            if (!preservedConnectionKeys.Contains(key))
+            {
+                if (!TryGetPorts(
+                        connection.FromId, connection.FromPort,
+                        connection.ToId, connection.ToPort,
+                        out var output, out var input))
+                    continue;
+
+                if (!input.IsConnected)
+                    input.Connect(output);
+            }
+
+            Connections.Add(connection);
+        }
 
         VisualStates.Clear();
         foreach (var graphVisualState in graph.VisualStates)
@@ -92,6 +145,21 @@ public sealed class NodeGraph
         UnresolvedBrushTypeNames.Clear();
         foreach (var kv in graph.UnresolvedBrushTypeNames)
             UnresolvedBrushTypeNames[kv.Key] = kv.Value;
+
+        static (Guid FromId, string FromPort, Guid ToId, string ToPort) GetConnectionKey(
+            NodeConnection connection)
+        {
+            return (connection.FromId, connection.FromPort, connection.ToId, connection.ToPort);
+        }
+    }
+
+    /// <summary>
+    ///     スナップショット復元用の仮グラフに既存NodeLogicを登録する。
+    ///     復元処理中にOwnerGraphや既存のInputPort接続を変更しない。
+    /// </summary>
+    internal void AddRestoredNode(NodeLogic node)
+    {
+        _nodes.Add(node.Id, node);
     }
 
     /// <summary>

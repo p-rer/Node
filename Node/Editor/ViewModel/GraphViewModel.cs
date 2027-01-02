@@ -203,20 +203,33 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
         if (Interlocked.Exchange(ref _syncQueued, 1) != 0) return;
 
-        dispatcher.BeginInvoke(new Action(() =>
+        var queuedAt = Stopwatch.GetTimestamp();
+        try
+        {
+            dispatcher.BeginInvoke(new Action(() =>
+            {
+                Interlocked.Exchange(ref _syncQueued, 0);
+                var queueDelay = Stopwatch.GetElapsedTime(queuedAt);
+                if (queueDelay >= TimeSpan.FromMilliseconds(100))
+                    Debug.WriteLine(
+                        $"[GraphViewModel] Graph synchronization waited {queueDelay.TotalMilliseconds:F0} ms in the Dispatcher queue.");
+
+                if (IsDisposed) return;
+
+                try
+                {
+                    SyncFromGraph();
+                }
+                catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
+                {
+                    Debug.WriteLine($"[GraphViewModel] SyncFromGraph failed: {ex}");
+                }
+            }));
+        }
+        catch (InvalidOperationException)
         {
             Interlocked.Exchange(ref _syncQueued, 0);
-            if (IsDisposed) return;
-
-            try
-            {
-                SyncFromGraph();
-            }
-            catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
-            {
-                Debug.WriteLine($"[GraphViewModel] SyncFromGraph failed: {ex}");
-            }
-        }));
+        }
     }
 
     private void UpdatePortValue(ValueChangedEventArgs e)
@@ -231,10 +244,19 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
     private void SyncFromGraph()
     {
+        var syncStarted = Stopwatch.GetTimestamp();
+        var nodeViewModelsCreated = 0;
+        var nodeViewModelsReused = 0;
+        var connectionViewModelsCreated = 0;
+        var connectionViewModelsReused = 0;
+        var nodeBuildElapsed = TimeSpan.Zero;
+        var connectionSyncElapsed = TimeSpan.Zero;
         var selectedIds = SelectedNodes.Select(node => node.Id).ToHashSet();
 
         lock (_graph.GraphLock)
         {
+            var nodeBuildStarted = Stopwatch.GetTimestamp();
+
             // NodeLogic が同一で端子構成も変わっていない VM は使い回す。作り直すとノードの View が
             // 破棄され、ドラッグ中のマウスキャプチャや選択、編集中のコントロールの状態が失われる。
             var existing = new Dictionary<Guid, NodeViewModel>();
@@ -248,12 +270,16 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
             {
                 NodeViewModel vm;
                 if (existing.TryGetValue(node.Id, out var reusable) && reusable.IsBackedBy(node))
+                {
                     vm = reusable;
+                    nodeViewModelsReused++;
+                }
                 else
                     try
                     {
                         vm = new NodeViewModel(node, _graph, this);
                         created.Add(vm);
+                        nodeViewModelsCreated++;
                     }
                     catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
                     {
@@ -261,9 +287,16 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                         continue;
                     }
 
+                if (_graph.GetVisualState(node.Id) is { } visualState)
+                {
+                    vm.X = visualState.X;
+                    vm.Y = visualState.Y;
+                }
+
                 resolved[node.Id] = vm;
                 order.Add(vm);
             }
+            nodeBuildElapsed = Stopwatch.GetElapsedTime(nodeBuildStarted);
 
             // Nodes の並びは描画順（前面に出した順）。既存の並びを保ったまま差分だけを反映する。
             var keep = order.ToHashSet();
@@ -308,10 +341,7 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
 
             UpdateSelectionZIndices();
 
-            foreach (var oldConnection in Connections)
-                oldConnection.Dispose();
-            Connections.Clear();
-
+            var connectionSyncStarted = Stopwatch.GetTimestamp();
             var portIndex = new Dictionary<(Guid NodeId, PortDirection Direction, string Name), PortViewModel>();
             foreach (var node in Nodes)
             {
@@ -321,12 +351,84 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                     portIndex[(node.Id, PortDirection.Output, port.Name)] = port;
             }
 
-            foreach (var conn in _graph.Connections)
+            // 同じ接続定義に加えて両端のPortViewModelも同一の場合だけ接続VMを再利用する。
+            // ノードVMが差し替わった場合は、同じ接続IDでもイベント購読先が変わるため再生成する。
+            var existingConnections = new Dictionary<
+                (Guid FromId, string FromPort, Guid ToId, string ToPort),
+                ConnectionViewModel>();
+            foreach (var connection in Connections)
+                existingConnections[GetConnectionKey(connection)] = connection;
+
+            var nextConnections = new List<ConnectionViewModel>(_graph.Connections.Count);
+            foreach (var connection in _graph.Connections)
             {
-                if (!resolved.ContainsKey(conn.FromId) || !resolved.ContainsKey(conn.ToId))
+                if (!resolved.ContainsKey(connection.FromId) || !resolved.ContainsKey(connection.ToId))
                     continue;
 
-                Connections.Add(new ConnectionViewModel(conn, portIndex));
+                var key = (
+                    connection.FromId,
+                    connection.FromPort,
+                    connection.ToId,
+                    connection.ToPort);
+                portIndex.TryGetValue(
+                    (connection.FromId, PortDirection.Output, connection.FromPort),
+                    out var fromPort);
+                portIndex.TryGetValue(
+                    (connection.ToId, PortDirection.Input, connection.ToPort),
+                    out var toPort);
+
+                if (existingConnections.TryGetValue(key, out var reusableConnection) &&
+                    ReferenceEquals(reusableConnection.FromPort, fromPort) &&
+                    ReferenceEquals(reusableConnection.ToPort, toPort))
+                {
+                    nextConnections.Add(reusableConnection);
+                    connectionViewModelsReused++;
+                }
+                else
+                {
+                    nextConnections.Add(new ConnectionViewModel(connection, portIndex));
+                    connectionViewModelsCreated++;
+                }
+            }
+
+            var retainedConnections = nextConnections.ToHashSet();
+            for (var i = Connections.Count - 1; i >= 0; i--)
+            {
+                var connection = Connections[i];
+                if (retainedConnections.Contains(connection)) continue;
+                connection.Dispose();
+                Connections.RemoveAt(i);
+            }
+
+            for (var i = 0; i < nextConnections.Count; i++)
+            {
+                var connection = nextConnections[i];
+                if (i < Connections.Count && ReferenceEquals(Connections[i], connection))
+                    continue;
+
+                var currentIndex = Connections.IndexOf(connection);
+                if (currentIndex < 0)
+                    Connections.Insert(i, connection);
+                else if (currentIndex != i)
+                    Connections.Move(currentIndex, i);
+            }
+
+            while (Connections.Count > nextConnections.Count)
+            {
+                var last = Connections[^1];
+                last.Dispose();
+                Connections.RemoveAt(Connections.Count - 1);
+            }
+            connectionSyncElapsed = Stopwatch.GetElapsedTime(connectionSyncStarted);
+
+            static (Guid FromId, string FromPort, Guid ToId, string ToPort) GetConnectionKey(
+                ConnectionViewModel connection)
+            {
+                return (
+                    connection.FromNodeId,
+                    connection.FromPortName,
+                    connection.ToNodeId,
+                    connection.ToPortName);
             }
 
             // IsConnected は一度 false に戻さず、結果が変わる端子だけを更新する（View のちらつきを避ける）。
@@ -341,6 +443,15 @@ public sealed class GraphViewModel : INotifyPropertyChanged, IDisposable
                 if (node.NodeLogic.Inputs.TryGetValue(port.Name, out var inputPort))
                     port.ApplyDefaultToGraph(inputPort.LocalValue);
         }
+
+        var syncElapsed = Stopwatch.GetElapsedTime(syncStarted);
+        if (syncElapsed >= TimeSpan.FromMilliseconds(100))
+            Debug.WriteLine(
+                $"[GraphViewModel] Graph synchronization took {syncElapsed.TotalMilliseconds:F0} ms; " +
+                $"nodeVmBuild={nodeBuildElapsed.TotalMilliseconds:F0} ms; " +
+                $"connectionSync={connectionSyncElapsed.TotalMilliseconds:F0} ms; " +
+                $"nodes={_graph.Nodes.Count} (VM reused={nodeViewModelsReused}, created={nodeViewModelsCreated}); " +
+                $"connections={_graph.Connections.Count} (VM reused={connectionViewModelsReused}, created={connectionViewModelsCreated}).");
     }
 
     private void OnGraphChanged(object? sender, GraphChangedEventArgs e)

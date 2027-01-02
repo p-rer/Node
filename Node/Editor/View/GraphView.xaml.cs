@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -17,6 +18,9 @@ public partial class GraphView
             typeof(GraphControlMode),
             typeof(GraphView),
             new PropertyMetadata(GraphControlMode.RectSelection, OnModeChanged));
+
+    private readonly long _createdAt = Stopwatch.GetTimestamp();
+    private bool _initialLoadMeasured;
 
     private ConnectionAdorner? _connectionAdorner;
     private bool _ctrlRightPanning;
@@ -74,6 +78,25 @@ public partial class GraphView
     {
         ObserveGraph(DataContext as GraphViewModel);
         UpdateViewportSize();
+
+        if (!_initialLoadMeasured)
+        {
+            _initialLoadMeasured = true;
+            var loadElapsed = Stopwatch.GetElapsedTime(_createdAt);
+            var nodeCount = (DataContext as GraphViewModel)?.Nodes.Count ?? 0;
+            if (loadElapsed >= TimeSpan.FromMilliseconds(100))
+                Debug.WriteLine(
+                    $"[GraphView] Initial control construction-to-Loaded took {loadElapsed.TotalMilliseconds:F0} ms; nodes={nodeCount}.");
+
+            var loadedAt = Stopwatch.GetTimestamp();
+            Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+            {
+                var idleElapsed = Stopwatch.GetElapsedTime(loadedAt);
+                if (idleElapsed >= TimeSpan.FromMilliseconds(100))
+                    Debug.WriteLine(
+                        $"[GraphView] Dispatcher reached ContextIdle {idleElapsed.TotalMilliseconds:F0} ms after initial Loaded.");
+            }));
+        }
         var layer = AdornerLayer.GetAdornerLayer(RootGrid);
         if (layer is null) return;
 

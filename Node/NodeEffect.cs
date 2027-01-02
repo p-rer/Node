@@ -59,6 +59,9 @@ public sealed class NodeEffect : VideoEffectBase
     private Action<SharedGraphSnapshot>? _coordinatorSnapshotHandler;
     private int _externalUpdateDepth;
     private GraphSnapshot _graph = new();
+    // Snapshot known to represent the current live NodeGraph, independent of pending external snapshots.
+    private GraphSnapshot? _liveGraphSnapshot;
+    private Guid? _liveGraphSnapshotGraphId;
     private Guid _graphId = Guid.NewGuid();
     private string? _graphName;
     private int? _graphOrder;
@@ -135,6 +138,9 @@ public sealed class NodeEffect : VideoEffectBase
         get => _graph;
         set
         {
+            var previousLiveSnapshot = _liveGraphSnapshotGraphId == GraphId
+                ? _liveGraphSnapshot ?? _graph
+                : null;
             _sharedUpdates.Reset(GraphId);
             Set(ref _graph, value);
             NotifyArgumentDefinitionsIfChanged();
@@ -152,7 +158,7 @@ public sealed class NodeEffect : VideoEffectBase
                 Interlocked.Increment(ref _externalUpdateDepth);
                 try
                 {
-                    ApplyToInternalGraph(value);
+                    ApplyToInternalGraph(value, previousLiveSnapshot);
                 }
                 finally
                 {
@@ -407,15 +413,37 @@ public sealed class NodeEffect : VideoEffectBase
             _uiDispatcher.BeginInvoke(() => ArgumentDefinitionsChanged?.Invoke(this, EventArgs.Empty));
     }
 
-    private void ApplyToInternalGraph(GraphSnapshot value)
+    private void ApplyToInternalGraph(GraphSnapshot value, GraphSnapshot? previousSnapshot)
     {
-        if (InternalGraph is null) return;
-        var tempGraph = Serializer.Restore(value);
-        lock (InternalGraph.GraphLock)
+        if (InternalGraph is not { } graph) return;
+
+        TimeSpan restoreElapsed;
+        TimeSpan updateElapsed;
+        lock (graph.GraphLock)
         {
-            InternalGraph.UpdateGraph(tempGraph);
+            var restoreStarted = Stopwatch.GetTimestamp();
+            var baselineSnapshot = _liveGraphSnapshotGraphId == GraphId
+                ? _liveGraphSnapshot ?? previousSnapshot
+                : null;
+            var tempGraph = baselineSnapshot is not null
+                ? Serializer.Restore(value, graph, baselineSnapshot)
+                : Serializer.Restore(value);
+            restoreElapsed = Stopwatch.GetElapsedTime(restoreStarted);
+
+            var updateStarted = Stopwatch.GetTimestamp();
+            graph.UpdateGraph(tempGraph);
+            updateElapsed = Stopwatch.GetElapsedTime(updateStarted);
+
+            _liveGraphSnapshot = value;
+            _liveGraphSnapshotGraphId = GraphId;
             LiveGraphRevision++;
         }
+
+        if (restoreElapsed >= TimeSpan.FromMilliseconds(100) ||
+            updateElapsed >= TimeSpan.FromMilliseconds(100))
+            Debug.WriteLine(
+                $"[NodeEffect] Snapshot apply: restore={restoreElapsed.TotalMilliseconds:F0} ms; " +
+                $"graphUpdate={updateElapsed.TotalMilliseconds:F0} ms; nodes={graph.Nodes.Count}; connections={graph.Connections.Count}.");
 
         InvokeGraphUpdated();
     }
@@ -438,6 +466,8 @@ public sealed class NodeEffect : VideoEffectBase
         {
             if (!ReferenceEquals(InternalGraph, graph) || !_sharedUpdates.IsCurrent(stamp)) return false;
             InternalGraphSnapshot = snapshot;
+            _liveGraphSnapshot = snapshot;
+            _liveGraphSnapshotGraphId = GraphId;
             return true;
         }
     }
@@ -885,20 +915,36 @@ public sealed class NodeEffect : VideoEffectBase
 
     internal bool ApplyPendingExternalUpdateLocked()
     {
-        if (InternalGraph is null) return false;
+        if (InternalGraph is not { } graph) return false;
         var pending = _sharedUpdates.TakePending(GraphId);
         if (pending == null) return false;
 
-        var tempGraph = Serializer.Restore(pending);
+        var restoreStarted = Stopwatch.GetTimestamp();
+        var tempGraph = _liveGraphSnapshotGraphId == GraphId &&
+                         _liveGraphSnapshot is { } previousSnapshot
+            ? Serializer.Restore(pending, graph, previousSnapshot)
+            : Serializer.Restore(pending);
+        var restoreElapsed = Stopwatch.GetElapsedTime(restoreStarted);
+
+        var updateStarted = Stopwatch.GetTimestamp();
         Interlocked.Increment(ref _externalUpdateDepth);
         try
         {
-            InternalGraph.UpdateGraph(tempGraph);
+            graph.UpdateGraph(tempGraph);
+            _liveGraphSnapshot = pending;
+            _liveGraphSnapshotGraphId = GraphId;
         }
         finally
         {
             Interlocked.Decrement(ref _externalUpdateDepth);
         }
+
+        var updateElapsed = Stopwatch.GetElapsedTime(updateStarted);
+        if (restoreElapsed >= TimeSpan.FromMilliseconds(100) ||
+            updateElapsed >= TimeSpan.FromMilliseconds(100))
+            Debug.WriteLine(
+                $"[NodeEffect] External snapshot apply: restore={restoreElapsed.TotalMilliseconds:F0} ms; " +
+                $"graphUpdate={updateElapsed.TotalMilliseconds:F0} ms; nodes={graph.Nodes.Count}; connections={graph.Connections.Count}.");
 
         LiveGraphRevision++;
         _uiDispatcher.BeginInvoke(InvokeGraphUpdated);
@@ -1392,6 +1438,15 @@ public sealed class Processor : IVideoEffectProcessor
         {
             if (_nodeEffect.InternalGraph is { } existingGraph)
             {
+                if (_nodeEffect._liveGraphSnapshotGraphId != _nodeEffect.GraphId)
+                {
+                    _nodeEffect._liveGraphSnapshot = _nodeEffect.Graph;
+                    _nodeEffect._liveGraphSnapshotGraphId = _nodeEffect.GraphId;
+                }
+                else
+                {
+                    _nodeEffect._liveGraphSnapshot ??= _nodeEffect.Graph;
+                }
                 _inputNode = existingGraph.Nodes.Values.OfType<ArgumentsNode>().First();
                 _outputNode = existingGraph.Nodes.Values.OfType<ReturnNode>().First();
 
@@ -1407,8 +1462,17 @@ public sealed class Processor : IVideoEffectProcessor
 
             if (_nodeEffect.Graph.Nodes.Count > 0)
             {
+                var restoreStarted = Stopwatch.GetTimestamp();
                 graph = Serializer.Restore(_nodeEffect.Graph);
+                var restoreElapsed = Stopwatch.GetElapsedTime(restoreStarted);
+                if (restoreElapsed >= TimeSpan.FromMilliseconds(100))
+                    Debug.WriteLine(
+                        $"[NodeEffect] Initial graph snapshot restoration took {restoreElapsed.TotalMilliseconds:F0} ms; " +
+                        $"nodes={graph.Nodes.Count}; connections={graph.Connections.Count}.");
+
                 _nodeEffect.InternalGraph = graph;
+                _nodeEffect._liveGraphSnapshot = _nodeEffect.Graph;
+                _nodeEffect._liveGraphSnapshotGraphId = _nodeEffect.GraphId;
 
                 _inputNode = graph.Nodes.Values.OfType<ArgumentsNode>().FirstOrDefault() ??
                              new ArgumentsNode(

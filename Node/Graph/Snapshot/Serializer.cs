@@ -103,7 +103,19 @@ public static class Serializer
 
     public static NodeGraph Restore(GraphSnapshot snapshot)
     {
-        return Restore(snapshot, true);
+        return Restore(snapshot, true, null, null);
+    }
+
+    /// <summary>
+    ///     既存グラフと直前のスナップショットを使い、状態が一致するノード実体を維持しながら復元する。
+    ///     位置だけが変化したノードも再利用対象とする。
+    /// </summary>
+    internal static NodeGraph Restore(
+        GraphSnapshot snapshot,
+        NodeGraph existingGraph,
+        GraphSnapshot previousSnapshot)
+    {
+        return Restore(snapshot, true, existingGraph, previousSnapshot);
     }
 
     /// <param name="snapshot">復元するスナップショット</param>
@@ -111,10 +123,20 @@ public static class Serializer
     ///     ノードエフェクトのルートのグラフかどうか。ルートのグラフの ArgumentsNode だけ、
     ///     引数ポートの自由追加（AllowCustomPorts）に対応させる。サブグラフは false。
     /// </param>
-    private static NodeGraph Restore(GraphSnapshot snapshot, bool isRoot)
+    private static NodeGraph Restore(
+        GraphSnapshot snapshot,
+        bool isRoot,
+        NodeGraph? existingGraph,
+        GraphSnapshot? previousSnapshot)
     {
         var graph = new NodeGraph();
         var nodeMap = new Dictionary<Guid, NodeLogic>();
+        var reusedNodeIds = new HashSet<Guid>();
+        var previousNodeSnapshots = previousSnapshot?.Nodes
+            .GroupBy(node => node.Id)
+            .ToDictionary(group => group.Key, group => group.First())
+            ?? new Dictionary<Guid, NodeSnapshot>();
+        var canReuseNodes = existingGraph is not null && previousSnapshot is not null;
 
         foreach (var (_, effectName) in snapshot.EffectTypeNames)
         {
@@ -132,6 +154,23 @@ public static class Serializer
 
         foreach (var nodeSnap in snapshot.Nodes)
         {
+            if (canReuseNodes &&
+                previousNodeSnapshots.TryGetValue(nodeSnap.Id, out var previousNodeSnapshot) &&
+                existingGraph!.Nodes.TryGetValue(nodeSnap.Id, out var existingNode) &&
+                CanReuseNode(
+                    nodeSnap,
+                    previousNodeSnapshot,
+                    existingNode,
+                    snapshot,
+                    previousSnapshot!))
+            {
+                graph.AddRestoredNode(existingNode);
+                graph.SetVisualState(nodeSnap.Id, nodeSnap.X, nodeSnap.Y);
+                nodeMap[nodeSnap.Id] = existingNode;
+                reusedNodeIds.Add(nodeSnap.Id);
+                continue;
+            }
+
             var type = Registry.AllNodes.GetValueOrDefault(nodeSnap.TypeName)
                        ?? Type.GetType(nodeSnap.TypeName);
             if (type == null)
@@ -195,7 +234,8 @@ public static class Serializer
 
         foreach (var nodeSnap in snapshot.Nodes)
         {
-            if (!nodeMap.TryGetValue(nodeSnap.Id, out var node)) continue;
+            if (!nodeMap.TryGetValue(nodeSnap.Id, out var node) ||
+                reusedNodeIds.Contains(nodeSnap.Id)) continue;
 
             try
             {
@@ -205,7 +245,10 @@ public static class Serializer
                 // 入力値の復元より先にサブグラフを復元して端子を確定させる。
                 foreach (var subGraphKvp in nodeSnap.SubGraphs)
                 {
-                    var subGraph = Restore(subGraphKvp.Value, false);
+                    // 親ノードが変更された場合はそのサブグラフも新しい実体として復元する。
+                    // 既存サブグラフを別の仮グラフへ移すと、開いているサブグラフタブの参照を切断するため、
+                    // サブグラフ単位の差分適用は別の管理境界として扱う。
+                    var subGraph = Restore(subGraphKvp.Value, false, null, null);
                     graph.SetSubgraph(node.Id, subGraphKvp.Key, subGraph);
 
                     AutoBindSubGraphNodes(node, subGraphKvp.Key, subGraph);
@@ -235,9 +278,31 @@ public static class Serializer
         {
             if (nodeMap.ContainsKey(conn.FromId) && nodeMap.ContainsKey(conn.ToId))
             {
-                graph.Connect(
-                    conn.FromId, conn.FromPort,
-                    conn.ToId, conn.ToPort);
+                if (canReuseNodes)
+                {
+                    if (graph.GetConnectionRejection(conn.FromId, conn.FromPort, conn.ToId, conn.ToPort) ==
+                        ConnectionRejection.None)
+                    {
+                        // 既存 NodeLogic の InputPort を復元用グラフ構築中に変更しない。
+                        // 実際の接続は NodeGraph.UpdateGraph が保持可能なリンクを判定した後に再構成する。
+                        graph.Connections.RemoveAll(existing =>
+                            existing.ToId == conn.ToId && existing.ToPort == conn.ToPort);
+                        graph.Connections.Add(new NodeConnection
+                        {
+                            FromId = conn.FromId,
+                            FromPort = conn.FromPort,
+                            ToId = conn.ToId,
+                            ToPort = conn.ToPort
+                        });
+                    }
+                }
+                else
+                {
+                    graph.Connect(
+                        conn.FromId, conn.FromPort,
+                        conn.ToId, conn.ToPort);
+                }
+
                 continue;
             }
 
@@ -298,4 +363,148 @@ public static class Serializer
             }
         }
     }
+
+    private static bool CanReuseNode(
+        NodeSnapshot target,
+        NodeSnapshot previous,
+        NodeLogic existingNode,
+        GraphSnapshot targetGraph,
+        GraphSnapshot previousGraph)
+    {
+        if (existingNode.GetType().AssemblyQualifiedName != target.TypeName ||
+            !AreNodeSnapshotsEquivalent(target, previous))
+            return false;
+
+        return string.Equals(
+                   targetGraph.EffectTypeNames.GetValueOrDefault(target.TypeName),
+                   previousGraph.EffectTypeNames.GetValueOrDefault(target.TypeName),
+                   StringComparison.Ordinal) &&
+               string.Equals(
+                   targetGraph.BrushTypeNames.GetValueOrDefault(target.TypeName),
+                   previousGraph.BrushTypeNames.GetValueOrDefault(target.TypeName),
+                   StringComparison.Ordinal);
+    }
+
+    private static bool AreNodeSnapshotsEquivalent(NodeSnapshot left, NodeSnapshot right)
+    {
+        // X/Y は NodeLogic の演算状態ではなくグラフの表示状態なので、VMを保持したまま反映する。
+        return left.Id == right.Id &&
+               string.Equals(left.TypeName, right.TypeName, StringComparison.Ordinal) &&
+               AreObjectDictionariesEquivalent(left.InputsValues, right.InputsValues) &&
+               AreObjectDictionariesEquivalent(left.CustomData, right.CustomData) &&
+               ArePortDefinitionDictionariesEquivalent(left.PortDefinitions, right.PortDefinitions) &&
+               AreSubGraphsEquivalent(left.SubGraphs, right.SubGraphs);
+    }
+
+    private static bool AreSubGraphsEquivalent(
+        IReadOnlyDictionary<string, GraphSnapshot> left,
+        IReadOnlyDictionary<string, GraphSnapshot> right)
+    {
+        if (left.Count != right.Count) return false;
+
+        foreach (var (name, leftGraph) in left)
+        {
+            if (!right.TryGetValue(name, out var rightGraph) ||
+                !AreGraphSnapshotsEquivalent(leftGraph, rightGraph))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool AreGraphSnapshotsEquivalent(GraphSnapshot left, GraphSnapshot right)
+    {
+        if (left.Nodes.Count != right.Nodes.Count ||
+            left.Connections.Count != right.Connections.Count ||
+            !AreStringDictionariesEquivalent(left.EffectTypeNames, right.EffectTypeNames) ||
+            !AreStringDictionariesEquivalent(left.BrushTypeNames, right.BrushTypeNames))
+            return false;
+
+        var rightNodes = right.Nodes.GroupBy(node => node.Id).ToDictionary(group => group.Key, group => group.First());
+        if (rightNodes.Count != right.Nodes.Count) return false;
+        foreach (var leftNode in left.Nodes)
+            if (!rightNodes.TryGetValue(leftNode.Id, out var rightNode) ||
+                leftNode.X != rightNode.X ||
+                leftNode.Y != rightNode.Y ||
+                !AreNodeSnapshotsEquivalent(leftNode, rightNode))
+                return false;
+
+        return left.Connections
+            .Select(ToConnectionKey)
+            .ToHashSet()
+            .SetEquals(right.Connections.Select(ToConnectionKey));
+    }
+
+    private static (Guid FromId, string FromPort, Guid ToId, string ToPort) ToConnectionKey(
+        ConnectionSnapshot connection)
+    {
+        return (connection.FromId, connection.FromPort, connection.ToId, connection.ToPort);
+    }
+
+    private static bool AreStringDictionariesEquivalent(
+        IReadOnlyDictionary<string, string> left,
+        IReadOnlyDictionary<string, string> right)
+    {
+        if (left.Count != right.Count) return false;
+        foreach (var (key, value) in left)
+            if (!right.TryGetValue(key, out var other) ||
+                !string.Equals(value, other, StringComparison.Ordinal))
+                return false;
+        return true;
+    }
+
+    private static bool AreObjectDictionariesEquivalent(
+        IReadOnlyDictionary<string, object?> left,
+        IReadOnlyDictionary<string, object?> right)
+    {
+        if (left.Count != right.Count) return false;
+        foreach (var (key, value) in left)
+            if (!right.TryGetValue(key, out var other) ||
+                !AreObjectValuesEquivalent(value, other))
+                return false;
+        return true;
+    }
+
+    private static bool ArePortDefinitionDictionariesEquivalent(
+        IReadOnlyDictionary<string, PortDefinitionSnapshot> left,
+        IReadOnlyDictionary<string, PortDefinitionSnapshot> right)
+    {
+        if (left.Count != right.Count) return false;
+        foreach (var (key, definition) in left)
+        {
+            if (!right.TryGetValue(key, out var other) ||
+                !string.Equals(definition.Name, other.Name, StringComparison.Ordinal) ||
+                !string.Equals(definition.TypeName, other.TypeName, StringComparison.Ordinal) ||
+                !string.Equals(definition.Label, other.Label, StringComparison.Ordinal) ||
+                !string.Equals(definition.Description, other.Description, StringComparison.Ordinal) ||
+                !AreObjectValuesEquivalent(definition.DefaultValue, other.DefaultValue) ||
+                definition.IsCustom != other.IsCustom ||
+                !string.Equals(definition.Settings, other.Settings, StringComparison.Ordinal) ||
+                !AreObjectValuesEquivalent(definition.Context, other.Context))
+                return false;
+        }
+
+        return true;
+    }
+
+    private static bool AreObjectValuesEquivalent(object? left, object? right)
+    {
+        if (ReferenceEquals(left, right)) return true;
+        if (left is null || right is null || left.GetType() != right.GetType())
+            return false;
+        if (left.Equals(right)) return true;
+
+        try
+        {
+            return Newtonsoft.Json.Linq.JToken.DeepEquals(
+                Newtonsoft.Json.Linq.JToken.FromObject(left),
+                Newtonsoft.Json.Linq.JToken.FromObject(right));
+        }
+        catch (Exception ex) when (!ExceptionPolicy.IsFatal(ex))
+        {
+            // 比較できない値は安全側に倒し、そのノードを再生成する。
+            return false;
+        }
+    }
+
 }
